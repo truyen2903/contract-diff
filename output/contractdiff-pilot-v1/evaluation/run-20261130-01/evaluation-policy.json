@@ -1,0 +1,22 @@
+{
+  "mode": "PILOT_ONLY",
+  "scoring_target": "text_change",
+  "semantic_fields_scored": false,
+  "prediction_input": "Full frozen old/new canonical text for each pair; no gold-region slicing or oracle alignment.",
+  "primary_system": "Current structured text application service, with unchanged default budgets and 30-second worker timeout.",
+  "secondary_baseline": "Current flat text application service, reported separately; never substituted for rejected structured runs.",
+  "pdf_smoke": "Three original full PDF pairs through the current PDF service; operational only, not scored against main-body-only text gold.",
+  "region_detection": "At least one non-whitespace source character touched by word-change evidence or a MOVED/RENUMBERED record within the frozen region.",
+  "event_detection": "At least one endpoint touched; diagnostic coverage only because gold granularity varies.",
+  "paired_localization": "For two-sided positive events, a single non-UNCHANGED structured row touches both annotated endpoints; diagnostic only, not alignment precision.",
+  "unsupported_metrics": [
+    "RQ1 tree F1",
+    "RQ2 alignment F1",
+    "uniform atomic-event precision/F1",
+    "semantic meaning accuracy",
+    "population false-positive rate"
+  ],
+  "negative_control": "T03 only; one case cannot estimate general specificity.",
+  "no_retuning": true,
+  "scientific_eligible": false
+}

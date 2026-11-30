@@ -1,0 +1,664 @@
+{
+  "old_document": {
+    "side": "old",
+    "nodes": [
+      {
+        "node_id": "n0001",
+        "node_type": "PARAGRAPH",
+        "parent_id": null,
+        "section_context": null,
+        "number_label": null,
+        "title": null,
+        "own_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+        "warnings": [],
+        "body_offset": 0,
+        "source_segments": [
+          {
+            "own_start": 0,
+            "own_end": 463,
+            "page": 1,
+            "clean_start": 0,
+            "clean_end": 463,
+            "raw_start": 0,
+            "raw_end": 463,
+            "raw_exact": true
+          }
+        ],
+        "raw_offsets_exact": true
+      }
+    ],
+    "source_type": "PLAIN_TEXT",
+    "page_count": 1,
+    "warnings": [
+      "NO_STRUCTURE_DETECTED"
+    ],
+    "page_warnings": [
+      {
+        "page_number": 1,
+        "warnings": []
+      }
+    ],
+    "needs_review": true
+  },
+  "new_document": {
+    "side": "new",
+    "nodes": [
+      {
+        "node_id": "n0001",
+        "node_type": "PARAGRAPH",
+        "parent_id": null,
+        "section_context": null,
+        "number_label": null,
+        "title": null,
+        "own_text": "| STT | Tên công việc | Đơn vị | KL theo HĐ | KL thực hiện | Đơn giá (đồng) | Thành tiền HĐ (đồng) | Thành tiền thực hiện (đồng) | Ghi chú |\n|---|---|---|---|---|---|---|---|---|\n| 1 | Bê tông nền | m³ | 40 | 36 | 1.200.000 | 48.000.000 | 43.200.000 | Nghiệm thu đợt 1 |\n| 2 | Cốt thép | kg | 2.000 | 1.800 | 18.000 | 36.000.000 | 32.400.000 | Nghiệm thu đợt 1 |\n| 3 | Ván khuôn | m² | 120 | 100 | 150.000 | 18.000.000 | 15.000.000 | Tạm giữ 5% |\n| 4 | Nhân công | công | 30 | 25 | 350.000 | 10.500.000 | 8.750.000 | Chờ nghiệm thu |\n| 5 | Vận chuyển | chuyến | 10 | 8 | 800.000 | 8.000.000 | 6.400.000 | Hạn 30/11/2026 |",
+        "warnings": [],
+        "body_offset": 0,
+        "source_segments": [
+          {
+            "own_start": 0,
+            "own_end": 621,
+            "page": 1,
+            "clean_start": 0,
+            "clean_end": 621,
+            "raw_start": 0,
+            "raw_end": 621,
+            "raw_exact": true
+          }
+        ],
+        "raw_offsets_exact": true
+      }
+    ],
+    "source_type": "PLAIN_TEXT",
+    "page_count": 1,
+    "warnings": [
+      "NO_STRUCTURE_DETECTED"
+    ],
+    "page_warnings": [
+      {
+        "page_number": 1,
+        "warnings": []
+      }
+    ],
+    "needs_review": true
+  },
+  "alignments": [
+    {
+      "old_node_id": "n0001",
+      "new_node_id": "n0001",
+      "node_type": "PARAGRAPH",
+      "alignment_stage": "STAGE1_BLOCK",
+      "category": "MODIFIED",
+      "parent_status": null,
+      "parent_changed": null,
+      "similarity_score": 0.8436121250210228,
+      "alignment_confidence": 0.8436121250210228,
+      "second_best_gap": 0.8436121250210228,
+      "alternative_candidates": [],
+      "warnings": [],
+      "needs_review": false,
+      "word_changes": [
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 0,
+            "end": 1
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 6,
+            "end": 7
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 22,
+            "end": 23
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 31,
+            "end": 32
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 44,
+            "end": 45
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 59,
+            "end": 60
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 76,
+            "end": 77
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 99,
+            "end": 100
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 129,
+            "end": 130
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 139,
+            "end": 180
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 183,
+            "end": 184
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 197,
+            "end": 198
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 202,
+            "end": 203
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 207,
+            "end": 208
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 212,
+            "end": 213
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 224,
+            "end": 225
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 237,
+            "end": 238
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 250,
+            "end": 251
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 269,
+            "end": 272
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 275,
+            "end": 276
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 286,
+            "end": 287
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 291,
+            "end": 292
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 299,
+            "end": 300
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 307,
+            "end": 308
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 316,
+            "end": 317
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 329,
+            "end": 330
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 342,
+            "end": 343
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 361,
+            "end": 364
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 367,
+            "end": 368
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 379,
+            "end": 380
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 384,
+            "end": 385
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 390,
+            "end": 391
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 396,
+            "end": 397
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 406,
+            "end": 407
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 419,
+            "end": 420
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 432,
+            "end": 433
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 445,
+            "end": 448
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 451,
+            "end": 452
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 463,
+            "end": 464
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 470,
+            "end": 471
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 475,
+            "end": 476
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 480,
+            "end": 481
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 490,
+            "end": 491
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 503,
+            "end": 504
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 515,
+            "end": 516
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 532,
+            "end": 535
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 538,
+            "end": 539
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 551,
+            "end": 552
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 560,
+            "end": 561
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 565,
+            "end": 566
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 569,
+            "end": 570
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 579,
+            "end": 580
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 591,
+            "end": 592
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 603,
+            "end": 604
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 620,
+            "end": 621
+          }
+        }
+      ],
+      "old_entities": [
+        {
+          "entity_id": "percentage-326-328",
+          "signal_type": "PERCENTAGE",
+          "raw_text": "5%",
+          "char_start": 326,
+          "char_end": 328,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 326,
+              "clean_end": 328,
+              "raw_exact": true,
+              "raw_start": 326,
+              "raw_end": 328,
+              "source_node_id": "n0001"
+            }
+          ],
+          "percentage_rate": "5",
+          "percentage_period": "NONE",
+          "percentage_base": null,
+          "percentage_cap": null,
+          "percentage_trigger": null,
+          "normalized_value": "5 NONE"
+        },
+        {
+          "entity_id": "date-453-463",
+          "signal_type": "DATE",
+          "raw_text": "30/11/2026",
+          "char_start": 453,
+          "char_end": 463,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 453,
+              "clean_end": 463,
+              "raw_exact": true,
+              "raw_start": 453,
+              "raw_end": 463,
+              "source_node_id": "n0001"
+            }
+          ],
+          "date_iso": "2026-11-30",
+          "is_ambiguous": false,
+          "ambiguity_reason": null,
+          "normalized_value": "2026-11-30"
+        }
+      ],
+      "new_entities": [
+        {
+          "entity_id": "percentage-442-444",
+          "signal_type": "PERCENTAGE",
+          "raw_text": "5%",
+          "char_start": 442,
+          "char_end": 444,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 442,
+              "clean_end": 444,
+              "raw_exact": true,
+              "raw_start": 442,
+              "raw_end": 444,
+              "source_node_id": "n0001"
+            }
+          ],
+          "percentage_rate": "5",
+          "percentage_period": "NONE",
+          "percentage_base": null,
+          "percentage_cap": null,
+          "percentage_trigger": null,
+          "normalized_value": "5 NONE"
+        },
+        {
+          "entity_id": "date-609-619",
+          "signal_type": "DATE",
+          "raw_text": "30/11/2026",
+          "char_start": 609,
+          "char_end": 619,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 609,
+              "clean_end": 619,
+              "raw_exact": true,
+              "raw_start": 609,
+              "raw_end": 619,
+              "source_node_id": "n0001"
+            }
+          ],
+          "date_iso": "2026-11-30",
+          "is_ambiguous": false,
+          "ambiguity_reason": null,
+          "normalized_value": "2026-11-30"
+        }
+      ],
+      "entity_deltas": [],
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "review_priority": "MEDIUM",
+      "review_reasons": [
+        "TEXT_EDIT"
+      ]
+    }
+  ],
+  "warnings": [
+    "NO_STRUCTURE_DETECTED"
+  ],
+  "needs_review": true,
+  "config": {
+    "tau_min": 0.4,
+    "tau_lex_floor": 0.15,
+    "tau_orphan": 0.6,
+    "tau_high": 0.65,
+    "delta_margin": 0.08,
+    "edge_penalty_alpha": 0.0,
+    "one_sided_title": "omit",
+    "move_convention": "v2-4.3-zero-based-v1"
+  },
+  "b3_schema_version": "b3-v1",
+  "entity_rules_version": "b3-rules-v1",
+  "priority_rules_version": "b3-priority-v1"
+}

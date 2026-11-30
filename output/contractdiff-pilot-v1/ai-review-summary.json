@@ -1,0 +1,49 @@
+{
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "reviewed_regions": 127,
+  "reviewed_events": 296,
+  "label_counts": {
+    "FORMAT_ONLY": 61,
+    "MODIFIED": 194,
+    "RENUMBERED": 40,
+    "CROSS_REF_CHANGE": 40,
+    "ADDED": 26,
+    "DATE_DURATION_CHANGE": 14,
+    "PERCENTAGE_CHANGE": 3,
+    "MODALITY_SIGNAL_CHANGE": 6,
+    "MERGED": 4,
+    "MOVED": 17,
+    "SPLIT": 5,
+    "DELETED": 10,
+    "TABLE_CELL": 7,
+    "MONEY_CHANGE": 4,
+    "TABLE_ROW_DELETED": 1,
+    "TABLE_ROW_ADDED": 1,
+    "TABLE_ROW_MOVED": 1,
+    "UNCHANGED": 1
+  },
+  "text_changed": {
+    "True": 295,
+    "False": 1
+  },
+  "text_changed_regions": {
+    "True": 126,
+    "False": 1
+  },
+  "semantic_reference": {
+    "scored": false,
+    "meaning_changed": {
+      "False": 66,
+      "True": 59,
+      "None": 171
+    }
+  },
+  "compound_regions": [],
+  "decomposed_regions": {
+    "N02-C014": 28,
+    "N02-C018": 143
+  },
+  "annotation_revision": "n02-clauses-v1",
+  "review_origin": "ai",
+  "contractdiff_executed": false
+}

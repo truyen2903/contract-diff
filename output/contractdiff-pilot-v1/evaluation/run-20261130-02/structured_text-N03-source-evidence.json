@@ -1,0 +1,5531 @@
+{
+  "exact_source_only": true,
+  "skipped_inexact_segments": 0,
+  "rows": [
+    {
+      "prediction_id": "row-2",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          94,
+          97
+        ],
+        [
+          140,
+          143
+        ]
+      ],
+      "new_marks": [
+        [
+          94,
+          97
+        ],
+        [
+          140,
+          143
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              94,
+              97
+            ]
+          ],
+          "new_marks": [
+            [
+              94,
+              97
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              140,
+              143
+            ]
+          ],
+          "new_marks": [
+            [
+              140,
+              143
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-3",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          337,
+          347
+        ],
+        [
+          370,
+          375
+        ]
+      ],
+      "new_marks": [
+        [
+          272,
+          280
+        ],
+        [
+          346,
+          356
+        ],
+        [
+          379,
+          388
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              272,
+              280
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              337,
+              347
+            ]
+          ],
+          "new_marks": [
+            [
+              346,
+              356
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              370,
+              375
+            ]
+          ],
+          "new_marks": [
+            [
+              379,
+              388
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-4",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          437,
+          460
+        ]
+      ],
+      "new_marks": [
+        [
+          420,
+          423
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              420,
+              423
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              437,
+              460
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-5",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          604,
+          611
+        ],
+        [
+          710,
+          711
+        ],
+        [
+          720,
+          725
+        ]
+      ],
+      "new_marks": [
+        [
+          597,
+          630
+        ],
+        [
+          729,
+          730
+        ],
+        [
+          739,
+          748
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              604,
+              611
+            ]
+          ],
+          "new_marks": [
+            [
+              597,
+              630
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              710,
+              711
+            ]
+          ],
+          "new_marks": [
+            [
+              729,
+              730
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              720,
+              725
+            ]
+          ],
+          "new_marks": [
+            [
+              739,
+              748
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-6",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          738,
+          745
+        ]
+      ],
+      "new_marks": [
+        [
+          761,
+          763
+        ],
+        [
+          772,
+          780
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              738,
+              745
+            ]
+          ],
+          "new_marks": [
+            [
+              761,
+              763
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              772,
+              780
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-7",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          960,
+          965
+        ]
+      ],
+      "new_marks": [
+        [
+          987,
+          1158
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              960,
+              965
+            ]
+          ],
+          "new_marks": [
+            [
+              987,
+              1158
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-9",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          1378,
+          1513
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              1378,
+              1513
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-10",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          1517,
+          1964
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              1517,
+              1964
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-11",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          2051,
+          2057
+        ],
+        [
+          2087,
+          2092
+        ],
+        [
+          2120,
+          2186
+        ]
+      ],
+      "new_marks": [
+        [
+          2269,
+          2277
+        ],
+        [
+          2347,
+          2351
+        ],
+        [
+          2381,
+          2388
+        ],
+        [
+          2405,
+          2408
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              2269,
+              2277
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              2051,
+              2057
+            ]
+          ],
+          "new_marks": [
+            [
+              2347,
+              2351
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              2087,
+              2092
+            ]
+          ],
+          "new_marks": [
+            [
+              2381,
+              2388
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              2405,
+              2408
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              2120,
+              2186
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-12",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          2279,
+          2294
+        ]
+      ],
+      "new_marks": [
+        [
+          2512,
+          2517
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              2279,
+              2294
+            ]
+          ],
+          "new_marks": [
+            [
+              2512,
+              2517
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-13",
+      "category": "RENUMBERED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          2661,
+          2936
+        ]
+      ],
+      "new_marks": [
+        [
+          3235,
+          3510
+        ]
+      ],
+      "opcodes": []
+    },
+    {
+      "prediction_id": "row-14",
+      "category": "RENUMBERED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          2937,
+          3226
+        ]
+      ],
+      "new_marks": [
+        [
+          3511,
+          3800
+        ]
+      ],
+      "opcodes": []
+    },
+    {
+      "prediction_id": "row-16",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [
+        [
+          3462,
+          3466
+        ],
+        [
+          3470,
+          3590
+        ]
+      ],
+      "new_marks": [
+        [
+          4216,
+          4220
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              3462,
+              3466
+            ]
+          ],
+          "new_marks": [
+            [
+              4216,
+              4220
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              3470,
+              3590
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-17",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE",
+        "DATE_DURATION_CHANGE",
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          3704,
+          4320
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              3704,
+              4320
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-18",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          4393,
+          4405
+        ],
+        [
+          4415,
+          4417
+        ]
+      ],
+      "new_marks": [
+        [
+          5181,
+          5242
+        ],
+        [
+          5713,
+          5862
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              4393,
+              4405
+            ]
+          ],
+          "new_marks": [
+            [
+              5181,
+              5242
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              4415,
+              4417
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              5713,
+              5862
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-19",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "DATE_DURATION_CHANGE",
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          4882,
+          5615
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              4882,
+              5615
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-21",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          5929,
+          5933
+        ],
+        [
+          6099,
+          6103
+        ],
+        [
+          6141,
+          6146
+        ],
+        [
+          6196,
+          6201
+        ]
+      ],
+      "new_marks": [
+        [
+          6293,
+          6298
+        ],
+        [
+          6464,
+          6468
+        ],
+        [
+          6506,
+          6510
+        ],
+        [
+          6560,
+          6565
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              5929,
+              5933
+            ]
+          ],
+          "new_marks": [
+            [
+              6293,
+              6298
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              6099,
+              6103
+            ]
+          ],
+          "new_marks": [
+            [
+              6464,
+              6468
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              6141,
+              6146
+            ]
+          ],
+          "new_marks": [
+            [
+              6506,
+              6510
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              6196,
+              6201
+            ]
+          ],
+          "new_marks": [
+            [
+              6560,
+              6565
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-22",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          6672,
+          6687
+        ],
+        [
+          6973,
+          7016
+        ],
+        [
+          7044,
+          7084
+        ],
+        [
+          7089,
+          7098
+        ],
+        [
+          7113,
+          7151
+        ]
+      ],
+      "new_marks": [
+        [
+          7036,
+          7040
+        ],
+        [
+          7326,
+          7334
+        ],
+        [
+          7362,
+          7365
+        ],
+        [
+          7384,
+          7400
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              6672,
+              6687
+            ]
+          ],
+          "new_marks": [
+            [
+              7036,
+              7040
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              6973,
+              7016
+            ]
+          ],
+          "new_marks": [
+            [
+              7326,
+              7334
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              7044,
+              7084
+            ]
+          ],
+          "new_marks": [
+            [
+              7362,
+              7365
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              7089,
+              7098
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              7113,
+              7151
+            ]
+          ],
+          "new_marks": [
+            [
+              7384,
+              7400
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-23",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          7555,
+          7558
+        ]
+      ],
+      "new_marks": [
+        [
+          7804,
+          7807
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              7555,
+              7558
+            ]
+          ],
+          "new_marks": [
+            [
+              7804,
+              7807
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-24",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          7990,
+          7997
+        ]
+      ],
+      "new_marks": [
+        [
+          8239,
+          8247
+        ],
+        [
+          8451,
+          8457
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              7990,
+              7997
+            ]
+          ],
+          "new_marks": [
+            [
+              8239,
+              8247
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              8451,
+              8457
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-25",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          8614,
+          8891
+        ],
+        [
+          8926,
+          8929
+        ],
+        [
+          8938,
+          8942
+        ]
+      ],
+      "new_marks": [
+        [
+          8905,
+          8908
+        ],
+        [
+          8914,
+          8923
+        ],
+        [
+          8927,
+          8935
+        ],
+        [
+          8951,
+          8964
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              8614,
+              8891
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              8926,
+              8929
+            ]
+          ],
+          "new_marks": [
+            [
+              8905,
+              8908
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              8914,
+              8923
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              8938,
+              8942
+            ]
+          ],
+          "new_marks": [
+            [
+              8927,
+              8935
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              8951,
+              8964
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-26",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          8999,
+          9002
+        ],
+        [
+          9299,
+          9303
+        ]
+      ],
+      "new_marks": [
+        [
+          9006,
+          9046
+        ],
+        [
+          9060,
+          9487
+        ],
+        [
+          9771,
+          9781
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              8999,
+              9002
+            ]
+          ],
+          "new_marks": [
+            [
+              9006,
+              9046
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              9060,
+              9487
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              9299,
+              9303
+            ]
+          ],
+          "new_marks": [
+            [
+              9771,
+              9781
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-27",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          9417,
+          9420
+        ],
+        [
+          9450,
+          9453
+        ]
+      ],
+      "new_marks": [
+        [
+          9895,
+          9898
+        ],
+        [
+          9928,
+          9931
+        ],
+        [
+          9986,
+          9990
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              9417,
+              9420
+            ]
+          ],
+          "new_marks": [
+            [
+              9895,
+              9898
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              9450,
+              9453
+            ]
+          ],
+          "new_marks": [
+            [
+              9928,
+              9931
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              9986,
+              9990
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-28",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          9593,
+          9601
+        ],
+        [
+          9612,
+          9625
+        ],
+        [
+          9686,
+          9688
+        ]
+      ],
+      "new_marks": [
+        [
+          10076,
+          10084
+        ],
+        [
+          10095,
+          10102
+        ],
+        [
+          10120,
+          10127
+        ],
+        [
+          10171,
+          10173
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              9593,
+              9601
+            ]
+          ],
+          "new_marks": [
+            [
+              10076,
+              10084
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              9612,
+              9625
+            ]
+          ],
+          "new_marks": [
+            [
+              10095,
+              10102
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              10120,
+              10127
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              9686,
+              9688
+            ]
+          ],
+          "new_marks": [
+            [
+              10171,
+              10173
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-29",
+      "category": "MODIFIED",
+      "node_type": "ARTICLE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          9954,
+          9978
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              9954,
+              9978
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-31",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          10539,
+          10551
+        ],
+        [
+          10578,
+          10579
+        ],
+        [
+          10593,
+          10597
+        ],
+        [
+          11034,
+          11043
+        ]
+      ],
+      "new_marks": [
+        [
+          10999,
+          11018
+        ],
+        [
+          11045,
+          11046
+        ],
+        [
+          11060,
+          11064
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              10539,
+              10551
+            ]
+          ],
+          "new_marks": [
+            [
+              10999,
+              11018
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              10578,
+              10579
+            ]
+          ],
+          "new_marks": [
+            [
+              11045,
+              11046
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              10593,
+              10597
+            ]
+          ],
+          "new_marks": [
+            [
+              11060,
+              11064
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              11034,
+              11043
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-32",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          11245,
+          11248
+        ],
+        [
+          11257,
+          11261
+        ],
+        [
+          11267,
+          11277
+        ]
+      ],
+      "new_marks": [
+        [
+          11702,
+          11705
+        ],
+        [
+          11714,
+          11731
+        ],
+        [
+          11737,
+          11791
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              11245,
+              11248
+            ]
+          ],
+          "new_marks": [
+            [
+              11702,
+              11705
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              11257,
+              11261
+            ]
+          ],
+          "new_marks": [
+            [
+              11714,
+              11731
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              11267,
+              11277
+            ]
+          ],
+          "new_marks": [
+            [
+              11737,
+              11791
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-34",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          11889,
+          12459
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              11889,
+              12459
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-35",
+      "category": "MOVED_AND_MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          12487,
+          12524
+        ],
+        [
+          12529,
+          12545
+        ],
+        [
+          12550,
+          12558
+        ],
+        [
+          12562,
+          12590
+        ],
+        [
+          12603,
+          12642
+        ],
+        [
+          12665,
+          12668
+        ],
+        [
+          12830,
+          12834
+        ],
+        [
+          12952,
+          12979
+        ],
+        [
+          13011,
+          13014
+        ],
+        [
+          13077,
+          13080
+        ],
+        [
+          12460,
+          13090
+        ]
+      ],
+      "new_marks": [
+        [
+          18024,
+          18052
+        ],
+        [
+          18061,
+          18082
+        ],
+        [
+          18086,
+          18108
+        ],
+        [
+          18121,
+          18202
+        ],
+        [
+          18221,
+          18226
+        ],
+        [
+          18231,
+          18234
+        ],
+        [
+          18396,
+          18438
+        ],
+        [
+          18587,
+          18590
+        ],
+        [
+          18653,
+          18656
+        ],
+        [
+          17997,
+          18666
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              12487,
+              12524
+            ]
+          ],
+          "new_marks": [
+            [
+              18024,
+              18052
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12529,
+              12545
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              12550,
+              12558
+            ]
+          ],
+          "new_marks": [
+            [
+              18061,
+              18082
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12562,
+              12590
+            ]
+          ],
+          "new_marks": [
+            [
+              18086,
+              18108
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12603,
+              12642
+            ]
+          ],
+          "new_marks": [
+            [
+              18121,
+              18202
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              18221,
+              18226
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12665,
+              12668
+            ]
+          ],
+          "new_marks": [
+            [
+              18231,
+              18234
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12830,
+              12834
+            ]
+          ],
+          "new_marks": [
+            [
+              18396,
+              18438
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              12952,
+              12979
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              13011,
+              13014
+            ]
+          ],
+          "new_marks": [
+            [
+              18587,
+              18590
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13077,
+              13080
+            ]
+          ],
+          "new_marks": [
+            [
+              18653,
+              18656
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-36",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE",
+        "FORMATTING_ONLY",
+        "MODALITY_SIGNAL_CHANGE",
+        "PERCENTAGE_CHANGE"
+      ],
+      "old_marks": [
+        [
+          13094,
+          13098
+        ],
+        [
+          13120,
+          13122
+        ],
+        [
+          13216,
+          13254
+        ],
+        [
+          13266,
+          13284
+        ],
+        [
+          13290,
+          13298
+        ],
+        [
+          13304,
+          13314
+        ],
+        [
+          13330,
+          13357
+        ],
+        [
+          13374,
+          13447
+        ],
+        [
+          13473,
+          13484
+        ],
+        [
+          13498,
+          13688
+        ],
+        [
+          13761,
+          13772
+        ],
+        [
+          13783,
+          13795
+        ],
+        [
+          13800,
+          13806
+        ],
+        [
+          13823,
+          13827
+        ],
+        [
+          13846,
+          13848
+        ],
+        [
+          13859,
+          13863
+        ],
+        [
+          13876,
+          13879
+        ],
+        [
+          13906,
+          13919
+        ],
+        [
+          13934,
+          13964
+        ],
+        [
+          14018,
+          14052
+        ],
+        [
+          14066,
+          14070
+        ],
+        [
+          14108,
+          14245
+        ],
+        [
+          14262,
+          14392
+        ],
+        [
+          14421,
+          14428
+        ],
+        [
+          14509,
+          14516
+        ],
+        [
+          14527,
+          14530
+        ],
+        [
+          14538,
+          14543
+        ]
+      ],
+      "new_marks": [
+        [
+          12403,
+          12479
+        ],
+        [
+          12485,
+          12735
+        ],
+        [
+          12752,
+          12936
+        ],
+        [
+          13046,
+          13055
+        ],
+        [
+          13061,
+          13065
+        ],
+        [
+          13076,
+          13093
+        ],
+        [
+          13099,
+          13198
+        ],
+        [
+          13215,
+          13219
+        ],
+        [
+          13258,
+          13267
+        ],
+        [
+          13307,
+          13309
+        ],
+        [
+          13343,
+          13378
+        ],
+        [
+          13389,
+          13443
+        ],
+        [
+          13448,
+          13759
+        ],
+        [
+          13776,
+          14015
+        ],
+        [
+          14044,
+          14067
+        ],
+        [
+          14080,
+          14138
+        ],
+        [
+          14165,
+          14194
+        ],
+        [
+          14205,
+          14210
+        ],
+        [
+          14215,
+          14406
+        ],
+        [
+          14460,
+          14465
+        ],
+        [
+          14479,
+          14481
+        ],
+        [
+          14535,
+          14538
+        ],
+        [
+          14567,
+          14582
+        ],
+        [
+          14656,
+          16801
+        ],
+        [
+          16809,
+          16874
+        ],
+        [
+          16880,
+          17592
+        ],
+        [
+          17598,
+          17831
+        ],
+        [
+          17835,
+          17883
+        ],
+        [
+          17888,
+          17996
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              13094,
+              13098
+            ]
+          ],
+          "new_marks": [
+            [
+              12403,
+              12479
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              12485,
+              12735
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13120,
+              13122
+            ]
+          ],
+          "new_marks": [
+            [
+              12752,
+              12936
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13216,
+              13254
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              13266,
+              13284
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              13290,
+              13298
+            ]
+          ],
+          "new_marks": [
+            [
+              13046,
+              13055
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13304,
+              13314
+            ]
+          ],
+          "new_marks": [
+            [
+              13061,
+              13065
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              13076,
+              13093
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13330,
+              13357
+            ]
+          ],
+          "new_marks": [
+            [
+              13099,
+              13198
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13374,
+              13447
+            ]
+          ],
+          "new_marks": [
+            [
+              13215,
+              13219
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13473,
+              13484
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              13498,
+              13688
+            ]
+          ],
+          "new_marks": [
+            [
+              13258,
+              13267
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              13307,
+              13309
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13761,
+              13772
+            ]
+          ],
+          "new_marks": [
+            [
+              13343,
+              13378
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13783,
+              13795
+            ]
+          ],
+          "new_marks": [
+            [
+              13389,
+              13443
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13800,
+              13806
+            ]
+          ],
+          "new_marks": [
+            [
+              13448,
+              13759
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13823,
+              13827
+            ]
+          ],
+          "new_marks": [
+            [
+              13776,
+              14015
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13846,
+              13848
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              13859,
+              13863
+            ]
+          ],
+          "new_marks": [
+            [
+              14044,
+              14067
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13876,
+              13879
+            ]
+          ],
+          "new_marks": [
+            [
+              14080,
+              14138
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13906,
+              13919
+            ]
+          ],
+          "new_marks": [
+            [
+              14165,
+              14194
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              14205,
+              14210
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              13934,
+              13964
+            ]
+          ],
+          "new_marks": [
+            [
+              14215,
+              14406
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14018,
+              14052
+            ]
+          ],
+          "new_marks": [
+            [
+              14460,
+              14465
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14066,
+              14070
+            ]
+          ],
+          "new_marks": [
+            [
+              14479,
+              14481
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14108,
+              14245
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              14262,
+              14392
+            ]
+          ],
+          "new_marks": [
+            [
+              14535,
+              14538
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14421,
+              14428
+            ]
+          ],
+          "new_marks": [
+            [
+              14567,
+              14582
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              14656,
+              16801
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14509,
+              14516
+            ]
+          ],
+          "new_marks": [
+            [
+              16809,
+              16874
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              16880,
+              17592
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14527,
+              14530
+            ]
+          ],
+          "new_marks": [
+            [
+              17598,
+              17831
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              17835,
+              17883
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              14538,
+              14543
+            ]
+          ],
+          "new_marks": [
+            [
+              17888,
+              17996
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-37",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          14759,
+          14909
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              14759,
+              14909
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-38",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          14913,
+          15108
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              14913,
+              15108
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-41",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE",
+        "DATE_DURATION_CHANGE",
+        "FORMATTING_ONLY",
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          15726,
+          15777
+        ],
+        [
+          15789,
+          15832
+        ],
+        [
+          15838,
+          15886
+        ],
+        [
+          16067,
+          16075
+        ],
+        [
+          16116,
+          16145
+        ],
+        [
+          16151,
+          16154
+        ],
+        [
+          16160,
+          16182
+        ],
+        [
+          16377,
+          16474
+        ]
+      ],
+      "new_marks": [
+        [
+          19450,
+          19715
+        ],
+        [
+          19729,
+          20271
+        ],
+        [
+          20308,
+          20333
+        ],
+        [
+          20345,
+          20349
+        ],
+        [
+          20355,
+          20388
+        ],
+        [
+          20569,
+          20612
+        ],
+        [
+          20653,
+          20656
+        ],
+        [
+          20662,
+          20690
+        ],
+        [
+          20696,
+          20767
+        ],
+        [
+          20858,
+          20952
+        ],
+        [
+          21057,
+          21062
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              19450,
+              19715
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              19729,
+              20271
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              15726,
+              15777
+            ]
+          ],
+          "new_marks": [
+            [
+              20308,
+              20333
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              15789,
+              15832
+            ]
+          ],
+          "new_marks": [
+            [
+              20345,
+              20349
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              15838,
+              15886
+            ]
+          ],
+          "new_marks": [
+            [
+              20355,
+              20388
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              16067,
+              16075
+            ]
+          ],
+          "new_marks": [
+            [
+              20569,
+              20612
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              16116,
+              16145
+            ]
+          ],
+          "new_marks": [
+            [
+              20653,
+              20656
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              16151,
+              16154
+            ]
+          ],
+          "new_marks": [
+            [
+              20662,
+              20690
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              16160,
+              16182
+            ]
+          ],
+          "new_marks": [
+            [
+              20696,
+              20767
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              20858,
+              20952
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              16377,
+              16474
+            ]
+          ],
+          "new_marks": [
+            [
+              21057,
+              21062
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-43",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [
+        [
+          17062,
+          17069
+        ],
+        [
+          17144,
+          17145
+        ],
+        [
+          17202,
+          17209
+        ],
+        [
+          17339,
+          17340
+        ],
+        [
+          17754,
+          17764
+        ],
+        [
+          17876,
+          17880
+        ],
+        [
+          18062,
+          18065
+        ],
+        [
+          18126,
+          18132
+        ],
+        [
+          18173,
+          18179
+        ],
+        [
+          18243,
+          18248
+        ]
+      ],
+      "new_marks": [
+        [
+          21640,
+          21646
+        ],
+        [
+          21657,
+          21671
+        ],
+        [
+          21746,
+          21747
+        ],
+        [
+          21791,
+          21797
+        ],
+        [
+          21811,
+          21825
+        ],
+        [
+          21955,
+          21956
+        ],
+        [
+          22370,
+          22386
+        ],
+        [
+          22498,
+          22502
+        ],
+        [
+          22684,
+          22689
+        ],
+        [
+          22736,
+          22738
+        ],
+        [
+          22753,
+          22782
+        ],
+        [
+          22823,
+          22837
+        ],
+        [
+          22901,
+          22906
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              21640,
+              21646
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17062,
+              17069
+            ]
+          ],
+          "new_marks": [
+            [
+              21657,
+              21671
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17144,
+              17145
+            ]
+          ],
+          "new_marks": [
+            [
+              21746,
+              21747
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              21791,
+              21797
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17202,
+              17209
+            ]
+          ],
+          "new_marks": [
+            [
+              21811,
+              21825
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17339,
+              17340
+            ]
+          ],
+          "new_marks": [
+            [
+              21955,
+              21956
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17754,
+              17764
+            ]
+          ],
+          "new_marks": [
+            [
+              22370,
+              22386
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              17876,
+              17880
+            ]
+          ],
+          "new_marks": [
+            [
+              22498,
+              22502
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18062,
+              18065
+            ]
+          ],
+          "new_marks": [
+            [
+              22684,
+              22689
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              22736,
+              22738
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18126,
+              18132
+            ]
+          ],
+          "new_marks": [
+            [
+              22753,
+              22782
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18173,
+              18179
+            ]
+          ],
+          "new_marks": [
+            [
+              22823,
+              22837
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18243,
+              18248
+            ]
+          ],
+          "new_marks": [
+            [
+              22901,
+              22906
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-44",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          18509,
+          18512
+        ],
+        [
+          18575,
+          18578
+        ],
+        [
+          18661,
+          18664
+        ],
+        [
+          18711,
+          18721
+        ],
+        [
+          18912,
+          18916
+        ],
+        [
+          18921,
+          18925
+        ],
+        [
+          19161,
+          19165
+        ],
+        [
+          19170,
+          19174
+        ]
+      ],
+      "new_marks": [
+        [
+          23167,
+          23170
+        ],
+        [
+          23233,
+          23236
+        ],
+        [
+          23319,
+          23322
+        ],
+        [
+          23504,
+          23529
+        ],
+        [
+          23585,
+          23589
+        ],
+        [
+          23594,
+          23598
+        ],
+        [
+          23779,
+          23806
+        ],
+        [
+          23862,
+          23866
+        ],
+        [
+          23871,
+          23875
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              18509,
+              18512
+            ]
+          ],
+          "new_marks": [
+            [
+              23167,
+              23170
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18575,
+              18578
+            ]
+          ],
+          "new_marks": [
+            [
+              23233,
+              23236
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18661,
+              18664
+            ]
+          ],
+          "new_marks": [
+            [
+              23319,
+              23322
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18711,
+              18721
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              23504,
+              23529
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18912,
+              18916
+            ]
+          ],
+          "new_marks": [
+            [
+              23585,
+              23589
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              18921,
+              18925
+            ]
+          ],
+          "new_marks": [
+            [
+              23594,
+              23598
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              23779,
+              23806
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              19161,
+              19165
+            ]
+          ],
+          "new_marks": [
+            [
+              23862,
+              23866
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              19170,
+              19174
+            ]
+          ],
+          "new_marks": [
+            [
+              23871,
+              23875
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-46",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          19472,
+          19485
+        ],
+        [
+          19508,
+          19664
+        ],
+        [
+          19695,
+          19699
+        ],
+        [
+          19776,
+          19778
+        ],
+        [
+          19921,
+          19972
+        ]
+      ],
+      "new_marks": [
+        [
+          24225,
+          24314
+        ],
+        [
+          24391,
+          24393
+        ],
+        [
+          24536,
+          24541
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              19472,
+              19485
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              19508,
+              19664
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              19695,
+              19699
+            ]
+          ],
+          "new_marks": [
+            [
+              24225,
+              24314
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              19776,
+              19778
+            ]
+          ],
+          "new_marks": [
+            [
+              24391,
+              24393
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              19921,
+              19972
+            ]
+          ],
+          "new_marks": [
+            [
+              24536,
+              24541
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-47",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          20056,
+          20059
+        ],
+        [
+          20135,
+          20138
+        ],
+        [
+          20695,
+          20698
+        ],
+        [
+          20748,
+          20751
+        ]
+      ],
+      "new_marks": [
+        [
+          24625,
+          24628
+        ],
+        [
+          24704,
+          24707
+        ],
+        [
+          25264,
+          25267
+        ],
+        [
+          25317,
+          25320
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              20056,
+              20059
+            ]
+          ],
+          "new_marks": [
+            [
+              24625,
+              24628
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              20135,
+              20138
+            ]
+          ],
+          "new_marks": [
+            [
+              24704,
+              24707
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              20695,
+              20698
+            ]
+          ],
+          "new_marks": [
+            [
+              25264,
+              25267
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              20748,
+              20751
+            ]
+          ],
+          "new_marks": [
+            [
+              25317,
+              25320
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-48",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          20896,
+          20901
+        ],
+        [
+          20914,
+          20917
+        ],
+        [
+          21048,
+          21051
+        ]
+      ],
+      "new_marks": [
+        [
+          25465,
+          25470
+        ],
+        [
+          25483,
+          25486
+        ],
+        [
+          25617,
+          25764
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              20896,
+              20901
+            ]
+          ],
+          "new_marks": [
+            [
+              25465,
+              25470
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              20914,
+              20917
+            ]
+          ],
+          "new_marks": [
+            [
+              25483,
+              25486
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              21048,
+              21051
+            ]
+          ],
+          "new_marks": [
+            [
+              25617,
+              25764
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-49",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [],
+      "new_marks": [
+        [
+          26100,
+          26234
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              26100,
+              26234
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-50",
+      "category": "MODIFIED",
+      "node_type": "ARTICLE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          21454,
+          21458
+        ],
+        [
+          21463,
+          21466
+        ],
+        [
+          21496,
+          21499
+        ],
+        [
+          21674,
+          21677
+        ]
+      ],
+      "new_marks": [
+        [
+          26302,
+          26306
+        ],
+        [
+          26311,
+          26314
+        ],
+        [
+          26344,
+          26347
+        ],
+        [
+          26522,
+          26525
+        ],
+        [
+          26735,
+          26878
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              21454,
+              21458
+            ]
+          ],
+          "new_marks": [
+            [
+              26302,
+              26306
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              21463,
+              21466
+            ]
+          ],
+          "new_marks": [
+            [
+              26311,
+              26314
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              21496,
+              21499
+            ]
+          ],
+          "new_marks": [
+            [
+              26344,
+              26347
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              21674,
+              21677
+            ]
+          ],
+          "new_marks": [
+            [
+              26522,
+              26525
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              26735,
+              26878
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-51",
+      "category": "MODIFIED",
+      "node_type": "ARTICLE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          21898,
+          21912
+        ],
+        [
+          21937,
+          21945
+        ]
+      ],
+      "new_marks": [
+        [
+          26890,
+          26895
+        ],
+        [
+          26920,
+          26928
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              21898,
+              21912
+            ]
+          ],
+          "new_marks": [
+            [
+              26890,
+              26895
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              21937,
+              21945
+            ]
+          ],
+          "new_marks": [
+            [
+              26920,
+              26928
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-52",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          21968,
+          21975
+        ],
+        [
+          22026,
+          22030
+        ],
+        [
+          22078,
+          22079
+        ],
+        [
+          22605,
+          22610
+        ]
+      ],
+      "new_marks": [
+        [
+          26951,
+          26979
+        ],
+        [
+          27030,
+          27034
+        ],
+        [
+          27082,
+          27083
+        ],
+        [
+          27609,
+          27710
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              21968,
+              21975
+            ]
+          ],
+          "new_marks": [
+            [
+              26951,
+              26979
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              22026,
+              22030
+            ]
+          ],
+          "new_marks": [
+            [
+              27030,
+              27034
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              22078,
+              22079
+            ]
+          ],
+          "new_marks": [
+            [
+              27082,
+              27083
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              22605,
+              22610
+            ]
+          ],
+          "new_marks": [
+            [
+              27609,
+              27710
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-53",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [
+        [
+          22895,
+          22902
+        ],
+        [
+          23859,
+          23861
+        ]
+      ],
+      "new_marks": [
+        [
+          27995,
+          28023
+        ],
+        [
+          28980,
+          28982
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              22895,
+              22902
+            ]
+          ],
+          "new_marks": [
+            [
+              27995,
+              28023
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              23859,
+              23861
+            ]
+          ],
+          "new_marks": [
+            [
+              28980,
+              28982
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-54",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          24097,
+          24102
+        ]
+      ],
+      "new_marks": [
+        [
+          29218,
+          29223
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              24097,
+              24102
+            ]
+          ],
+          "new_marks": [
+            [
+              29218,
+              29223
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-55",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          24225,
+          24228
+        ]
+      ],
+      "new_marks": [
+        [
+          29346,
+          29349
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              24225,
+              24228
+            ]
+          ],
+          "new_marks": [
+            [
+              29346,
+              29349
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-56",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [
+        [
+          24615,
+          24623
+        ],
+        [
+          24706,
+          24711
+        ],
+        [
+          24805,
+          24813
+        ],
+        [
+          24906,
+          24914
+        ],
+        [
+          25049,
+          25060
+        ],
+        [
+          25066,
+          25069
+        ],
+        [
+          25166,
+          25169
+        ],
+        [
+          25190,
+          25198
+        ],
+        [
+          25248,
+          25348
+        ],
+        [
+          25368,
+          25390
+        ]
+      ],
+      "new_marks": [
+        [
+          29736,
+          29744
+        ],
+        [
+          29827,
+          29832
+        ],
+        [
+          29926,
+          29934
+        ],
+        [
+          30027,
+          30035
+        ],
+        [
+          30175,
+          30176
+        ],
+        [
+          30273,
+          30276
+        ],
+        [
+          30297,
+          30305
+        ],
+        [
+          30355,
+          30389
+        ],
+        [
+          30409,
+          30429
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              24615,
+              24623
+            ]
+          ],
+          "new_marks": [
+            [
+              29736,
+              29744
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              24706,
+              24711
+            ]
+          ],
+          "new_marks": [
+            [
+              29827,
+              29832
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              24805,
+              24813
+            ]
+          ],
+          "new_marks": [
+            [
+              29926,
+              29934
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              24906,
+              24914
+            ]
+          ],
+          "new_marks": [
+            [
+              30027,
+              30035
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25049,
+              25060
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              25066,
+              25069
+            ]
+          ],
+          "new_marks": [
+            [
+              30175,
+              30176
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25166,
+              25169
+            ]
+          ],
+          "new_marks": [
+            [
+              30273,
+              30276
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25190,
+              25198
+            ]
+          ],
+          "new_marks": [
+            [
+              30297,
+              30305
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25248,
+              25348
+            ]
+          ],
+          "new_marks": [
+            [
+              30355,
+              30389
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25368,
+              25390
+            ]
+          ],
+          "new_marks": [
+            [
+              30409,
+              30429
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-58",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          25511,
+          25514
+        ],
+        [
+          25539,
+          25542
+        ],
+        [
+          25580,
+          25583
+        ],
+        [
+          25776,
+          25779
+        ],
+        [
+          25951,
+          26116
+        ],
+        [
+          26236,
+          26239
+        ]
+      ],
+      "new_marks": [
+        [
+          30550,
+          30553
+        ],
+        [
+          30578,
+          30581
+        ],
+        [
+          30619,
+          30622
+        ],
+        [
+          30815,
+          30818
+        ],
+        [
+          31109,
+          31112
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              25511,
+              25514
+            ]
+          ],
+          "new_marks": [
+            [
+              30550,
+              30553
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25539,
+              25542
+            ]
+          ],
+          "new_marks": [
+            [
+              30578,
+              30581
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25580,
+              25583
+            ]
+          ],
+          "new_marks": [
+            [
+              30619,
+              30622
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25776,
+              25779
+            ]
+          ],
+          "new_marks": [
+            [
+              30815,
+              30818
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              25951,
+              26116
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              26236,
+              26239
+            ]
+          ],
+          "new_marks": [
+            [
+              31109,
+              31112
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-59",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          26417,
+          26422
+        ],
+        [
+          26761,
+          26764
+        ]
+      ],
+      "new_marks": [
+        [
+          31290,
+          31295
+        ],
+        [
+          31634,
+          31637
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              26417,
+              26422
+            ]
+          ],
+          "new_marks": [
+            [
+              31290,
+              31295
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              26761,
+              26764
+            ]
+          ],
+          "new_marks": [
+            [
+              31634,
+              31637
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-61",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          26925,
+          27406
+        ],
+        [
+          27478,
+          27481
+        ]
+      ],
+      "new_marks": [
+        [
+          31833,
+          31923
+        ],
+        [
+          31960,
+          31987
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              26925,
+              27406
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              31833,
+              31923
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              27478,
+              27481
+            ]
+          ],
+          "new_marks": [
+            [
+              31960,
+              31987
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-63",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          27931,
+          28308
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              27931,
+              28308
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-65",
+      "category": "DELETED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [
+        [
+          28341,
+          28672
+        ]
+      ],
+      "new_marks": [],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              28341,
+              28672
+            ]
+          ],
+          "new_marks": []
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-66",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          29234,
+          29238
+        ]
+      ],
+      "new_marks": [
+        [
+          33186,
+          33190
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              29234,
+              29238
+            ]
+          ],
+          "new_marks": [
+            [
+              33186,
+              33190
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-70",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          30564,
+          30581
+        ],
+        [
+          30599,
+          30640
+        ],
+        [
+          30661,
+          30727
+        ],
+        [
+          30756,
+          30759
+        ],
+        [
+          30764,
+          30767
+        ],
+        [
+          30855,
+          30859
+        ],
+        [
+          31111,
+          31114
+        ]
+      ],
+      "new_marks": [
+        [
+          34516,
+          34536
+        ],
+        [
+          34554,
+          34610
+        ],
+        [
+          34631,
+          34743
+        ],
+        [
+          34772,
+          34776
+        ],
+        [
+          34781,
+          34784
+        ],
+        [
+          34872,
+          34876
+        ],
+        [
+          35128,
+          35131
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              30564,
+              30581
+            ]
+          ],
+          "new_marks": [
+            [
+              34516,
+              34536
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              30599,
+              30640
+            ]
+          ],
+          "new_marks": [
+            [
+              34554,
+              34610
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              30661,
+              30727
+            ]
+          ],
+          "new_marks": [
+            [
+              34631,
+              34743
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              30756,
+              30759
+            ]
+          ],
+          "new_marks": [
+            [
+              34772,
+              34776
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              30764,
+              30767
+            ]
+          ],
+          "new_marks": [
+            [
+              34781,
+              34784
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              30855,
+              30859
+            ]
+          ],
+          "new_marks": [
+            [
+              34872,
+              34876
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31111,
+              31114
+            ]
+          ],
+          "new_marks": [
+            [
+              35128,
+              35131
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-71",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          31290,
+          31324
+        ]
+      ],
+      "new_marks": [
+        [
+          35307,
+          35337
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31290,
+              31324
+            ]
+          ],
+          "new_marks": [
+            [
+              35307,
+              35337
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-72",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          31423,
+          31426
+        ]
+      ],
+      "new_marks": [
+        [
+          35436,
+          35439
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31423,
+              31426
+            ]
+          ],
+          "new_marks": [
+            [
+              35436,
+              35439
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-73",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "MODALITY_SIGNAL_CHANGE"
+      ],
+      "old_marks": [
+        [
+          31580,
+          31607
+        ],
+        [
+          31630,
+          31651
+        ],
+        [
+          31666,
+          31669
+        ],
+        [
+          31680,
+          31688
+        ],
+        [
+          31694,
+          31697
+        ],
+        [
+          31702,
+          31717
+        ],
+        [
+          31721,
+          31749
+        ],
+        [
+          31754,
+          31771
+        ]
+      ],
+      "new_marks": [
+        [
+          35593,
+          35601
+        ],
+        [
+          35624,
+          35719
+        ],
+        [
+          35734,
+          35773
+        ],
+        [
+          35778,
+          35786
+        ],
+        [
+          35793,
+          35815
+        ],
+        [
+          35821,
+          35825
+        ],
+        [
+          35830,
+          35848
+        ],
+        [
+          35856,
+          35863
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31580,
+              31607
+            ]
+          ],
+          "new_marks": [
+            [
+              35593,
+              35601
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31630,
+              31651
+            ]
+          ],
+          "new_marks": [
+            [
+              35624,
+              35719
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31666,
+              31669
+            ]
+          ],
+          "new_marks": [
+            [
+              35734,
+              35773
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              35778,
+              35786
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31680,
+              31688
+            ]
+          ],
+          "new_marks": [
+            [
+              35793,
+              35815
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31694,
+              31697
+            ]
+          ],
+          "new_marks": [
+            [
+              35821,
+              35825
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31702,
+              31717
+            ]
+          ],
+          "new_marks": [
+            [
+              35830,
+              35848
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              31721,
+              31749
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              31754,
+              31771
+            ]
+          ],
+          "new_marks": [
+            [
+              35856,
+              35863
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-74",
+      "category": "MODIFIED",
+      "node_type": "ARTICLE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          31803,
+          31806
+        ]
+      ],
+      "new_marks": [
+        [
+          35895,
+          35898
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31803,
+              31806
+            ]
+          ],
+          "new_marks": [
+            [
+              35895,
+              35898
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-75",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          31854,
+          31857
+        ]
+      ],
+      "new_marks": [
+        [
+          35946,
+          35949
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31854,
+              31857
+            ]
+          ],
+          "new_marks": [
+            [
+              35946,
+              35949
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-76",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          31969,
+          31972
+        ]
+      ],
+      "new_marks": [
+        [
+          36061,
+          36064
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              31969,
+              31972
+            ]
+          ],
+          "new_marks": [
+            [
+              36061,
+              36064
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-77",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          32133,
+          32136
+        ],
+        [
+          32206,
+          32209
+        ]
+      ],
+      "new_marks": [
+        [
+          36225,
+          36228
+        ],
+        [
+          36298,
+          36301
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              32133,
+              32136
+            ]
+          ],
+          "new_marks": [
+            [
+              36225,
+              36228
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32206,
+              32209
+            ]
+          ],
+          "new_marks": [
+            [
+              36298,
+              36301
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-78",
+      "category": "MODIFIED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "TEXT_EDIT"
+      ],
+      "old_marks": [
+        [
+          32274,
+          32277
+        ],
+        [
+          32405,
+          32408
+        ],
+        [
+          32478,
+          32496
+        ],
+        [
+          32512,
+          32565
+        ],
+        [
+          32596,
+          32604
+        ],
+        [
+          32624,
+          32636
+        ],
+        [
+          32698,
+          32700
+        ],
+        [
+          32737,
+          32741
+        ]
+      ],
+      "new_marks": [
+        [
+          36366,
+          36369
+        ],
+        [
+          36497,
+          36500
+        ],
+        [
+          36525,
+          36594
+        ],
+        [
+          36651,
+          36658
+        ],
+        [
+          36663,
+          36668
+        ],
+        [
+          36695,
+          36698
+        ],
+        [
+          36796,
+          36798
+        ],
+        [
+          36822,
+          36839
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              32274,
+              32277
+            ]
+          ],
+          "new_marks": [
+            [
+              36366,
+              36369
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32405,
+              32408
+            ]
+          ],
+          "new_marks": [
+            [
+              36497,
+              36500
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              36525,
+              36594
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32478,
+              32496
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              36651,
+              36658
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32512,
+              32565
+            ]
+          ],
+          "new_marks": [
+            [
+              36663,
+              36668
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              36695,
+              36698
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32596,
+              32604
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              32624,
+              32636
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              32698,
+              32700
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              36796,
+              36798
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              32737,
+              32741
+            ]
+          ],
+          "new_marks": [
+            [
+              36822,
+              36839
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-80",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [],
+      "new_marks": [
+        [
+          1571,
+          1649
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              1571,
+              1649
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-81",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [],
+      "new_marks": [
+        [
+          1653,
+          2251
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              1653,
+              2251
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-82",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [],
+      "new_marks": [
+        [
+          2888,
+          3132
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              2888,
+              3132
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-83",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [],
+      "new_marks": [
+        [
+          3137,
+          3234
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              3137,
+              3234
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-84",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [],
+      "new_marks": [
+        [
+          3805,
+          3980
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              3805,
+              3980
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-85",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [],
+      "new_marks": [
+        [
+          4337,
+          5108
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              4337,
+              5108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-86",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [],
+      "old_marks": [],
+      "new_marks": [
+        [
+          5866,
+          5979
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              5866,
+              5979
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "prediction_id": "row-87",
+      "category": "ADDED",
+      "node_type": "CLAUSE",
+      "semantic_signals": [
+        "CROSS_REF_CHANGE"
+      ],
+      "old_marks": [],
+      "new_marks": [
+        [
+          32466,
+          32624
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              32466,
+              32624
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

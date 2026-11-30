@@ -1,0 +1,236 @@
+[
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C001",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C002",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C003",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C004",
+    "labels": [
+      "TABLE_CELL",
+      "MODIFIED"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C005",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C006",
+    "labels": [
+      "TABLE_CELL",
+      "PERCENTAGE_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C007",
+    "labels": [
+      "TABLE_CELL",
+      "DATE_DURATION_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C008",
+    "labels": [
+      "TABLE_ROW_DELETED"
+    ],
+    "both_endpoint_values_highlighted": false,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C009",
+    "labels": [
+      "TABLE_ROW_ADDED"
+    ],
+    "both_endpoint_values_highlighted": false,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "structured_text",
+    "review_item_id": "T01-C010",
+    "labels": [
+      "TABLE_ROW_MOVED"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C001",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C002",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C003",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C004",
+    "labels": [
+      "TABLE_CELL",
+      "MODIFIED"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C005",
+    "labels": [
+      "TABLE_CELL",
+      "MONEY_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C006",
+    "labels": [
+      "TABLE_CELL",
+      "PERCENTAGE_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C007",
+    "labels": [
+      "TABLE_CELL",
+      "DATE_DURATION_CHANGE"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C008",
+    "labels": [
+      "TABLE_ROW_DELETED"
+    ],
+    "both_endpoint_values_highlighted": false,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C009",
+    "labels": [
+      "TABLE_ROW_ADDED"
+    ],
+    "both_endpoint_values_highlighted": false,
+    "single_diff_opcode_has_both_endpoints": false,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  },
+  {
+    "mode": "flat_text",
+    "review_item_id": "T01-C010",
+    "labels": [
+      "TABLE_ROW_MOVED"
+    ],
+    "both_endpoint_values_highlighted": true,
+    "single_diff_opcode_has_both_endpoints": true,
+    "native_cell_or_row_relation_available": false,
+    "note": "Diagnostic source overlap, not proof of correct cell/row alignment."
+  }
+]

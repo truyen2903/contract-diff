@@ -1,0 +1,450 @@
+{
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "decisions_sha256": "907bad736038da69326e096905066faaf2e31548afda649b982b1afb940d0725",
+  "scoring_target": "text_change",
+  "semantic_fields_scored": false,
+  "contractdiff_executed": true,
+  "scientific_eligible": false,
+  "label_status": "MIXED_HUMAN_AI_REVIEW",
+  "human_reviewed_regions": 17,
+  "ai_reviewed_regions": 110,
+  "label_quality_audit": {
+    "raw_reference_event_count": 297,
+    "unique_excerpt_groups": 296,
+    "duplicate_excerpt_groups": [
+      {
+        "review_item_id": "N03-C001",
+        "event_ids": [
+          "N03-C001-L001",
+          "N03-C001-L002"
+        ],
+        "labels": [
+          [
+            "MODIFIED"
+          ],
+          [
+            "FORMAT_ONLY"
+          ]
+        ],
+        "same_endpoints": true
+      }
+    ],
+    "frozen_labels_changed": false,
+    "note": "Repeated endpoints are reported explicitly; raw coverage is not an atomic-event metric. No label was silently removed or rewritten."
+  },
+  "pairs": [
+    {
+      "mode": "structured_text",
+      "pair_id": "N01",
+      "case_kind": "NATURAL",
+      "output_available": false,
+      "expected_text_change": true,
+      "predicted_text_change": null,
+      "correct_pair_verdict": null,
+      "elapsed_seconds": 2.308043799999723,
+      "skipped_inexact_segments": 0,
+      "error": {
+        "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+        "detail": "STAGE2_ORPHAN_CLAUSE: score_work 5000042 > 5000000"
+      }
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "N01",
+      "case_kind": "NATURAL",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 2.259150000001682,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "structured_text",
+      "pair_id": "N02",
+      "case_kind": "NATURAL",
+      "output_available": false,
+      "expected_text_change": true,
+      "predicted_text_change": null,
+      "correct_pair_verdict": null,
+      "elapsed_seconds": 2.344666099997994,
+      "skipped_inexact_segments": 0,
+      "error": {
+        "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+        "detail": "B3 tokenization: b3_token_ops 20112 > 20000"
+      }
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "N02",
+      "case_kind": "NATURAL",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.8758076000012807,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "structured_text",
+      "pair_id": "N03",
+      "case_kind": "NATURAL",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 1.418379200000345,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "N03",
+      "case_kind": "NATURAL",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.6907906999986153,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "structured_text",
+      "pair_id": "T01",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.6935307000021567,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "T01",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.391518399999768,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "structured_text",
+      "pair_id": "T02",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.6672108000020671,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "T02",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": true,
+      "predicted_text_change": true,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.3328567999997176,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "structured_text",
+      "pair_id": "T03",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": false,
+      "predicted_text_change": false,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 0.5895477999983996,
+      "skipped_inexact_segments": 0,
+      "error": null
+    },
+    {
+      "mode": "flat_text",
+      "pair_id": "T03",
+      "case_kind": "CONTROLLED_TABLE",
+      "output_available": true,
+      "expected_text_change": false,
+      "predicted_text_change": false,
+      "correct_pair_verdict": true,
+      "elapsed_seconds": 7.500002539018169e-06,
+      "skipped_inexact_segments": 0,
+      "error": null
+    }
+  ],
+  "modes": {
+    "structured_text": {
+      "successful_pairs": 4,
+      "total_pairs": 6,
+      "correct_pair_verdicts_among_successful": 4,
+      "region_diagnostic": {
+        "positive_reference_items": 126,
+        "positive_items_with_successful_output": 48,
+        "positive_items_with_resolved_anchors": 48,
+        "positive_items_touched": 48,
+        "paired_eligible_items_with_output": 45,
+        "paired_record_endpoint_hits": 40,
+        "unserved_positive_items": 78,
+        "unresolved_positive_anchors_with_output": 0,
+        "negative_reference_items": 1,
+        "negative_items_with_output": 1,
+        "negative_items_touched": 0
+      },
+      "event_diagnostic": {
+        "positive_reference_items": 296,
+        "positive_items_with_successful_output": 49,
+        "positive_items_with_resolved_anchors": 49,
+        "positive_items_touched": 49,
+        "paired_eligible_items_with_output": 46,
+        "paired_record_endpoint_hits": 41,
+        "unserved_positive_items": 247,
+        "unresolved_positive_anchors_with_output": 0,
+        "negative_reference_items": 1,
+        "negative_items_with_output": 1,
+        "negative_items_touched": 0
+      },
+      "regions_by_origin": {
+        "human": {
+          "positive_reference_items": 16,
+          "positive_items_with_successful_output": 3,
+          "positive_items_with_resolved_anchors": 3,
+          "positive_items_touched": 3,
+          "paired_eligible_items_with_output": 3,
+          "paired_record_endpoint_hits": 2,
+          "unserved_positive_items": 13,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 1,
+          "negative_items_with_output": 1,
+          "negative_items_touched": 0
+        },
+        "ai": {
+          "positive_reference_items": 110,
+          "positive_items_with_successful_output": 45,
+          "positive_items_with_resolved_anchors": 45,
+          "positive_items_touched": 45,
+          "paired_eligible_items_with_output": 42,
+          "paired_record_endpoint_hits": 38,
+          "unserved_positive_items": 65,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 0,
+          "negative_items_with_output": 0,
+          "negative_items_touched": 0
+        }
+      },
+      "regions_by_kind": {
+        "NATURAL": {
+          "positive_reference_items": 115,
+          "positive_items_with_successful_output": 37,
+          "positive_items_with_resolved_anchors": 37,
+          "positive_items_touched": 37,
+          "paired_eligible_items_with_output": 36,
+          "paired_record_endpoint_hits": 32,
+          "unserved_positive_items": 78,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 0,
+          "negative_items_with_output": 0,
+          "negative_items_touched": 0
+        },
+        "CONTROLLED_TABLE": {
+          "positive_reference_items": 11,
+          "positive_items_with_successful_output": 11,
+          "positive_items_with_resolved_anchors": 11,
+          "positive_items_touched": 11,
+          "paired_eligible_items_with_output": 9,
+          "paired_record_endpoint_hits": 8,
+          "unserved_positive_items": 0,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 1,
+          "negative_items_with_output": 1,
+          "negative_items_touched": 0
+        }
+      }
+    },
+    "flat_text": {
+      "successful_pairs": 6,
+      "total_pairs": 6,
+      "correct_pair_verdicts_among_successful": 6,
+      "region_diagnostic": {
+        "positive_reference_items": 126,
+        "positive_items_with_successful_output": 126,
+        "positive_items_with_resolved_anchors": 126,
+        "positive_items_touched": 126,
+        "paired_eligible_items_with_output": 123,
+        "paired_record_endpoint_hits": 116,
+        "unserved_positive_items": 0,
+        "unresolved_positive_anchors_with_output": 0,
+        "negative_reference_items": 1,
+        "negative_items_with_output": 1,
+        "negative_items_touched": 0
+      },
+      "event_diagnostic": {
+        "positive_reference_items": 296,
+        "positive_items_with_successful_output": 296,
+        "positive_items_with_resolved_anchors": 296,
+        "positive_items_touched": 296,
+        "paired_eligible_items_with_output": 277,
+        "paired_record_endpoint_hits": 135,
+        "unserved_positive_items": 0,
+        "unresolved_positive_anchors_with_output": 0,
+        "negative_reference_items": 1,
+        "negative_items_with_output": 1,
+        "negative_items_touched": 0
+      },
+      "regions_by_origin": {
+        "human": {
+          "positive_reference_items": 16,
+          "positive_items_with_successful_output": 16,
+          "positive_items_with_resolved_anchors": 16,
+          "positive_items_touched": 16,
+          "paired_eligible_items_with_output": 16,
+          "paired_record_endpoint_hits": 14,
+          "unserved_positive_items": 0,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 1,
+          "negative_items_with_output": 1,
+          "negative_items_touched": 0
+        },
+        "ai": {
+          "positive_reference_items": 110,
+          "positive_items_with_successful_output": 110,
+          "positive_items_with_resolved_anchors": 110,
+          "positive_items_touched": 110,
+          "paired_eligible_items_with_output": 107,
+          "paired_record_endpoint_hits": 102,
+          "unserved_positive_items": 0,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 0,
+          "negative_items_with_output": 0,
+          "negative_items_touched": 0
+        }
+      },
+      "regions_by_kind": {
+        "NATURAL": {
+          "positive_reference_items": 115,
+          "positive_items_with_successful_output": 115,
+          "positive_items_with_resolved_anchors": 115,
+          "positive_items_touched": 115,
+          "paired_eligible_items_with_output": 114,
+          "paired_record_endpoint_hits": 113,
+          "unserved_positive_items": 0,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 0,
+          "negative_items_with_output": 0,
+          "negative_items_touched": 0
+        },
+        "CONTROLLED_TABLE": {
+          "positive_reference_items": 11,
+          "positive_items_with_successful_output": 11,
+          "positive_items_with_resolved_anchors": 11,
+          "positive_items_touched": 11,
+          "paired_eligible_items_with_output": 9,
+          "paired_record_endpoint_hits": 3,
+          "unserved_positive_items": 0,
+          "unresolved_positive_anchors_with_output": 0,
+          "negative_reference_items": 1,
+          "negative_items_with_output": 1,
+          "negative_items_touched": 0
+        }
+      }
+    }
+  },
+  "pdf_smoke": [
+    {
+      "mode": "original_pdf_smoke",
+      "pair_id": "N01",
+      "inputs": {
+        "old": {
+          "file": "sources\\S01.pdf",
+          "sha256": "8ea38afb143dbf00a269b0fcbe24ba2e36b345d546a269ae44d785579934b31b",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        },
+        "new": {
+          "file": "sources\\S02.pdf",
+          "sha256": "3be7d74237aee3897cbe43ec1fd2e0ab4948bb2d26e2697bfeb31ab4d0a3ab0f",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        }
+      },
+      "prediction_used_gold_labels": false,
+      "contractdiff_executed": true,
+      "status": "REJECTED_OR_FAILED",
+      "elapsed_seconds": 17.582640399999946,
+      "exception_type": "HTTPException",
+      "status_code": 422,
+      "detail": {
+        "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+        "detail": "vectorization: score_work 5064921 > 5000000"
+      }
+    },
+    {
+      "mode": "original_pdf_smoke",
+      "pair_id": "N02",
+      "inputs": {
+        "old": {
+          "file": "sources\\S03.pdf",
+          "sha256": "8b6e4539dfd12295ac8255c9dde830ef11677ac1062eb0ce29ccc7e8c81e47ff",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        },
+        "new": {
+          "file": "sources\\S04.pdf",
+          "sha256": "65043eb9451afd20a06bcddc5b1dc7d9d1a2650fb071a860d591419f672bc7db",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        }
+      },
+      "prediction_used_gold_labels": false,
+      "contractdiff_executed": true,
+      "status": "REJECTED_OR_FAILED",
+      "elapsed_seconds": 20.235133700000006,
+      "exception_type": "HTTPException",
+      "status_code": 422,
+      "detail": {
+        "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+        "detail": "STAGE1_ARTICLE: score_work 5001919 > 5000000"
+      }
+    },
+    {
+      "mode": "original_pdf_smoke",
+      "pair_id": "N03",
+      "inputs": {
+        "old": {
+          "file": "sources\\S05.pdf",
+          "sha256": "1656fd3bf254ea8ac07d86294174421f1e3d4577d6b6d266c99cfca194dd7328",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        },
+        "new": {
+          "file": "sources\\S06.pdf",
+          "sha256": "c85d865017567c36890635de137a647ba7d0a68513ef24e812b1ffcc07085c83",
+          "scope": "FULL_ORIGINAL_PDF_NOT_CANONICAL_GOLD_SCOPE"
+        }
+      },
+      "prediction_used_gold_labels": false,
+      "contractdiff_executed": true,
+      "status": "REJECTED_OR_FAILED",
+      "elapsed_seconds": 13.086302700001397,
+      "exception_type": "HTTPException",
+      "status_code": 422,
+      "detail": {
+        "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+        "detail": "STAGE1_ARTICLE: score_work 5002397 > 5000000"
+      }
+    }
+  ],
+  "not_measured": [
+    "RQ1_F1",
+    "RQ2_F1",
+    "atomic_event_F1",
+    "semantic_accuracy",
+    "general_false_positive_rate"
+  ]
+}

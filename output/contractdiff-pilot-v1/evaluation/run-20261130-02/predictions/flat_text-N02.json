@@ -1,0 +1,3152 @@
+{
+  "is_identical": false,
+  "is_token_identical": false,
+  "old_length": 41579,
+  "new_length": 42952,
+  "changes": [
+    {
+      "type": "replace",
+      "old_text": "Các định nghĩa và diễn",
+      "new_text": "Diễn",
+      "old_span": {
+        "start": 8,
+        "end": 30
+      },
+      "new_span": {
+        "start": 8,
+        "end": 12
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 59,
+        "end": 62
+      },
+      "new_span": {
+        "start": 41,
+        "end": 44
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là.....",
+      "new_text": "là...",
+      "old_span": {
+        "start": 138,
+        "end": 145
+      },
+      "new_span": {
+        "start": 120,
+        "end": 125
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 161,
+        "end": 164
+      },
+      "new_span": {
+        "start": 141,
+        "end": 144
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là.........",
+      "new_text": "tư vấn là...",
+      "old_span": {
+        "start": 186,
+        "end": 197
+      },
+      "new_span": {
+        "start": 166,
+        "end": 178
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà thầu).",
+      "new_text": "Nhà thầu tư vấn).",
+      "old_span": {
+        "start": 207,
+        "end": 217
+      },
+      "new_span": {
+        "start": 188,
+        "end": 205
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 341,
+        "end": 344
+      },
+      "new_span": {
+        "start": 329,
+        "end": 332
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 437,
+        "end": 440
+      },
+      "new_span": {
+        "start": 425,
+        "end": 428
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 460,
+        "end": 463
+      },
+      "new_span": {
+        "start": 448,
+        "end": 451
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 485,
+        "end": 488
+      },
+      "new_span": {
+        "start": 473,
+        "end": 476
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 509,
+        "end": 512
+      },
+      "new_span": {
+        "start": 497,
+        "end": 500
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 553,
+        "end": 556
+      },
+      "new_span": {
+        "start": 541,
+        "end": 544
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "việc",
+      "new_text": "việc.",
+      "old_span": {
+        "start": 579,
+        "end": 583
+      },
+      "new_span": {
+        "start": 567,
+        "end": 572
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 596,
+        "end": 599
+      },
+      "new_span": {
+        "start": 585,
+        "end": 588
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 594,
+        "end": 600
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 619,
+        "end": 622
+      },
+      "new_span": {
+        "start": 615,
+        "end": 618
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 624,
+        "end": 630
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 641,
+        "end": 644
+      },
+      "new_span": {
+        "start": 644,
+        "end": 647
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 660,
+        "end": 663
+      },
+      "new_span": {
+        "start": 663,
+        "end": 666
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 672,
+        "end": 678
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 690,
+        "end": 693
+      },
+      "new_span": {
+        "start": 700,
+        "end": 703
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 709,
+        "end": 715
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 775,
+        "end": 778
+      },
+      "new_span": {
+        "start": 792,
+        "end": 795
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 801,
+        "end": 807
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 847,
+        "end": 850
+      },
+      "new_span": {
+        "start": 871,
+        "end": 874
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Điều 2",
+      "new_text": "Điều...",
+      "old_span": {
+        "start": 890,
+        "end": 896
+      },
+      "new_span": {
+        "start": 914,
+        "end": 921
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 904,
+        "end": 907
+      },
+      "new_span": {
+        "start": 929,
+        "end": 932
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 938,
+        "end": 944
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hồ sơ mời thầu",
+      "new_text": "HSMT",
+      "old_span": {
+        "start": 937,
+        "end": 951
+      },
+      "new_span": {
+        "start": 969,
+        "end": 973
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 958,
+        "end": 972
+      },
+      "new_span": {
+        "start": 980,
+        "end": 985
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 977,
+        "end": 980
+      },
+      "new_span": {
+        "start": 990,
+        "end": 993
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "[Hồ sơ mời thầu",
+      "new_text": "[HSMT",
+      "old_span": {
+        "start": 1040,
+        "end": 1055
+      },
+      "new_span": {
+        "start": 1053,
+        "end": 1058
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 1062,
+        "end": 1076
+      },
+      "new_span": {
+        "start": 1065,
+        "end": 1070
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 1081,
+        "end": 1084
+      },
+      "new_span": {
+        "start": 1075,
+        "end": 1078
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hồ sơ Dự",
+      "new_text": "HSDT (hoặc HSĐX) của Nhà",
+      "old_span": {
+        "start": 1098,
+        "end": 1106
+      },
+      "new_span": {
+        "start": 1092,
+        "end": 1116
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "(hoặc Hồ sơ đề xuất) của nhà thầu",
+      "new_text": "tư vấn",
+      "old_span": {
+        "start": 1112,
+        "end": 1145
+      },
+      "new_span": {
+        "start": 1122,
+        "end": 1128
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "[Hồ sơ dự",
+      "new_text": "[HSDT (hoặc HSĐX) của Nhà",
+      "old_span": {
+        "start": 1198,
+        "end": 1207
+      },
+      "new_span": {
+        "start": 1181,
+        "end": 1206
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "(hoặc sồ sơ đề xuất) của nhà thầu].",
+      "new_text": "tư vấn].",
+      "old_span": {
+        "start": 1213,
+        "end": 1248
+      },
+      "new_span": {
+        "start": 1212,
+        "end": 1220
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 1280,
+        "end": 1283
+      },
+      "new_span": {
+        "start": 1252,
+        "end": 1255
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 1261,
+        "end": 1267
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ mời thầu",
+      "new_text": "HSMT",
+      "old_span": {
+        "start": 1357,
+        "end": 1371
+      },
+      "new_span": {
+        "start": 1336,
+        "end": 1340
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu).",
+      "new_text": "HSYC).",
+      "old_span": {
+        "start": 1378,
+        "end": 1393
+      },
+      "new_span": {
+        "start": 1347,
+        "end": 1353
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 1405,
+        "end": 1408
+      },
+      "new_span": {
+        "start": 1365,
+        "end": 1368
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 1421,
+        "end": 1424
+      },
+      "new_span": {
+        "start": 1381,
+        "end": 1384
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 1390,
+        "end": 1396
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "được hiểu",
+      "old_span": null,
+      "new_span": {
+        "start": 1520,
+        "end": 1529
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "các",
+      "old_span": null,
+      "new_span": {
+        "start": 1533,
+        "end": 1536
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "theo",
+      "old_span": null,
+      "new_span": {
+        "start": 1542,
+        "end": 1546
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nghỉ,",
+      "new_text": "chủ nhật,",
+      "old_span": {
+        "start": 1582,
+        "end": 1587
+      },
+      "new_span": {
+        "start": 1568,
+        "end": 1577
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "nghỉ",
+      "old_span": null,
+      "new_span": {
+        "start": 1583,
+        "end": 1587
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Bất khả kháng được định nghĩa tại Điều 21 [Rủi ro và bất khả kháng].\n17.",
+      "new_text": "",
+      "old_span": {
+        "start": 1634,
+        "end": 1706
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "xã",
+      "new_text": "Xã",
+      "old_span": {
+        "start": 1760,
+        "end": 1762
+      },
+      "new_span": {
+        "start": 1682,
+        "end": 1684
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 1767,
+        "end": 1770
+      },
+      "new_span": {
+        "start": 1689,
+        "end": 1692
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Loại hợp đồng\nLoại hợp đồng: [quy định tại ĐKCT]\nĐiều 3.",
+      "old_span": null,
+      "new_span": {
+        "start": 1717,
+        "end": 1773
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 1801,
+        "end": 1804
+      },
+      "new_span": {
+        "start": 1780,
+        "end": 1783
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 1853,
+        "end": 1856
+      },
+      "new_span": {
+        "start": 1832,
+        "end": 1835
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 1958,
+        "end": 1961
+      },
+      "new_span": {
+        "start": 1937,
+        "end": 1940
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 1997,
+        "end": 2000
+      },
+      "new_span": {
+        "start": 1976,
+        "end": 1979
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 2045,
+        "end": 2048
+      },
+      "new_span": {
+        "start": 2024,
+        "end": 2027
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hồ sơ mời thầu",
+      "new_text": "HSMT",
+      "old_span": {
+        "start": 2300,
+        "end": 2314
+      },
+      "new_span": {
+        "start": 2279,
+        "end": 2283
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu",
+      "new_text": "HSYC",
+      "old_span": {
+        "start": 2320,
+        "end": 2333
+      },
+      "new_span": {
+        "start": 2289,
+        "end": 2293
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên giao thầu;",
+      "new_text": "Chủ đầu tư;",
+      "old_span": {
+        "start": 2338,
+        "end": 2352
+      },
+      "new_span": {
+        "start": 2298,
+        "end": 2309
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hồ sơ dự",
+      "new_text": "HSDT hoặc HSĐX của Nhà",
+      "old_span": {
+        "start": 2404,
+        "end": 2412
+      },
+      "new_span": {
+        "start": 2361,
+        "end": 2383
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hoặc hồ sơ đề xuất của bên nhận thầu;",
+      "new_text": "tư vấn;",
+      "old_span": {
+        "start": 2418,
+        "end": 2455
+      },
+      "new_span": {
+        "start": 2389,
+        "end": 2396
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "3.",
+      "new_text": "4.",
+      "old_span": {
+        "start": 2708,
+        "end": 2710
+      },
+      "new_span": {
+        "start": 2649,
+        "end": 2651
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "bên nhận",
+      "new_text": "",
+      "old_span": {
+        "start": 2830,
+        "end": 2838
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 2920,
+        "end": 2923
+      },
+      "new_span": {
+        "start": 2852,
+        "end": 2855
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "mọi hậu quả",
+      "new_text": "trách nhiệm",
+      "old_span": {
+        "start": 3115,
+        "end": 3126
+      },
+      "new_span": {
+        "start": 3047,
+        "end": 3058
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "4.",
+      "new_text": "5.",
+      "old_span": {
+        "start": 3177,
+        "end": 3179
+      },
+      "new_span": {
+        "start": 3109,
+        "end": 3111
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 3219,
+        "end": 3222
+      },
+      "new_span": {
+        "start": 3151,
+        "end": 3154
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 3316,
+        "end": 3319
+      },
+      "new_span": {
+        "start": 3248,
+        "end": 3251
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "này",
+      "new_text": "[quy định tại ĐKCT].\nĐiều 6. Bảo đảm thực hiện hợp đồng (nếu có) và bảo lãnh tạm ứng hợp đồng (đối với trường hợp các bên thỏa thuận phải có bảo lãnh tiền tạm ứng)\n1. Việc thực hiện bảo đảm thực hiện hợp đồng và bảo lãnh tạm ứng hợp đồng theo quy định lần lượt tại Điều 16 và Điều 18 Nghị định số 37/2015/NĐ-CP",
+      "old_span": {
+        "start": 3325,
+        "end": 3328
+      },
+      "new_span": {
+        "start": 3257,
+        "end": 3567
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "thể",
+      "new_text": "sửa đổi, bổ sung tại Nghị định số 50/2021/NĐ-CP.\n2. Nhà thầu tư vấn phải nộp bảo bảo đảm thực",
+      "old_span": {
+        "start": 3334,
+        "end": 3337
+      },
+      "new_span": {
+        "start": 3573,
+        "end": 3666
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "bằng tiếng Việt. (Trường hợp",
+      "new_text": "",
+      "old_span": {
+        "start": 3343,
+        "end": 3371
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "yếu tố nước ngoài thì ngôn ngữ sử dụng",
+      "new_text": "giá trị",
+      "old_span": {
+        "start": 3384,
+        "end": 3422
+      },
+      "new_span": {
+        "start": 3684,
+        "end": 3691
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tiếng Việt và tiếng nước ngoài do các bên thỏa thuận;",
+      "new_text": "___ [quy định tại ĐKCT].\n3. Nhà thầu tư vấn sẽ không được nhận lại bảo đảm thực hiện hợp đồng trong",
+      "old_span": {
+        "start": 3426,
+        "end": 3479
+      },
+      "new_span": {
+        "start": 3695,
+        "end": 3794
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "không",
+      "new_text": "nhà thầu từ chối thực hiện hợp đồng sau khi hợp đồng có hiệu lực và các trường hợp vi phạm khác được quy định trong hợp đồng.\n4. Bảo đảm thực hiện hợp đồng sẽ được hoàn trả cho Nhà thầu tư vấn khi đã hoàn thành các công việc theo",
+      "old_span": {
+        "start": 3491,
+        "end": 3496
+      },
+      "new_span": {
+        "start": 3806,
+        "end": 4035
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "được thì sử dụng tiếng Anh (các bên thỏa thuận ngôn ngữ sử dụng trong quá trình giao dịch",
+      "new_text": "của hợp đồng.\n5. Nhà thầu tư vấn phải nộp cho Chủ đầu tư bảo lãnh tạm ứng",
+      "old_span": {
+        "start": 3508,
+        "end": 3597
+      },
+      "new_span": {
+        "start": 4047,
+        "end": 4120
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "và thứ tự ưu tiên sử dụng ngôn ngữ để giải quyết tranh chấp",
+      "new_text": "tương đương giá trị khoản tiền tạm ứng trước khi Chủ đầu tư thực hiện việc tạm ứng. Nếu là liên danh các Nhà thầu tư vấn thì từng thành viên trong liên danh phải nộp bảo lãnh tạm ứng",
+      "old_span": {
+        "start": 3607,
+        "end": 3666
+      },
+      "new_span": {
+        "start": 4130,
+        "end": 4312
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng, nếu có)).",
+      "new_text": "đồng tương đương với giá trị khoản tiền tạm ứng cho từng thành viên.\n6. Giá trị của bảo lãnh tạm ứng hợp đồng sẽ được khấu trừ tương ứng với giá trị giảm trừ tiền tạm ứng qua mỗi lần thanh toán.",
+      "old_span": {
+        "start": 3671,
+        "end": 3686
+      },
+      "new_span": {
+        "start": 4317,
+        "end": 4511
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "5.",
+      "new_text": "7.",
+      "old_span": {
+        "start": 3692,
+        "end": 3694
+      },
+      "new_span": {
+        "start": 4517,
+        "end": 4519
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 3812,
+        "end": 3815
+      },
+      "new_span": {
+        "start": 4637,
+        "end": 4640
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 4646,
+        "end": 4652
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "[Hồ sơ mời thầu",
+      "new_text": "[HSMT",
+      "old_span": {
+        "start": 3873,
+        "end": 3888
+      },
+      "new_span": {
+        "start": 4705,
+        "end": 4710
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 3895,
+        "end": 3909
+      },
+      "new_span": {
+        "start": 4717,
+        "end": 4722
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 3914,
+        "end": 3917
+      },
+      "new_span": {
+        "start": 4727,
+        "end": 4730
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "13 của",
+      "new_text": "27",
+      "old_span": {
+        "start": 4095,
+        "end": 4101
+      },
+      "new_span": {
+        "start": 4908,
+        "end": 4910
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "46/2015/NĐ-CP;",
+      "new_text": "15/2021/NĐ-CP.",
+      "old_span": {
+        "start": 4115,
+        "end": 4129
+      },
+      "new_span": {
+        "start": 4924,
+        "end": 4938
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "có;",
+      "new_text": "có.",
+      "old_span": {
+        "start": 4176,
+        "end": 4179
+      },
+      "new_span": {
+        "start": 4985,
+        "end": 4988
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trường;",
+      "new_text": "trường.",
+      "old_span": {
+        "start": 4197,
+        "end": 4204
+      },
+      "new_span": {
+        "start": 5006,
+        "end": 5013
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hình;",
+      "new_text": "hình.",
+      "old_span": {
+        "start": 4259,
+        "end": 4264
+      },
+      "new_span": {
+        "start": 5068,
+        "end": 5073
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ngầm;",
+      "new_text": "ngầm.",
+      "old_span": {
+        "start": 4303,
+        "end": 4308
+      },
+      "new_span": {
+        "start": 5112,
+        "end": 5117
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tuyến;",
+      "new_text": "tuyến.",
+      "old_span": {
+        "start": 4360,
+        "end": 4366
+      },
+      "new_span": {
+        "start": 5169,
+        "end": 5175
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "văn;",
+      "new_text": "văn.",
+      "old_span": {
+        "start": 4421,
+        "end": 4425
+      },
+      "new_span": {
+        "start": 5230,
+        "end": 5234
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lý;",
+      "new_text": "lý.",
+      "old_span": {
+        "start": 4448,
+        "end": 4451
+      },
+      "new_span": {
+        "start": 5257,
+        "end": 5260
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nước;",
+      "new_text": "nước.",
+      "old_span": {
+        "start": 4530,
+        "end": 4535
+      },
+      "new_span": {
+        "start": 5339,
+        "end": 5344
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "văn;",
+      "new_text": "văn.",
+      "old_span": {
+        "start": 4594,
+        "end": 4598
+      },
+      "new_span": {
+        "start": 5403,
+        "end": 5407
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trình;",
+      "new_text": "trình.",
+      "old_span": {
+        "start": 4634,
+        "end": 4640
+      },
+      "new_span": {
+        "start": 5443,
+        "end": 5449
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dựng;",
+      "new_text": "dựng.",
+      "old_span": {
+        "start": 4694,
+        "end": 4699
+      },
+      "new_span": {
+        "start": 5503,
+        "end": 5508
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 5562,
+        "end": 5568
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "15 của",
+      "new_text": "29",
+      "old_span": {
+        "start": 4878,
+        "end": 4884
+      },
+      "new_span": {
+        "start": 5694,
+        "end": 5696
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "46/2015/NĐ-CP;",
+      "new_text": "15/2021/NĐ-CP.",
+      "old_span": {
+        "start": 4898,
+        "end": 4912
+      },
+      "new_span": {
+        "start": 5710,
+        "end": 5724
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chất;\nc) Các phụ lục.",
+      "new_text": "chất.",
+      "old_span": {
+        "start": 5064,
+        "end": 5085
+      },
+      "new_span": {
+        "start": 5876,
+        "end": 5881
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "6.",
+      "new_text": "8.",
+      "old_span": {
+        "start": 5091,
+        "end": 5093
+      },
+      "new_span": {
+        "start": 5887,
+        "end": 5889
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dung và",
+      "new_text": "dung,",
+      "old_span": {
+        "start": 5211,
+        "end": 5218
+      },
+      "new_span": {
+        "start": 6007,
+        "end": 6012
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hợp đồng",
+      "new_text": "Nhà thầu",
+      "old_span": {
+        "start": 5256,
+        "end": 5264
+      },
+      "new_span": {
+        "start": 6050,
+        "end": 6058
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "nhà thầu",
+      "new_text": "",
+      "old_span": {
+        "start": 5272,
+        "end": 5280
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "{Hồ sơ mời thầu",
+      "new_text": "[HSMT",
+      "old_span": {
+        "start": 5332,
+        "end": 5347
+      },
+      "new_span": {
+        "start": 6117,
+        "end": 6122
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 5354,
+        "end": 5368
+      },
+      "new_span": {
+        "start": 6129,
+        "end": 6134
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 5373,
+        "end": 5376
+      },
+      "new_span": {
+        "start": 6139,
+        "end": 6142
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "thi;",
+      "new_text": "thi.",
+      "old_span": {
+        "start": 5535,
+        "end": 5539
+      },
+      "new_span": {
+        "start": 6301,
+        "end": 6305
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng;",
+      "new_text": "đồng.",
+      "old_span": {
+        "start": 5628,
+        "end": 5633
+      },
+      "new_span": {
+        "start": 6394,
+        "end": 6399
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "thi;",
+      "new_text": "thi.",
+      "old_span": {
+        "start": 5788,
+        "end": 5792
+      },
+      "new_span": {
+        "start": 6554,
+        "end": 6558
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "2014;",
+      "new_text": "2014 được sửa đổi, bổ sung tại khoản 12 Điều 1 Luật số 62/2020/QH14.",
+      "old_span": {
+        "start": 5891,
+        "end": 5896
+      },
+      "new_span": {
+        "start": 6657,
+        "end": 6725
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 6886,
+        "end": 6892
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sở;",
+      "new_text": "sở.",
+      "old_span": {
+        "start": 6166,
+        "end": 6169
+      },
+      "new_span": {
+        "start": 7002,
+        "end": 7005
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "7.",
+      "new_text": "9.",
+      "old_span": {
+        "start": 6297,
+        "end": 6299
+      },
+      "new_span": {
+        "start": 7133,
+        "end": 7135
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dung và",
+      "new_text": "dung,",
+      "old_span": {
+        "start": 6399,
+        "end": 6406
+      },
+      "new_span": {
+        "start": 7235,
+        "end": 7240
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "và sản phẩm của Nhà",
+      "old_span": {
+        "start": 6428,
+        "end": 6431
+      },
+      "new_span": {
+        "start": 7262,
+        "end": 7281
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 7287,
+        "end": 7293
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "{Hồ sơ mời thầu",
+      "new_text": "[HSMT",
+      "old_span": {
+        "start": 6488,
+        "end": 6503
+      },
+      "new_span": {
+        "start": 7345,
+        "end": 7350
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 6510,
+        "end": 6524
+      },
+      "new_span": {
+        "start": 7357,
+        "end": 7362
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 6529,
+        "end": 6532
+      },
+      "new_span": {
+        "start": 7367,
+        "end": 7370
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "duyệt;",
+      "new_text": "duyệt.",
+      "old_span": {
+        "start": 6758,
+        "end": 6764
+      },
+      "new_span": {
+        "start": 7596,
+        "end": 7602
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "kế;",
+      "new_text": "kế.",
+      "old_span": {
+        "start": 6799,
+        "end": 6802
+      },
+      "new_span": {
+        "start": 7637,
+        "end": 7640
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "khoản 23",
+      "old_span": null,
+      "new_span": {
+        "start": 7695,
+        "end": 7703
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "78, 79 và",
+      "new_text": "1 Luật số 62/2020/QH14; Điều 79,",
+      "old_span": {
+        "start": 6862,
+        "end": 6871
+      },
+      "new_span": {
+        "start": 7709,
+        "end": 7741
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "năm 2014;",
+      "new_text": "số 50/2014/QH13.",
+      "old_span": {
+        "start": 6893,
+        "end": 6902
+      },
+      "new_span": {
+        "start": 7763,
+        "end": 7779
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "có);",
+      "new_text": "có).",
+      "old_span": {
+        "start": 6973,
+        "end": 6977
+      },
+      "new_span": {
+        "start": 7850,
+        "end": 7854
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "28 của",
+      "new_text": "20",
+      "old_span": {
+        "start": 7021,
+        "end": 7027
+      },
+      "new_span": {
+        "start": 7898,
+        "end": 7900
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "46/2015/NĐ-CP.",
+      "new_text": "06/2021/NĐ-CP.",
+      "old_span": {
+        "start": 7041,
+        "end": 7055
+      },
+      "new_span": {
+        "start": 7914,
+        "end": 7928
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 7941,
+        "end": 7947
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bản",
+      "new_text": "bảng",
+      "old_span": {
+        "start": 7234,
+        "end": 7237
+      },
+      "new_span": {
+        "start": 8114,
+        "end": 8118
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "theo;",
+      "new_text": "theo.",
+      "old_span": {
+        "start": 7247,
+        "end": 7252
+      },
+      "new_span": {
+        "start": 8128,
+        "end": 8133
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "thuật;",
+      "new_text": "thuật.",
+      "old_span": {
+        "start": 7267,
+        "end": 7273
+      },
+      "new_span": {
+        "start": 8148,
+        "end": 8154
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trình;",
+      "new_text": "trình.",
+      "old_span": {
+        "start": 7299,
+        "end": 7305
+      },
+      "new_span": {
+        "start": 8180,
+        "end": 8186
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dựng.",
+      "new_text": "dựng",
+      "old_span": {
+        "start": 7342,
+        "end": 7347
+      },
+      "new_span": {
+        "start": 8223,
+        "end": 8227
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "8.",
+      "new_text": "10.",
+      "old_span": {
+        "start": 7353,
+        "end": 7355
+      },
+      "new_span": {
+        "start": 8233,
+        "end": 8236
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dung và",
+      "new_text": "dung,",
+      "old_span": {
+        "start": 7441,
+        "end": 7448
+      },
+      "new_span": {
+        "start": 8322,
+        "end": 8327
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "và sản phẩm của Nhà",
+      "old_span": {
+        "start": 7470,
+        "end": 7473
+      },
+      "new_span": {
+        "start": 8349,
+        "end": 8368
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 8374,
+        "end": 8380
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "{Hồ sơ mời thầu",
+      "new_text": "[HSMT",
+      "old_span": {
+        "start": 7530,
+        "end": 7545
+      },
+      "new_span": {
+        "start": 8432,
+        "end": 8437
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu)",
+      "new_text": "HSYC)",
+      "old_span": {
+        "start": 7552,
+        "end": 7566
+      },
+      "new_span": {
+        "start": 8444,
+        "end": 8449
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 7571,
+        "end": 7574
+      },
+      "new_span": {
+        "start": 8454,
+        "end": 8457
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "a)",
+      "old_span": null,
+      "new_span": {
+        "start": 8567,
+        "end": 8569
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "b)",
+      "old_span": null,
+      "new_span": {
+        "start": 8764,
+        "end": 8766
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "26",
+      "new_text": "19",
+      "old_span": {
+        "start": 7974,
+        "end": 7976
+      },
+      "new_span": {
+        "start": 8863,
+        "end": 8865
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "46/2015/NĐ-CP.",
+      "new_text": "06/2021/NĐ-CP.",
+      "old_span": {
+        "start": 7990,
+        "end": 8004
+      },
+      "new_span": {
+        "start": 8879,
+        "end": 8893
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 8906,
+        "end": 8912
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "kỳ: Cung cấp cho bên giao thầu, nhà thầu",
+      "new_text": "kỳ hoặc báo cáo theo giai đoạn",
+      "old_span": {
+        "start": 8127,
+        "end": 8167
+      },
+      "new_span": {
+        "start": 9023,
+        "end": 9053
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "các Báo",
+      "new_text": "xây dựng theo quy định tại Phụ lục IVA Nghị định số 06/2021/NĐ-CP ngày 26/01/2021 quy định chi tiết một số nội dung về quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng. Chủ đầu tư quy định việc lập báo",
+      "old_span": {
+        "start": 8177,
+        "end": 8184
+      },
+      "new_span": {
+        "start": 9063,
+        "end": 9284
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hàng tuần về các công việc do bộ phận",
+      "new_text": "hoặc báo cáo theo giai đoạn",
+      "old_span": {
+        "start": 8197,
+        "end": 8234
+      },
+      "new_span": {
+        "start": 9297,
+        "end": 9324
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đã",
+      "new_text": "xây dựng",
+      "old_span": {
+        "start": 8244,
+        "end": 8246
+      },
+      "new_span": {
+        "start": 9334,
+        "end": 9342
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đang thực hiện tại công trường, trong đó có",
+      "new_text": "thời điểm lập",
+      "old_span": {
+        "start": 8250,
+        "end": 8293
+      },
+      "new_span": {
+        "start": 9346,
+        "end": 9359
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "cáo.\nb) Báo",
+      "old_span": null,
+      "new_span": {
+        "start": 9364,
+        "end": 9375
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "các công việc đã",
+      "new_text": "",
+      "old_span": {
+        "start": 8302,
+        "end": 8318
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "và được nghiệm thu trong kỳ báo cáo, nhận xét, đánh giá của bộ phận",
+      "new_text": "công tác",
+      "old_span": {
+        "start": 8330,
+        "end": 8397
+      },
+      "new_span": {
+        "start": 9391,
+        "end": 9399
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "về chất lượng, khối lượng, tiến độ, an toàn lao động và bảo vệ môi trường;\nb) Báo cáo nghiệm thu từng hạng mục: Sau mỗi công đoạn thi công phải thực hiện công tác nghiệm thu bộ phận,",
+      "new_text": "xây dựng gói thầu, giai đoạn,",
+      "old_span": {
+        "start": 8416,
+        "end": 8598
+      },
+      "new_span": {
+        "start": 9418,
+        "end": 9447
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "trình, công",
+      "old_span": null,
+      "new_span": {
+        "start": 9462,
+        "end": 9473
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đã hoàn thành để đánh giá về mặt kỹ thuật và chất lượng cũng như khối lượng công việc đã hoàn thành, nhận xét và đưa ra phương hướng thực hiện các công đoạn tiếp theo;",
+      "new_text": "xây dựng theo quy định tại Phụ lục IVB Nghị định số 06/2021/NĐ-CP.",
+      "old_span": {
+        "start": 8619,
+        "end": 8786
+      },
+      "new_span": {
+        "start": 9480,
+        "end": 9546
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên giao thầu.",
+      "new_text": "Chủ đầu tư.",
+      "old_span": {
+        "start": 8824,
+        "end": 8838
+      },
+      "new_span": {
+        "start": 9584,
+        "end": 9595
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "9.",
+      "new_text": "11.",
+      "old_span": {
+        "start": 8844,
+        "end": 8846
+      },
+      "new_span": {
+        "start": 9601,
+        "end": 9604
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên nhận",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 9272,
+        "end": 9280
+      },
+      "new_span": {
+        "start": 10030,
+        "end": 10033
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 10039,
+        "end": 10045
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 9412,
+        "end": 9415
+      },
+      "new_span": {
+        "start": 10172,
+        "end": 10175
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là... bộ.",
+      "new_text": "[quy định tại ĐKCT].",
+      "old_span": {
+        "start": 9421,
+        "end": 9430
+      },
+      "new_span": {
+        "start": 10181,
+        "end": 10201
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "10. Nghiệm",
+      "new_text": "12. Căn cứ nghiệm",
+      "old_span": {
+        "start": 9436,
+        "end": 9446
+      },
+      "new_span": {
+        "start": 10207,
+        "end": 10224
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Căn cứ nghiệm thu sản phẩm của hợp đồng tư vấn xây dựng:\na)",
+      "new_text": "",
+      "old_span": {
+        "start": 9479,
+        "end": 9538
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "bên;\nb)",
+      "new_text": "bên.\n2.",
+      "old_span": {
+        "start": 9583,
+        "end": 9590
+      },
+      "new_span": {
+        "start": 10301,
+        "end": 10308
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "báo cáo kết quả",
+      "old_span": null,
+      "new_span": {
+        "start": 10549,
+        "end": 10564
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "được duyệt",
+      "new_text": "",
+      "old_span": {
+        "start": 9858,
+        "end": 9868
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "dựng;\nc)",
+      "new_text": "dựng.\n3.",
+      "old_span": {
+        "start": 9906,
+        "end": 9914
+      },
+      "new_span": {
+        "start": 10629,
+        "end": 10637
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dựng;\nd)",
+      "new_text": "dựng.\n4.",
+      "old_span": {
+        "start": 10331,
+        "end": 10339
+      },
+      "new_span": {
+        "start": 11054,
+        "end": 11062
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "2. Nghiệm thu sản phẩm được tiến hành... lần Lần 1: Sau khi nhà thầu hoàn thành... Lần 2: Sau khi nhà thầu hoàn thành... Lần cuối: Sau khi đã nhận đầy đủ hồ sơ, tài liệu sản phẩm tư vấn xây dựng do nhà thầu cung cấp, chủ đầu tư căn cứ vào Hợp đồng này, các tiêu chuẩn, quy chuẩn để tổ chức nghiệm thu sản phẩm tư vấn xây dựng. Những sai sót trong sản phẩm tư vấn xây dựng nhà thầu phải hoàn chỉnh theo đúng các điều khoản thỏa thuận trong Hợp đồng. Biên bản nghiệm thu khối lượng hoàn thành là biên bản nghiệm thu chất lượng (theo quy định về quản lý chất lượng công trình) có ghi cả khối lượng.",
+      "new_text": "",
+      "old_span": {
+        "start": 10438,
+        "end": 11033
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "11. Thời gian và tiến độ thực hiện Hợp đồng tư vấn xây dựng\n1. Tiến độ thực hiện Hợp đồng được quy định cụ thể tại Phụ lục số... [Tiến độ thực hiện công việc] với tổng thời gian thực hiện là... ngày kể từ ngày Hợp đồng này có hiệu lực, bao gồm cả ngày lễ, tết và ngày nghỉ (thời gian trên không bao gồm thời gian thẩm định, phê duyệt và các trường hợp bất khả kháng).\n2. Tiến độ chi tiết: Nhà thầu sẽ hoàn thành phần... vào ngày... tháng... năm.... Nhà thầu sẽ hoàn thành phần... vào ngày... tháng... năm....\n3. Trong thời gian thực hiện hợp đồng, trường hợp nhà thầu hoặc chủ đầu tư gặp khó khăn dẫn đến chậm trễ thời gian thực hiện Hợp đồng thì một bên phải thông báo cho bên kia biết, đồng thời nêu rõ lý do cùng thời gian dự tính kéo dài. Sau khi nhận được thông báo kéo dài thời gian của một bên, bên kia sẽ nghiên cứu xem xét. Trường hợp chấp thuận gia hạn hợp đồng, các bên sẽ thương thảo và ký kết Phụ lục bổ sung Hợp đồng.\n4. Việc gia hạn thời gian thực hiện",
+      "new_text": "13. Giá",
+      "old_span": {
+        "start": 11039,
+        "end": 12006
+      },
+      "new_span": {
+        "start": 11166,
+        "end": 11173
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "không được phép làm tăng giá hợp đồng nếu việc chậm trễ do lỗi của nhà thầu.\nĐiều 12. Giá hợp đồng, tạm ứng và thanh toán",
+      "new_text": "",
+      "old_span": {
+        "start": 12016,
+        "end": 12137
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "tiền là:.... đồng (Bằng chữ:....);",
+      "new_text": "tiền: [quy định tại ĐKCT].",
+      "old_span": {
+        "start": 12191,
+        "end": 12225
+      },
+      "new_span": {
+        "start": 11236,
+        "end": 11262
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Điều",
+      "new_text": "Phương pháp điều",
+      "old_span": {
+        "start": 12229,
+        "end": 12233
+      },
+      "new_span": {
+        "start": 11266,
+        "end": 11282
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Điều 13 [Điều",
+      "new_text": "Điều... [Phương pháp điều",
+      "old_span": {
+        "start": 12268,
+        "end": 12281
+      },
+      "new_span": {
+        "start": 11317,
+        "end": 11342
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "giá",
+      "old_span": null,
+      "new_span": {
+        "start": 11349,
+        "end": 11352
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 12319,
+        "end": 12322
+      },
+      "new_span": {
+        "start": 11384,
+        "end": 11387
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tăng;",
+      "new_text": "tăng.",
+      "old_span": {
+        "start": 12622,
+        "end": 12627
+      },
+      "new_span": {
+        "start": 11687,
+        "end": 11692
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Nôi dụng",
+      "new_text": "Nội dung",
+      "old_span": {
+        "start": 12631,
+        "end": 12639
+      },
+      "new_span": {
+        "start": 11696,
+        "end": 11704
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên giao thầu.",
+      "new_text": "Chủ đầu tư.",
+      "old_span": {
+        "start": 13231,
+        "end": 13245
+      },
+      "new_span": {
+        "start": 12296,
+        "end": 12307
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên giao thầu.",
+      "new_text": "Chủ đầu tư.",
+      "old_span": {
+        "start": 13425,
+        "end": 13439
+      },
+      "new_span": {
+        "start": 12487,
+        "end": 12498
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "chưa tính trong giá hợp đồng mà các bên đã thỏa thuận, đảm bảo phù hợp quy định về quản lý chi phí đầu tư xây dựng.\nĐiều 14. Điều chỉnh hợp đồng tư vấn xây dựng\n1. Phương pháp điều chỉnh giá hợp đồng\n- Phương pháp điều chỉnh giá hợp đồng xây dựng thực hiện theo hướng dẫn tại Phụ lục I kèm theo Thông tư hướng dẫn một số nội dung về hợp đồng xây dựng. Việc áp dụng các phương pháp điều chỉnh giá phải phù hợp với tính chất công việc, loại giá hợp đồng, đồng tiền thanh toán và phải được thỏa thuận trong hợp đồng.\n- Đối với hợp đồng tư vấn xây dựng thực hiện thanh toán theo thời gian (theo tháng, tuần, ngày, giờ) thì việc điều chỉnh mức tiền lương cho chuyên gia thực hiện theo công thức điều chỉnh cho một yếu tố chi phí nhân công tại mục I Phụ lục I kèm theo Thông tư hướng dẫn một số nội dung về hợp đồng xây dựng.\n2. Điều chỉnh khối lượng công việc của hợp đồng tư vấn\nViệc điều chỉnh khối lượng công việc trong hợp đồng thực hiện theo quy định tại Điều 37 Nghị định số 37/2015/NĐ-CP được sửa đổi, bổ sung tại khoản 13\nĐiều 1 Nghị định số 50/2021/NĐ-CP và Điều 4 Thông tư hướng dẫn một số nội dung về hợp đồng xây dựng.\nCác trường hợp được điều chỉnh khối lượng của hợp đồng tư vấn [quy định tại ĐKCT].\n3. Điều chỉnh tiến độ của hợp đồng tư vấn\n- Việc điều chỉnh tiến độ thực hiện hợp đồng thực hiện theo quy định tại Điều 39 Nghị định số 37/2015/NĐ-CP.\n- Khi điều chỉnh tiến độ hợp đồng xây dựng quy định tại điểm a khoản 2 Điều 39 Nghị định số 37/2015/NĐ-CP, Chủ đầu tư và Nhà thầu tư vấn có trách nhiệm đánh giá tác động của các sự kiện bất khả kháng đến tiến độ thực hiện hợp đồng xây dựng để xác định, quyết định điều chỉnh cho phù hợp.\n- Trường hợp tạm dừng thực hiện công việc theo yêu cầu của Cơ quan nhà nước có thẩm quyền theo quy định tại điểm d khoản 2 Điều 39 Nghị định số 37/2015/NĐ-CP cần thực hiện các công việc sau:\n+ Chủ đầu tư, Nhà thầu tư vấn căn cứ yêu cầu tạm dừng của Cơ quan nhà nước có thẩm quyền, đánh giá tác động đến tiến độ thực hiện hợp đồng xây dựng làm cơ sở xác định, thỏa thuận điều chỉnh tiến độ thực hiện hợp đồng.\n+ Trường hợp phát sinh chi phí do kéo dài thời gian thực hiện hợp đồng thì Chủ đầu tư, Nhà thầu tư vấn căn cứ nội dung hợp đồng, hướng dẫn của Cơ quan nhà nước có thẩm quyền về sự kiện dẫn đến tạm dừng thực hiện hợp đồng xây dựng làm cơ sở xác định, thỏa thuận về các khoản mục chi phí phát sinh hợp lý.\nCác trường hợp được điều chỉnh tiến độ thực hiện hợp đồng tư vấn [quy định tại ĐKCT].\nĐiều 15. Quyền và nghĩa vụ của Nhà thầu tư vấn\n1. Quyền của Nhà thầu tư vấn:\na) Yêu cầu Chủ đầu tư cung cấp thông tin, tài liệu liên quan đến nhiệm vụ tư vấn và phương tiện làm việc theo thỏa thuận hợp đồng (nếu có).\nb) Được đề xuất thay đổi điều kiện cung cấp dịch vụ tư vấn vì lợi ích của Chủ đầu tư hoặc khi phát hiện các yếu tố ảnh hưởng đến chất lượng sản phẩm tư vấn.\nc) Từ chối thực hiện công việc không hợp lý ngoài phạm vi hợp đồng và những yêu cầu trái pháp luật của Chủ đầu tư.\nd) Được đảm bảo quyền tác giả theo quy định của pháp luật (đối với sản phẩm tư vấn có quyền tác giả).\nđ) Được quyền yêu cầu Chủ đầu tư thanh toán đúng hạn, yêu cầu thanh toán các khoản lãi vay do chậm thanh toán theo quy định.\ne) Đối với tư vấn giám sát thi công xây dựng công trình: Kiến nghị Chủ đầu tư tạm dừng thi công đối với nhà thầu thi công xây dựng khi xét thấy chất lượng thi\ncông xây dựng không bảo đảm yêu cầu kỹ thuật, biện pháp thi công không bảo đảm an toàn.\n2. Nghĩa vụ của Nhà thầu tư vấn:\na) Hoàn thành công việc đúng tiến độ, chất lượng theo thỏa thuận trong hợp đồng.\nb) Đối với hợp đồng tư vấn thiết kế: Tham gia nghiệm thu công trình xây dựng cùng Chủ đầu tư theo quy định của pháp luật về quản lý chất lượng công trình xây dựng, giám sát tác giả, trả lời các nội dung có liên quan đến hồ sơ thiết kế theo yêu cầu của Chủ đầu tư.\nc) Bảo quản và giao lại cho Chủ đầu tư những tài liệu và phương tiện làm việc do Chủ đầu tư cung cấp theo hợp đồng sau khi hoàn thành công việc (nếu có).\nd) Thông báo ngay bằng văn bản cho Chủ đầu tư về những thông tin, tài liệu không đầy đủ, phương tiện làm việc không đảm bảo chất lượng để hoàn thành công việc.\nđ) Giữ bí mật thông tin liên quan đến dịch vụ tư vấn mà hợp đồng và pháp luật có quy định.\ne) Thu thập các thông tin cần thiết để phục vụ cho công việc của hợp đồng:\nNhà thầu tư vấn phải thu thập các thông tin liên quan đến các vấn đề có thể ảnh hưởng đến tiến độ, giá hợp đồng hoặc trách nhiệm của Nhà thầu tư vấn theo hợp đồng, hoặc các rủi ro có thể phát sinh cho Nhà thầu tư vấn trong việc thực hiện công việc tư vấn xây dựng được quy định trong hợp đồng.\nTrường hợp lỗi trong việc thu thập thông tin, hoặc bất kỳ vấn đề nào",
+      "old_span": null,
+      "new_span": {
+        "start": 12569,
+        "end": 17199
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "mà",
+      "new_text": "của Nhà thầu tư vấn để hoàn thành công việc tư vấn xây dựng theo các điều khoản được quy định trong hợp đồng thì Nhà thầu tư vấn phải chịu trách nhiệm.\ng) Thực hiện công việc đúng pháp luật, quy chuẩn, tiêu chuẩn áp dụng cho hợp đồng và đảm bảo rằng tư vấn phụ (nếu có), nhân lực của tư vấn và tư vấn phụ sẽ luôn tuân thủ luật pháp.\nh) Nộp cho Chủ đầu tư các báo cáo và các tài liệu với số lượng và thời gian quy định trong hợp đồng. Nhà thầu tư vấn thông báo đầy đủ và kịp thời tất cả các thông tin liên quan đến công việc tư vấn xây dựng có thể làm chậm trễ hoặc cản trở việc hoàn thành các công việc theo tiến độ và đề xuất giải pháp thực hiện.\ni) Nhà thầu tư vấn có trách nhiệm trình bày và bảo vệ các quan điểm về các nội dung của công việc tư vấn xây dựng trong các buổi họp trình duyệt của các cấp có thẩm quyền do Chủ đầu tư tổ chức.\nk) Sản phẩm tư vấn xây dựng phải được thực hiện bởi các chuyên gia có đủ điều kiện năng lực hành nghề theo quy định của pháp luật. Nhà thầu tư vấn phải sắp xếp, bố trí nhân lực của mình hoặc của nhà thầu phụ có kinh nghiệm và năng lực cần thiết như danh sách đã được Chủ đầu tư phê duyệt để thực hiện công việc tư vấn xây dựng.\nl) Cử đại diện có đủ thẩm quyền, năng lực để giải quyết các công việc còn vướng mắc tại bất kỳ thời điểm theo yêu cầu của Chủ đầu tư cho tới ngày nghiệm thu sản phẩm tư vấn xây dựng đối với tư vấn lập báo cáo nghiên cứu khả thi; ngày hoàn thành và bàn giao công trình đối với tư vấn thiết kế công trình xây dựng.\nm) Cung cấp hồ sơ, tài liệu phục vụ cho các cuộc họp, báo cáo, thẩm định,... với số lượng và thời gian theo đúng tiến độ được thỏa thuận trong hợp đồng tư vấn xây dựng đã ký kết.\nn) Tuân thủ các yêu cầu và hướng dẫn của Chủ đầu tư, trừ những hướng dẫn hoặc yêu cầu trái với luật pháp hoặc không thể thực hiện được.\nq) Đối với tư vấn giám sát thi công xây dựng công trình: Tham gia nghiệm thu các giai đoạn, nghiệm thu chạy thử thiết bị, nghiệm thu hoàn thành hạng mục công trình và toàn bộ công trình khi có yêu cầu của Chủ đầu tư đối với tư vấn giám sát thi công xây dựng công trình và tư vấn thiết kế xây dựng công trình.\ns) Bồi thường thiệt hại do lỗi của mình gây ra khi thực hiện không đúng nội dung hợp đồng tư vấn xây dựng đã ký kết.\nĐiều 16. Quyền và nghĩa vụ của Chủ đầu tư\n1. Quyền của Chủ đầu tư:\na) Được quyền sở hữu và sử dụng sản phẩm tư vấn xây dựng theo hợp đồng.\nb) Từ chối nghiệm thu sản phẩm tư vấn xây dựng không đạt chất lượng theo hợp đồng.\nc) Kiểm tra chất lượng công việc của Nhà thầu tư vấn tư vấn nhưng không làm cản trở hoạt động bình thường của Nhà thầu tư vấn.\nd) Yêu cầu sửa đổi, bổ sung sản phẩm tư vấn không đảm bảo chất lượng theo thỏa thuận hợp đồng.\nđ) Yêu cầu Nhà thầu tư vấn thay đổi cá nhân tư vấn không đáp ứng được yêu cầu năng lực theo quy định.\n2. Nghĩa vụ của Chủ đầu tư:\na) Cung cấp cho Nhà thầu tư vấn thông tin về yêu cầu công việc, tài liệu, bảo đảm thanh toán và các phương tiện cần thiết để thực hiện công việc theo thỏa thuận trong hợp đồng (nếu có).\nb) Bảo đảm quyền tác giả đối với sản phẩm tư vấn có quyền tác giả theo hợp đồng.\nc) Giải quyết kiến nghị của Nhà thầu tư vấn theo thẩm quyền trong quá trình thực hiện hợp đồng đúng thời hạn do",
+      "old_span": {
+        "start": 13515,
+        "end": 13517
+      },
+      "new_span": {
+        "start": 17205,
+        "end": 20381
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "trong hợp đồng.\nd) Thanh toán đầy đủ cho Nhà thầu tư vấn theo đúng tiến độ thanh toán đã thỏa thuận trong hợp đồng.\nđ) Hướng dẫn Nhà thầu tư vấn về những nội dung liên quan đến dự án và HSMT (hoặc HSYC); tạo điều kiện để Nhà thầu tư vấn được tiếp cận với công trình, thực địa.\ne) Cử người có năng lực phù hợp để làm việc với Nhà thầu tư vấn.\ng) Tạo điều kiện cho Nhà thầu tư vấn thực hiện công việc tư vấn xây dựng, thủ tục hải quan (nếu có).\nh) Chịu trách nhiệm về tính chính xác và đầy đủ của các tài liệu do mình cung cấp. Bồi thường thiệt hại cho Nhà thầu tư vấn nếu Chủ đầu tư cung cấp thông tin",
+      "old_span": null,
+      "new_span": {
+        "start": 20401,
+        "end": 21001
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "chính xác, không đầy đủ theo quy định của hợp đồng.\nĐiều 17. Nhà thầu phụ (nếu có)\n1. Đối với nhà thầu phụ chưa có danh sách trong Hợp đồng, nhà thầu phải trình danh sách, hồ sơ năng lực và kinh nghiệm của nhà thầu phụ cũng như phạm vi công việc mà nhà thầu phụ sẽ đảm nhận để Chủ đầu tư xem xét chấp thuận bằng văn bản trước khi ký hợp đồng thầu phụ.\n2. Nhà thầu tư vấn phải chịu hoàn toàn trách nhiệm trước Chủ đầu tư về chất lượng, tiến độ cũng như các sai sót của nhà thầu phụ.\n3. Nhà thầu tư vấn cam kết với Chủ đầu tư rằng sẽ thanh toán đầy đủ, đúng hạn các khoản chi phí cho nhà thầu phụ được quy định trong trong hợp đồng thầu phụ.\nĐiều 18. Nhân lực của Nhà thầu tư vấn\n1. Nhân lực của Nhà thầu tư vấn và nhà thầu phụ phải đủ điều kiện năng lực, có chứng chỉ hành nghề theo quy định, trình độ chuyên môn, kinh nghiệm phù hợp về nghề nghiệp, công việc của họ và phù hợp với quy định về điều kiện năng lực trong pháp luật xây dựng được quy định cụ thể tại Phụ lục số... [Nhân lực của Nhà thầu].\n2. Chức danh, công việc thực hiện, trình độ và thời gian dự kiến tham gia thực hiện được quy định trong Phụ lục số... [Nhân lực của Nhà thầu]. Trường hợp thay đổi nhân sự, Nhà thầu tư vấn phải trình bày lý do, đồng thời cung cấp lý lịch của người thay thế cho Chủ đầu tư, người thay thế phải có trình độ tương đương hoặc cao hơn người bị thay thế. Nếu Chủ đầu tư không có ý kiến về nhân sự thay thế trong vòng... ngày kể từ ngày nhận được đề nghị của Nhà thầu tư vấn thì nhân sự đó coi như được Chủ đầu tư chấp thuận.\n3. Chủ đầu tư có quyền yêu cầu Nhà thầu tư vấn thay thế nhân sự nếu người đó không đáp ứng được yêu cầu của Chủ đầu tư hoặc không đúng với hồ sơ nhân sự trong hợp đồng. Trong trường hợp này, Nhà thầu tư vấn phải gửi văn bản thông báo cho Chủ đầu tư trong vòng [quy định tại ĐKCT] kể từ ngày nhận được yêu cầu của Chủ đầu tư về việc thay đổi nhân sự. Trừ trường hợp có thỏa thuận khác, mọi chi phí phát sinh do thay đổi nhân sự do Nhà thầu tư vấn chịu. Mức thù lao cho nhân sự thay thế không vượt mức thù lao cho người bị thay thế.\n4. Nhà thầu tư vấn có thể điều chỉnh thời gian làm việc của nhân sự nếu cần thiết nhưng không làm tăng giá hợp đồng. Những điều chỉnh khác chỉ được thực hiện khi được Chủ đầu tư chấp thuận.\n5. Trường hợp thời gian làm việc của nhân sự phải kéo dài hoặc bổ sung nhân sự vì lý do tăng khối lượng công việc đã được thỏa thuận giữa Chủ đầu tư và Nhà thầu tư vấn thì chi phí phát sinh cần thiết này sẽ được thanh toán trên cơ sở Phụ lục số... [Nhân lực của Nhà thầu].\n6. Nhà thầu tư vấn tổ chức thực hiện công việc theo tiến độ đã thỏa thuận. Giờ làm việc, làm việc ngoài giờ, thời gian làm việc, ngày nghỉ,... thực hiện theo Bộ Luật Lao động. Nhà thầu tư vấn không được tính thêm chi phí làm ngoài giờ (giá hợp đồng đã",
+      "old_span": null,
+      "new_span": {
+        "start": 21008,
+        "end": 23772
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "chi phí làm ngoài giờ).\nĐiều 19. Bản quyền và quyền sử dụng tài liệu\nNhà thầu tư vấn sẽ giữ bản quyền công việc tư vấn do mình thực hiện. Chủ đầu tư được toàn quyền sử dụng các tài liệu này để phục vụ công việc quy định trong hợp đồng mà không cần phải xin phép Nhà thầu tư vấn.\nNhà thầu tư vấn phải cam kết rằng sản phẩm tư vấn do Nhà thầu tư vấn thực hiện và cung cấp cho Chủ đầu tư không vi phạm bản quyền hoặc quyền sở hữu trí tuệ của bất cứ cá nhân hoặc bên thứ ba nào.\nChủ đầu tư sẽ không, chịu trách nhiệm hoặc hậu quả nào từ việc khiếu nại sản phẩm tư vấn theo hợp đồng này đã vi phạm bản quyền hay quyền sở hữu trí tuệ của một cá nhân hay bên thứ ba nào khác.\nĐiều 20. Bảo hiểm\nNhà thầu mua bảo hiểm trách nhiệm nghề nghiệp theo quy định.\nĐiều 21. Rủi ro và bất khả kháng\n1. Rủi ro là nguy cơ ảnh hưởng tiêu cực đến việc thực hiện hợp đồng xây dựng trong tương lai. Trong hợp đồng xây dựng các bên phải quy định trách nhiệm của mỗi bên về quản lý và xử lý rủi ro của mình; trách nhiệm khắc phục hậu quả của mỗi bên trong trường hợp gặp rủi ro.\n2. Bất khả kháng là một sự kiện rủi ro xảy ra một cách khách quan không thể lường trước khi ký kết hợp đồng xây dựng và không thể khắc phục được khi nó xảy ra mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép, phù hợp với tiêu chí được quy định tại khoản 2 Điều 51 Nghị định số 37/2015/NĐ-CP và khoản 1 Điều 156 Luật Dân sự.\n3. Thông báo về bất khả kháng:\na) Khi một bên gặp tình trạng bất khả kháng thì phải thông báo bằng văn bản cho bên kia trong thời gian sớm nhất, trong thông báo phải nêu rõ các nghĩa vụ, công việc liên quan đến hậu quả của bất khả kháng.\nb) Bên thông báo được miễn thực hiện công việc thuộc trách nhiệm của mình trong thời gian xảy ra bất khả kháng ảnh hưởng đến công việc theo nghĩa vụ hợp đồng.\n4. Trách nhiệm của các bên đối với rủi ro:\na) Đối với những rủi ro đã tính",
+      "old_span": null,
+      "new_span": {
+        "start": 23781,
+        "end": 25643
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "đồng thì khi rủi ro xảy ra Nhà thầu tư vấn phải chịu trách nhiệm bằng kinh phí của mình.\nb) Đối với những rủi ro đã được mua bảo hiểm thì chi phí khắc phục hậu quả các rủi ro này do đơn vị bảo hiểm chi trả và không được tính vào giá hợp",
+      "old_span": null,
+      "new_span": {
+        "start": 25658,
+        "end": 25894
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "c) Nhà thầu tư vấn phải bồi thường và gánh chịu những tổn hại cho Chủ đầu tư đối với các hỏng hóc, mất mát và các chi phí (bao gồm phí và các chi phí pháp lý) có liên quan do lỗi của mình gây ra.\nd) Chủ đầu tư phải bồi thường những tổn hại cho Nhà thầu tư vấn đối với các thiệt hại, mất mát và chi phí (bao gồm phí và các chi phí pháp lý) liên quan do lỗi của mình gây ra.\n5. Trách nhiệm của các bên đối với bất khả kháng:\na) Nếu Nhà thầu tư vấn bị cản trở thực hiện nhiệm vụ của mình theo hợp đồng do bất khả kháng mà đã thông báo theo các điều khoản của hợp đồng dẫn đến chậm thực hiện công việc và phát sinh chi phí do bất khả kháng, Nhà thầu tư vấn sẽ có quyền đề nghị xử lý như sau:\n- Được kéo dài thời gian do sự chậm trễ theo quy định của hợp đồng (gia hạn thời gian hoàn thành).\n- Được thanh toán các chi phí phát sinh theo các điều khoản quy định trong hợp đồng.\nb) Chủ đầu tư phải xem xét quyết định các đề nghị của Nhà thầu tư vấn.\nc) Việc xử lý hậu quả bất khả kháng không áp dụng đối với các nghĩa vụ thanh toán tiền của bất cứ bên nào cho bên kia theo hợp đồng.\n6. Chấm dứt và thanh toán hợp đồng trong trường hợp bất khả kháng (nếu có):\na) Nếu việc thực hiện các công việc của hợp đồng bị dừng do bất khả kháng đã được thông báo theo quy định của hợp đồng trong khoảng thời gian mà tổng số ngày bị dừng lớn hơn số ngày do bất khả kháng đã được thông báo, thì một trong hai bên có quyền gửi thông báo chấm dứt hợp đồng cho bên kia.\nb) Đối với trường hợp chấm dứt này, Chủ đầu tư sẽ phải thanh toán cho Nhà thầu tư vấn:\n- Các khoản thanh toán cho bất kỳ công việc nào đã được hoàn thành theo giá đã được nêu trong hợp đồng.\n- Chi phí cho thiết bị và vật tư được đặt hàng cho công trình đã được chuyển tới cho Nhà thầu tư vấn, hoặc những thứ Nhà thầu tư vấn có trách nhiệm chấp\nnhận giao hàng: Thiết bị và vật tư này sẽ trở thành tài sản (và là rủi ro) của Chủ đầu tư khi đã được Chủ đầu tư thanh toán và Nhà thầu tư vấn sẽ để cho Chủ đầu tư sử dụng.\nĐiều 22. Tạm ngừng công việc trong hợp đồng\n1. Tạm ngừng công việc bởi Chủ đầu tư\nNếu nhà thầu không thực hiện nghĩa vụ theo hợp đồng, Chủ đầu tư có thể tạm ngừng toàn bộ hoặc một phần công việc của nhà thầu bằng văn bản thông báo. Trong nội dung văn bản, Chủ đầu tư phải nêu rõ phần lỗi của nhà thầu và yêu cầu nhà thầu phải thực hiện và sửa chữa các sai sót trong khoảng thời gian hợp lý cụ thể, đồng thời nhà thầu phải bồi thường thiệt hại cho Chủ đầu tư do tạm ngừng công việc.\n2. Tạm ngừng công việc bởi Nhà thầu tư vấn\na) Nếu Chủ đầu tư không thực hiện nghĩa vụ theo hợp đồng, không thanh toán theo các điều khoản đã thỏa thuận trong hợp đồng này quá 28 ngày kể từ ngày hết hạn thanh toán, sau khi thông báo cho Chủ đầu tư, Nhà thầu tư vấn có thể sẽ tạm ngừng công việc (hoặc giảm tỷ lệ công việc).\nb) Sau khi Chủ đầu tư thực hiện các nghĩa vụ của mình theo hợp đồng, Nhà thầu tư vấn phải tiếp tục tiến hành công việc bình thường ngay khi có thể được.\nc) Nếu các chi phí phát sinh là hậu quả của việc tạm ngừng công việc (hoặc do giảm tỷ lệ công việc) theo khoản này, Nhà thầu tư vấn phải thông báo cho Chủ đầu tư để xem xét. Sau khi nhận được thông báo, Chủ đầu tư xem xét và có ý kiến về các vấn đề đã nêu.",
+      "old_span": null,
+      "new_span": {
+        "start": 25901,
+        "end": 29078
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Trước khi tạm ngừng thực hiện công việc trong hợp đồng thì một bên phải thông báo cho bên kia biết bằng văn bản trong đó nêu rõ lý do tạm ngừng công việc thực hiện. Hai bên cùng nhau thương lượng giải quyết để tiếp tục thực hiện hợp đồng.\nĐiều 24. Chấm dứt hợp đồng\n1. Chấm dứt hợp đồng bởi Chủ đầu tư\nChủ đầu tư có thể chấm dứt hợp đồng sau [quy định tại ĐKCT] kể từ ngày gửi văn bản kết thúc hợp đồng đến Nhà thầu tư vấn. Chủ đầu tư sẽ được quyền chấm dứt hợp đồng khi:\na) Nhà thầu tư vấn không tuân thủ về bảo đảm thực hiện hợp đồng tại Điều... (nếu các bên có thỏa thuận bảo đảm thực hiện hợp đồng).\nb) Nhà thầu tư vấn không sửa chữa được sai sót nghiêm trọng mà Nhà thầu tư vấn không thể khắc phục được trong việc thực hiện nhiệm vụ của mình trong vòng [quy định tại ĐKCT] mà Chủ đầu tư có thể chấp nhận được kể từ ngày nhận được thông báo của Chủ đầu tư về sai sót đó.\nc) Nhà thầu không có lý do chính đáng mà không tiếp tục thực hiện công việc theo Điều... [Thời gian và tiến độ thực hiện hợp đồng tư vấn xây dựng], hoặc [quy định tại ĐKCT] liên tục không thực hiện công việc theo hợp đồng.\nd) Chuyển nhượng hợp đồng mà không có sự thỏa thuận của Chủ đầu tư.\nđ) Nhà thầu tư vấn bị phá sản hoặc vỡ nợ, bị đóng cửa, bị quản lý tài sản, phải thương lượng với chủ nợ hoặc tiếp tục kinh doanh dưới sự giám sát của người quản lý tài sản, người được ủy quyền hoặc người quản lý vì lợi ích của chủ nợ hoặc đã có hành động hoặc sự kiện nào xảy ra (theo các Luật được áp dụng) có ảnh hưởng tương tự tới các hoạt động hoặc sự kiện này.\ne) Nhà thầu tư vấn từ chối không tuân theo quyết định cuối cùng đã đạt được thông qua trọng tài phân xử tại Điều... [Khiếu nại và giải quyết tranh chấp].\ng) Nhà thầu tư vấn cố ý trình Chủ đầu tư các tài liệu không đúng sự thật gây ảnh hưởng đến quyền lợi, nghĩa vụ và lợi ích của Chủ đầu tư.\nh) Trường hợp bất khả kháng quy định tại Điều... [Rủi ro và bất khả kháng].\nSau khi chấm dứt hợp đồng, Chủ đầu tư có thể thuê các Nhà thầu tư vấn khác thực hiện tiếp công việc tư vấn. Chủ đầu tư và các Nhà thầu tư vấn này có thể sử dụng bất cứ tài liệu nào đã có.\n2. Chấm dứt hợp đồng bởi Nhà thầu tư vấn\nNhà thầu tư vấn có thể chấm dứt hợp đồng nhưng phải thông báo bằng văn bản trước cho Chủ đầu tư tối thiểu là [quy định tại ĐKCT] trong các trường hợp sau đây:\na) Công việc bị ngừng do lỗi của Chủ đầu tư trong khoảng thời gian [quy định tại ĐKCT].\nb) Chủ đầu tư không thanh toán cho Nhà thầu tư vấn theo hợp đồng và không thuộc đối tượng tranh chấp theo Điều... [Khiếu nại, hòa giải và giải quyết tranh chấp]\nsau khoảng thời gian [quy định tại ĐKCT] kể từ ngày Chủ đầu tư nhận đủ hồ sơ thanh toán hợp lệ.\nc) Chủ đầu tư không tuân theo quyết định cuối cùng đã đạt được thông qua trọng tài phân xử tại Điều... [Khiếu nại và giải quyết tranh chấp].\nd) Do hậu quả của sự kiện bất khả kháng mà Nhà thầu tư vấn không thể thực hiện một phần quan trọng công việc trong thời gian [quy định tại ĐKCT].\nđ) Chủ đầu tư bị phá sản, vỡ nợ, bị đóng cửa, bị quản lý tài sản phải điều đình với chủ nợ hoặc tiếp tục kinh doanh dưới sự điều hành của người được ủy thác hoặc người đại diện cho quyền lợi của chủ nợ hoặc nếu đã có hành động hoặc sự kiện nào đó xảy ra (theo các Luật hiện hành) có tác dụng tương tự tới các hành động hoặc sự kiện đó.\n3. Khi chấm dứt hợp đồng, thì các quyền và nghĩa vụ của các bên sẽ chấm dứt trừ điều khoản về giải quyết tranh chấp.\n4. Khi một trong hai bên chấm dứt hợp đồng thì ngay khi gửi hay nhận văn bản chấm dứt hợp đồng, Nhà thầu tư vấn sẽ thực hiện các bước cần thiết để kết thúc công việc tư vấn một cách nhanh chóng và cố gắng để giảm tối đa mức chi phí.\n5. Thanh toán khi chấm dứt hợp đồng: Việc thanh toán thực hiện theo Điều... [Giá hợp đồng] và Điều... [Tạm ứng và thanh toán] cho các công việc đã thực hiện trước ngày chấm dứt có hiệu lực (bao gồm chi phí chuyên gia, chi phí mua sắm thiết bị, các chi phí khác,...).\nĐiều 25. Quyết toán và thanh lý hợp đồng\n1. Quyết toán hợp đồng\na) Việc quyết toán hợp đồng xây dựng thực hiện theo quy định tại Điều 22 Nghị định số 37/2015/NĐ-CP được sửa đổi, bổ sung tại khoản 7 Điều 1 Nghị định số 50/2021/NĐ-CP.\nb) Trong vòng... ngày kể từ ngày nghiệm thu hoàn thành toàn bộ nội dung công việc tư vấn theo hợp đồng, khi nhận được Biên bản nghiệm thu và xác nhận của Chủ đầu tư rằng Nhà thầu tư vấn đã hoàn thành tất cả các nghĩa vụ theo quy định của hợp đồng, Nhà thầu tư vấn sẽ trình cho Chủ đầu tư... bộ tài liệu quyết toán hợp đồng, hồ sơ quyết toán bao gồm:\n- Biên bản nghiệm thu hoàn thành toàn bộ nội dung công việc tư vấn.\n- Bản xác nhận giá trị khối lượng công việc phát sinh (nếu có).\n- Bảng tính giá trị quyết toán hợp đồng trong đó nêu rõ phần đã thanh toán và giá trị còn lại mà Chủ đầu tư phải thanh toán cho Nhà thầu tư vấn.\nc) Nếu Chủ đầu tư không đồng ý hoặc cho rằng Nhà thầu tư vấn chưa cung cấp đủ cơ sở để xác nhận một phần nào đó của tài liệu quyết toán hợp đồng, Nhà thầu tư vấn sẽ cung cấp thêm thông tin khi Chủ đầu tư có yêu cầu hợp lý và sẽ thay đổi theo sự thống nhất của hai bên. Nhà thầu tư vấn sẽ chuẩn bị và trình cho Chủ đầu tư quyết toán hợp đồng như hai bên đã thống nhất.\nd) Sau khi hợp đồng được quyết toán theo quy định, Chủ đầu tư sẽ thanh toán toàn bộ giá trị còn lại của hợp đồng cho nhà thầu.\n2. Việc thanh lý hợp đồng phải được hoàn tất trong thời hạn... ngày kể từ ngày các bên hoàn thành các nghĩa vụ theo hợp đồng hoặc bị chấm dứt theo Điều... [Chấm dứt hợp đồng].\nĐiều 26. Nghiệm thu sản phẩm tư vấn\nNghiệm thu sản phẩm được tiến hành [quy định tại ĐKCT]:\nLần 1: Sau khi Nhà thầu tư vấn hoàn thành [quy định tại ĐKCT].\nLần 2: Sau khi Nhà thầu tư vấn hoàn thành [quy định tại ĐKCT].\nLần cuối: Sau khi đã nhận đầy đủ hồ sơ, tài liệu sản phẩm tư vấn xây dựng do Nhà thầu tư vấn cung cấp, Chủ đầu tư căn cứ vào hợp đồng này, các tiêu chuẩn, quy chuẩn để tổ chức nghiệm thu sản phẩm tư vấn xây dựng. Những sai sót trong sản phẩm tư vấn xây dựng Nhà thầu tư vấn phải hoàn chỉnh theo đúng các điều khoản thỏa thuận trong hợp đồng.\nBiên bản nghiệm thu khối lượng hoàn thành là biên bản nghiệm thu chất lượng (theo quy định về quản lý chất lượng công trình) có ghi cả khối lượng.\nĐiều 27. Thời gian và tiến độ thực hiện hợp đồng tư vấn xây dựng\n1. Tiến độ thực hiện hợp đồng được quy định cụ thể tại Phụ lục số... [Tiến độ thực hiện công việc] với tổng thời gian thực hiện là [quy định tại ĐKCT].\n2. Tiến độ chi tiết:\nThời gian và phần công việc hoàn thành [quy định tại ĐKCT].\n3. Trong thời gian thực hiện hợp đồng, trường hợp Nhà thầu tư vấn hoặc Chủ đầu tư gặp khó khăn dẫn đến chậm trễ thời gian thực hiện hợp đồng thì một bên phải thông báo cho bên kia biết, đồng thời nêu rõ lý do cùng thời gian dự tính kéo dài. Sau khi nhận được thông báo kéo dài thời gian của một bên, bên kia sẽ nghiên cứu xem xét. Trường hợp chấp thuận gia hạn hợp đồng, các bên sẽ thương thảo và ký kết Phụ lục bổ sung hợp đồng.\n4. Việc gia hạn thời gian thực hiện hợp đồng không được phép làm tăng giá hợp đồng nếu việc chậm trễ do lỗi của Nhà thầu tư vấn.\nĐiều 28. Tạm ứng và thanh toán\n1.",
+      "old_span": null,
+      "new_span": {
+        "start": 29082,
+        "end": 36083
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là... ngày kể từ ngày Hợp đồng có hiệu lực, chủ",
+      "new_text": "là [quy định tại ĐKCT], Chủ",
+      "old_span": {
+        "start": 13603,
+        "end": 13650
+      },
+      "new_span": {
+        "start": 36113,
+        "end": 36140
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà thầu... % giá hợp đồng tương ứng",
+      "new_text": "Nhà thầu tư vấn là [quy định tại ĐKCT] với",
+      "old_span": {
+        "start": 13670,
+        "end": 13706
+      },
+      "new_span": {
+        "start": 36160,
+        "end": 36202
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là... Bằng chữ:......\n4.",
+      "new_text": "là [quy định tại ĐKCT].\n2.",
+      "old_span": {
+        "start": 13715,
+        "end": 13739
+      },
+      "new_span": {
+        "start": 36211,
+        "end": 36237
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là... lần (số lần cụ thể do các bên thỏa thuận). Lần 1... sau khi nhà thầu hoàn thành phần (công việc hoặc hạng mục), chủ",
+      "new_text": "là [quy định tại ĐKCT].\nGiá trị mà Chủ",
+      "old_span": {
+        "start": 13777,
+        "end": 13898
+      },
+      "new_span": {
+        "start": 36275,
+        "end": 36313
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "sẽ",
+      "old_span": null,
+      "new_span": {
+        "start": 36321,
+        "end": 36323
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "thầu...% giá trị hợp đồng. Lần 2... sau khi nhà",
+      "new_text": "",
+      "old_span": {
+        "start": 13925,
+        "end": 13972
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "hoàn thành phần (công việc hoặc hạng mục), chủ đầu tư",
+      "new_text": "theo các lần",
+      "old_span": {
+        "start": 13978,
+        "end": 14031
+      },
+      "new_span": {
+        "start": 36348,
+        "end": 36360
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "cho nhà thầu...% giá trị hợp đồng.",
+      "new_text": "cụ thể là ___ [quy định tại ĐKCT].",
+      "old_span": {
+        "start": 14043,
+        "end": 14077
+      },
+      "new_span": {
+        "start": 36372,
+        "end": 36406
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 14100,
+        "end": 14103
+      },
+      "new_span": {
+        "start": 36429,
+        "end": 36432
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 36438,
+        "end": 36444
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 14154,
+        "end": 14157
+      },
+      "new_span": {
+        "start": 36490,
+        "end": 36493
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "vòng... ngày,",
+      "new_text": "vòng [quy định tại ĐKCT],",
+      "old_span": {
+        "start": 14170,
+        "end": 14183
+      },
+      "new_span": {
+        "start": 36506,
+        "end": 36531
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chủ",
+      "new_text": "Chủ",
+      "old_span": {
+        "start": 14195,
+        "end": 14198
+      },
+      "new_span": {
+        "start": 36543,
+        "end": 36546
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà thầu, chủ",
+      "new_text": "Nhà thầu tư vấn, Chủ",
+      "old_span": {
+        "start": 14250,
+        "end": 14263
+      },
+      "new_span": {
+        "start": 36598,
+        "end": 36618
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà thầu.\n5.",
+      "new_text": "Nhà thầu tư vấn.\n3.",
+      "old_span": {
+        "start": 14291,
+        "end": 14303
+      },
+      "new_span": {
+        "start": 36646,
+        "end": 36665
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 14666,
+        "end": 14669
+      },
+      "new_span": {
+        "start": 37028,
+        "end": 37031
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng]",
+      "new_text": "đồng].",
+      "old_span": {
+        "start": 14744,
+        "end": 14749
+      },
+      "new_span": {
+        "start": 37106,
+        "end": 37112
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 14775,
+        "end": 14778
+      },
+      "new_span": {
+        "start": 37138,
+        "end": 37141
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 37147,
+        "end": 37153
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 14817,
+        "end": 14820
+      },
+      "new_span": {
+        "start": 37187,
+        "end": 37190
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 15395,
+        "end": 15398
+      },
+      "new_span": {
+        "start": 37765,
+        "end": 37768
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 37774,
+        "end": 37780
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 15437,
+        "end": 15440
+      },
+      "new_span": {
+        "start": 37814,
+        "end": 37817
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trong hợp đồng",
+      "new_text": "tại",
+      "old_span": {
+        "start": 15925,
+        "end": 15939
+      },
+      "new_span": {
+        "start": 38302,
+        "end": 38305
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "số....",
+      "new_text": "số... [Bảng tính đơn giá đã điều chỉnh].",
+      "old_span": {
+        "start": 15948,
+        "end": 15954
+      },
+      "new_span": {
+        "start": 38314,
+        "end": 38354
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 16132,
+        "end": 16135
+      },
+      "new_span": {
+        "start": 38532,
+        "end": 38535
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 38541,
+        "end": 38547
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 16174,
+        "end": 16177
+      },
+      "new_span": {
+        "start": 38581,
+        "end": 38584
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "6.",
+      "new_text": "4. Riêng hợp đồng đơn giản, quy mô nhỏ, việc tạm ứng hoặc không tạm ứng do Chủ đầu tư và Nhà thầu tư vấn xem xét, thống nhất theo đề nghị của Nhà thầu tư vấn bảo đảm phù hợp với yêu cầu của gói thầu, giảm bớt thủ tục không cần thiết.\n5.",
+      "old_span": {
+        "start": 16364,
+        "end": 16366
+      },
+      "new_span": {
+        "start": 38771,
+        "end": 39007
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ mời thầu",
+      "new_text": "HSMT",
+      "old_span": {
+        "start": 16579,
+        "end": 16593
+      },
+      "new_span": {
+        "start": 39220,
+        "end": 39224
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hồ sơ yêu cầu",
+      "new_text": "HSYC",
+      "old_span": {
+        "start": 16599,
+        "end": 16612
+      },
+      "new_span": {
+        "start": 39230,
+        "end": 39234
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "13. Điều chỉnh hợp đồng\n1. Điều chỉnh khối lượng công việc\na) Đối với hợp đồng trọn gói: Trường hợp chủ đầu tư có yêu cầu thay đổi phạm vi công việc (tăng, giảm) trong Hợp đồng thì đối với khối lượng công việc này các bên thỏa thuận điều chỉnh tương ứng;\nb) Đối với hợp đồng theo đơn giá cố định và đơn giá điều chỉnh: Những khối lượng công việc bổ sung hợp lý chưa có đơn giá trong Hợp đồng thì chủ đầu tư và nhà thầu phải thống nhất đơn giá của các công việc này trước khi thực hiện; các khối lượng công việc đã có đơn giá trong Hợp đồng được xác định theo khối lượng hoàn thành thực tế (tăng hoặc giảm so với khối lượng trong Hợp đồng) được nghiệm thu;\nc) Đối với khối lượng phát sinh ngoài phạm vi hợp đồng tư vấn xây dựng đã ký kết mà chưa có đơn giá trong hợp đồng thì được xác định trên cơ sở thỏa thuận hợp đồng và quy định pháp luật về quản lý chi phí đầu tư xây dựng công trình. Các bên phải ký kết phụ lục hợp đồng làm cơ sở cho việc thanh toán, quyết toán hợp đồng.\n2. Điều chỉnh tiến độ thực hiện hợp đồng\na) Trường hợp thời hạn hoàn thành công việc tư vấn chậm so với tiến độ công việc của Hợp đồng do lỗi của nhà thầu thì nhà thầu phải có",
+      "new_text": "29. Khiếu nại, hòa",
+      "old_span": {
+        "start": 16644,
+        "end": 17797
+      },
+      "new_span": {
+        "start": 39266,
+        "end": 39284
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "pháp khắc phục để bảo đảm tiến độ hợp đồng. Nếu tiến độ thực hiện hợp đồng bị kéo dài so với tiến độ hợp đồng đã ký thì nhà thầu phải kiến nghị chủ đầu tư gia hạn thời gian thực hiện hợp đồng. Trường hợp phát sinh chi phí thì nhà thầu phải khắc phục bằng chi phí của mình. Nếu gây thiệt hại cho chủ đầu tư thì nhà thầu phải bồi thường;\nb) Trường hợp thời hạn hoàn thành hợp đồng tư vấn chậm so với tiến độ của Hợp đồng do lỗi của chủ đầu tư thì chủ đầu tư phải gia hạn thời gian thực hiện hợp đồng. Trường hợp gây thiệt hại cho nhà thầu thì phải bồi thường.\n3. Điều chỉnh giá hợp đồng: Thực hiện theo Thông tư hướng dẫn về điều chỉnh giá hợp đồng xây dựng của Bộ Xây dựng.\n4. Điều chỉnh các nội dung khác của Hợp đồng này thì các bên thống nhất điều chỉnh trên cơ sở các thỏa thuận trong Hợp đồng và quy định của pháp luật có liên quan.\nĐiều 14. Bảo đảm thực hiện hợp đồng (nếu có) và bảo lãnh tạm ứng hợp đồng (đối với trường hợp các bên thỏa thuận phải có bảo lãnh tiền tạm ứng)\n1. Nhà thầu tư vấn phải nộp bảo đảm thực hiện hợp đồng tương đương... % giá hợp đồng.\n2. Nhà thầu tư vấn sẽ không được nhận lại bảo đảm thực hiện hợp đồng trong trường hợp nhà thầu từ chối thực hiện hợp đồng đã ký kết.\n3. Bảo đảm thực hiện hợp đồng sẽ được hoàn trả cho nhà thầu tư vấn khi đã hoàn thành các công việc theo thỏa thuận của hợp đồng.\n4. Nhà thầu tư vấn phải nộp cho chủ đầu tư bảo lãnh tạm ứng hợp đồng tương đương giá trị khoản tiền tạm ứng trước khi chủ đầu tư thực hiện việc tạm ứng. (Nếu là liên danh các nhà thầu thì từng thành viên trong liên danh phải nộp bảo lãnh tạm ứng hợp đồng tương đương với giá trị khoản tiền tạm ứng cho từng thành viên). Giá trị của bảo lãnh tạm ứng hợp đồng sẽ được khấu trừ tương ứng với giá trị giảm trừ tiền tạm ứng qua mỗi lần thanh toán.\nĐiều 15. Quyền và nghĩa vụ của nhà thầu tư vấn\n1. Quyền của nhà thầu tư vấn:\na) Yêu cầu chủ đầu tư cung cấp thông tin, tài liệu liên quan đến nhiệm vụ tư vấn và phương tiện làm việc theo thỏa thuận hợp đồng (nếu có);\nb) Được đề xuất thay đổi điều kiện cung cấp dịch vụ tư vấn vì lợi ích của chủ đầu tư hoặc khi phát hiện các yếu tố ảnh hưởng đến chất lượng sản phẩm tư vấn;\nc) Từ chối thực hiện công việc không hợp lý ngoài phạm vi hợp đồng và những yêu cầu trái pháp luật của chủ đầu tư;\nd) Được đảm bảo quyền tác giả theo quy định của pháp luật (đối với sản phẩm tư vấn có quyền tác giả);\nđ) Được quyền yêu cầu bên giao thầu thanh toán đúng hạn, yêu cầu thanh toán các khoản lãi vay do chậm thanh toán theo quy định;\ne) Đối với tư vấn giám sát thi công xây dựng công trình: Kiến nghị chủ đầu tư tạm dừng thi công đối với nhà thầu thi công xây dựng khi xét thấy chất lượng thi công xây dựng không bảo đảm yêu cầu kỹ thuật, biện pháp thi công không bảo đảm an toàn.\n2. Nghĩa vụ của nhà thầu tư vấn:\na) Hoàn thành công việc đúng tiến độ, chất lượng theo thỏa thuận trong hợp đồng;\nb) Đối với hợp đồng tư vấn thiết kế: Tham gia nghiệm thu công trình xây dựng cùng chủ đầu tư theo quy định của pháp luật về quản lý chất lượng công trình xây dựng, giám sát tác giả, trả lời các nội dung có lien quan đến hồ sơ thiết kế theo yêu cầu của chủ đầu tư;\nc) Bảo quản và giao lại cho chủ đầu tư những tài liệu và phương tiện làm việc do chủ đầu tư cung cấp theo hợp đồng sau khi hoàn thành công việc (nếu có);\nd) Thông báo ngay bằng văn bản cho chủ đầu tư về những thông tin, tài liệu không đầy đủ, phương tiện làm việc không đảm bảo chất lượng để hoàn thành công việc;\nđ) Giữ bí mật thông tin liên quan đến dịch vụ tư vấn mà hợp đồng và pháp luật có quy định;\ne) Thu thập các thông tin cần thiết để phục vụ cho công việc của hợp đồng: Nhà thầu tư vấn phải thu thập các thông tin liên quan đến các vấn đề có thể ảnh hưởng đến tiến độ, giá hợp đồng hoặc trách nhiệm của bên nhận thầu theo hợp đồng, hoặc các rủi ro có thể phát sinh cho bên nhận thầu trong việc thực hiện công việc tư vấn xây dựng được quy định trong hợp đồng. Trường hợp lỗi trong việc thu thập thông tin, hoặc bất kỳ vấn đề nào khác của nhà thầu tư vấn để hoàn thành công việc tư vấn xây dựng theo các điều khoản được quy định trong hợp đồng thì bên nhận thầu phải chịu trách nhiệm.\ng) Thực hiện công việc đúng pháp luật, quy chuẩn, tiêu chuẩn áp dụng cho hợp đồng và đảm bảo rằng tư vấn phụ (nếu có), nhân lực của tư vấn và tư vấn phụ sẽ luôn tuân thủ luật pháp;\nh) Nộp cho chủ đầu tư các báo cáo và các tài liệu với số lượng và thời gian quy định trong hợp đồng. Nhà thầu tư vấn thông báo đầy đủ và kịp thời tất cả các thông tin liên quan đến công việc tư vấn xây dựng có thể làm chậm trễ hoặc cản trở việc hoàn thành các công việc theo tiến độ và đề xuất giải pháp thực hiện;\ni) Nhà thầu tư vấn có trách nhiệm trình bày và bảo vệ các quan điểm về các nội dung của công việc tư vấn xây dựng trong các buổi họp trình duyệt của các cấp có thẩm quyền do chủ đầu tư tổ chức;\nk) Sản phẩm tư vấn xây dựng phải được thực hiện bởi các chuyên gia có đủ điều kiện năng lực hành nghề theo quy định của pháp luật. Nhà thầu tư vấn phải sắp xếp, bố trí nhân lực của mình hoặc của nhà thầu phụ có kinh nghiệm và năng lực cần thiết như danh sách đã được chủ đầu tư phê duyệt để thực hiện công việc tư vấn xây dựng;\nl) Cử đại diện có đủ thẩm quyền, năng lực để giải quyết các công việc còn vướng mắc tại bất kỳ thời điểm theo yêu cầu của chủ đầu tư cho tới ngày nghiệm thu sản phẩm tư vấn xây dựng đối với tư vấn lập báo cáo nghiên cứu khả thi; ngày hoàn thành và bàn giao công trình đối với tư vấn thiết kế công trình xây dựng;\nm) Cung cấp hồ sơ, tài liệu phục vụ cho các cuộc họp, báo cáo, thẩm định,... với số lượng theo đúng thỏa thuận của hợp đồng tư vấn xây dựng đã ký kết;\nn) Tuân thủ các yêu cầu và hướng dẫn của chủ đầu tư, trừ những hướng dẫn hoặc yêu cầu trái với luật pháp hoặc không thể thực hiện được;\nq) Tham gia nghiệm thu các giai đoạn, nghiệm thu chạy thử thiết bị, nghiệm thu hoàn thành hạng mục công trình và toàn bộ công trình khi có yêu cầu của chủ đầu tư đối với tư vấn giám sát thi công xây dựng công trình và tư vấn thiết kế xây dựng công trình;\ns) Bồi thường thiệt hại do lỗi của mình gây ra khi thực hiện không đúng nội dung hợp đồng tư vấn xây dựng đã ký kết.\nĐiều 16. Quyền và nghĩa vụ của chủ đầu tư\n1. Quyền của chủ đầu tư:\na) Được quyền sở hữu và sử dụng sản phẩn tư vấn xây dựng theo hợp đồng;\nb) Từ chối nghiệm thu sản phẩm tư vấn xây dựng không đạt chất lượng theo hợp đồng;\nc) Kiểm tra chất lượng công việc của nhà thầu tư vấn nhưng không làm cản trở hoạt động bình thường của nhà thầu tư vấn;\nd) Yêu cầu sửa đổi, bổ sung sản phẩm tư vấn không đảm bảo chất lượng theo thỏa thuận hợp đồng;\nđ) Yêu cầu bên nhận thầu thay đổi cá nhân tư vấn không đáp ứng được yêu cầu năng lực theo quy định.\n2. Nghĩa vụ của chủ đầu tư:\na) Cung cấp cho nhà thầu tư vấn thông tin về yêu cầu công việc, tài liệu, bảo đảm thanh toán và các phương tiện cần thiết để thực hiện công việc theo thỏa thuận trong hợp đồng (nếu có);\nb) Bảo đảm quyền tác giả đối với sản phẩm tư vấn có quyền tác giả theo hợp đồng;\nc) Giải quyết kiến nghị của nhà thầu tư vấn theo thẩm quyền trong quá trình thực hiện hợp đồng đúng thời hạn do các bên thỏa thuận trong hợp đồng;\nd) Thanh toán đầy đủ cho nhà thầu tư vấn theo đúng tiến độ thanh toán đã thỏa thuận trong hợp đồng;\nđ) Hướng dẫn nhà thầu tư vấn về những nội dung liên quan đến dự án và hồ sơ mời thầu (hoặc hồ sơ yêu cầu); tạo điều kiện để bên nhận thầu được tiếp cận với công trình, thực địa;\ne) Cử người có năng lực phù hợp để làm việc với nhà thầu tư vấn;\ng) Tạo điều kiện cho bên nhận thầu thực hiện công việc tư vấn xây dựng, thủ tục hải quan (nếu có);\nh) Chịu trách nhiệm về tính chính xác và đầy đủ của các tài liệu do mình cung cấp. Bồi thường thiệt hại cho nhà thầu tư vấn nếu bên giao thầu cung cấp thông tin không chính xác, không đầy đủ theo quy định của hợp đồng.\nĐiều 17. Nhà thầu phụ (nếu có)\n1. Đối với nhà thầu phụ chưa có danh sách trong Hợp đồng, nhà thầu phải trình danh sách, hồ sơ năng lực và kinh nghiệm của nhà thầu phụ cũng như phạm vi công việc mà nhà thầu phụ sẽ đảm nhận để chủ đầu tư xem xét chấp thuận trước khi ký Hợp đồng thầu phụ.\n2. Nhà thầu phải chịu hoàn toàn trách nhiệm trước chủ đầu tư về chất lượng, tiến độ cũng như các sai sót của nhà thầu phụ.\n3. Nhà thầu cam kết với chủ đầu tư rằng sẽ thanh toán đầy đủ, đúng hạn các khoản chi phí cho nhà thầu phụ được quy định trong trong hợp đồng thầu phụ.\nĐiều 18. Nhân lực của nhà thầu\n1. Nhân lực của nhà thầu và nhà thầu phụ phải đủ điều kiện năng lực, có chứng chỉ hành nghề theo quy định, trình độ chuyên môn, kinh nghiệm phù hợp về nghề nghiệp, công việc của họ và phù hợp với quy định về điều kiện năng lực trong pháp luật xây dựng được quy định cụ thể tại Phụ lục số... [Nhân lực của Nhà thầu].\n2. Chức danh, công việc thực hiện, trình độ và thời gian dự kiến tham gia thực hiện được quy định trong Phụ lục số... [Nhân lực của Nhà thầu]. Trường hợp thay đổi nhân sự, nhà thầu phải trình bày lý do, đồng thời cung cấp lý lịch của người thay thế cho chủ đầu tư, người thay thế phải có trình độ tương đương hoặc cao hơn người bị thay thế. Nếu chủ đầu tư không có ý kiến về nhân sự thay thế trong vòng... ngày kể từ ngày nhận được đề nghị của nhà thầu thì nhân sự đó coi như được chủ đầu tư chấp thuận.\n3. Chủ đầu tư có quyền yêu cầu nhà thầu thay thế nhân sự nếu người đó không đáp ứng được yêu cầu của chủ đầu tư hoặc không đúng với hồ sơ nhân sự trong hợp đồng. Trong trường hợp này, nhà thầu phải gửi văn bản thông báo cho chủ đầu tư trong vòng... ngày kể từ ngày nhận được yêu cầu của chủ đầu tư về việc thay đổi nhân sự. Trừ trường hợp có thỏa thuận khác, mọi chi phí phát sinh do thay đổi nhân sự do nhà thầu chịu. Mức thù lao cho nhân sự thay thế không vượt mức thù lao cho người bị thay thế.\n4. Nhà thầu có thể điều chỉnh thời gian làm việc của nhân sự nếu cần thiết nhưng không làm tăng giá hợp đồng. Những điều chỉnh khác chỉ được thực hiện khi được chủ đầu tư chấp thuận.\n5. Trường hợp thời gian làm việc của nhân sự phải kéo dài hoặc bổ sung nhân sự vì lý do tăng khối lượng công việc đã được thỏa thuận giữa chủ đầu tư và nhà thầu thì chi phí phát sinh cần thiết này sẽ được thanh toán trên cơ sở Phụ lục số... [Nhân lực của Nhà thầu].\n6. Nhà thầu tổ chức thực hiện công việc theo tiến độ đã thỏa thuận. Giờ làm việc, làm việc ngoài giờ, thời gian làm việc, ngày nghỉ... thực hiện theo Bộ Luật Lao động. Nhà thầu không được tính thêm chi phí làm ngoài giờ (giá hợp đồng đã bao gồm chi phí làm ngoài giờ).\nĐiều 19. Bản quyền và quyền sử dụng tài liệu Nhà thầu sẽ giữ bản quyền công việc tư vấn do mình thực hiện. Chủ đầu tư được toàn quyền sử dụng các tài liệu này để phục vụ công việc quy định trong Hợp đồng mà không cần phải xin phép nhà thầu.\nNhà thầu phải cam kết rằng sản phẩm tư vấn do nhà thầu thực hiện và cung cấp cho chủ đầu tư không vi phạm bản quyền hoặc quyền sở hữu trí tuệ của bất cứ cá nhân hoặc bên thứ ba nào. Chủ đầu tư sẽ không chịu trách nhiệm hoặc hậu quả nào từ việc khiếu nại sản phẩm tư vấn theo Hợp đồng này đã vi phạm bản quyền hay quyền sở hữu trí tuệ của một cá nhân hay bên thứ ba nào khác.\nĐiều 20. Bảo hiểm Nhà thầu phải mua bảo hiểm trách nhiệm nghề nghiệp theo quy định.\nĐiều 21. Rủi ro và bất khả kháng\n1. Bất khả kháng khác trong hoạt động tư vấn xây dựng bao gồm các sự kiện sau: Khi thực hiện hợp đồng tư vấn xây dựng gặp hang caster, cổ vật, khảo cổ, túi bùn mà khi ký hợp đồng các bên chưa lường hết được.\n2. Trách nhiệm của các bên đối với rủi ro:\na) Đối với những rủi ro đã tính trong giá hợp đồng thì khi rủi ro xảy ra bên nhận thầu phải chịu trách nhiệm bằng kinh phí của mình;\nb) Đối với những rủi ro đã được mua bảo hiểm thì chi phí khắc phục hậu quả các rủi ro này do đơn vị bảo hiểm chi trả và không được tính vào giá hợp đồng;\nc) Bên nhận thầu phải bồi thường và gánh chịu những tổn hại cho bên giao thầu đối với các hỏng hóc, mất mát và các chi phí (bao gồm phí và các chi phí pháp lý) có liên quan do lỗi của mình gây ra;\nd) Bên giao thầu phải bồi thường những tổn hại cho bên nhận thầu đối với các thiệt hại, mất mát và chi phí (bao gồm phí và các chi phí pháp lý) liên quan do lỗi của mình gây ra.\n3. Thông báo về bất khả kháng:\na) Khi một bên gặp tình trạng bất khả kháng thì phải thông báo bằng văn bản cho bên kia trong thời gian sớm nhất, trong thông báo phải nêu rõ các nghĩa vụ, công việc liên quan đến hậu quả của bất khả kháng;\nb) Bên thông báo được miễn thực hiện công việc thuộc trách nhiệm của mình trong thời gian xảy ra bất khả kháng ảnh hưởng đến công việc theo nghĩa vụ hợp đồng.\n4. Trách nhiệm của các bên đối với bất khả kháng\na) Nếu bên nhận thầu bị cản trở thực hiện nhiệm vụ của mình theo hợp đồng do bất khả kháng mà đã thông báo theo các điều khoản của hợp đồng dẫn đến chậm thực hiện công việc và phát sinh chi phí do bất khả kháng, bên nhận thầu sẽ có quyền đề nghị xử lý như sau:\n- Được kéo dài thời gian do sự chậm trễ theo quy định của Hợp đồng (gia hạn thời gian hoàn thành).\n- Được thanh toán các chi phí phát sinh theo các điều khoản quy định trong hợp đồng.\nb) Bên giao thầu phải xem xét quyết định các đề nghị của bên nhận thầu;\nc) Việc xử lý hậu quả bất khả kháng không áp dụng đối với các nghĩa vụ thanh toán tiền của bất cứ bên nào cho bên kia theo hợp đồng.\n5. Chấm dứt hợp đồng do bất khả kháng, thanh toán, hết trách nhiệm\na) Nếu việc thực hiện các công việc của hợp đồng bị dừng do bất khả kháng đã được thông báo theo quy định của hợp đồng trong khoảng thời gian mà tổng số ngày bị dừng lớn hơn số ngày do bất khả kháng đã được thông báo, thì một trong hai bên có quyền gửi thông báo chấm dứt hợp đồng cho bên kia;\nb) Đối với trường hợp chấm dứt này, bên giao thầu sẽ phải thanh toán cho bên nhận thầu:\n- Các khoản thanh toán cho bất kỳ công việc nào đã được thực hiện mà giá đã được nêu trong hợp đồng.\n- Chi phí cho thiết bị và vật tư được đặt hàng cho công trình đã được chuyển tới cho bên nhận thầu, hoặc những thứ bên nhận thầu có trách nhiệm chấp nhận giao hàng: Thiết bị và vật tư này sẽ trở thành tài sản (và là rủi ro) của bên giao thầu khi đã được bên giao thầu thanh toán, và bên nhận thầu sẽ để cho bên giao thầu sử.\nĐiều 22. Tạm ngừng công việc trong hợp đồng\n1. Tạm ngừng công việc bởi chủ đầu tư Nếu nhà thầu không thực hiện nghĩa vụ theo Hợp đồng, chủ đầu tư có thể ra thông báo tạm ngừng toàn bộ hoặc một phần công việc của nhà thầu, chủ đầu tư phải nêu rõ phần lỗi của nhà thầu và yêu cầu nhà thầu phải thực hiện và sửa chữa các sai sót trong khoảng thời gian hợp lý cụ thể, đồng thời nhà thầu phải bồi thường thiệt hại cho chủ đầu tư do tạm ngừng công việc. 2.Tạm ngừng công việc bởi nhà thầu\na) Nếu chủ đầu tư không thực hiện nghĩa vụ theo Hợp đồng, không thanh toán theo các điều khoản đã thỏa thuận trong Hợp đồng này quá 28 ngày kể từ ngày hết hạn thanh toán, sau khi thông báo cho chủ đầu tư, nhà thầu có thể sẽ tạm ngừng công việc (hoặc giảm tỷ lệ công việc);\nb) Sau khi chủ đầu tư thực hiện các nghĩa vụ của mình theo Hợp đồng, nhà thầu phải tiếp tục tiến hành công việc bình thường ngay khi có thể được;\nc) Nếu các chi phí phát sinh là hậu quả của việc tạm ngừng công việc (hoặc do giảm tỷ lệ công việc) theo khoản này, nhà thầu phải thông báo cho chủ đầu tư để xem xét. Sau khi nhận được thông báo, chủ đầu tư xem xét và có ý kiến về các vấn đề đã nêu.\n3. Trước khi tạm ngừng thực hiện công việc trong Hợp đồng thì một bên phải thông báo cho bên kia biết bằng văn bản trong đó nêu rõ lý do tạm ngừng công việc thực hiện. Hai bên cùng nhau thương lượng giải quyết để tiếp tục thực hiện Hợp đồng.\nĐiều 23. Chấm dứt hợp đồng\n1. Chấm dứt Hợp đồng bởi chủ đầu tư Chủ đầu tư có thể chấm dứt Hợp đồng, sau... ngày kể từ ngày gửi văn bản kết thúc Hợp đồng đến nhà thầu. Chủ đầu tư sẽ được quyền chấm dứt Hợp đồng nếu:\na) Nhà thầu không tuân thủ về Bảo đảm thực hiện hợp đồng tại Điều 14 (nếu các bên có thỏa thuận bảo đảm thực hiện hợp đồng);\nb) Nhà thầu không sửa chữa được sai sót nghiêm trọng mà nhà thầu không thể khắc phục được trong việc thực hiện nhiệm vụ của mình trong vòng... ngày mà chủ đầu tư có thể chấp nhận được kể từ ngày nhận được thông báo của chủ đầu tư về sai sót đó;\nc) Nhà thầu không có lý do chính đáng mà không tiếp tục thực hiện công việc theo Điều 11 [Thời gian và tiến độ thực hiện Hợp đồng], hoặc 45 ngày liên tục không thực hiện công việc theo Hợp đồng;\nd) Chuyển nhượng Hợp đồng mà không có sự thỏa thuận của chủ đầu tư;\nđ) Nhà thầu bị phá sản hoặc vỡ nợ, bị đóng cửa, bị quản lý tài sản, phải thương lượng với chủ nợ hoặc tiếp tục kinh doanh dưới sự giám sát của người quản lý tài sản, người được ủy quyền hoặc người quản lý vì lợi ích của chủ nợ hoặc đã có hành động hoặc sự kiện nào xảy ra (theo các Luật được áp dụng) có ảnh hưởng tương tự tới các hoạt động hoặc sự kiện này;\ne) Nhà thầu từ chối không tuân theo quyết định cuối cùng đã đạt được thông qua trọng tài phân xử tại Điều 25 [Khiếu nại và giải quyết tranh chấp];\ng) Nhà thầu cố ý trình chủ đầu tư các tài liệu không đúng sự thật gây ảnh hưởng đến quyền lợi, nghĩa vụ và lợi ích của chủ đầu tư;\nh) Trường hợp bất khả kháng quy định tại Điều 21 [Rủi ro và bất khả kháng]. Sau khi chấm dứt Hợp đồng, chủ đầu tư có thể thuê các nhà thầu khác thực hiện tiếp công việc tư vấn. Chủ đầu tư và các nhà thầu này có thể sử dụng bất cứ tài liệu nào đã có.\n2. Chấm dứt hợp đồng bởi nhà thầu Nhà thầu có thể chấm dứt hợp đồng nhưng phải thông báo bằng văn bản trước cho chủ đầu tư tối thiểu là... ngày trong các trường hợp sau đây:\na) Sau 45 ngày liên tục công việc bị ngừng do lỗi của chủ đầu tư;\nb) Chủ đầu tư không thanh toán cho nhà thầu theo Hợp đồng và không thuộc đối tượng tranh chấp theo Điều 25 [Khiếu nại và giải quyết tranh chấp] sau 45 ngày kể từ ngày chủ đầu tư nhận đủ hồ sơ thanh toán hợp lệ;\nc) Chủ đầu tư không tuân theo quyết định cuối cùng đã đạt được thông qua trọng tài phân xử tại Điều 25 [Khiếu nại và giải quyết tranh chấp];\nd) Do hậu quả của sự kiện bất khả kháng mà nhà thầu không thể thực hiện một phần quan trọng công việc trong thời gian không dưới.... ngày;\nđ) Chủ đầu tư bị phá sản, vỡ nợ, bị đóng cửa, bị quản lý tài sản phải điều đình với chủ nợ hoặc tiếp tục kinh doanh dưới sự điều hành của người được ủy thác hoặc người đại diện cho quyền lợi của chủ nợ hoặc nếu đã có hành động hoặc sự kiện nào đó xẩy ra (theo các Luật hiện hành) có tác dụng tương tự tới các hành động hoặc sự kiện đó.\n3. Khi chấm dứt hợp đồng, thì các quyền và nghĩa vụ của các bên sẽ chấm dứt trừ điều khoản về giải quyết tranh chấp.\n4. Khi một trong hai bên chấm dứt Hợp đồng, thì ngay khi gửi hay nhận văn bản chấm dứt hợp đồng, nhà thầu sẽ thực hiện các bước cần thiết để kết thúc công việc tư vấn một cách nhanh chóng và cố gắng để giảm tối đa mức chi phí.\n5. Thanh toán khi chấm dứt hợp đồng: Việc thanh toán thực hiện theo Điều 12 [Giá hợp đồng, tạm ứng và thanh toán] cho các công việc đã thực hiện trước ngày chấm dứt có hiệu lực (bao gồm chi phí chuyên gia, chi phí mua sắm thiết bị, các chi phí khác...).\nĐiều 24. Thưởng, phạt và trách nhiệm do vi phạm Hợp đồng\n1. Thưởng hợp đồng: Trường hợp nhà thầu hoàn thành các nghĩa vụ của hợp đồng sớm hơn so với thời hạn quy định trong Hợp đồng này, mang lại hiệu quả cho chủ đầu tư thì cứ mỗi... tháng (cụ thể do các bên thỏa thuận) chủ đầu tư sẽ thưởng cho nhà thầu... % giá hợp đồng và mức thưởng tối đa không quá...% giá trị phần hợp đồng làm lợi.\n2. Phạt vi phạm hợp đồng Đối với nhà thầu: Nếu chậm tiến độ thực hiện hợp đồng... ngày thì phạt...% giá hợp đồng cho... ngày chậm nhưng tổng số tiền phạt không quá...% giá trị hợp đồng bị vi phạm. Đối với chủ đầu tư: Nếu thanh toán chậm cho nhà thầu theo quy định tại Điều 12 [Giá hợp đồng, tạm ứng và thanh toán] thì phải bồi thường cho nhà thầu theo lãi suất quá hạn áp dụng cho ngày đầu tiên chậm thanh toán do Ngân hàng thương mại mà nhà thầu mở tài khoản công bố kể từ ngày đầu tiên chậm thanh toán cho đến khi chủ đầu tư đã thanh toán đầy đủ cho nhà thầu.\nĐiều 25. Khiếu nại",
+      "new_text": "",
+      "old_span": {
+        "start": 17803,
+        "end": 37551
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 37671,
+        "end": 37674
+      },
+      "new_span": {
+        "start": 39409,
+        "end": 39412
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 37738,
+        "end": 37741
+      },
+      "new_span": {
+        "start": 39476,
+        "end": 39479
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "vòng... ngày.",
+      "new_text": "vòng [quy định tại ĐKCT].",
+      "old_span": {
+        "start": 37912,
+        "end": 37925
+      },
+      "new_span": {
+        "start": 39650,
+        "end": 39675
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 38777,
+        "end": 38780
+      },
+      "new_span": {
+        "start": 40527,
+        "end": 40530
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Thời gian để tiến hành hòa giải: [quy định tại ĐKCT].",
+      "old_span": null,
+      "new_span": {
+        "start": 40608,
+        "end": 40661
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trong vòng... ngày kể từ ngày phát sinh tranh chấp Hợp đồng không thể hòa giải,",
+      "new_text": "khoảng thời gian",
+      "old_span": {
+        "start": 38903,
+        "end": 38982
+      },
+      "new_span": {
+        "start": 40707,
+        "end": 40723
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sẽ",
+      "new_text": "được quyền",
+      "old_span": {
+        "start": 38991,
+        "end": 38993
+      },
+      "new_span": {
+        "start": 40732,
+        "end": 40742
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "luật.",
+      "new_text": "luật [quy định tại ĐKCT] kể từ ngày phát sinh tranh chấp hợp đồng không thể hòa giải.",
+      "old_span": {
+        "start": 39115,
+        "end": 39120
+      },
+      "new_span": {
+        "start": 40864,
+        "end": 40949
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Giải quyết tranh chấp: [quy định tại ĐKCT].",
+      "old_span": null,
+      "new_span": {
+        "start": 41060,
+        "end": 41103
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hướng",
+      "new_text": "hưởng",
+      "old_span": {
+        "start": 39274,
+        "end": 39279
+      },
+      "new_span": {
+        "start": 41147,
+        "end": 41152
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "26. Quyết toán và thanh lý Hợp đồng",
+      "new_text": "30. Thưởng, phạt, bồi thường thiệt hại",
+      "old_span": {
+        "start": 39343,
+        "end": 39378
+      },
+      "new_span": {
+        "start": 41216,
+        "end": 41254
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Quyết toán Hợp đồng Trong vòng... ngày kể từ ngày nghiệm thu hoàn thành toàn bộ nội dung công việc",
+      "new_text": "Thưởng hợp đồng: Trường hợp Nhà thầu",
+      "old_span": {
+        "start": 39382,
+        "end": 39480
+      },
+      "new_span": {
+        "start": 41258,
+        "end": 41294
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "theo Hợp đồng, khi nhận được Biên bản nghiệm thu và xác nhận của chủ đầu tư rằng nhà thầu đã hoàn thành tất cả các nghĩa vụ theo quy định của Hợp đồng, nhà thầu sẽ trình cho chủ đầu tư...... bộ tài liệu quyết toán hợp đồng, hồ sơ quyết toán bao gồm:.\na) Biên bản nghiệm thu hoàn thành toàn bộ nội dung công việc tư vấn;\nb) Bản xác nhận giá trị khối lượng công việc phát sinh (nếu có);\nc) Bảng tính giá trị quyết toán Hợp đồng trong đó nêu rõ phần đã thanh toán và giá trị còn lại mà chủ đầu tư phải thanh toán cho nhà thầu.\nNếu chủ đầu tư không đồng ý hoặc cho rằng nhà thầu chưa cung cấp đủ cơ sở để xác nhận một phần nào đó của tài liệu quyết toán hợp đồng, nhà thầu sẽ cung cấp thêm thông tin khi chủ đầu tư có yêu cầu hợp lý và sẽ thay đổi theo sự thống nhất của hai bên. Nhà thầu sẽ chuẩn bị và trình cho chủ đầu tư quyết toán hợp đồng như hai bên đã thống nhất. Sau khi hai bên đã thống nhất tài liệu quyết toán, chủ đầu tư sẽ thanh toán toàn bộ giá trị còn lại của Hợp đồng cho nhà thầu.\n2. Việc thanh lý Hợp đồng phải được hoàn tất trong thời hạn... ngày kể từ ngày các bên",
+      "new_text": "",
+      "old_span": {
+        "start": 39488,
+        "end": 40569
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "của hợp đồng sớm hơn so với thời hạn quy định trong hợp đồng này, mang lại hiệu quả cho Chủ đầu tư thì cứ khoảng thời gian [quy định tại ĐKCT] Chủ đầu tư sẽ thưởng cho Nhà thầu tư vấn với mức thưởng tối đa [quy định tại ĐKCT].\n2. Phạt vi phạm hợp đồng\nĐối với Nhà thầu tư vấn: Nếu chậm tiến độ thực hiện hợp đồng [quy định tại ĐKCT] thì phạt [quy định tại ĐKCT] nhưng tổng số tiền phạt không quá [quy định tại ĐKCT].\nĐối với Chủ đầu tư: Nếu thanh toán chậm cho Nhà thầu tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 41326,
+        "end": 41802
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp đồng hoặc bị chấm dứt",
+      "new_text": "quy định tại Điều... [Giá hợp đồng] và Điều... [Tạm ứng và thanh toán] thì phải bồi thường cho Nhà thầu tư vấn",
+      "old_span": {
+        "start": 40599,
+        "end": 40624
+      },
+      "new_span": {
+        "start": 41808,
+        "end": 41918
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "lãi suất quá hạn áp dụng cho ngày đầu tiên chậm thanh toán do Ngân hàng thương mại mà Nhà thầu tư vấn mở tài khoản công bố kể từ ngày đầu tiên chậm thanh toán cho đến khi Chủ đầu tư đã thanh toán đầy đủ cho Nhà thầu tư vấn.\n3. Bồi thường thiệt hại\n- Bồi thường thiệt hại: [quy định tại ĐKCT].",
+      "old_span": null,
+      "new_span": {
+        "start": 41924,
+        "end": 42216
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "23 [Chấm dứt Hợp đồng].\nĐiều 27.",
+      "new_text": "31.",
+      "old_span": {
+        "start": 40635,
+        "end": 40667
+      },
+      "new_span": {
+        "start": 42222,
+        "end": 42225
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 40753,
+        "end": 40756
+      },
+      "new_span": {
+        "start": 42311,
+        "end": 42314
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bầy,",
+      "new_text": "bày,",
+      "old_span": {
+        "start": 40846,
+        "end": 40850
+      },
+      "new_span": {
+        "start": 42404,
+        "end": 42408
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 40906,
+        "end": 40909
+      },
+      "new_span": {
+        "start": 42464,
+        "end": 42467
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 41081,
+        "end": 41084
+      },
+      "new_span": {
+        "start": 42639,
+        "end": 42642
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ngày... tháng... năm... (trường",
+      "new_text": "thời điểm [quy định tại ĐKCT].\n(Trường",
+      "old_span": {
+        "start": 41122,
+        "end": 41153
+      },
+      "new_span": {
+        "start": 42680,
+        "end": 42718
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp đồng này bao gồm...",
+      "new_text": "Số lượng",
+      "old_span": {
+        "start": 41218,
+        "end": 41241
+      },
+      "new_span": {
+        "start": 42783,
+        "end": 42791
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "và......... Phụ lục",
+      "new_text": "số lượng phụ lục, số bản",
+      "old_span": {
+        "start": 41249,
+        "end": 41268
+      },
+      "new_span": {
+        "start": 42799,
+        "end": 42823
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lập thành... bản bằng tiếng Việt (và tiếng Anh nếu có) có",
+      "new_text": "thành lập, ngôn ngữ hợp đồng,",
+      "old_span": {
+        "start": 41274,
+        "end": 41331
+      },
+      "new_span": {
+        "start": 42829,
+        "end": 42858
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lý như nhau.",
+      "new_text": "lý, số bản",
+      "old_span": {
+        "start": 41345,
+        "end": 41357
+      },
+      "new_span": {
+        "start": 42872,
+        "end": 42882
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "giữ... bản, nhà",
+      "new_text": "giữ, số bản Nhà",
+      "old_span": {
+        "start": 41372,
+        "end": 41387
+      },
+      "new_span": {
+        "start": 42897,
+        "end": 42912
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tư vấn",
+      "old_span": null,
+      "new_span": {
+        "start": 42918,
+        "end": 42924
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "giữ... bản.\nCHỦ ĐẦU TƯ NHÀ THẦU HOẶC ĐẠI DIỆN HỢP PHÁP HOẶC ĐẠI DIỆN HỢP PHÁP CỦA CHỦ ĐẦU TƯ CỦA NHÀ THẦU (Ghi tên, chức danh, ký tên, đóng dấu) (Ghi tên, chức danh, ký tên, đóng dấu)",
+      "new_text": "giữ [quy định tại ĐKCT].",
+      "old_span": {
+        "start": 41396,
+        "end": 41579
+      },
+      "new_span": {
+        "start": 42928,
+        "end": 42952
+      }
+    }
+  ]
+}

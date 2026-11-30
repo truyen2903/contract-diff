@@ -1,0 +1,21 @@
+[
+  {
+    "change_id": "T03-C001",
+    "opcode": "negative_control",
+    "old_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+    "new_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "UNCHANGED"
+      ],
+      "meaning_changed": false,
+      "description": "Không ô dữ liệu nào thay đổi; kiểm tra báo động giả.",
+      "old_quote": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+      "new_quote": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026"
+    }
+  }
+]

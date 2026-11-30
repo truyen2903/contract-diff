@@ -1,0 +1,9 @@
+{
+  "dataset_id": "contractdiff-pilot-v1",
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "pair_count": 6,
+  "review_item_count": 127,
+  "source_pdf_count": 6,
+  "contractdiff_executed": false,
+  "scientific_eligible": false
+}

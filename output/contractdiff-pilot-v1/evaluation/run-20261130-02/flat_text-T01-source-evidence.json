@@ -1,0 +1,114 @@
+{
+  "exact_source_only": true,
+  "skipped_inexact_segments": 0,
+  "rows": [
+    {
+      "prediction_id": "flat-1",
+      "category": "delete",
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              121,
+              264
+            ]
+          ],
+          "new_marks": []
+        }
+      ],
+      "old_marks": [
+        [
+          121,
+          264
+        ]
+      ],
+      "new_marks": []
+    },
+    {
+      "prediction_id": "flat-2",
+      "category": "replace",
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              326,
+              391
+            ]
+          ],
+          "new_marks": [
+            [
+              182,
+              246
+            ]
+          ]
+        }
+      ],
+      "old_marks": [
+        [
+          326,
+          391
+        ]
+      ],
+      "new_marks": [
+        [
+          182,
+          246
+        ]
+      ]
+    },
+    {
+      "prediction_id": "flat-3",
+      "category": "insert",
+      "opcodes": [
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              251,
+              328
+            ]
+          ]
+        }
+      ],
+      "old_marks": [],
+      "new_marks": [
+        [
+          251,
+          328
+        ]
+      ]
+    },
+    {
+      "prediction_id": "flat-4",
+      "category": "replace",
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              453,
+              463
+            ]
+          ],
+          "new_marks": [
+            [
+              386,
+              461
+            ]
+          ]
+        }
+      ],
+      "old_marks": [
+        [
+          453,
+          463
+        ]
+      ],
+      "new_marks": [
+        [
+          386,
+          461
+        ]
+      ]
+    }
+  ]
+}

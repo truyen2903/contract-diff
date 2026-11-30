@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');
+const {normalizeEvent,upgradeState}=require('./text_review.cjs');
+const alias={labels:['MODIFIED'],meaning_changed:false,description:'Đổi cách gọi, không đổi nghĩa.',old_quote:'Nhà thầu báo cáo.',new_quote:'Bên nhận thầu báo cáo.'};
+const e=normalizeEvent(alias);
+assert.equal(e.text_changed,true);assert.equal(e.semantic_review.meaning_changed,false);
+assert.equal(e.semantic_review.description,alias.description);assert.equal('meaning_changed' in e,false);
+assert.equal(normalizeEvent({...alias,old_quote:'A',new_quote:'a',labels:['FORMAT_ONLY']}).text_changed,true);
+assert.equal(normalizeEvent({...alias,old_quote:'A B',new_quote:'A  B',labels:['FORMAT_ONLY']}).text_changed,true);
+assert.equal(normalizeEvent({...alias,old_quote:'A',new_quote:'A',labels:['MOVED']}).text_changed,true);
+assert.equal(normalizeEvent({...alias,old_quote:'A',new_quote:'A',labels:['UNCHANGED']}).text_changed,false);
+assert.equal(normalizeEvent({...alias,meaning_changed:null}).semantic_review.meaning_changed,null);
+assert.equal(normalizeEvent({...e,text_changed:false}).text_changed,false); // preserve later human override
+const data={dataset_id:'test',pairs:[{changes:[{change_id:'N01-C019',proposal:alias}]}]};
+const state={reviewer:'Tác giả',decisions:{'N01-C019':{decision:'accept',note:'Ghi chú cũ',reviewed_at:'2026-11-29T01:00:00Z'}}};
+const snapshot=JSON.stringify(state);
+const result=upgradeState(state,data,'hash','2026-11-29T02:00:00Z');
+assert.equal(JSON.stringify(state),snapshot);
+assert.equal(result.state.decisions['N01-C019'].events[0].text_changed,true);
+assert.equal(result.state.decisions['N01-C019'].events[0].semantic_review.meaning_changed,false);
+assert.equal(result.state.decisions['N01-C019'].note,'Ghi chú cũ');
+assert.equal(result.state.decisions['N01-C019'].review_origin,undefined);
+assert.deepEqual(result.state.decisions['N01-C019'].text_review.previous_record,state.decisions['N01-C019']);
+assert.deepEqual(upgradeState(result.state,data,'hash','later').state,result.state);
+const pending=JSON.parse(snapshot);pending.decisions['N01-C019'].decision='pending';
+assert.equal(upgradeState(pending,data,'hash','now').state.decisions['N01-C019'].decision,'pending');
+const excluded=JSON.parse(snapshot);excluded.decisions['N01-C019'].decision='exclude';
+assert.deepEqual(upgradeState(excluded,data,'hash','now').state.decisions['N01-C019'],excluded.decisions['N01-C019']);
+console.log('PASS: text/meaning separated, alias/case/space/move/unchanged, notes/history/status/idempotence');

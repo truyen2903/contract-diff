@@ -1,0 +1,16 @@
+{
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "author_submission_sha256": "907bad736038da69326e096905066faaf2e31548afda649b982b1afb940d0725",
+  "files": {
+    "author-submission.json": "907bad736038da69326e096905066faaf2e31548afda649b982b1afb940d0725",
+    "evaluation_inputs.json": "5c3754f2e056f10c1370d5a24924d1b8e2e4c65d2813096d9e7d4e3bebf4d7c0",
+    "reviewed_labels.json": "32ce2ea409d91784beaec00b3c2f4ba77b817fda23901a8c9fe3fb1e16cfa7a6",
+    "review_decisions.json": "907bad736038da69326e096905066faaf2e31548afda649b982b1afb940d0725",
+    "semantic_reference.json": "91ec1acc9564ab4d21acac0356d87016d12a311abf20a277ecbd3a0271fd6f4c"
+  },
+  "human_reviewed_regions": 17,
+  "ai_reviewed_regions": 110,
+  "semantic_fields_scored": false,
+  "scientific_eligible": false,
+  "status": "FROZEN_FOR_PILOT_EVALUATION"
+}

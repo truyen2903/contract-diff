@@ -1,0 +1,24 @@
+{
+  "raw_reference_event_count": 297,
+  "unique_excerpt_groups": 296,
+  "duplicate_excerpt_groups": [
+    {
+      "review_item_id": "N03-C001",
+      "event_ids": [
+        "N03-C001-L001",
+        "N03-C001-L002"
+      ],
+      "labels": [
+        [
+          "MODIFIED"
+        ],
+        [
+          "FORMAT_ONLY"
+        ]
+      ],
+      "same_endpoints": true
+    }
+  ],
+  "frozen_labels_changed": false,
+  "note": "Repeated endpoints are reported explicitly; raw coverage is not an atomic-event metric. No label was silently removed or rewritten."
+}

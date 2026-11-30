@@ -1,0 +1,3043 @@
+{
+  "is_identical": false,
+  "is_token_identical": false,
+  "old_length": 32883,
+  "new_length": 36981,
+  "changes": [
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 94,
+        "end": 97
+      },
+      "new_span": {
+        "start": 94,
+        "end": 97
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 140,
+        "end": 143
+      },
+      "new_span": {
+        "start": 140,
+        "end": 143
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tải điện",
+      "old_span": null,
+      "new_span": {
+        "start": 272,
+        "end": 280
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "thỏa thuận",
+      "new_text": "thống nhất",
+      "old_span": {
+        "start": 337,
+        "end": 347
+      },
+      "new_span": {
+        "start": 346,
+        "end": 356
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng.",
+      "new_text": "đồng này.",
+      "old_span": {
+        "start": 370,
+        "end": 375
+      },
+      "new_span": {
+        "start": 379,
+        "end": 388
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "lắp",
+      "old_span": null,
+      "new_span": {
+        "start": 420,
+        "end": 423
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "điện bán ra của Bên bán",
+      "new_text": "",
+      "old_span": {
+        "start": 437,
+        "end": 460
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà máy",
+      "new_text": "các công trình điện\nthuộc Bên bán",
+      "old_span": {
+        "start": 604,
+        "end": 611
+      },
+      "new_span": {
+        "start": 597,
+        "end": 630
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "B",
+      "new_text": "C",
+      "old_span": {
+        "start": 710,
+        "end": 711
+      },
+      "new_span": {
+        "start": 729,
+        "end": 730
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng.",
+      "new_text": "đồng này.",
+      "old_span": {
+        "start": 720,
+        "end": 725
+      },
+      "new_span": {
+        "start": 739,
+        "end": 748
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bao gồm",
+      "new_text": "là",
+      "old_span": {
+        "start": 738,
+        "end": 745
+      },
+      "new_span": {
+        "start": 761,
+        "end": 763
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Hợp đồng",
+      "old_span": null,
+      "new_span": {
+        "start": 772,
+        "end": 780
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "toán.",
+      "new_text": "toán hoặc trước thời điểm gần nhất thời điểm thanh toán nếu tại thời điểm thanh toán Ngân hàng Nhà nước Việt Nam không công bố lãi suất giao dịch bình quân liên ngân hàng.",
+      "old_span": {
+        "start": 960,
+        "end": 965
+      },
+      "new_span": {
+        "start": 987,
+        "end": 1158
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "15 (mười lăm) ngày kể từ ngày Bên mua điện nhận",
+      "new_text": "",
+      "old_span": {
+        "start": 1414,
+        "end": 1461
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "hóa đơn thanh toán tiền điện",
+      "new_text": "quy định tại Điều 4",
+      "old_span": {
+        "start": 1467,
+        "end": 1495
+      },
+      "new_span": {
+        "start": 1612,
+        "end": 1631
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Bên bán điện.",
+      "new_text": "Hợp đồng này.",
+      "old_span": {
+        "start": 1500,
+        "end": 1513
+      },
+      "new_span": {
+        "start": 1636,
+        "end": 1649
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "là ngày",
+      "new_text": "của dự án hoặc",
+      "old_span": {
+        "start": 1542,
+        "end": 1549
+      },
+      "new_span": {
+        "start": 1678,
+        "end": 1692
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hoặc toàn bộ nhà máy",
+      "new_text": "dự án",
+      "old_span": {
+        "start": 1559,
+        "end": 1579
+      },
+      "new_span": {
+        "start": 1702,
+        "end": 1707
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "là ngày toàn bộ hoặc một phần công trình điện mặt trời",
+      "old_span": null,
+      "new_span": {
+        "start": 1731,
+        "end": 1785
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Nhà máy điện hoàn",
+      "new_text": "Hoàn",
+      "old_span": {
+        "start": 1673,
+        "end": 1690
+      },
+      "new_span": {
+        "start": 1856,
+        "end": 1860
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "công tác nghiệm thu,",
+      "old_span": null,
+      "new_span": {
+        "start": 1867,
+        "end": 1887
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "toàn bộ hoặc",
+      "old_span": null,
+      "new_span": {
+        "start": 1919,
+        "end": 1931
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "của nhà máy điện mặt trời nối lưới và các trang thiết bị đấu nối;",
+      "new_text": "công trình theo quy định;",
+      "old_span": {
+        "start": 1737,
+        "end": 1802
+      },
+      "new_span": {
+        "start": 1941,
+        "end": 1966
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Nhà máy điện mặt trời nối lưới đã",
+      "new_text": "Đã",
+      "old_span": {
+        "start": 1808,
+        "end": 1841
+      },
+      "new_span": {
+        "start": 1972,
+        "end": 1974
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "cơ quan có thẩm quyền",
+      "old_span": null,
+      "new_span": {
+        "start": 1980,
+        "end": 2001
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "và",
+      "new_text": "",
+      "old_span": {
+        "start": 1905,
+        "end": 1907
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Thử nghiệm ban đầu gồm: (x) Thử nghiệm khả năng phát/nhận công suất phản kháng; (xx) Thử nghiệm kết nối AGC; (xxx) Thử nghiệm tin cậy.",
+      "old_span": null,
+      "new_span": {
+        "start": 2117,
+        "end": 2251
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "mặt trời",
+      "old_span": null,
+      "new_span": {
+        "start": 2269,
+        "end": 2277
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nối và",
+      "new_text": "nối,",
+      "old_span": {
+        "start": 2051,
+        "end": 2057
+      },
+      "new_span": {
+        "start": 2347,
+        "end": 2351
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "quan;",
+      "new_text": "quan và",
+      "old_span": {
+        "start": 2087,
+        "end": 2092
+      },
+      "new_span": {
+        "start": 2381,
+        "end": 2388
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "các",
+      "old_span": null,
+      "new_span": {
+        "start": 2405,
+        "end": 2408
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "điện lực và công trình phụ trợ để sản xuất điện năng theo Hợp đồng",
+      "new_text": "",
+      "old_span": {
+        "start": 2120,
+        "end": 2186
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "chuẩn, thông lệ",
+      "new_text": "chuẩn",
+      "old_span": {
+        "start": 2279,
+        "end": 2294
+      },
+      "new_span": {
+        "start": 2512,
+        "end": 2517
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Hệ thống đo đếm là hệ thống các thiết bị đo đếm (công tơ, máy biến dòng điện đo lường, máy biến điện áp đo lường, các thiết bị phụ trợ và mạch điện nhị thứ liên kết các thiết bị này thành hệ thống) để xác định lượng điện năng qua vị trí đo đếm.\n13. Vị trí đo đếm là vị trí vật lý trên mạch điện nhất thứ, tại đó điện năng được đo đếm và xác định.\n14.",
+      "old_span": null,
+      "new_span": {
+        "start": 2888,
+        "end": 3238
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "13.",
+      "new_text": "15.",
+      "old_span": {
+        "start": 2937,
+        "end": 2940
+      },
+      "new_span": {
+        "start": 3511,
+        "end": 3514
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "16. Bất khả kháng là sự kiện xảy ra một cách khách quan không thể lường trước được và không thể khắc phục ngay được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép.",
+      "old_span": null,
+      "new_span": {
+        "start": 3801,
+        "end": 3980
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "này;",
+      "new_text": "này.",
+      "old_span": {
+        "start": 3462,
+        "end": 3466
+      },
+      "new_span": {
+        "start": 4216,
+        "end": 4220
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Bên mua điện có trách nhiệm mua toàn bộ sản lượng điện phát lên lưới theo giá mua điện quy định tại Khoản 2 Điều này;\nc)",
+      "new_text": "",
+      "old_span": {
+        "start": 3470,
+        "end": 3590
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Bên mua điện có trách nhiệm mua toàn bộ sản lượng điện từ dự án điện mặt trời nối lưới với giá",
+      "new_text": "Giá",
+      "old_span": {
+        "start": 3724,
+        "end": 3818
+      },
+      "new_span": {
+        "start": 4357,
+        "end": 4360
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "(chưa bao gồm thuế giá trị gia tăng)",
+      "new_text": "thực hiện",
+      "old_span": {
+        "start": 3852,
+        "end": 3888
+      },
+      "new_span": {
+        "start": 4394,
+        "end": 4403
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Khoản 1",
+      "new_text": "",
+      "old_span": {
+        "start": 3907,
+        "end": 3914
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "12",
+      "new_text": "5",
+      "old_span": {
+        "start": 3920,
+        "end": 3922
+      },
+      "new_span": {
+        "start": 4427,
+        "end": 4428
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "số 11;",
+      "new_text": "13.",
+      "old_span": {
+        "start": 3934,
+        "end": 3940
+      },
+      "new_span": {
+        "start": 4440,
+        "end": 4443
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Mục a)",
+      "new_text": "điểm a, khoản 2 Điều này",
+      "old_span": {
+        "start": 3970,
+        "end": 3976
+      },
+      "new_span": {
+        "start": 4473,
+        "end": 4497
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "trước ngày 30 tháng 6 năm 2019 và được áp dụng 20 năm kể từ ngày vận hành thương mại;\nc) Các dự án điện mặt trời được áp dụng giá bán điện theo",
+      "new_text": "phù hợp với",
+      "old_span": {
+        "start": 4057,
+        "end": 4200
+      },
+      "new_span": {
+        "start": 4578,
+        "end": 4589
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Mục a) không",
+      "new_text": "Điều 5 Quyết định 13.\nc) Tiền điện thanh toán: Phương pháp xác định tiền điện thanh toán hàng tháng đối với Nhà máy điện",
+      "old_span": {
+        "start": 4214,
+        "end": 4226
+      },
+      "new_span": {
+        "start": 4603,
+        "end": 4723
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "quy định theo Phụ lục E của Hợp đồng này.\nd) Tỷ giá",
+      "old_span": null,
+      "new_span": {
+        "start": 4729,
+        "end": 4780
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "cơ chế hỗ trợ",
+      "new_text": "tại thời điểm thanh toán là tỷ",
+      "old_span": {
+        "start": 4240,
+        "end": 4253
+      },
+      "new_span": {
+        "start": 4789,
+        "end": 4819
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "cho sản lượng",
+      "new_text": "trung tâm của đồng Việt Nam với đô la Mỹ do Ngân hàng Nhà nước Việt Nam công bố vào ngày Bên bán",
+      "old_span": {
+        "start": 4258,
+        "end": 4271
+      },
+      "new_span": {
+        "start": 4824,
+        "end": 4920
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "xuất hóa đơn thanh toán hoặc ngày gần nhất trước ngày xuất hóa đơn thanh toán nếu tại ngày xuất hóa đơn thanh toán",
+      "old_span": null,
+      "new_span": {
+        "start": 4926,
+        "end": 5040
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "dự án theo các quy định hiện hành khác.",
+      "new_text": "Bên bán điện, Ngân hàng Nhà nước Việt Nam không công bố tỷ giá.",
+      "old_span": {
+        "start": 4281,
+        "end": 4320
+      },
+      "new_span": {
+        "start": 5045,
+        "end": 5108
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "khả dụng của",
+      "new_text": "lớn nhất là [công suất nhà máy theo MW] và có thiết kế, trang",
+      "old_span": {
+        "start": 4393,
+        "end": 4405
+      },
+      "new_span": {
+        "start": 5181,
+        "end": 5242
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "và",
+      "new_text": "",
+      "old_span": {
+        "start": 4415,
+        "end": 4417
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Nghiêm cấm Bên bán điện đấu nối các hệ thống phát điện khác ngoài dự án đã được thỏa thuận trong Hợp đồng này qua hệ thống đo đếm hiện hữu của dự án.",
+      "old_span": null,
+      "new_span": {
+        "start": 5713,
+        "end": 5862
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "a) Trước hoặc vào ngày thực hiện Hợp đồng này,",
+      "new_text": "",
+      "old_span": {
+        "start": 4900,
+        "end": 4946
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "cung cấp cho Bên mua điện biểu đồ khả năng phát điện trung bình năm tại thanh cái nhà máy theo từng tháng phù hợp với thiết",
+      "new_text": "lập, thực hiện",
+      "old_span": {
+        "start": 4960,
+        "end": 5083
+      },
+      "new_span": {
+        "start": 5897,
+        "end": 5911
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "cơ sở của nhà máy điện;\nb) Trước ngày 30 tháng 11 hàng năm. Bên bán điện cung cấp cho Bên mua điện kế hoạch sản xuất điện năm sau, bao gồm:\n- Kế",
+      "new_text": "",
+      "old_span": {
+        "start": 5087,
+        "end": 5231
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "các tháng trong năm (sản lượng điện và công suất khả dụng);\n- Lịch bảo dưỡng sửa chữa nhà máy các tháng trong năm (nếu có).\nc) Bên bán điện phải cung cấp thông tin về kế hoạch bảo dưỡng sửa chữa và kế hoạch huy động các tổ máy phát điện cho đơn vị điều độ hệ thống điện (theo cấp\nđiều độ có quyền điều khiển)",
+      "new_text": "",
+      "old_span": {
+        "start": 5247,
+        "end": 5555
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "pháp luật",
+      "new_text": "",
+      "old_span": {
+        "start": 5570,
+        "end": 5579
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "điện",
+      "new_text": "điện,",
+      "old_span": {
+        "start": 5929,
+        "end": 5933
+      },
+      "new_span": {
+        "start": 6293,
+        "end": 6298
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "gia;",
+      "new_text": "gia,",
+      "old_span": {
+        "start": 6099,
+        "end": 6103
+      },
+      "new_span": {
+        "start": 6464,
+        "end": 6468
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện;",
+      "new_text": "điện",
+      "old_span": {
+        "start": 6141,
+        "end": 6146
+      },
+      "new_span": {
+        "start": 6506,
+        "end": 6510
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện;",
+      "new_text": "điện.",
+      "old_span": {
+        "start": 6196,
+        "end": 6201
+      },
+      "new_span": {
+        "start": 6560,
+        "end": 6565
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hành, bảo dưỡng",
+      "new_text": "hành",
+      "old_span": {
+        "start": 6672,
+        "end": 6687
+      },
+      "new_span": {
+        "start": 7036,
+        "end": 7040
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Lưới điện truyền tải, phân phối đấu nối vào",
+      "new_text": "Hệ thống",
+      "old_span": {
+        "start": 6973,
+        "end": 7016
+      },
+      "new_span": {
+        "start": 7326,
+        "end": 7334
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "có sự cố hoặc các thiết bị lưới điện đấu",
+      "new_text": "kết",
+      "old_span": {
+        "start": 7044,
+        "end": 7084
+      },
+      "new_span": {
+        "start": 7362,
+        "end": 7365
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "trực tiếp",
+      "new_text": "",
+      "old_span": {
+        "start": 7089,
+        "end": 7098
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "truyền tải, phân phối của Bên mua điện",
+      "new_text": "tại điểm đấu nối",
+      "old_span": {
+        "start": 7113,
+        "end": 7151
+      },
+      "new_span": {
+        "start": 7384,
+        "end": 7400
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Nhà",
+      "new_text": "nhà",
+      "old_span": {
+        "start": 7555,
+        "end": 7558
+      },
+      "new_span": {
+        "start": 7804,
+        "end": 7807
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Khoản 7",
+      "new_text": "khoản 07",
+      "old_span": {
+        "start": 7990,
+        "end": 7997
+      },
+      "new_span": {
+        "start": 8239,
+        "end": 8247
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "khoảng",
+      "old_span": null,
+      "new_span": {
+        "start": 8451,
+        "end": 8457
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "để giao điện tại điểm giao nhận, tại mức điện áp và hệ số công suất từ 0,85 (ứng với chế độ phát công suất phản kháng) đến 0,90 (ứng với chế độ nhận công suất phản kháng) như quy định tại Phụ lục A. Trừ khi Bên mua điện yêu cầu khác, nhà máy điện của Bên bán điện phải vận hành",
+      "new_text": "",
+      "old_span": {
+        "start": 8614,
+        "end": 8891
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Quy",
+      "new_text": "quy",
+      "old_span": {
+        "start": 8926,
+        "end": 8929
+      },
+      "new_span": {
+        "start": 8905,
+        "end": 8908
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "hiện hành",
+      "old_span": null,
+      "new_span": {
+        "start": 8914,
+        "end": 8923
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lưới",
+      "new_text": "hệ thống",
+      "old_span": {
+        "start": 8938,
+        "end": 8942
+      },
+      "new_span": {
+        "start": 8927,
+        "end": 8935
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "và truyền tải",
+      "old_span": null,
+      "new_span": {
+        "start": 8951,
+        "end": 8964
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Vận",
+      "new_text": "Xác nhận ngày vận hành thương mại và vận",
+      "old_span": {
+        "start": 8999,
+        "end": 9002
+      },
+      "new_span": {
+        "start": 9006,
+        "end": 9046
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Trong thời gian 02 (hai) tháng trước thời điểm dự kiến ngày vận hành thương mại theo quy định tại Hợp đồng này, Bên bán điện có trách nhiệm gửi Bên mua điện Dự thảo quy trình chạy thử nghiệm, nghiệm thu của Nhà máy điện phù hợp với các quy định hiện hành và các tiêu chuẩn kỹ thuật, công nghệ của nhà máy điện để hai bên thống nhất xác định ngày vận hành thương mại và tính toán sản lượng điện chạy thử nghiệm của nhà máy điện.",
+      "old_span": null,
+      "new_span": {
+        "start": 9060,
+        "end": 9487
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sau.",
+      "new_text": "tiếp theo.",
+      "old_span": {
+        "start": 9299,
+        "end": 9303
+      },
+      "new_span": {
+        "start": 9771,
+        "end": 9781
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Quy",
+      "new_text": "quy",
+      "old_span": {
+        "start": 9417,
+        "end": 9420
+      },
+      "new_span": {
+        "start": 9895,
+        "end": 9898
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Quy",
+      "new_text": "quy",
+      "old_span": {
+        "start": 9450,
+        "end": 9453
+      },
+      "new_span": {
+        "start": 9928,
+        "end": 9931
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "khác",
+      "old_span": null,
+      "new_span": {
+        "start": 9986,
+        "end": 9990
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "06 (sáu)",
+      "new_text": "01 (một)",
+      "old_span": {
+        "start": 9593,
+        "end": 9601
+      },
+      "new_span": {
+        "start": 10076,
+        "end": 10084
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "12 (mười hai)",
+      "new_text": "03 (ba)",
+      "old_span": {
+        "start": 9612,
+        "end": 9625
+      },
+      "new_span": {
+        "start": 10095,
+        "end": 10102
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "dự kiến",
+      "old_span": null,
+      "new_span": {
+        "start": 10120,
+        "end": 10127
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "A,",
+      "new_text": "B,",
+      "old_span": {
+        "start": 9686,
+        "end": 9688
+      },
+      "new_span": {
+        "start": 10171,
+        "end": 10173
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "và vận hành nhà máy điện",
+      "new_text": "",
+      "old_span": {
+        "start": 9954,
+        "end": 9978
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "trạm biến áp",
+      "new_text": "điểm giao nhận điện",
+      "old_span": {
+        "start": 10539,
+        "end": 10551
+      },
+      "new_span": {
+        "start": 10999,
+        "end": 11018
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "A",
+      "new_text": "C",
+      "old_span": {
+        "start": 10578,
+        "end": 10579
+      },
+      "new_span": {
+        "start": 11045,
+        "end": 11046
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "này;",
+      "new_text": "này.",
+      "old_span": {
+        "start": 10593,
+        "end": 10597
+      },
+      "new_span": {
+        "start": 11060,
+        "end": 11064
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "pháp luật",
+      "new_text": "",
+      "old_span": {
+        "start": 11034,
+        "end": 11043
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Quy",
+      "new_text": "quy",
+      "old_span": {
+        "start": 11245,
+        "end": 11248
+      },
+      "new_span": {
+        "start": 11702,
+        "end": 11705
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lưới",
+      "new_text": "vận hành hệ thống",
+      "old_span": {
+        "start": 11257,
+        "end": 11261
+      },
+      "new_span": {
+        "start": 11714,
+        "end": 11731
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "phân phối.",
+      "new_text": "quốc gia và tiêu chuẩn, quy chuẩn kỹ thuật ngành điện.",
+      "old_span": {
+        "start": 11267,
+        "end": 11277
+      },
+      "new_span": {
+        "start": 11737,
+        "end": 11791
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Trách nhiệm",
+      "new_text": "Vị trí đo đếm và yêu cầu kỹ thuật",
+      "old_span": {
+        "start": 11899,
+        "end": 11910
+      },
+      "new_span": {
+        "start": 12413,
+        "end": 12446
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "các Hệ thống đo đếm được qui định tại Phụ lục C.\nb)",
+      "old_span": null,
+      "new_span": {
+        "start": 12451,
+        "end": 12502
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện:\n- Lắp đặt và",
+      "new_text": "có trách nhiệm đầu tư, lắp đặt, quản lý, vận hành,",
+      "old_span": {
+        "start": 11923,
+        "end": 11941
+      },
+      "new_span": {
+        "start": 12511,
+        "end": 12561
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "và kiểm định định kỳ thiết bị của hệ thống đo đếm chính và hệ thống đo đếm dự phòng phù hợp với quy định của pháp luật hiện hành về đo đếm điện năng.\nc) Tất cả các",
+      "old_span": null,
+      "new_span": {
+        "start": 12572,
+        "end": 12735
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "chính và",
+      "new_text": "điện năng mua bán điện của nhà máy điện phải được kiểm định định kỳ. Chu kỳ kiểm định định kỳ hệ thống",
+      "old_span": {
+        "start": 11968,
+        "end": 11976
+      },
+      "new_span": {
+        "start": 12752,
+        "end": 12854
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "đo đếm được thực hiện theo quy định của pháp luật hiện hành về đo lường. Việc kiểm tra, kiểm định thiết bị đo đếm hoặc xác nhận độ chính xác của thiết bị đo đếm phải do tổ chức được công nhận thực hiện kiểm định phương tiện đo và được sự thống nhất của hai Bên; phải tuân thủ theo các quy trình kiểm định thiết bị đo của nhà nước. Các thiết bị đo đếm phải được niêm phong, kẹp chì sau khi kiểm định. Chi phí kiểm định do Bên bán điện chi trả.\nd) Trường hợp cần thiết, một bên có quyền yêu cầu kiểm tra bổ sung hoặc kiểm định bất thường thiết bị và hệ thống đo đếm. Nếu là yêu cầu của Bên bán điện phải trước ít nhất là 07 (bảy) ngày và nếu là yêu cầu của Bên mua điện phải trước ít nhất là 14 (mười bốn) ngày trước ngày yêu cầu và bên được yêu cầu phải có văn bản trả lời bên yêu cầu. Bên bán điện có trách nhiệm tổ chức kiểm tra, kiểm định khi nhận được yêu cầu của Bên mua điện. Nếu sai số của thiết bị đo đếm được kiểm tra, kiểm định bất thường lớn hơn giới hạn cho phép thì Bên bán điện phải trả chi phí cho việc kiểm tra, kiểm định bất thường; nếu sai số của thiết bị đo\nđếm được kiểm tra, kiểm định bất thường trong phạm vi giới hạn cho phép thì chi phí kiểm định do bên đề nghị kiểm tra thực hiện thanh toán.\nđ) Bên bán điện có nghĩa vụ thông báo cho Bên mua điện kết quả kiểm định thiết bị đo đếm. Bên bán điện có nghĩa vụ thông báo trước cho Bên mua điện về việc kiểm tra, kiểm định hệ thống đo đếm. Bên mua điện có trách nhiệm cử người tham gia chứng kiến quá trình kiểm tra, kiểm định, dỡ niêm phong, niêm phong và kẹp chì công tơ. Trường hợp thiết bị đo đếm có sai số lớn hơn mức cho phép, Bên bán điện có trách nhiệm hiệu chỉnh hoặc thay thế thiết bị đo đếm đó. Trường hợp một bên cho rằng thiết bị đo đếm bị hỏng hoặc không hoạt động thì bên đó phải thông báo ngay cho bên kia, Bên bán điện có nghĩa vụ kiểm tra, sửa chữa và thay thế. Việc kiểm tra, sửa chữa, thay thế phải được thực hiện trong thời gian ngắn nhất.\ne) Sản lượng điện mua bán giữa Bên mua điện và Bên bán điện được xác định theo phương thức giao nhận điện năng và Hệ thống đo đếm chính tại Phụ lục C của Hợp đồng này.\ng) Trường hợp Hệ thống đo đếm chính bị sự cố hoặc kết quả kiểm định cho thấy Hệ thống đo đếm chính có mức sai số cao hơn cấp chính xác quy định thì sản lượng điện năng mua bán giữa hai bên trong thời gian Hệ thống đo đếm chính bị sự cố hoặc có sai số vượt quá quy định được xác định theo nguyên tắc sau:\n(i) Sử dụng kết quả đo đếm của Hệ thống đo đếm dự phòng để xác định sản lượng điện năng phục vụ thanh toán.\n(ii) Trường hợp Hệ thống đo đếm dự phòng cũng bị sự cố hoặc kết quả kiểm định cho thấy Hệ thống đo đếm dự phòng có sai số vượt quá mức cho phép thì sản lượng điện năng phục vụ thanh toán được xác định như sau:\n- Trường hợp Hệ thống đo đếm chính có hoạt động nhưng có mức sai số cao hơn cấp chính xác quy định thì sản lượng điện mua bán giữa hai bên được xác định bằng kết quả đo đếm của Hệ thống đo đếm chính được quy đổi về giá trị điện năng tương ứng với mức sai số bằng 0%;\n- Trường hợp Hệ thống đo đếm chính bị sự cố không hoạt động, Hệ thống đo đếm dự phòng có hoạt động nhưng có mức sai số cao hơn cấp chính xác quy định\nthì sản lượng điện mua bán giữa hai bên được xác định bằng kết quả đo đếm của Hệ thống",
+      "old_span": null,
+      "new_span": {
+        "start": 12864,
+        "end": 16087
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sử dụng để",
+      "new_text": "quy đổi về giá trị điện năng tương ứng với mức sai số bằng 0%;\n- Trường hợp Hệ thống",
+      "old_span": {
+        "start": 12007,
+        "end": 12017
+      },
+      "new_span": {
+        "start": 16109,
+        "end": 16193
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "chính và Hệ thống đo đếm dự phòng bị sự cố không hoạt động, hai bên ước tính sản lượng",
+      "old_span": null,
+      "new_span": {
+        "start": 16201,
+        "end": 16287
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "năng",
+      "new_text": "giao nhận theo các số liệu trung bình tháng (nếu có) của Nhà máy điện trong cùng kỳ thanh toán của năm trước năm hợp đồng",
+      "old_span": {
+        "start": 12030,
+        "end": 12034
+      },
+      "new_span": {
+        "start": 16293,
+        "end": 16414
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "phải được điều chỉnh hợp lý cho giai đoạn",
+      "old_span": null,
+      "new_span": {
+        "start": 16418,
+        "end": 16459
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đơn;\n- Cung cấp địa điểm lắp đặt",
+      "new_text": "đơn cụ thể theo các số liệu có sẵn tương ứng ảnh hưởng đến việc phát điện của Nhà máy điện như thông số về nhiệt độ môi trường, cường độ bức xạ, hiệu suất, số giờ vận hành, thời gian vận hành của Nhà máy điện và lượng điện tự dùng (gọi chung là “các Thông số vận hành\") trong thời gian các",
+      "old_span": {
+        "start": 12046,
+        "end": 12078
+      },
+      "new_span": {
+        "start": 16468,
+        "end": 16757
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đếm, nếu điểm đấu nối tại nhà",
+      "new_text": "đếm bị hỏng, trừ trường hợp hai bên có thỏa thuận khác bằng văn bản;\n- Khi không có các số liệu tin cậy, phải ước tính sản lượng điện giao nhận theo lượng điện năng trung bình tháng của Nhà",
+      "old_span": {
+        "start": 12091,
+        "end": 12120
+      },
+      "new_span": {
+        "start": 16770,
+        "end": 16959
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện.\nb) Yêu cầu về",
+      "new_text": "điện của 6 (sáu) kỳ thanh toán ngay trước khi các",
+      "old_span": {
+        "start": 12125,
+        "end": 12144
+      },
+      "new_span": {
+        "start": 16964,
+        "end": 17013
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đếm:\n- Phù",
+      "new_text": "đếm hư hỏng (hoặc ít hơn nếu Nhà máy điện vận hành chưa được sáu tháng) và phải được điều chỉnh theo thời gian ngừng máy hoặc theo các Thông số vận hành, trừ trường",
+      "old_span": {
+        "start": 12157,
+        "end": 12167
+      },
+      "new_span": {
+        "start": 17026,
+        "end": 17190
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "với",
+      "new_text": "hai bên có thỏa thuận khác bằng văn bản.\n(iii) Trên cơ sở kết quả đo đếm hiệu chỉnh được hai bên thống nhất, Bên bán điện có nghĩa vụ tính toán xác định khoản tiền mà một bên phải trả cho bên kia trong khoảng thời gian Hệ thống đo đếm không chính xác. Bao gồm khoản tiền thu thừa hoặc trả thiếu, tiền lãi của mức thu thừa hoặc trả thiếu tính theo lãi suất giao dịch bình quân liên ngân hàng và phí kiểm định đo đếm theo",
+      "old_span": {
+        "start": 12172,
+        "end": 12175
+      },
+      "new_span": {
+        "start": 17195,
+        "end": 17614
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "về",
+      "new_text": "tại điểm c, d khoản 5 Điều này.\n(iv) Trường hợp thiết bị",
+      "old_span": {
+        "start": 12185,
+        "end": 12187
+      },
+      "new_span": {
+        "start": 17624,
+        "end": 17680
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "bị cháy hoặc hư hỏng, Bên bán điện có nghĩa vụ thay thế hoặc sửa chữa trong thời gian ngắn nhất để các thiết bị đo đếm đảm bảo yêu cầu kỹ thuật",
+      "old_span": null,
+      "new_span": {
+        "start": 17688,
+        "end": 17831
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "các",
+      "new_text": "hoạt động trở lại bình thường. Các thiết bị được sửa chữa hoặc thay thế phải đảm bảo được tính pháp lý, yêu cầu kỹ thuật theo",
+      "old_span": {
+        "start": 12198,
+        "end": 12201
+      },
+      "new_span": {
+        "start": 17835,
+        "end": 17960
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "liên quan khác;\n- Có khả năng lưu giữ và ghi lại điện năng tác dụng và phản kháng và theo hai chiều;\n- Có khả năng truyền các dữ liệu đến các địa điểm theo yêu cầu của Bên mua điện;\n- Được niêm phong kẹp chì, có khả năng ghi và lưu trữ dữ liệu lớn.",
+      "new_text": "trước khi đưa vào sử dụng.",
+      "old_span": {
+        "start": 12211,
+        "end": 12459
+      },
+      "new_span": {
+        "start": 17970,
+        "end": 17996
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tháng (hoặc theo chu kỳ ghi chỉ số do",
+      "new_text": "tháng, đại diện hợp pháp của",
+      "old_span": {
+        "start": 12487,
+        "end": 12524
+      },
+      "new_span": {
+        "start": 18024,
+        "end": 18052
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "bên thỏa thuận),",
+      "new_text": "",
+      "old_span": {
+        "start": 12529,
+        "end": 12545
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "mua điện",
+      "new_text": "sẽ thu thập, kiểm tra",
+      "old_span": {
+        "start": 12550,
+        "end": 12558
+      },
+      "new_span": {
+        "start": 18061,
+        "end": 18082
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Bên bán điện cùng đọc và ghi",
+      "new_text": "xác nhận biên bản chốt",
+      "old_span": {
+        "start": 12562,
+        "end": 12590
+      },
+      "new_span": {
+        "start": 18086,
+        "end": 18108
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tơ.\nSau khi đã thông báo theo quy định,",
+      "new_text": "tơ tại thời điểm hai mươi bốn giờ (24h00) ngày cuối cùng của tháng trước liền kề.",
+      "old_span": {
+        "start": 12603,
+        "end": 12642
+      },
+      "new_span": {
+        "start": 18121,
+        "end": 18202
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "quyền",
+      "old_span": null,
+      "new_span": {
+        "start": 18221,
+        "end": 18226
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 12665,
+        "end": 12668
+      },
+      "new_span": {
+        "start": 18231,
+        "end": 18234
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "này.",
+      "new_text": "này sau khi đã thông báo cho Bên bán điện.",
+      "old_span": {
+        "start": 12830,
+        "end": 12834
+      },
+      "new_span": {
+        "start": 18396,
+        "end": 18438
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "hoặc kiểm tra viên điện lực",
+      "new_text": "",
+      "old_span": {
+        "start": 12952,
+        "end": 12979
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 13011,
+        "end": 13014
+      },
+      "new_span": {
+        "start": 18587,
+        "end": 18590
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà",
+      "new_text": "Nhà",
+      "old_span": {
+        "start": 13077,
+        "end": 13080
+      },
+      "new_span": {
+        "start": 18653,
+        "end": 18656
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Kiểm định thiết bị đo đếm\na) Việc kiểm tra, kiểm định thiết bị đo đếm hoặc xác nhận độ chính xác của thiết bị đo đếm phải thực hiện theo quy định về đo đếm điện do tổ chức có thẩm quyền hoặc được ủy quyền thực hiện. Việc kiểm định được tiến hành trước khi sử dụng thiết bị đo đếm lần đầu để ghi điện năng mua bán của nhà máy điện. Tất cả thiết bị đo đếm được niêm phong, kẹp chì và khóa lại sau khi kiểm định và Bên mua điện có quyền chứng kiến quá trình này;\nb) Tất cả các thiết bị đo đếm điện năng mua bán của nhà máy điện phải được kiểm định hàng năm phù hợp với quy định về đo đếm điện, chi phí kiểm định do Bên bán điện chi trả. Trường hợp cần thiết, một bên có thể đề xuất kiểm định độ chính xác của bất cứ thiết bị đo đếm nào, chi phí kiểm định sẽ do bên đề xuất thanh toán. Kết quả kiểm định thiết bị đo đếm phải được thông báo cho bên kia biết khi được yêu cầu. Trường hợp thiết bị đo đếm có sai số lớn hơn mức cho phép trong các quy định về đo đếm, Bên bán điện chịu trách nhiệm hiệu chỉnh hoặc thay thế và hoàn trả khoản tiền thu thừa cho Bên mua điện cộng với tiền lãi của khoản tiền thu thừa tính theo lãi suất cơ bản và chi phí kiểm định thiết bị đo đếm điện. Mỗi bên được thông báo trước và có quyền cử người tham gia dỡ niêm phong, kiểm tra, kiểm định và niêm phong kẹp chì công tơ. Trường hợp một bên cho rằng công tơ bị hỏng hoặc không hoạt động thì bên đó phải thông báo ngay cho bên kia, bên có công tơ phải kiểm tra và sửa chữa.\n8.",
+      "new_text": "",
+      "old_span": {
+        "start": 13094,
+        "end": 14546
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "Điện năng được truyền tải bằng dòng điện xoay chiều ba (3) pha, tần số năm mươi héc (50 Hz) với mức điện áp quy định trong Phụ lục A của Hợp đồng này.\n9. Vận hành nhà máy điện\nBên bán điện phải vận hành nhà máy điện phù hợp với Quy định về lưới điện truyền tải, phân phối, Tiêu chuẩn, quy chuẩn kỹ thuật ngành điện và các quy định khác có liên quan.",
+      "new_text": "",
+      "old_span": {
+        "start": 14759,
+        "end": 15108
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Hồ sơ thanh toán: Trước ngày mùng 5 (năm) hàng tháng, Bên bán điện gửi thông báo thanh toán tiền điện kèm theo hồ sơ thanh toán của tháng trước liền kề cho Bên mua điện.\nb) Trong thời hạn 05 (năm) ngày làm việc kể từ khi nhận được Hồ sơ thanh toán của Bên bán điện,",
+      "old_span": null,
+      "new_span": {
+        "start": 19450,
+        "end": 19715
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "phải kiểm tra Hồ sơ thanh toán và thông báo\nvới Bên bán điện bằng văn bản nếu phát hiện sai sót. Sau thời hạn trên nếu Bên mua không có ý kiến coi như Hồ sơ thanh toán đã được chấp nhận.\nc) Trong vòng 03 (ba) ngày làm việc kể từ ngày Hồ sơ thanh toán được chấp nhận, Bên bán điện phát hành và gửi hóa đơn thanh toán cho Bên mua điện. Hóa đơn thanh toán lập theo quy định của Bộ Tài chính.\nd) Trong thời hạn 25 (hai mươi lăm ) ngày làm việc kể từ ngày nhận được Hóa đơn thanh toán hợp lệ và chính xác của Bên bán điện, Bên mua điện có nghĩa vụ",
+      "old_span": null,
+      "new_span": {
+        "start": 19729,
+        "end": 20271
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lượng điện năng đã nhận không muộn hơn ngày đến hạn",
+      "new_text": "số tiền ghi trong hóa đơn",
+      "old_span": {
+        "start": 15726,
+        "end": 15777
+      },
+      "new_span": {
+        "start": 20308,
+        "end": 20333
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "quy định tại Khoản 9 Điều 1 và theo giá mua",
+      "new_text": "tiền",
+      "old_span": {
+        "start": 15789,
+        "end": 15832
+      },
+      "new_span": {
+        "start": 20345,
+        "end": 20349
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "quy định tại Khoản 2 Điều 2 của Hợp đồng này;\nb)",
+      "new_text": "bằng phương thức chuyển khoản.\nđ)",
+      "old_span": {
+        "start": 15838,
+        "end": 15886
+      },
+      "new_span": {
+        "start": 20355,
+        "end": 20388
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bằng lãi",
+      "new_text": "trên tổng số tiền chậm trả nhân (x) với Lãi",
+      "old_span": {
+        "start": 16067,
+        "end": 16075
+      },
+      "new_span": {
+        "start": 20569,
+        "end": 20612
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "kỳ hạn một (01) tháng tính từ",
+      "new_text": "tại",
+      "old_span": {
+        "start": 16116,
+        "end": 16145
+      },
+      "new_span": {
+        "start": 20653,
+        "end": 20656
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sau",
+      "new_text": "suất hóa đơn thanh toán hoặc",
+      "old_span": {
+        "start": 16151,
+        "end": 16154
+      },
+      "new_span": {
+        "start": 20662,
+        "end": 20690
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đến hạn thanh toán;\nc)",
+      "new_text": "liền trước (nếu có) chia (:) 365 ngày nhân (x) với số ngày chậm trả.\ne)",
+      "old_span": {
+        "start": 16160,
+        "end": 16182
+      },
+      "new_span": {
+        "start": 20696,
+        "end": 20767
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "căn cứ trên các chứng từ thanh toán phù hợp với quy định hiện hành được Bên bán điện cung cấp,",
+      "old_span": null,
+      "new_span": {
+        "start": 20858,
+        "end": 20952
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "định;\nd) Bên bán điện phải thanh toán cho Bên mua điện giá phân phối điện theo Hợp đồng (nếu có).",
+      "new_text": "định.",
+      "old_span": {
+        "start": 16377,
+        "end": 16474
+      },
+      "new_span": {
+        "start": 21057,
+        "end": 21062
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "đo đếm",
+      "old_span": null,
+      "new_span": {
+        "start": 21640,
+        "end": 21646
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà máy",
+      "new_text": "điểm giao nhận",
+      "old_span": {
+        "start": 17062,
+        "end": 17069
+      },
+      "new_span": {
+        "start": 21657,
+        "end": 21671
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "8",
+      "new_text": "5",
+      "old_span": {
+        "start": 17144,
+        "end": 17145
+      },
+      "new_span": {
+        "start": 21746,
+        "end": 21747
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "đo đếm",
+      "old_span": null,
+      "new_span": {
+        "start": 21791,
+        "end": 21797
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhà máy",
+      "new_text": "điểm giao nhận",
+      "old_span": {
+        "start": 17202,
+        "end": 17209
+      },
+      "new_span": {
+        "start": 21811,
+        "end": 21825
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "8",
+      "new_text": "5",
+      "old_span": {
+        "start": 17339,
+        "end": 17340
+      },
+      "new_span": {
+        "start": 21955,
+        "end": 21956
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sinh\nkhối,",
+      "new_text": "cường độ bức xạ,",
+      "old_span": {
+        "start": 17754,
+        "end": 17764
+      },
+      "new_span": {
+        "start": 22370,
+        "end": 22386
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "\"các",
+      "new_text": "“các",
+      "old_span": {
+        "start": 17876,
+        "end": 17880
+      },
+      "new_span": {
+        "start": 22498,
+        "end": 22502
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "của",
+      "new_text": "trong",
+      "old_span": {
+        "start": 18062,
+        "end": 18065
+      },
+      "new_span": {
+        "start": 22684,
+        "end": 22689
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "bị",
+      "old_span": null,
+      "new_span": {
+        "start": 22736,
+        "end": 22738
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ít hơn",
+      "new_text": "toàn bộ thời gian đã vận hành",
+      "old_span": {
+        "start": 18126,
+        "end": 18132
+      },
+      "new_span": {
+        "start": 22753,
+        "end": 22782
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "tháng)",
+      "new_text": "kỳ thanh toán)",
+      "old_span": {
+        "start": 18173,
+        "end": 18179
+      },
+      "new_span": {
+        "start": 22823,
+        "end": 22837
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Thông",
+      "new_text": "thông",
+      "old_span": {
+        "start": 18243,
+        "end": 18248
+      },
+      "new_span": {
+        "start": 22901,
+        "end": 22906
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 18509,
+        "end": 18512
+      },
+      "new_span": {
+        "start": 23167,
+        "end": 23170
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 18575,
+        "end": 18578
+      },
+      "new_span": {
+        "start": 23233,
+        "end": 23236
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lệ;",
+      "new_text": "lệ.",
+      "old_span": {
+        "start": 18661,
+        "end": 18664
+      },
+      "new_span": {
+        "start": 23319,
+        "end": 23322
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "khoản 1, 2",
+      "new_text": "",
+      "old_span": {
+        "start": 18711,
+        "end": 18721
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "của khoản chưa thanh toán",
+      "old_span": null,
+      "new_span": {
+        "start": 23504,
+        "end": 23529
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ghép",
+      "new_text": "cộng",
+      "old_span": {
+        "start": 18912,
+        "end": 18916
+      },
+      "new_span": {
+        "start": 23585,
+        "end": 23589
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hàng",
+      "new_text": "từng",
+      "old_span": {
+        "start": 18921,
+        "end": 18925
+      },
+      "new_span": {
+        "start": 23594,
+        "end": 23598
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "của khoản đã thanh toán này",
+      "old_span": null,
+      "new_span": {
+        "start": 23779,
+        "end": 23806
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ghép",
+      "new_text": "cộng",
+      "old_span": {
+        "start": 19161,
+        "end": 19165
+      },
+      "new_span": {
+        "start": 23862,
+        "end": 23866
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "hàng",
+      "new_text": "từng",
+      "old_span": {
+        "start": 19170,
+        "end": 19174
+      },
+      "new_span": {
+        "start": 23871,
+        "end": 23875
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Bất khả kháng",
+      "new_text": "",
+      "old_span": {
+        "start": 19472,
+        "end": 19485
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "là sự kiện xảy ra một cách khách quan không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép.",
+      "new_text": "",
+      "old_span": {
+        "start": 19508,
+        "end": 19664
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "gồm:",
+      "new_text": "gồm nhưng không giới hạn được cơ quan nhà nước hoặc tổ chức khác các Bên công bố như sau:",
+      "old_span": {
+        "start": 19695,
+        "end": 19699
+      },
+      "new_span": {
+        "start": 24225,
+        "end": 24314
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "c)",
+      "new_text": "b)",
+      "old_span": {
+        "start": 19776,
+        "end": 19778
+      },
+      "new_span": {
+        "start": 24391,
+        "end": 24393
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng cho dù chiến tranh có được tuyên bố hay không;",
+      "new_text": "đồng.",
+      "old_span": {
+        "start": 19921,
+        "end": 19972
+      },
+      "new_span": {
+        "start": 24536,
+        "end": 24541
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 20056,
+        "end": 20059
+      },
+      "new_span": {
+        "start": 24625,
+        "end": 24628
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 20135,
+        "end": 20138
+      },
+      "new_span": {
+        "start": 24704,
+        "end": 24707
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 20695,
+        "end": 20698
+      },
+      "new_span": {
+        "start": 25264,
+        "end": 25267
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 20748,
+        "end": 20751
+      },
+      "new_span": {
+        "start": 25317,
+        "end": 25320
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Khoản",
+      "new_text": "khoản",
+      "old_span": {
+        "start": 20896,
+        "end": 20901
+      },
+      "new_span": {
+        "start": 25465,
+        "end": 25470
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 20914,
+        "end": 20917
+      },
+      "new_span": {
+        "start": 25483,
+        "end": 25486
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "ra.",
+      "new_text": "ra, trừ trách nhiệm liên quan đến việc thanh toán các khoản tiền đến hạn thanh toán theo Hợp đồng này trước thời điểm xảy ra sự kiện bất khả kháng.",
+      "old_span": {
+        "start": 21048,
+        "end": 21051
+      },
+      "new_span": {
+        "start": 25617,
+        "end": 25764
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Các Bên sẽ họp với nhau, nỗ lực để tìm ra các giải pháp hợp lý, phù hợp và thống nhất thông qua thương lượng trên tinh thần thiện chí.",
+      "old_span": null,
+      "new_span": {
+        "start": 26100,
+        "end": 26234
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Thời",
+      "new_text": "thời",
+      "old_span": {
+        "start": 21454,
+        "end": 21458
+      },
+      "new_span": {
+        "start": 26302,
+        "end": 26306
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 21463,
+        "end": 21466
+      },
+      "new_span": {
+        "start": 26311,
+        "end": 26314
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 21496,
+        "end": 21499
+      },
+      "new_span": {
+        "start": 26344,
+        "end": 26347
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Hợp",
+      "new_text": "hợp",
+      "old_span": {
+        "start": 21674,
+        "end": 21677
+      },
+      "new_span": {
+        "start": 26522,
+        "end": 26525
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Các Bên có thể gia hạn thời hạn Hợp đồng này hoặc ký hợp đồng mới theo quy định của pháp luật tại thời điểm Hợp đồng này hết thời hạn nêu trên.",
+      "old_span": null,
+      "new_span": {
+        "start": 26735,
+        "end": 26878
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "phạm hợp đồng,",
+      "new_text": "phạm,",
+      "old_span": {
+        "start": 21898,
+        "end": 21912
+      },
+      "new_span": {
+        "start": 26890,
+        "end": 26895
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đình chỉ",
+      "new_text": "chấm dứt",
+      "old_span": {
+        "start": 21937,
+        "end": 21945
+      },
+      "new_span": {
+        "start": 26920,
+        "end": 26928
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Đối với",
+      "new_text": "Hành vi vi phạm hợp đồng của",
+      "old_span": {
+        "start": 21968,
+        "end": 21975
+      },
+      "new_span": {
+        "start": 26951,
+        "end": 26979
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Ngày",
+      "new_text": "ngày",
+      "old_span": {
+        "start": 22026,
+        "end": 22030
+      },
+      "new_span": {
+        "start": 27030,
+        "end": 27034
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "A",
+      "new_text": "B",
+      "old_span": {
+        "start": 22078,
+        "end": 22079
+      },
+      "new_span": {
+        "start": 27082,
+        "end": 27083
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện.",
+      "new_text": "điện, trừ trường hợp được cơ quan có thẩm quyền cho phép giãn tiến độ đầu tư theo quy định hiện hành.",
+      "old_span": {
+        "start": 22605,
+        "end": 22610
+      },
+      "new_span": {
+        "start": 27609,
+        "end": 27710
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Đối với",
+      "new_text": "Hành vi vi phạm hợp đồng của",
+      "old_span": {
+        "start": 22895,
+        "end": 22902
+      },
+      "new_span": {
+        "start": 27995,
+        "end": 28023
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "10",
+      "new_text": "11",
+      "old_span": {
+        "start": 23859,
+        "end": 23861
+      },
+      "new_span": {
+        "start": 28980,
+        "end": 28982
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đồng;",
+      "new_text": "đồng.",
+      "old_span": {
+        "start": 24097,
+        "end": 24102
+      },
+      "new_span": {
+        "start": 29218,
+        "end": 29223
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 24225,
+        "end": 24228
+      },
+      "new_span": {
+        "start": 29346,
+        "end": 29349
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Đình chỉ",
+      "new_text": "Chấm dứt",
+      "old_span": {
+        "start": 24615,
+        "end": 24623
+      },
+      "new_span": {
+        "start": 29736,
+        "end": 29744
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Khoản",
+      "new_text": "khoản",
+      "old_span": {
+        "start": 24706,
+        "end": 24711
+      },
+      "new_span": {
+        "start": 29827,
+        "end": 29832
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đình chỉ",
+      "new_text": "chấm dứt",
+      "old_span": {
+        "start": 24805,
+        "end": 24813
+      },
+      "new_span": {
+        "start": 29926,
+        "end": 29934
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đình chỉ",
+      "new_text": "chấm dứt",
+      "old_span": {
+        "start": 24906,
+        "end": 24914
+      },
+      "new_span": {
+        "start": 30027,
+        "end": 30035
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Khoản 1 của",
+      "new_text": "",
+      "old_span": {
+        "start": 25049,
+        "end": 25060
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "này",
+      "new_text": "5",
+      "old_span": {
+        "start": 25066,
+        "end": 25069
+      },
+      "new_span": {
+        "start": 30175,
+        "end": 30176
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 25166,
+        "end": 25169
+      },
+      "new_span": {
+        "start": 30273,
+        "end": 30276
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đình chỉ",
+      "new_text": "chấm dứt",
+      "old_span": {
+        "start": 25190,
+        "end": 25198
+      },
+      "new_span": {
+        "start": 30297,
+        "end": 30305
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "được tính bằng giá trị sản lượng điện phát thực tế của Bên bán điện trong thời gian một năm trước đó",
+      "new_text": "theo quy định tại khoản 4 Điều này",
+      "old_span": {
+        "start": 25248,
+        "end": 25348
+      },
+      "new_span": {
+        "start": 30355,
+        "end": 30389
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đình chỉ thực hiện Hợp",
+      "new_text": "hết hiệu lực của hợp",
+      "old_span": {
+        "start": 25368,
+        "end": 25390
+      },
+      "new_span": {
+        "start": 30409,
+        "end": 30429
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 25511,
+        "end": 25514
+      },
+      "new_span": {
+        "start": 30550,
+        "end": 30553
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 25539,
+        "end": 25542
+      },
+      "new_span": {
+        "start": 30578,
+        "end": 30581
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 25580,
+        "end": 25583
+      },
+      "new_span": {
+        "start": 30619,
+        "end": 30622
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 25776,
+        "end": 25779
+      },
+      "new_span": {
+        "start": 30815,
+        "end": 30818
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Trường hợp không thể thống nhất được theo quy định trên, các bên có quyền gửi văn bản đề nghị Cục Điện lực và Năng lượng tái tạo hỗ trợ các bên giải quyết vướng mắc.",
+      "new_text": "",
+      "old_span": {
+        "start": 25951,
+        "end": 26116
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 26236,
+        "end": 26239
+      },
+      "new_span": {
+        "start": 31109,
+        "end": 31112
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Khoản",
+      "new_text": "khoản",
+      "old_span": {
+        "start": 26417,
+        "end": 26422
+      },
+      "new_span": {
+        "start": 31290,
+        "end": 31295
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 26761,
+        "end": 26764
+      },
+      "new_span": {
+        "start": 31634,
+        "end": 31637
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "Trong trường hợp Hợp đồng này được ủy thác hoặc chuyển nhượng thực hiện, quy định về quyền và nghĩa vụ trong Hợp đồng tiếp tục có hiệu lực đối với đại diện theo pháp luật, đại diện theo ủy quyền của các bên.\nTrong trường hợp Bên bán điện chuyển nhượng hoặc ủy thác việc thực hiện Hợp đồng phải được sự chấp thuận bằng văn bản của Bên mua điện. Nếu phần ủy thác của Bên bán điện có giá trị xấp xỉ giá trị các thiết bị có thể vận hành thì đó là việc ủy thác hợp lệ theo Hợp đồng này.",
+      "new_text": "",
+      "old_span": {
+        "start": 26925,
+        "end": 27406
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "thực hiện theo quy định của pháp luật hiện hành nếu thực hiện ủy thác hay chuyển nhượng và",
+      "old_span": null,
+      "new_span": {
+        "start": 31833,
+        "end": 31923
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "kia",
+      "new_text": "đã ký hợp đồng mua bán điện",
+      "old_span": {
+        "start": 27478,
+        "end": 27481
+      },
+      "new_span": {
+        "start": 31960,
+        "end": 31987
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "3. Lựa chọn tham gia thị trường điện Bên bán điện có quyền lựa chọn tham gia thị trường điện phù hợp với các quy định về thị trường điện cạnh tranh. Trong trường hợp này, Bên bán điện phải thông báo bằng văn bản trước 120 (một trăm hai mươi) ngày cho Bên mua điện, Cục Điều tiết điện lực và được đơn phương chấm dứt Hợp đồng sau khi đã hoàn thành nghĩa vụ thông báo theo quy định.",
+      "new_text": "",
+      "old_span": {
+        "start": 27928,
+        "end": 28308
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "Việc",
+      "new_text": "Các Bên không tự ý",
+      "old_span": {
+        "start": 28358,
+        "end": 28362
+      },
+      "new_span": {
+        "start": 32483,
+        "end": 32501
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "đổi, bổ sung",
+      "new_text": "đổi những nội dung trong các điều, khoản của",
+      "old_span": {
+        "start": 28367,
+        "end": 28379
+      },
+      "new_span": {
+        "start": 32506,
+        "end": 32550
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "được thực hiện theo",
+      "new_text": "trừ trường hợp",
+      "old_span": {
+        "start": 28393,
+        "end": 28412
+      },
+      "new_span": {
+        "start": 32564,
+        "end": 32578
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "tại khoản 3 Điều 6",
+      "old_span": null,
+      "new_span": {
+        "start": 32588,
+        "end": 32606
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "số..../2017/TT-BCT ngày..... tháng.... năm 2017 của Bộ trưởng Bộ Công Thương quy định về phát triển dự án và Hợp đồng mua bán điện mẫu áp dụng cho các dự án điện mặt trời và được thực hiện bằng văn bản trên cơ sở thỏa thuận giữa hai bên.",
+      "new_text": "này.",
+      "old_span": {
+        "start": 28435,
+        "end": 28672
+      },
+      "new_span": {
+        "start": 32620,
+        "end": 32624
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên.",
+      "new_text": "Bên.",
+      "old_span": {
+        "start": 29234,
+        "end": 29238
+      },
+      "new_span": {
+        "start": 33186,
+        "end": 33190
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "________________,",
+      "new_text": "___________________,",
+      "old_span": {
+        "start": 30564,
+        "end": 30581
+      },
+      "new_span": {
+        "start": 34516,
+        "end": 34536
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "________________, ______________________,",
+      "new_text": "________________________, _____________________________,",
+      "old_span": {
+        "start": 30599,
+        "end": 30640
+      },
+      "new_span": {
+        "start": 34554,
+        "end": 34610
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "điện: _________________,\n________________, ______________________,",
+      "new_text": "điện:_________________________________________________,\n__________________________, ___________________________,",
+      "old_span": {
+        "start": 30661,
+        "end": 30727
+      },
+      "new_span": {
+        "start": 34631,
+        "end": 34743
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "báo",
+      "new_text": "báo,",
+      "old_span": {
+        "start": 30756,
+        "end": 30759
+      },
+      "new_span": {
+        "start": 34772,
+        "end": 34776
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 30764,
+        "end": 30767
+      },
+      "new_span": {
+        "start": 34781,
+        "end": 34784
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "này;",
+      "new_text": "này.",
+      "old_span": {
+        "start": 30855,
+        "end": 30859
+      },
+      "new_span": {
+        "start": 34872,
+        "end": 34876
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 31111,
+        "end": 31114
+      },
+      "new_span": {
+        "start": 35128,
+        "end": 35131
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Cục Điện lực và Năng lượng tái tạo",
+      "new_text": "cơ quan nhà nước có thẩm quyền",
+      "old_span": {
+        "start": 31290,
+        "end": 31324
+      },
+      "new_span": {
+        "start": 35307,
+        "end": 35337
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 31423,
+        "end": 31426
+      },
+      "new_span": {
+        "start": 35436,
+        "end": 35439
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "Bên bán điện có trách nhiệm",
+      "new_text": "Thu gom,",
+      "old_span": {
+        "start": 31580,
+        "end": 31607
+      },
+      "new_span": {
+        "start": 35593,
+        "end": 35601
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bằng, thu dọn nhà máy",
+      "new_text": "bằng và chịu trách nhiệm xử lý toàn bộ vật tư, thiết bị, chất thải phát sinh của các công trình",
+      "old_span": {
+        "start": 31630,
+        "end": 31651
+      },
+      "new_span": {
+        "start": 35624,
+        "end": 35719
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "sau",
+      "new_text": "trong quá trình xây dựng, vận hành hoặc",
+      "old_span": {
+        "start": 31666,
+        "end": 31669
+      },
+      "new_span": {
+        "start": 35734,
+        "end": 35773
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "kết thúc",
+      "old_span": null,
+      "new_span": {
+        "start": 35778,
+        "end": 35786
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "kết thúc",
+      "new_text": "điện mặt trời nối lưới",
+      "old_span": {
+        "start": 31680,
+        "end": 31688
+      },
+      "new_span": {
+        "start": 35793,
+        "end": 35815
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "các",
+      "new_text": "đúng",
+      "old_span": {
+        "start": 31694,
+        "end": 31697
+      },
+      "new_span": {
+        "start": 35821,
+        "end": 35825
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "định, quy chuẩn",
+      "new_text": "định của pháp luật",
+      "old_span": {
+        "start": 31702,
+        "end": 31717
+      },
+      "new_span": {
+        "start": 35830,
+        "end": 35848
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "an toàn công trình và bảo vệ",
+      "new_text": "",
+      "old_span": {
+        "start": 31721,
+        "end": 31749
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "trường hiện hành.",
+      "new_text": "trường.",
+      "old_span": {
+        "start": 31754,
+        "end": 31771
+      },
+      "new_span": {
+        "start": 35856,
+        "end": 35863
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 31803,
+        "end": 31806
+      },
+      "new_span": {
+        "start": 35895,
+        "end": 35898
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 31854,
+        "end": 31857
+      },
+      "new_span": {
+        "start": 35946,
+        "end": 35949
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 31969,
+        "end": 31972
+      },
+      "new_span": {
+        "start": 36061,
+        "end": 36064
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 32133,
+        "end": 32136
+      },
+      "new_span": {
+        "start": 36225,
+        "end": 36228
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 32206,
+        "end": 32209
+      },
+      "new_span": {
+        "start": 36298,
+        "end": 36301
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 32274,
+        "end": 32277
+      },
+      "new_span": {
+        "start": 36366,
+        "end": 36369
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "bên",
+      "new_text": "Bên",
+      "old_span": {
+        "start": 32405,
+        "end": 32408
+      },
+      "new_span": {
+        "start": 36497,
+        "end": 36500
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "Hợp đồng này và 6 Phụ lục kèm theo là một phần không thể tách rời của",
+      "old_span": null,
+      "new_span": {
+        "start": 36525,
+        "end": 36594
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "4 Phụ lục kèm theo",
+      "new_text": "",
+      "old_span": {
+        "start": 32478,
+        "end": 32496
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "pháp lý",
+      "old_span": null,
+      "new_span": {
+        "start": 36651,
+        "end": 36658
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "nhau là một phần không thể tách rời của Hợp đồng này,",
+      "new_text": "nhau,",
+      "old_span": {
+        "start": 32512,
+        "end": 32565
+      },
+      "new_span": {
+        "start": 36663,
+        "end": 36668
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "các",
+      "old_span": null,
+      "new_span": {
+        "start": 36695,
+        "end": 36698
+      }
+    },
+    {
+      "type": "delete",
+      "old_text": "bán điện",
+      "new_text": "",
+      "old_span": {
+        "start": 32596,
+        "end": 32604
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "01 (một) bản",
+      "new_text": "",
+      "old_span": {
+        "start": 32624,
+        "end": 32636
+      },
+      "new_span": null
+    },
+    {
+      "type": "delete",
+      "old_text": "và",
+      "new_text": "",
+      "old_span": {
+        "start": 32698,
+        "end": 32700
+      },
+      "new_span": null
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "và",
+      "old_span": null,
+      "new_span": {
+        "start": 36796,
+        "end": 36798
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "lực.",
+      "new_text": "lực 01 (một) bản.",
+      "old_span": {
+        "start": 32737,
+        "end": 32741
+      },
+      "new_span": {
+        "start": 36822,
+        "end": 36839
+      }
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+{
+  "old_document": {
+    "side": "old",
+    "nodes": [
+      {
+        "node_id": "n0001",
+        "node_type": "PARAGRAPH",
+        "parent_id": null,
+        "section_context": null,
+        "number_label": null,
+        "title": null,
+        "own_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+        "warnings": [],
+        "body_offset": 0,
+        "source_segments": [
+          {
+            "own_start": 0,
+            "own_end": 463,
+            "page": 1,
+            "clean_start": 0,
+            "clean_end": 463,
+            "raw_start": 0,
+            "raw_end": 463,
+            "raw_exact": true
+          }
+        ],
+        "raw_offsets_exact": true
+      }
+    ],
+    "source_type": "PLAIN_TEXT",
+    "page_count": 1,
+    "warnings": [
+      "NO_STRUCTURE_DETECTED"
+    ],
+    "page_warnings": [
+      {
+        "page_number": 1,
+        "warnings": []
+      }
+    ],
+    "needs_review": true
+  },
+  "new_document": {
+    "side": "new",
+    "nodes": [
+      {
+        "node_id": "n0001",
+        "node_type": "PARAGRAPH",
+        "parent_id": null,
+        "section_context": null,
+        "number_label": null,
+        "title": null,
+        "own_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 7%\n1\tBê tông nền\tm³\t40\t36\t1.250.000\t50.000.000\t45.000.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.900\t18.000\t36.000.000\t34.200.000\tNghiệm thu đợt 1\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 15/12/2026\n6\tMáy đào\tca\t8\t6\t1.500.000\t12.000.000\t9.000.000\tHạng mục bổ sung",
+        "warnings": [],
+        "body_offset": 0,
+        "source_segments": [
+          {
+            "own_start": 0,
+            "own_end": 461,
+            "page": 1,
+            "clean_start": 0,
+            "clean_end": 461,
+            "raw_start": 0,
+            "raw_end": 461,
+            "raw_exact": true
+          }
+        ],
+        "raw_offsets_exact": true
+      }
+    ],
+    "source_type": "PLAIN_TEXT",
+    "page_count": 1,
+    "warnings": [
+      "NO_STRUCTURE_DETECTED"
+    ],
+    "page_warnings": [
+      {
+        "page_number": 1,
+        "warnings": []
+      }
+    ],
+    "needs_review": true
+  },
+  "alignments": [
+    {
+      "old_node_id": "n0001",
+      "new_node_id": "n0001",
+      "node_type": "PARAGRAPH",
+      "alignment_stage": "STAGE1_BLOCK",
+      "category": "MODIFIED",
+      "parent_status": null,
+      "parent_changed": null,
+      "similarity_score": 0.9188307138013321,
+      "alignment_confidence": 0.9188307138013321,
+      "second_best_gap": 0.9188307138013321,
+      "alternative_candidates": [],
+      "warnings": [
+        "CRITICAL_PRIORITY_CHANGE"
+      ],
+      "needs_review": true,
+      "word_changes": [
+        {
+          "type": "delete",
+          "old_span": {
+            "start": 121,
+            "end": 264
+          },
+          "new_span": null
+        },
+        {
+          "type": "replace",
+          "old_span": {
+            "start": 326,
+            "end": 391
+          },
+          "new_span": {
+            "start": 182,
+            "end": 246
+          }
+        },
+        {
+          "type": "insert",
+          "old_span": null,
+          "new_span": {
+            "start": 251,
+            "end": 328
+          }
+        },
+        {
+          "type": "replace",
+          "old_span": {
+            "start": 453,
+            "end": 463
+          },
+          "new_span": {
+            "start": 386,
+            "end": 461
+          }
+        }
+      ],
+      "old_entities": [
+        {
+          "entity_id": "percentage-326-328",
+          "signal_type": "PERCENTAGE",
+          "raw_text": "5%",
+          "char_start": 326,
+          "char_end": 328,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 326,
+              "clean_end": 328,
+              "raw_exact": true,
+              "raw_start": 326,
+              "raw_end": 328,
+              "source_node_id": "n0001"
+            }
+          ],
+          "percentage_rate": "5",
+          "percentage_period": "NONE",
+          "percentage_base": null,
+          "percentage_cap": null,
+          "percentage_trigger": null,
+          "normalized_value": "5 NONE"
+        },
+        {
+          "entity_id": "date-453-463",
+          "signal_type": "DATE",
+          "raw_text": "30/11/2026",
+          "char_start": 453,
+          "char_end": 463,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 453,
+              "clean_end": 463,
+              "raw_exact": true,
+              "raw_start": 453,
+              "raw_end": 463,
+              "source_node_id": "n0001"
+            }
+          ],
+          "date_iso": "2026-11-30",
+          "is_ambiguous": false,
+          "ambiguity_reason": null,
+          "normalized_value": "2026-11-30"
+        }
+      ],
+      "new_entities": [
+        {
+          "entity_id": "percentage-182-184",
+          "signal_type": "PERCENTAGE",
+          "raw_text": "7%",
+          "char_start": 182,
+          "char_end": 184,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 182,
+              "clean_end": 184,
+              "raw_exact": true,
+              "raw_start": 182,
+              "raw_end": 184,
+              "source_node_id": "n0001"
+            }
+          ],
+          "percentage_rate": "7",
+          "percentage_period": "NONE",
+          "percentage_base": null,
+          "percentage_cap": null,
+          "percentage_trigger": null,
+          "normalized_value": "7 NONE"
+        },
+        {
+          "entity_id": "date-386-396",
+          "signal_type": "DATE",
+          "raw_text": "15/12/2026",
+          "char_start": 386,
+          "char_end": 396,
+          "source_evidence": [
+            {
+              "page": 1,
+              "clean_start": 386,
+              "clean_end": 396,
+              "raw_exact": true,
+              "raw_start": 386,
+              "raw_end": 396,
+              "source_node_id": "n0001"
+            }
+          ],
+          "date_iso": "2026-12-15",
+          "is_ambiguous": false,
+          "ambiguity_reason": null,
+          "normalized_value": "2026-12-15"
+        }
+      ],
+      "entity_deltas": [
+        {
+          "signal_type": "DATE_DURATION_CHANGE",
+          "old_entity": {
+            "entity_id": "date-453-463",
+            "signal_type": "DATE",
+            "raw_text": "30/11/2026",
+            "char_start": 453,
+            "char_end": 463,
+            "source_evidence": [
+              {
+                "page": 1,
+                "clean_start": 453,
+                "clean_end": 463,
+                "raw_exact": true,
+                "raw_start": 453,
+                "raw_end": 463,
+                "source_node_id": "n0001"
+              }
+            ],
+            "date_iso": "2026-11-30",
+            "is_ambiguous": false,
+            "ambiguity_reason": null,
+            "normalized_value": "2026-11-30"
+          },
+          "new_entity": {
+            "entity_id": "date-386-396",
+            "signal_type": "DATE",
+            "raw_text": "15/12/2026",
+            "char_start": 386,
+            "char_end": 396,
+            "source_evidence": [
+              {
+                "page": 1,
+                "clean_start": 386,
+                "clean_end": 396,
+                "raw_exact": true,
+                "raw_start": 386,
+                "raw_end": 396,
+                "source_node_id": "n0001"
+              }
+            ],
+            "date_iso": "2026-12-15",
+            "is_ambiguous": false,
+            "ambiguity_reason": null,
+            "normalized_value": "2026-12-15"
+          },
+          "is_value_changed": true,
+          "summary": "CHANGED: 30/11/2026 -> 15/12/2026",
+          "pairing_status": "PAIRED"
+        },
+        {
+          "signal_type": "PERCENTAGE_CHANGE",
+          "old_entity": {
+            "entity_id": "percentage-326-328",
+            "signal_type": "PERCENTAGE",
+            "raw_text": "5%",
+            "char_start": 326,
+            "char_end": 328,
+            "source_evidence": [
+              {
+                "page": 1,
+                "clean_start": 326,
+                "clean_end": 328,
+                "raw_exact": true,
+                "raw_start": 326,
+                "raw_end": 328,
+                "source_node_id": "n0001"
+              }
+            ],
+            "percentage_rate": "5",
+            "percentage_period": "NONE",
+            "percentage_base": null,
+            "percentage_cap": null,
+            "percentage_trigger": null,
+            "normalized_value": "5 NONE"
+          },
+          "new_entity": {
+            "entity_id": "percentage-182-184",
+            "signal_type": "PERCENTAGE",
+            "raw_text": "7%",
+            "char_start": 182,
+            "char_end": 184,
+            "source_evidence": [
+              {
+                "page": 1,
+                "clean_start": 182,
+                "clean_end": 184,
+                "raw_exact": true,
+                "raw_start": 182,
+                "raw_end": 184,
+                "source_node_id": "n0001"
+              }
+            ],
+            "percentage_rate": "7",
+            "percentage_period": "NONE",
+            "percentage_base": null,
+            "percentage_cap": null,
+            "percentage_trigger": null,
+            "normalized_value": "7 NONE"
+          },
+          "is_value_changed": true,
+          "summary": "CHANGED: 5% -> 7%",
+          "pairing_status": "PAIRED"
+        }
+      ],
+      "semantic_signals": [
+        "DATE_DURATION_CHANGE",
+        "PERCENTAGE_CHANGE"
+      ],
+      "review_priority": "CRITICAL",
+      "review_reasons": [
+        "CRITICAL_PRIORITY_CHANGE",
+        "DATE_OR_DURATION_CHANGE",
+        "PERCENTAGE_CHANGE_MATERIAL"
+      ]
+    }
+  ],
+  "warnings": [
+    "CRITICAL_PRIORITY_CHANGE",
+    "NO_STRUCTURE_DETECTED"
+  ],
+  "needs_review": true,
+  "config": {
+    "tau_min": 0.4,
+    "tau_lex_floor": 0.15,
+    "tau_orphan": 0.6,
+    "tau_high": 0.65,
+    "delta_margin": 0.08,
+    "edge_penalty_alpha": 0.0,
+    "one_sided_title": "omit",
+    "move_convention": "v2-4.3-zero-based-v1"
+  },
+  "b3_schema_version": "b3-v1",
+  "entity_rules_version": "b3-rules-v1",
+  "priority_rules_version": "b3-priority-v1"
+}

@@ -2,3 +2,4 @@
 /data/raw_templates/**/*.txt text eol=lf
 /data/raw_templates/**/*.json text eol=lf
 /tests/fixtures/publication/** text eol=lf
+/output/contractdiff-pilot-v1/** -text

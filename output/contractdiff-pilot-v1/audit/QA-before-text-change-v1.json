@@ -1,0 +1,107 @@
+{
+  "data_integrity": {
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+    "verified_artifacts": 31,
+    "review_items": 127,
+    "sources": 6,
+    "pairs": [
+      {
+        "pair_id": "N01",
+        "review_items": 60,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 11137
+      },
+      {
+        "pair_id": "N02",
+        "review_items": 18,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 25472
+      },
+      {
+        "pair_id": "N03",
+        "review_items": 37,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 5586
+      },
+      {
+        "pair_id": "T01",
+        "review_items": 10,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 66
+      },
+      {
+        "pair_id": "T02",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 621
+      },
+      {
+        "pair_id": "T03",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 463
+      }
+    ],
+    "all_changed_table_cells_covered": true,
+    "table_amounts_consistent": true,
+    "all_natural_diff_opcodes_covered": true,
+    "contractdiff_executed": false,
+    "review_status": "PENDING_HUMAN_REVIEW"
+  },
+  "review_gate_tests": {
+    "status": "PASS",
+    "tests": 12,
+    "command": "python -X utf8 tools/test_pilot.py"
+  },
+  "semantic_migration_tests": {
+    "status": "PASS",
+    "command": "node tools/test_meaning_review.cjs",
+    "revision": "meaning-v2",
+    "unchanged_meaning_regions": 66,
+    "changed_meaning_regions": 61,
+    "mechanically_verified_equivalent_regions": 34
+  },
+  "browser": {
+    "browser": "158.0.8127.37",
+    "contractdiff_executed": false,
+    "external_requests": [],
+    "console_errors": [],
+    "checks": [
+      "Incomplete review and missing reviewer block completion",
+      "Accept, correction, reload persistence and real JSON download roundtrip",
+      "Multiple events, pending state and import restore",
+      "Wrong-dataset import rejected without overwriting saved decisions",
+      "Imported markup displayed as literal text",
+      "No page overflow at widths 1440, 1024, 768, 390 and 320",
+      "All six pairs and their last review items render",
+      "Completed fixture can export; user dataset remains unreviewed and unscored",
+      "AI auto-merge fills only missing IDs; confirmed human label, unfinished draft and reviewer name preserved",
+      "Re-importing AI review cannot overwrite human records",
+      "Human confirmation preserves the AI event being displayed and stamps only that item as human-reviewed",
+      "FORMAT_ONLY with changed meaning is blocked until corrected",
+      "Legacy N01-C018 accepted as changed meaning is corrected to false, with human note and original decision retained",
+      "Actual contractor-to-client responsibility change N01-C036 remains true; alias rules do not erase changed roles",
+      "Confirming a corrected event and reloading cannot restore the stale original meaning flag"
+    ],
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210"
+  },
+  "ai_review": {
+    "label_status": "AI_REVIEWED_DELEGATED_BY_AUTHOR",
+    "ai_reviewed_items": 127,
+    "human_reviewed_items": 0,
+    "compound_review_items": [
+      "N02-C014",
+      "N02-C018"
+    ]
+  },
+  "author_progress_inspected": false,
+  "author_progress_location": "Browser storage; semantic correction and backup apply on reload at the same URL",
+  "contractdiff_executed": false,
+  "notes": [
+    "Semantic re-review is explicitly requested by the author; changed flags have per-item before snapshots.",
+    "Notes, excluded records and pending draft status are retained. Source documents and dataset IDs/hashes are unchanged.",
+    "N02-C014 and N02-C018 remain compound region labels, not atomic event gold."
+  ]
+}

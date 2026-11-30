@@ -1,0 +1,54 @@
+{
+  "is_identical": false,
+  "is_token_identical": false,
+  "old_length": 463,
+  "new_length": 461,
+  "changes": [
+    {
+      "type": "delete",
+      "old_text": "1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1",
+      "new_text": "",
+      "old_span": {
+        "start": 121,
+        "end": 264
+      },
+      "new_span": null
+    },
+    {
+      "type": "replace",
+      "old_text": "5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm",
+      "new_text": "7%\n1\tBê tông nền\tm³\t40\t36\t1.250.000\t50.000.000\t45.000.000\tNghiệm",
+      "old_span": {
+        "start": 326,
+        "end": 391
+      },
+      "new_span": {
+        "start": 182,
+        "end": 246
+      }
+    },
+    {
+      "type": "insert",
+      "old_text": "",
+      "new_text": "đợt 1\n2\tCốt thép\tkg\t2.000\t1.900\t18.000\t36.000.000\t34.200.000\tNghiệm thu đợt 1",
+      "old_span": null,
+      "new_span": {
+        "start": 251,
+        "end": 328
+      }
+    },
+    {
+      "type": "replace",
+      "old_text": "30/11/2026",
+      "new_text": "15/12/2026\n6\tMáy đào\tca\t8\t6\t1.500.000\t12.000.000\t9.000.000\tHạng mục bổ sung",
+      "old_span": {
+        "start": 453,
+        "end": 463
+      },
+      "new_span": {
+        "start": 386,
+        "end": 461
+      }
+    }
+  ]
+}

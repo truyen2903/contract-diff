@@ -1,0 +1,177 @@
+{
+  "source_id": "S02",
+  "physical_page": 58,
+  "source_table_headers": [
+    [
+      [
+        "Số\nTT",
+        "Tên công\nviệc",
+        "Đơn vị\ntính",
+        "Khối lượng",
+        null,
+        "Đơn\ngiá\nthanh\ntoán",
+        "Thành tiền\n(đồng)",
+        null,
+        "Ghi\nchú"
+      ],
+      [
+        null,
+        null,
+        null,
+        "Theo\nHĐ",
+        "Đã thực\nhiện",
+        null,
+        "Theo\nHĐ",
+        "Đã thực\nhiện",
+        null
+      ]
+    ]
+  ],
+  "all_cell_values": "SYNTHETIC",
+  "old_rows": [
+    {
+      "row_id": "R1",
+      "cells": [
+        "1",
+        "Bê tông nền",
+        "m³",
+        "40",
+        "36",
+        "1.200.000",
+        "48.000.000",
+        "43.200.000",
+        "Nghiệm thu đợt 1"
+      ]
+    },
+    {
+      "row_id": "R2",
+      "cells": [
+        "2",
+        "Cốt thép",
+        "kg",
+        "2.000",
+        "1.800",
+        "18.000",
+        "36.000.000",
+        "32.400.000",
+        "Nghiệm thu đợt 1"
+      ]
+    },
+    {
+      "row_id": "R3",
+      "cells": [
+        "3",
+        "Ván khuôn",
+        "m²",
+        "120",
+        "100",
+        "150.000",
+        "18.000.000",
+        "15.000.000",
+        "Tạm giữ 5%"
+      ]
+    },
+    {
+      "row_id": "R4",
+      "cells": [
+        "4",
+        "Nhân công",
+        "công",
+        "30",
+        "25",
+        "350.000",
+        "10.500.000",
+        "8.750.000",
+        "Chờ nghiệm thu"
+      ]
+    },
+    {
+      "row_id": "R5",
+      "cells": [
+        "5",
+        "Vận chuyển",
+        "chuyến",
+        "10",
+        "8",
+        "800.000",
+        "8.000.000",
+        "6.400.000",
+        "Hạn 30/11/2026"
+      ]
+    }
+  ],
+  "new_rows": [
+    {
+      "row_id": "R3",
+      "cells": [
+        "3",
+        "Ván khuôn",
+        "m²",
+        "120",
+        "100",
+        "150.000",
+        "18.000.000",
+        "15.000.000",
+        "Tạm giữ 7%"
+      ]
+    },
+    {
+      "row_id": "R1",
+      "cells": [
+        "1",
+        "Bê tông nền",
+        "m³",
+        "40",
+        "36",
+        "1.250.000",
+        "50.000.000",
+        "45.000.000",
+        "Nghiệm thu đợt 1"
+      ]
+    },
+    {
+      "row_id": "R2",
+      "cells": [
+        "2",
+        "Cốt thép",
+        "kg",
+        "2.000",
+        "1.900",
+        "18.000",
+        "36.000.000",
+        "34.200.000",
+        "Nghiệm thu đợt 1"
+      ]
+    },
+    {
+      "row_id": "R5",
+      "cells": [
+        "5",
+        "Vận chuyển",
+        "chuyến",
+        "10",
+        "8",
+        "800.000",
+        "8.000.000",
+        "6.400.000",
+        "Hạn 15/12/2026"
+      ]
+    },
+    {
+      "row_id": "R6",
+      "cells": [
+        "6",
+        "Máy đào",
+        "ca",
+        "8",
+        "6",
+        "1.500.000",
+        "12.000.000",
+        "9.000.000",
+        "Hạng mục bổ sung"
+      ]
+    }
+  ],
+  "rendered_header_matches_source": false,
+  "note": "Tên cột được viết gọn, tiêu đề hai tầng được trải phẳng; đây là thử nghiệm nội dung bảng, không phải PDF layout benchmark."
+}

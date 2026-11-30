@@ -1,0 +1,29 @@
+{
+  "revision": "meaning-v2",
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "reviewed_regions": 127,
+  "counts": {
+    "False": 66,
+    "True": 61
+  },
+  "changes_from_previous_ai_review": [
+    {
+      "change_id": "N01-C018",
+      "previous_meaning_changed": false,
+      "meaning_changed": false,
+      "previous_description": "Tiêu đề quyền đề xuất đổi Nhà thầu thành Bên nhận thầu; cùng vai trò nhà thầu.",
+      "description": "Báo cáo tiến độ: Nhà thầu thành Bên nhận thầu; cùng bên thực hiện và cùng trách nhiệm báo cáo, không đổi nghĩa."
+    },
+    {
+      "change_id": "N02-C006",
+      "previous_meaning_changed": true,
+      "meaning_changed": false,
+      "previous_description": "Điều 3/4 thành 4/5; đồng thời chịu mọi hậu quả thành chịu trách nhiệm và bỏ chữ bên nhận trong cách gửi thông báo. Có thay câu trách nhiệm nên không gán toàn vùng là format.",
+      "description": "Điều 3/4 thành 4/5; chịu mọi hậu quả được diễn đạt thành chịu trách nhiệm. Vẫn cùng bên đổi địa chỉ mà không thông báo phải chịu trách nhiệm; người nhận thông báo vẫn là bên kia. Không có điều kiện hoặc giá trị mới trong vùng này."
+    }
+  ],
+  "browser_state_inspected": false,
+  "legacy_saved_flags_corrected_on_reload": true,
+  "source_data_changed": false,
+  "contractdiff_executed": false
+}

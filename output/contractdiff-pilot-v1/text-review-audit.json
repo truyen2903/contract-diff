@@ -1,0 +1,5359 @@
+{
+  "annotation_schema": "text-change-v1",
+  "annotation_revision": "n02-clauses-v1",
+  "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+  "review_origin": "ai",
+  "semantic_fields_scored": false,
+  "contractdiff_executed": false,
+  "region_counts": {
+    "True": 126,
+    "False": 1
+  },
+  "event_counts": {
+    "True": 295,
+    "False": 1
+  },
+  "items": [
+    {
+      "change_id": "N01-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C002",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C003",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản 1.13 viết lại định nghĩa chỉ dẫn kỹ thuật, bổ sung quy chuẩn, vật liệu, thiết bị và công tác thi công/giám sát/nghiệm thu. Các khoản 1.11, 1.12, 1.14 chỉ khác hoa/thường và khoảng trắng.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Khoản 1.13 viết lại định nghĩa chỉ dẫn kỹ thuật, bổ sung quy chuẩn, vật liệu, thiết bị và công tác thi công/giám sát/nghiệm thu. Các khoản 1.11, 1.12, 1.14 chỉ khác hoa/thường và khoảng trắng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C004",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C005",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C006",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C007",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác cách đặt dấu thanh hòa/hoà và viết hoa xã/Xã.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác cách đặt dấu thanh hòa/hoà và viết hoa xã/Xã; không đổi chủ thể hay nội dung định nghĩa.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C008",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết lại hồ sơ hợp đồng và danh mục tài liệu.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Viết lại hồ sơ hợp đồng và danh mục tài liệu; thêm điều kiện chung, đổi thứ tự mục và khoản 2.2 thành 2.3; thay cơ chế thứ tự ưu tiên bằng dẫn chiếu khoản 2.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C009",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Ngôn ngữ thứ ba từ tiếng Anh thành ngôn ngữ khác do các bên thỏa thuận.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Ngôn ngữ thứ ba từ tiếng Anh thành ngôn ngữ khác do các bên thỏa thuận; không phải thay định dạng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C010",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa bảo đảm/bảo lãnh và dẫn chiếu 48/2010 thành 37/2015, thay quy định liên danh bằng dẫn chiếu Điều 18.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa bảo đảm/bảo lãnh và dẫn chiếu 48/2010 thành 37/2015, thay quy định liên danh bằng dẫn chiếu Điều 18; thêm danh mục công việc 5.1–5.14. Vùng có nhiều sự kiện nội dung.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C011",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi chủ đầu tư/nhà thầu thành bên giao/nhận thầu trong yêu cầu chất lượng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi chủ đầu tư/nhà thầu thành bên giao/nhận thầu trong yêu cầu chất lượng; yêu cầu thực chất giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C012",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi chủ đầu tư thành bên giao thầu và dấu ngắt câu trong thông báo nghiệm thu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi chủ đầu tư thành bên giao thầu và dấu ngắt câu trong thông báo nghiệm thu; không thấy đổi điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C013",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên các đại diện theo cặp giao/nhận thầu và khoảng trắng trước tên điền trống.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên các đại diện theo cặp giao/nhận thầu và khoảng trắng trước tên điền trống; không thay người cụ thể.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C014",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thời hạn thỏa thuận nghiệm thu từ ô trống theo tiếng đồng hồ thành 01 ngày.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thời hạn thỏa thuận nghiệm thu từ ô trống theo tiếng đồng hồ thành 01 ngày; phần còn lại chủ yếu đổi tên gọi các bên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C015",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bổ sung điều kiện nghiệm thu theo Điều 31 NĐ 46/2015, sửa quy trình thông báo/nghiệm thu và giới hạn thời gian khắc phục công việc tồn đọng.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bổ sung điều kiện nghiệm thu theo Điều 31 NĐ 46/2015, sửa quy trình thông báo/nghiệm thu và giới hạn thời gian khắc phục công việc tồn đọng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C016",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bổ sung điều kiện phản đối chi phí sửa chữa và xử lý không sử dụng được công trình.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bổ sung điều kiện phản đối chi phí sửa chữa và xử lý không sử dụng được công trình; hạn kiểm tra từ chỗ trống thành 30 ngày.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C017",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi nhà thầu, dấu câu và các ô trống ngày khởi công.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi nhà thầu, dấu câu và các ô trống ngày khởi công; chưa điền hoặc thay giá trị thời hạn.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C018",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Báo cáo tiến độ: Nhà thầu thành Bên nhận thầu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Báo cáo tiến độ: Nhà thầu thành Bên nhận thầu; cùng bên thực hiện và cùng trách nhiệm báo cáo, không đổi nghĩa.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C019",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi Nhà thầu/Chủ đầu tư thành Bên nhận thầu/Bên giao thầu trong các câu về tiến độ, thông báo và gia hạn.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi hai bên trong điều chỉnh tiến độ; các điều kiện/nguyên nhân và ô trống thời hạn giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C020",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi cách gọi hai bên trong việc đẩy nhanh/điều chỉnh tiến độ.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi cách gọi hai bên trong việc đẩy nhanh/điều chỉnh tiến độ; không thấy yêu cầu mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C021",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi nhà thầu, dấu câu và dấu chấm ô trống giá hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi nhà thầu, dấu câu và dấu chấm ô trống giá hợp đồng; chưa có số tiền thay đổi.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C022",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "PERCENTAGE_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết lại tạm ứng/thu hồi: bỏ một số điều kiện và ấn định thu hồi xong khi thanh toán đạt 80%.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Viết lại tạm ứng/thu hồi: bỏ một số điều kiện và ấn định thu hồi xong khi thanh toán đạt 80%; các điểm b/c/d cũng thay đổi.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C023",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi chủ đầu tư, ký hiệu ô trống và dấu câu trong các lần thanh toán.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi chủ đầu tư, ký hiệu ô trống và dấu câu trong các lần thanh toán; tỷ lệ vẫn chưa điền.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C024",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Dẫn chiếu Điều 9 thành Điều 8 và đổi tên điều được dẫn chiếu.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Dẫn chiếu Điều 9 thành Điều 8 và đổi tên điều được dẫn chiếu; đây là thay dẫn chiếu theo chữ, chưa kết luận dẫn chiếu mới đúng hay sai.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C025",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên và khoảng trắng ô trống trong thời hạn thanh toán.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên và khoảng trắng ô trống trong thời hạn thanh toán; không có số ngày mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C026",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi số dấu chấm/dấu ba chấm và khoảng trắng ở ô trống ghi ngoại tệ.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi số dấu chấm/dấu ba chấm và khoảng trắng ở ô trống ghi ngoại tệ; không có giá trị tiền mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C027",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên trong hồ sơ thanh toán.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên trong hồ sơ thanh toán; danh mục chứng từ giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C028",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi giao/nhận thầu và hoa/thường nhà tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi giao/nhận thầu và hoa/thường nhà tư vấn; các loại chứng từ và phụ lục 4/1 giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C029",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE",
+            "PERCENTAGE_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay phần chi tiết điều chỉnh giá 9.1–9.4 (có ngưỡng 20%/21%) bằng dẫn chiếu Điều 7 và TT 07/2016 thay TT 08/2010.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thay phần chi tiết điều chỉnh giá 9.1–9.4 (có ngưỡng 20%/21%) bằng dẫn chiếu Điều 7 và TT 07/2016 thay TT 08/2010; đồng thời rút gọn phần mở đầu quyền/nghĩa vụ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C030",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ thay cách gọi chủ đầu tư/nhà thầu bằng vai trò giao/nhận thầu trong nghĩa vụ chung.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ thay cách gọi chủ đầu tư/nhà thầu bằng vai trò giao/nhận thầu trong nghĩa vụ chung.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C031",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi các bên, sửa từ lặp Nhà nhà thầu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi các bên, sửa từ lặp Nhà nhà thầu; quyền và điều kiện ở các câu hiển thị giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C032",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên, vị trí dấu thanh khoẻ/khỏe và khoảng trắng ô trống ngày.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên, vị trí dấu thanh khoẻ/khỏe và khoảng trắng ô trống ngày; không thấy đổi nghĩa.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C033",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi các bên và dấu kết thúc câu trong nghĩa vụ khắc phục sai sót.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi các bên và dấu kết thúc câu trong nghĩa vụ khắc phục sai sót; nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C034",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Phần lớn là đổi tên gọi các bên.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Phần lớn là đổi tên gọi các bên; có câu đổi từ Nhà thầu sang Bên giao thầu trong vùng quyền/trách nhiệm tư vấn nên không được gộp toàn vùng thành định dạng hoặc diễn đạt tương đương.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C035",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi nhà thầu thành bên nhận thầu và dấu chấm ô trống.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi nhà thầu thành bên nhận thầu và dấu chấm ô trống; các trách nhiệm và thời hạn chưa điền giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C036",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Câu về việc không miễn trách nhiệm sau chấp thuận của tư vấn đổi Nhà thầu thành Bên giao thầu. Đây là đổi chủ thể theo văn bản, ngoài các đổi tên gọi/viết tắt khác.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Câu về việc không miễn trách nhiệm sau chấp thuận của tư vấn đổi Nhà thầu thành Bên giao thầu. Đây là đổi chủ thể theo văn bản, ngoài các đổi tên gọi/viết tắt khác.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C037",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi hai bên trong điều khoản nhà thầu phụ.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi hai bên trong điều khoản nhà thầu phụ; không thay nhà thầu phụ cụ thể hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C038",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rút gọn hợp đồng thi công xây dựng thành hợp đồng và đổi nhà thầu thành bên nhận thầu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Rút gọn hợp đồng thi công xây dựng thành hợp đồng và đổi nhà thầu thành bên nhận thầu; cùng ngữ cảnh hợp đồng này.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C039",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rút gọn tên hợp đồng, đổi cách gọi nhà thầu và dấu câu trong an toàn lao động.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Rút gọn tên hợp đồng, đổi cách gọi nhà thầu và dấu câu trong an toàn lao động; yêu cầu giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C040",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rút gọn tên hợp đồng và đổi cách gọi nhà thầu trong bảo vệ môi trường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Rút gọn tên hợp đồng và đổi cách gọi nhà thầu trong bảo vệ môi trường; không thấy nghĩa vụ mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C041",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác viết hoa/khoảng trắng/ngắt dòng; không thay từ, số hoặc điều kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C042",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi nhà thầu/chủ đầu tư và ngắt dòng trong điện, nước, an ninh công trường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi nhà thầu/chủ đầu tư và ngắt dòng trong điện, nước, an ninh công trường; nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C043",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên, ngắt dòng và dấu chấm ô trống trong tạm ngừng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên, ngắt dòng và dấu chấm ô trống trong tạm ngừng; điều kiện và giá trị giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C044",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi giao/nhận thầu, dấu câu và ô trống.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi giao/nhận thầu, dấu câu và ô trống; không thấy đổi các điều kiện chấm dứt/nhận việc trong vùng này.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C045",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Ở ngoại lệ điểm (d), quyền chấm dứt ngay đổi từ Nhà thầu sang Bên giao thầu.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Ở ngoại lệ điểm (d), quyền chấm dứt ngay đổi từ Nhà thầu sang Bên giao thầu; có thay đổi chủ thể được trao quyền, không chỉ đổi cách gọi.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C046",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên và khoảng trắng trước dấu hai chấm.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên và khoảng trắng trước dấu hai chấm; nội dung di dời/chuyển giao giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C047",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Hai thời hạn đang để trống được điền 21 ngày.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Hai thời hạn đang để trống được điền 21 ngày; các thay đổi tên gọi và xảy/xẩy không phải phần thay đổi giá trị chính.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C048",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi hai bên và sửa từ lặp Nhà nhà thầu trong trách nhiệm bất khả kháng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi hai bên và sửa từ lặp Nhà nhà thầu trong trách nhiệm bất khả kháng; giữ nguyên nghĩa vụ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C049",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên và ngắt dòng trong hệ quả bất khả kháng.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên và ngắt dòng trong hệ quả bất khả kháng; nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C050",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa từ lặp khoản khoản thành khoản, đổi cách gọi các bên và khoảng trắng. Dẫn chiếu vẫn là khoản 20.1/20.5, thời hạn chưa điền.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Sửa từ lặp khoản khoản thành khoản, đổi cách gọi các bên và khoảng trắng. Dẫn chiếu vẫn là khoản 20.1/20.5, thời hạn chưa điền.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C051",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi giao/nhận thầu và tùy/tuỳ.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi giao/nhận thầu và tùy/tuỳ; các khoản chi khi chấm dứt giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C052",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên gọi hai bên và dấu chấm/khoảng trắng ô trống thưởng/phạt.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên gọi hai bên và dấu chấm/khoảng trắng ô trống thưởng/phạt; không có tỷ lệ tiền hoặc số ngày mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C053",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi Điều 43 thành Điều 44, NĐ 48/2010 thành 37/2015.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Đổi Điều 43 thành Điều 44, NĐ 48/2010 thành 37/2015; thêm dẫn chiếu Điều 45 cho giải quyết tranh chấp.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C054",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MERGED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ ký hiệu điểm a) và nối câu sau tiêu đề 23.1.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Bỏ ký hiệu điểm a) và nối câu sau tiêu đề 23.1; đổi Chủ đầu tư/Nhà thầu sang cách gọi tương ứng và thay dấu chấm ô trống. Chưa thấy đổi nghĩa nội dung câu.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C055",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi cách gọi chủ đầu tư/nhà thầu trong tài liệu quyết toán.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi cách gọi chủ đầu tư/nhà thầu trong tài liệu quyết toán; nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C056",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm b) thành c).",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Điểm b) thành c); nội dung thời hạn vẫn để trống và chỉ đổi Nhà thầu thành Bên nhận thầu. Đây là đổi ký hiệu cấu trúc, không phải điền thời hạn mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C057",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi hai bên, ngoặc và ô trống thời hạn thanh lý.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi hai bên, ngoặc và ô trống thời hạn thanh lý; chưa điền thời hạn hoặc sửa căn cứ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C058",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi cách gọi hai bên và cách biểu diễn ô trống ngày hiệu lực.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi cách gọi hai bên và cách biểu diễn ô trống ngày hiệu lực; không có ngày cụ thể mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C059",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề đại diện Nhà thầu thành đại diện Bên nhận thầu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Tiêu đề đại diện Nhà thầu thành đại diện Bên nhận thầu; cùng vai trò đại diện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N01-C060",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm nghĩa vụ trả lời kiến nghị/đề xuất/yêu cầu của bên kia và dẫn mẫu tại Phụ lục 5.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm nghĩa vụ trả lời kiến nghị/đề xuất/yêu cầu của bên kia và dẫn mẫu tại Phụ lục 5; phần số bản/trang vẫn là ô trống.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rút gọn tiêu đề Điều 1 và gọi rõ Nhà thầu tư vấn thay Nhà thầu.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Rút gọn tiêu đề Điều 1 và gọi rõ Nhà thầu tư vấn thay Nhà thầu; đổi độ dài dấu chấm ô trống, chưa thấy đổi chủ thể thực tế.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C002",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Dẫn chiếu định nghĩa hợp đồng từ Điều 2 thành Điều... để trống.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Dẫn chiếu định nghĩa hợp đồng từ Điều 2 thành Điều... để trống; phần còn lại đổi sang tên nhà thầu tư vấn và viết tắt HSMT/HSYC/HSDT/HSĐX.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C003",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Định nghĩa ngày làm việc đổi ngày nghỉ thành ngày chủ nhật.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Định nghĩa ngày làm việc đổi ngày nghỉ thành ngày chủ nhật; bỏ định nghĩa bất khả kháng tại vị trí này và thêm Điều 2 Loại hợp đồng, đẩy Hồ sơ hợp đồng thành Điều 3.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C004",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết tắt Hồ sơ mời thầu/yêu cầu thành HSMT/HSYC.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Viết tắt Hồ sơ mời thầu/yêu cầu thành HSMT/HSYC; Bên giao thầu thành Chủ đầu tư trong cùng tài liệu.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C005",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết tắt hồ sơ dự thầu/đề xuất thành HSDT/HSĐX.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Viết tắt hồ sơ dự thầu/đề xuất thành HSDT/HSĐX; làm rõ Nhà thầu tư vấn thay Bên nhận thầu.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C006",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều 3/4 thành 4/5.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Điều 3/4 thành 4/5; chịu mọi hậu quả được diễn đạt thành chịu trách nhiệm. Vẫn cùng bên đổi địa chỉ mà không thông báo phải chịu trách nhiệm; người nhận thông báo vẫn là bên kia. Không có điều kiện hoặc giá trị mới trong vùng này.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C007",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "MOVED",
+            "RENUMBERED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều luật/ngôn ngữ được đưa về ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Điều luật/ngôn ngữ được đưa về ĐKCT; bảo đảm/bảo lãnh chuyển từ Điều 14 cũ lên Điều 6 mới và được sửa. Công việc khảo sát 5→7, dẫn Điều 13 NĐ46/2015→Điều27 NĐ15/2021.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C008",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa sản phẩm khảo sát và dẫn Điều15 NĐ46/2015→Điều29 NĐ15/2021.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa sản phẩm khảo sát và dẫn Điều15 NĐ46/2015→Điều29 NĐ15/2021; bỏ dòng các phụ lục; nội dung nghiên cứu khả thi 6→8 và bổ sung dẫn Luật62/2020.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C009",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Làm rõ tên Nhà thầu tư vấn và đổi dấu chấm phẩy thành dấu chấm sau thiết kế cơ sở.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Làm rõ tên Nhà thầu tư vấn và đổi dấu chấm phẩy thành dấu chấm sau thiết kế cơ sở; sản phẩm không đổi.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C010",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED",
+            "CROSS_REF_CHANGE",
+            "MOVED",
+            "SPLIT"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa các Điều thiết kế/giám sát/nghiệm thu, các dẫn chiếu NĐ46/2015 thành 06/2021 và Luật62/2020.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa các Điều thiết kế/giám sát/nghiệm thu, các dẫn chiếu NĐ46/2015 thành 06/2021 và Luật62/2020; thay chế độ báo cáo. Thời gian cũ Điều11 được chuyển sang Điều27 mới, phần nghiệm thu tách sang Điều12/26; không coi toàn bộ phần vắng ở đây là xóa.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C011",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Giá tiền và cách điều chỉnh giá được dẫn sang ĐKCT/Điều... thay ô tiền và Điều13 cũ.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Giá tiền và cách điều chỉnh giá được dẫn sang ĐKCT/Điều... thay ô tiền và Điều13 cũ; có sửa lỗi nôi dụng thành nội dung.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C012",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bên giao thầu thành Chủ đầu tư trong thành phần chi phí.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Bên giao thầu thành Chủ đầu tư trong thành phần chi phí; không có số tiền thay đổi.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C013",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bên giao thầu thành Chủ đầu tư trong thành phần chi phí.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Bên giao thầu thành Chủ đầu tư trong thành phần chi phí; nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C014",
+      "annotation_revision": "n02-clauses-v1",
+      "events": [
+        {
+          "event_id": "N02-C014-E001",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa mục chi phí chưa tính trong giá hợp đồng; thêm yêu cầu phù hợp quy định quản lý chi phí.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E002",
+          "labels": [
+            "SPLIT",
+            "RENUMBERED",
+            "MOVED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tách phần tạm ứng/thanh toán từ Điều 12 cũ thành tiêu đề Điều 28; Điều 13 mới giữ phần giá hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E003",
+          "labels": [
+            "MODIFIED",
+            "MOVED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản tạm ứng 3 → 1 tại Điều 28; các ô ngày, tỷ lệ và số tiền chuyển thành dẫn ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E004",
+          "labels": [
+            "MOVED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề tiến độ thanh toán 4 → 2 tại Điều 28.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E005",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay ô số lần thanh toán và phần giải thích thỏa thuận bằng dẫn ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E006",
+          "labels": [
+            "MODIFIED",
+            "MERGED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Gộp hai mẫu Lần 1/Lần 2 theo hạng mục và tỷ lệ thành một dòng giá trị thanh toán theo các lần tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E007",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa cách gọi nhà thầu trong câu về lần thanh toán cuối.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E008",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay ô số ngày thanh toán bằng ĐKCT và đổi cách gọi Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E009",
+          "labels": [
+            "MOVED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề hồ sơ thanh toán 5 → 3 tại Điều 28.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E010",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm phương pháp điều chỉnh tiền lương chuyên gia cho hợp đồng thanh toán theo thời gian.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E011",
+          "labels": [
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm yêu cầu đánh giá tác động bất khả kháng khi điều chỉnh tiến độ, dẫn điểm a khoản 2 Điều 39.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E012",
+          "labels": [
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm trường hợp tạm dừng theo yêu cầu cơ quan nhà nước, dẫn điểm d khoản 2 Điều 39.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E013",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm việc hai bên đánh giá tác động yêu cầu tạm dừng để thỏa thuận tiến độ.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E014",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm việc thỏa thuận các khoản chi phí hợp lý phát sinh do kéo dài thời gian.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E015",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm dòng dẫn các trường hợp điều chỉnh tiến độ sang ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E016",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm khoản định nghĩa rủi ro và trách nhiệm quản lý, xử lý rủi ro.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E017",
+          "labels": [
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm định nghĩa đầy đủ bất khả kháng và dẫn NĐ37/2015, Luật Dân sự tại Điều 21.2.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E018",
+          "labels": [
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm điểm a dẫn Điều 22 NĐ37/2015, khoản 7 Điều 1 NĐ50/2021 về quyết toán.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E019",
+          "labels": [
+            "SPLIT",
+            "RENUMBERED",
+            "MOVED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tách tiêu đề nghiệm thu cũ Điều 10 thành Điều 26; căn cứ nghiệm thu nằm ở Điều 12 mới.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E020",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghiệm thu: ô số lần → ĐKCT, bỏ số khoản 2.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E021",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghiệm thu lần 1: ô công việc → ĐKCT; Nhà thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E022",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghiệm thu lần 2: ô công việc → ĐKCT; Nhà thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E023",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghiệm thu lần cuối: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E024",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thời gian/tiến độ: Điều 11 → 27, đổi hoa/thường tiêu đề và chuyển sau quyết toán/nghiệm thu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E025",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tổng thời gian thực hiện: ô ngày và phần giải thích tính thời gian → ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E026",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiến độ chi tiết: hai mẫu ngày hoàn thành từng phần → dòng thời gian/công việc tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E027",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thông báo chậm tiến độ: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C014-E028",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Gia hạn do lỗi nhà thầu: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C015",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi tên Nhà thầu thành Nhà thầu tư vấn và thêm dấu chấm cuối trích dẫn.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi tên Nhà thầu thành Nhà thầu tư vấn và thêm dấu chấm cuối trích dẫn; hồ sơ nghiệm thu giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C016",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ làm rõ Nhà thầu tư vấn trong bảng xác định giá trị công việc phát sinh.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ làm rõ Nhà thầu tư vấn trong bảng xác định giá trị công việc phát sinh; không đổi đơn giá/khối lượng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C017",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bổ sung tên mô tả Bảng tính đơn giá đã điều chỉnh cho phụ lục đang để trống.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Bổ sung tên mô tả Bảng tính đơn giá đã điều chỉnh cho phụ lục đang để trống; chưa thay số phụ lục hoặc giá trị tiền.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N02-C018",
+      "annotation_revision": "n02-clauses-v1",
+      "events": [
+        {
+          "event_id": "N02-C018-E001",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi Nhà thầu thành Nhà thầu tư vấn trong đề nghị thanh toán của hợp đồng đơn giá điều chỉnh.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E002",
+          "labels": [
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản đồng tiền thanh toán 6 → 5; giữ đồng tiền Việt Nam.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E003",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết tắt hồ sơ mời thầu/yêu cầu thành HSMT/HSYC trong trường hợp thanh toán có yếu tố nước ngoài.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E004",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm khoản 4: hợp đồng đơn giản, quy mô nhỏ có thể thỏa thuận tạm ứng hoặc không tạm ứng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E005",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều chỉnh hợp đồng 13 → 14, thêm cụm tư vấn xây dựng và đặt trước phần tạm ứng/thanh toán.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E006",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đưa tiêu đề điều chỉnh giá từ khoản 3 lên khoản 1 và thêm Phương pháp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E007",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay câu dẫn Thông tư chung bằng phương pháp tại Phụ lục I và các yêu cầu lựa chọn phương pháp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E008",
+          "labels": [
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề điều chỉnh khối lượng 1 → 2 và thêm cụm của hợp đồng tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E009",
+          "labels": [
+            "MODIFIED",
+            "MERGED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay ba điểm về khối lượng trọn gói/đơn giá/phát sinh bằng dẫn Điều 37, khoản 13 Điều 1 NĐ50/2021, Điều 4 Thông tư và các trường hợp tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E010",
+          "labels": [
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề điều chỉnh tiến độ 2 → 3, sửa tên hợp đồng tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E011",
+          "labels": [
+            "MODIFIED",
+            "MERGED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thay hai điểm xử lý chậm tiến độ do lỗi nhà thầu/chủ đầu tư bằng dẫn Điều 39 NĐ37/2015; các trường hợp cụ thể có dòng ĐKCT riêng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E012",
+          "labels": [
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Không còn khoản riêng Điều 13.4 về điều chỉnh các nội dung khác trong phần thân hợp đồng mới được chọn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E013",
+          "labels": [
+            "MOVED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chuyển tiêu đề bảo đảm/bảo lãnh từ Điều 14 lên Điều 6; đoạn đích thuộc C007.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E014",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản bảo đảm 1 → 2: tỷ lệ % giá hợp đồng thành giá trị tại ĐKCT; bản mới có từ lặp bảo bảo.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E015",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản 2 → 3: sửa từ chối hợp đồng đã ký thành sau khi có hiệu lực, thêm các trường hợp vi phạm khác.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E016",
+          "labels": [
+            "RENUMBERED",
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản hoàn trả bảo đảm 3 → 4; đổi viết hoa Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E017",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khoản nộp bảo lãnh 4 → 5; đổi cách gọi các bên và cách trình bày liên danh.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E018",
+          "labels": [
+            "SPLIT",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tách câu khấu trừ bảo lãnh thành khoản 6; câu chữ giữ nguyên.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E019",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Điều 15: đổi hoa/thường Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E020",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề quyền nhà thầu: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E021",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền a: đổi hoa/thường Chủ đầu tư và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E022",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền b: đổi hoa/thường Chủ đầu tư và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E023",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền c: đổi hoa/thường Chủ đầu tư và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E024",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền d: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E025",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền đ: Bên giao thầu → Chủ đầu tư, đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E026",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm quyền e: đổi hoa/thường và ngắt đoạn chữ thi công; không thêm yêu cầu mới.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E027",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề nghĩa vụ nhà thầu: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E028",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ a: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E029",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ b: sửa lien quan → liên quan, đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E030",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ c: đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E031",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ d: đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E032",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ đ: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E033",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ e: Bên nhận thầu → Nhà thầu tư vấn, đổi cách ngắt đoạn và hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E034",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ g: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E035",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ h: đổi hoa/thường Chủ đầu tư, Hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E036",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ i: đổi hoa/thường Chủ đầu tư.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E037",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ k: đổi hoa/thường Chủ đầu tư.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E038",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ l: đổi hoa/thường Chủ đầu tư.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E039",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ m: thêm số lượng và thời gian theo đúng tiến độ được thỏa thuận.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E040",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ n: đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E041",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm nghĩa vụ q: thêm phần mở đầu Đối với tư vấn giám sát thi công xây dựng công trình.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E042",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Điều 16: đổi hoa/thường Chủ đầu tư.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E043",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề quyền chủ đầu tư: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E044",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền chủ đầu tư a: sản phẩn → sản phẩm, bỏ xây dựng trong tên sản phẩm.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E045",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền chủ đầu tư b: bỏ xây dựng trong tên sản phẩm và đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E046",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền chủ đầu tư c: đổi hoa/thường Nhà thầu và xuất hiện từ tư vấn lặp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E047",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền chủ đầu tư d: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E048",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền chủ đầu tư đ: Bên nhận thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E049",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề nghĩa vụ chủ đầu tư: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E050",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư a: đổi hoa/thường Nhà thầu và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E051",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư b: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E052",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư c: đổi hoa/thường Nhà thầu và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E053",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư d: đổi hoa/thường Nhà thầu và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E054",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư đ: HSMT/HSYC thay tên đầy đủ; Bên nhận thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E055",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư e: đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E056",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư g: Bên nhận thầu → Nhà thầu tư vấn, đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E057",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nghĩa vụ chủ đầu tư h: Bên giao thầu → Chủ đầu tư, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E058",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhà thầu phụ khoản 1: thêm yêu cầu chấp thuận bằng văn bản, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E059",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhà thầu phụ khoản 2: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E060",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhà thầu phụ khoản 3: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E061",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Điều 18: Nhà thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E062",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 1: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E063",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 2: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E064",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 3: ô thời hạn ngày → ĐKCT; Nhà thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E065",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 4: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E066",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 5: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E067",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nhân lực khoản 6: Nhà thầu → Nhà thầu tư vấn, đổi dấu câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E068",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bản quyền: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E069",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Cam kết không vi phạm bản quyền: đổi cách gọi Nhà thầu tư vấn và hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E070",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Câu trách nhiệm bản quyền: đổi cách gọi Nhà thầu tư vấn; bản mới có dấu phẩy sau không.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E071",
+          "labels": [
+            "MODIFIED",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bảo hiểm: bỏ từ phải trong Nhà thầu phải mua bảo hiểm.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E072",
+          "labels": [
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Không còn khoản liệt kê hang caster, cổ vật, khảo cổ, túi bùn trong phần bất khả kháng của thân hợp đồng mới được chọn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E073",
+          "labels": [
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề trách nhiệm rủi ro 2 → 4.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E074",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rủi ro điểm a: Bên nhận thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E075",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rủi ro điểm b: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E076",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rủi ro điểm c: đổi cách gọi hai bên và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E077",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rủi ro điểm d: đổi cách gọi hai bên.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E078",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thông báo bất khả kháng điểm a: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E079",
+          "labels": [
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề trách nhiệm bất khả kháng 4 → 5, thêm dấu hai chấm.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E080",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bất khả kháng điểm a: Bên nhận thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E081",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyền gia hạn do bất khả kháng: đổi hoa/thường Hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E082",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Xem xét đề nghị bất khả kháng: đổi cách gọi các bên và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E083",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề chấm dứt do bất khả kháng 5 → 6 và viết lại tên khoản.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E084",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều kiện thông báo chấm dứt do bất khả kháng: đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E085",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thanh toán khi chấm dứt do bất khả kháng: đổi cách gọi các bên.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E086",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Công việc đã được thực hiện mà giá đã nêu → đã được hoàn thành theo giá đã nêu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E087",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chi phí vật tư/thiết bị: đổi tên gọi, sửa cuối câu sử. → sử dụng., đổi dấu câu/ngắt dòng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E088",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề tạm ngừng bởi chủ đầu tư: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E089",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết lại yêu cầu thông báo bằng văn bản khi chủ đầu tư tạm ngừng công việc.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E090",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề tạm ngừng bởi nhà thầu: Nhà thầu → Nhà thầu tư vấn và sửa khoảng trắng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E091",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tạm ngừng điểm a: đổi Nhà thầu tư vấn, hoa/thường và dấu kết câu; giữ mốc 28 ngày.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E092",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tạm ngừng điểm b: đổi Nhà thầu tư vấn, hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E093",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tạm ngừng điểm c: đổi Nhà thầu tư vấn và hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E094",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thông báo trước tạm ngừng: đổi hoa/thường Hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E095",
+          "labels": [
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Chấm dứt hợp đồng: Điều 23 → 24; giữ đúng số 24 in trong PDF mới.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E096",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề chấm dứt bởi chủ đầu tư: đổi hoa/thường Hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E097",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thông báo chấm dứt: ô số ngày → ĐKCT; Nhà thầu → Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E098",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm a: dẫn Điều 14 → Điều... để trống, đổi cách gọi nhà thầu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E099",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm b: ô số ngày sửa sai sót → ĐKCT; đổi cách gọi nhà thầu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E100",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm c: dẫn Điều 11 → Điều...; 45 ngày liên tục → ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E101",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm d: đổi hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E102",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm đ: Nhà thầu → Nhà thầu tư vấn; đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E103",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm e: dẫn Điều 25 → Điều...; đổi cách gọi nhà thầu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E104",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm g: đổi cách gọi nhà thầu, hoa/thường và dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E105",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt điểm h: dẫn Điều 21 → Điều... để trống.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E106",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đoạn thuê nhà thầu tiếp tục công việc: Nhà thầu → Nhà thầu tư vấn, đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E107",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề chấm dứt bởi nhà thầu: thêm tư vấn và đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E108",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thời hạn báo trước chấm dứt của nhà thầu: ô số ngày → ĐKCT; thêm tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E109",
+          "labels": [
+            "MODIFIED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt bởi nhà thầu điểm a: 45 ngày liên tục → khoảng thời gian tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E110",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt bởi nhà thầu điểm b: Điều 25 → Điều...; 45 ngày → ĐKCT; sửa tên phần tranh chấp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E111",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt bởi nhà thầu điểm c: Điều 25 → Điều...; đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E112",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt bởi nhà thầu điểm d: không dưới... ngày → thời gian tại ĐKCT; thêm tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E113",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chấm dứt bởi nhà thầu điểm đ: xẩy ra → xảy ra; đổi hoa/thường Chủ đầu tư.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E114",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Kết thúc công việc sau chấm dứt: thêm tư vấn và bỏ dấu phẩy sau hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E115",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thanh toán khi chấm dứt: Điều 12 → hai dẫn Điều... về giá và tạm ứng/thanh toán.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E116",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Quyết toán/thanh lý: Điều 26 → 25, chuyển lên trước nghiệm thu và tiến độ.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E117",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Quyết toán hợp đồng: đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E118",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đặt hồ sơ quyết toán vào điểm b, đổi Nhà thầu tư vấn, hoa/thường và dấu ô trống.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E119",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Hồ sơ quyết toán: đổi ký hiệu a) thành gạch đầu dòng, đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E120",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Hồ sơ quyết toán: đổi ký hiệu b) thành gạch đầu dòng, đổi dấu kết câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E121",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Hồ sơ quyết toán: đổi ký hiệu c) thành gạch đầu dòng, đổi Nhà thầu tư vấn và hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E122",
+          "labels": [
+            "MODIFIED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đặt việc bổ sung/thống nhất tài liệu quyết toán vào điểm c, đổi Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E123",
+          "labels": [
+            "MODIFIED",
+            "SPLIT"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tách thành điểm d; sau khi hai bên thống nhất tài liệu → sau khi hợp đồng được quyết toán theo quy định.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E124",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thanh lý: Điều 23 → Điều... để trống, đổi hoa/thường hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E125",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khiếu nại/tranh chấp: Điều 25 → 29, thêm hòa giải và chuyển trước phần thưởng/phạt.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E126",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khiếu nại: ô thời hạn đưa căn cứ/dẫn chứng → ĐKCT; đổi hoa/thường hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E127",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Câu thương lượng/hòa giải: đổi hoa/thường hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E128",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm dòng thời gian tiến hành hòa giải tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E129",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thời gian gửi tranh chấp ra trọng tài/tòa án: ô số ngày → ĐKCT, viết lại cách diễn đạt.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E130",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm dòng Giải quyết tranh chấp dẫn ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E131",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ảnh hướng → ảnh hưởng trong hiệu lực điều khoản tranh chấp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E132",
+          "labels": [
+            "MOVED",
+            "RENUMBERED",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thưởng/phạt: Điều 24 → 30, đổi trách nhiệm do vi phạm thành bồi thường thiệt hại, chuyển sau tranh chấp.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E133",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thưởng: mẫu số tháng, tỷ lệ % giá hợp đồng và trần % phần làm lợi được viết lại thành khoảng thời gian và mức tối đa tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E134",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Phạt chậm tiến độ: các ô ngày/tỷ lệ/trần phạt chuyển sang ĐKCT; bỏ mẫu phạt cho... ngày chậm.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E135",
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bồi thường chậm thanh toán: Điều 12 → hai Điều... về giá và tạm ứng/thanh toán; đổi Nhà thầu tư vấn.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E136",
+          "labels": [
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm khoản 3 Bồi thường thiệt hại và dòng dẫn ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E137",
+          "labels": [
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều khoản chung: Điều 27 → 31, giữ tên điều.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E138",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điều khoản chung: trình bầy → trình bày, đổi hoa/thường hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E139",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Cam kết thực hiện: đổi hoa/thường hợp đồng.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E140",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Hiệu lực: mẫu ngày/tháng/năm → thời điểm tại ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E141",
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Ngoặc về thời gian hiệu lực khác: đổi viết hoa đầu câu.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E142",
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Số trang/phụ lục/bản, ngôn ngữ, giá trị pháp lý và số bản mỗi bên giữ được chuyển sang một dòng ĐKCT.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        },
+        {
+          "event_id": "N02-C018-E143",
+          "labels": [
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Khối đại diện/ký tên cuối bản cũ không có trong phạm vi thân hợp đồng mới được chọn; không kết luận xóa khỏi toàn bộ mẫu/PDF.",
+          "semantic_reference": {
+            "meaning_changed": null,
+            "description": "Chưa đánh giá riêng về ngữ nghĩa.",
+            "origin": "ai",
+            "scored": false
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "DATE_DURATION_CHANGE",
+            "CROSS_REF_CHANGE",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa nhiều định nghĩa: điểm giao nhận/sản lượng, lãi suất có phương án dùng thời điểm gần nhất.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa nhiều định nghĩa: điểm giao nhận/sản lượng, lãi suất có phương án dùng thời điểm gần nhất; hạn thanh toán 15 ngày thành dẫn Điều4; bổ sung điều kiện vận hành thương mại và định nghĩa hệ thống/vị trí đo đếm, bất khả kháng. Phụ lục B→C và đánh lại số một số mục.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C002",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "DELETED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ điểm b về trách nhiệm mua toàn bộ sản lượng tại vị trí này, điểm c cũ lùi thành b. Có thay nội dung hiện diện trong khoản, chưa kết luận nghĩa vụ tương tự có còn ở nơi khác.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ điểm b về trách nhiệm mua toàn bộ sản lượng tại vị trí này, điểm c cũ lùi thành b. Có thay nội dung hiện diện trong khoản, chưa kết luận nghĩa vụ tương tự có còn ở nơi khác.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C003",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Căn cứ giá mua điện đổi Quyết định11/Điều12 sang Quyết định13/Điều5.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Căn cứ giá mua điện đổi Quyết định11/Điều12 sang Quyết định13/Điều5; bỏ mốc 30/6/2019 và áp dụng20 năm ở đoạn này, thêm cách tính tiền Phụ lụcE và tỷ giá tại ngày xuất hóa đơn hoặc ngày gần nhất.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C004",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Nêu công suất lớn nhất theo MW và thêm cấm đấu nối hệ thống phát điện ngoài dự án qua hệ thống đo đếm hiện hữu.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Nêu công suất lớn nhất theo MW và thêm cấm đấu nối hệ thống phát điện ngoài dự án qua hệ thống đo đếm hiện hữu.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C005",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DELETED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Rút các yêu cầu biểu đồ phát điện, kế hoạch trước30/11 và lịch bảo dưỡng thành nghĩa vụ lập/thực hiện kế hoạch theo quy định điều độ.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Rút các yêu cầu biểu đồ phát điện, kế hoạch trước30/11 và lịch bảo dưỡng thành nghĩa vụ lập/thực hiện kế hoạch theo quy định điều độ; không chỉ đổi cách trình bày.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C006",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi dấu phẩy/chấm phẩy/dấu kết câu trong danh sách yêu cầu kỹ thuật.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi dấu phẩy/chấm phẩy/dấu kết câu trong danh sách yêu cầu kỹ thuật; không thay từ chỉ hoạt động hoặc yêu cầu.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C007",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ từ bảo dưỡng khỏi trường hợp không phù hợp quy định.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ từ bảo dưỡng khỏi trường hợp không phù hợp quy định; phạm vi câu từ vận hành, bảo dưỡng thành vận hành.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C008",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Viết lại trường hợp sự cố lưới/thiết bị đấu nối thành sự cố hệ thống điện kết nối tại điểm đấu nối.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Viết lại trường hợp sự cố lưới/thiết bị đấu nối thành sự cố hệ thống điện kết nối tại điểm đấu nối; có thay phạm vi mô tả.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C009",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ khác ngắt dòng điện/điện.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ khác ngắt dòng điện/điện; chữ và nội dung giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C010",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "DATE_DURATION_CHANGE",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ dải hệ số công suất cụ thể ở đoạn này.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ dải hệ số công suất cụ thể ở đoạn này; thêm hồ sơ thử nghiệm trước02 tháng; rút06→01 tháng và12→03 tháng ở các mốc thông báo. Dẫn điểm a→b và rút tên Điều3.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C011",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi vị trí trạm biến áp thành điểm giao nhận điện, Phụ lụcA→C.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Đổi vị trí trạm biến áp thành điểm giao nhận điện, Phụ lụcA→C; cập nhật phạm vi quy định vận hành hệ thống điện quốc gia và tiêu chuẩn kỹ thuật.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C012",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "MOVED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Mở rộng hệ thống đo đếm: đầu tư/vận hành/kiểm định, quyền yêu cầu kiểm tra và xử lý sai số, hỏng hóc, truy thu/hoàn trả. Một phần kiểm định chuyển từ khoản cũ sau đó.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Mở rộng hệ thống đo đếm: đầu tư/vận hành/kiểm định, quyền yêu cầu kiểm tra và xử lý sai số, hỏng hóc, truy thu/hoàn trả. Một phần kiểm định chuyển từ khoản cũ sau đó; không coi toàn bộ là nội dung mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C013",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "MOVED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chốt công tơ vào24h ngày cuối tháng, sửa cách lấy/xác nhận chỉ số.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Chốt công tơ vào24h ngày cuối tháng, sửa cách lấy/xác nhận chỉ số; phần kiểm định và vận hành được sắp lại sang nội dung trước đó. Vùng liên quan N03-C012, không phải xóa toàn bộ kiểm định.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C014",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm quy trình gửi hồ sơ trước mùng5, kiểm tra05 ngày, phát hành hóa đơn03 ngày, thanh toán25 ngày làm việc.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm quy trình gửi hồ sơ trước mùng5, kiểm tra05 ngày, phát hành hóa đơn03 ngày, thanh toán25 ngày làm việc; sửa công thức tiền chậm trả và bỏ câu giá phân phối điện ở đoạn này.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C015",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Dẫn khoản8→5, đo đếm tại điểm giao nhận thay nhà máy.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Dẫn khoản8→5, đo đếm tại điểm giao nhận thay nhà máy; tham số ước tính từ sinh khối sang cường độ bức xạ và điều chỉnh phạm vi số liệu khi vận hành chưa đủ sáu kỳ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C016",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ dẫn khoản1,2 và làm rõ tính lãi cho khoản chưa thanh toán/đã thanh toán, đổi lãi ghép thành lãi cộng theo từng kỳ. Có sửa cách tính theo chữ.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ dẫn khoản1,2 và làm rõ tính lãi cho khoản chưa thanh toán/đã thanh toán, đổi lãi ghép thành lãi cộng theo từng kỳ. Có sửa cách tính theo chữ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C017",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "MOVED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Định nghĩa bất khả kháng được chuyển lên Điều1.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Định nghĩa bất khả kháng được chuyển lên Điều1; câu danh sách sự kiện đổi thành gồm nhưng không giới hạn và thêm cơ quan/tổ chức công bố. Không phải chỉ di chuyển.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C018",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "DELETED",
+            "RENUMBERED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Điểm c thành b và bỏ điều kiện cho dù chiến tranh có được tuyên bố hay không.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Điểm c thành b và bỏ điều kiện cho dù chiến tranh có được tuyên bố hay không.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C019",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi hoa/thường; không đổi nội dung trách nhiệm bất khả kháng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C020",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi hoa/thường; từ và số giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C021",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bổ sung ngoại lệ: bất khả kháng không miễn trách nhiệm thanh toán các khoản đã đến hạn trước thời điểm sự kiện.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bổ sung ngoại lệ: bất khả kháng không miễn trách nhiệm thanh toán các khoản đã đến hạn trước thời điểm sự kiện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C022",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm yêu cầu các bên họp, tìm giải pháp và thương lượng thiện chí khi có bất khả kháng.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm yêu cầu các bên họp, tìm giải pháp và thương lượng thiện chí khi có bất khả kháng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C023",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm khả năng gia hạn/ký hợp đồng mới.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm khả năng gia hạn/ký hợp đồng mới; tên và nội dung đổi đình chỉ sang chấm dứt, dẫn điểm a→b.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C024",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm ngoại lệ được cơ quan có thẩm quyền cho phép giãn tiến độ đầu tư vào hành vi vi phạm của bên bán.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm ngoại lệ được cơ quan có thẩm quyền cho phép giãn tiến độ đầu tư vào hành vi vi phạm của bên bán.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C025",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Tiêu đề Đối với Bên mua điện được viết rõ thành Hành vi vi phạm hợp đồng của Bên mua điện.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Tiêu đề Đối với Bên mua điện được viết rõ thành Hành vi vi phạm hợp đồng của Bên mua điện; chỉ làm rõ chức năng tiêu đề.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C026",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "CROSS_REF_CHANGE",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi dẫn chiếu Điều10 thành Điều11.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Đổi dẫn chiếu Điều10 thành Điều11; ngắt dòng và dấu kết câu là phần phụ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C027",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi hoa/thường; câu và điều kiện giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C028",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi đình chỉ sang chấm dứt/hết hiệu lực.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Đổi đình chỉ sang chấm dứt/hết hiệu lực; điều kiện bồi thường từ sản lượng năm trước thành dẫn khoản4; sửa dẫn khoản5 về bất khả kháng.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C029",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ cơ chế đề nghị Cục Điện lực và Năng lượng tái tạo hỗ trợ giải quyết vướng mắc khi thương lượng chưa thống nhất.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ cơ chế đề nghị Cục Điện lực và Năng lượng tái tạo hỗ trợ giải quyết vướng mắc khi thương lượng chưa thống nhất.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C030",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi hoa/thường; điều kiện và thủ tục giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C031",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ các điều kiện ủy thác/chuyển nhượng chi tiết và thay bằng dẫn pháp luật hiện hành, nêu rõ bên đã ký hợp đồng mua bán điện.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ các điều kiện ủy thác/chuyển nhượng chi tiết và thay bằng dẫn pháp luật hiện hành, nêu rõ bên đã ký hợp đồng mua bán điện.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C032",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "DELETED",
+            "DATE_DURATION_CHANGE",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Bỏ cả khoản lựa chọn tham gia thị trường điện, quyền chấm dứt và nghĩa vụ báo trước120 ngày tại vị trí này.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Bỏ cả khoản lựa chọn tham gia thị trường điện, quyền chấm dứt và nghĩa vụ báo trước120 ngày tại vị trí này.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C033",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "CROSS_REF_CHANGE",
+            "MODALITY_SIGNAL_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa cơ chế thay đổi/bổ sung thành các bên không tự ý thay đổi, trừ khoản3 Điều6.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa cơ chế thay đổi/bổ sung thành các bên không tự ý thay đổi, trừ khoản3 Điều6; bỏ dẫn Thông tư.../2017 và cách diễn đạt thỏa thuận bằng văn bản cũ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C034",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi độ dài gạch trống, vị trí xuống dòng, hoa/thường và dấu câu trong địa chỉ/thông báo.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Đổi độ dài gạch trống, vị trí xuống dòng, hoa/thường và dấu câu trong địa chỉ/thông báo; không có địa chỉ hay đối tượng nhận mới.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C035",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đối tượng ngoại lệ bảo mật từ Cục Điện lực và Năng lượng tái tạo thành cơ quan nhà nước có thẩm quyền.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Đối tượng ngoại lệ bảo mật từ Cục Điện lực và Năng lượng tái tạo thành cơ quan nhà nước có thẩm quyền; thay phạm vi chủ thể theo chữ.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C036",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chỉ đổi hoa/thường.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chỉ đổi hoa/thường; nội dung hợp đồng hoàn chỉnh giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "N03-C037",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "MODIFIED",
+            "ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Mở rộng thu gom/xử lý vật tư, thiết bị, chất thải trong xây dựng/vận hành/kết thúc dự án.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Mở rộng thu gom/xử lý vật tư, thiết bị, chất thải trong xây dựng/vận hành/kết thúc dự án; số phụ lục4→6 và chủ thể gửi bản hợp đồng từ Bên bán thành các Bên. Tổng10 bản và04 bản mỗi bên giữ nguyên.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "MONEY_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R1, cột 6: 1.200.000 → 1.250.000.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R1, cột 6: 1.200.000 → 1.250.000.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C002",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "MONEY_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R1, cột 7: 48.000.000 → 50.000.000.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R1, cột 7: 48.000.000 → 50.000.000.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C003",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "MONEY_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R1, cột 8: 43.200.000 → 45.000.000.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R1, cột 8: 43.200.000 → 45.000.000.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C004",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "MODIFIED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R2, cột 5: 1.800 → 1.900.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R2, cột 5: 1.800 → 1.900.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C005",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "MONEY_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R2, cột 8: 32.400.000 → 34.200.000.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R2, cột 8: 32.400.000 → 34.200.000.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C006",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "PERCENTAGE_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R3, cột 9: Tạm giữ 5% → Tạm giữ 7%.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R3, cột 9: Tạm giữ 5% → Tạm giữ 7%.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C007",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_CELL",
+            "DATE_DURATION_CHANGE"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Sửa ô R5, cột 9: Hạn 30/11/2026 → Hạn 15/12/2026.",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Sửa ô R5, cột 9: Hạn 30/11/2026 → Hạn 15/12/2026.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C008",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_ROW_DELETED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Xóa hàng R4 (Nhân công).",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Xóa hàng R4 (Nhân công).",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C009",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_ROW_ADDED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Thêm hàng R6 (Máy đào).",
+          "semantic_reference": {
+            "meaning_changed": true,
+            "description": "Thêm hàng R6 (Máy đào).",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T01-C010",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "TABLE_ROW_MOVED"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Chuyển R3 từ vị trí thứ 3 lên đầu. Thay đổi % của R3 được duyệt riêng ở sự kiện sửa ô.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Chuyển R3 từ vị trí thứ 3 lên đầu. Thay đổi % của R3 được duyệt riêng ở sự kiện sửa ô.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T02-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "FORMAT_ONLY"
+          ],
+          "text_changed": true,
+          "old_new_quotes_differ": true,
+          "description": "Đổi biểu diễn bảng từ TSV sang Markdown; có khác biệt văn bản, dữ liệu ô giữ nguyên.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Không ô dữ liệu nào thay đổi; kiểm tra báo động giả.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    },
+    {
+      "change_id": "T03-C001",
+      "annotation_revision": null,
+      "events": [
+        {
+          "event_id": null,
+          "labels": [
+            "UNCHANGED"
+          ],
+          "text_changed": false,
+          "old_new_quotes_differ": false,
+          "description": "Hai bản văn bản giống hệt; không có thay đổi.",
+          "semantic_reference": {
+            "meaning_changed": false,
+            "description": "Không ô dữ liệu nào thay đổi; kiểm tra báo động giả.",
+            "scored": false,
+            "origin": "ai"
+          }
+        }
+      ]
+    }
+  ]
+}

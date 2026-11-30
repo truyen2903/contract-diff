@@ -1,0 +1,91 @@
+{
+  "exact_source_only": true,
+  "skipped_inexact_segments": 0,
+  "rows": [
+    {
+      "prediction_id": "row-1",
+      "category": "MODIFIED",
+      "node_type": "PARAGRAPH",
+      "semantic_signals": [
+        "DATE_DURATION_CHANGE",
+        "PERCENTAGE_CHANGE"
+      ],
+      "old_marks": [
+        [
+          121,
+          264
+        ],
+        [
+          326,
+          391
+        ],
+        [
+          453,
+          463
+        ]
+      ],
+      "new_marks": [
+        [
+          182,
+          246
+        ],
+        [
+          251,
+          328
+        ],
+        [
+          386,
+          461
+        ]
+      ],
+      "opcodes": [
+        {
+          "old_marks": [
+            [
+              121,
+              264
+            ]
+          ],
+          "new_marks": []
+        },
+        {
+          "old_marks": [
+            [
+              326,
+              391
+            ]
+          ],
+          "new_marks": [
+            [
+              182,
+              246
+            ]
+          ]
+        },
+        {
+          "old_marks": [],
+          "new_marks": [
+            [
+              251,
+              328
+            ]
+          ]
+        },
+        {
+          "old_marks": [
+            [
+              453,
+              463
+            ]
+          ],
+          "new_marks": [
+            [
+              386,
+              461
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

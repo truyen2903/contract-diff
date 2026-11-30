@@ -1,0 +1,6 @@
+STT	Tên công việc	Đơn vị	KL theo HĐ	KL thực hiện	Đơn giá (đồng)	Thành tiền HĐ (đồng)	Thành tiền thực hiện (đồng)	Ghi chú
+3	Ván khuôn	m²	120	100	150.000	18.000.000	15.000.000	Tạm giữ 7%
+1	Bê tông nền	m³	40	36	1.250.000	50.000.000	45.000.000	Nghiệm thu đợt 1
+2	Cốt thép	kg	2.000	1.900	18.000	36.000.000	34.200.000	Nghiệm thu đợt 1
+5	Vận chuyển	chuyến	10	8	800.000	8.000.000	6.400.000	Hạn 15/12/2026
+6	Máy đào	ca	8	6	1.500.000	12.000.000	9.000.000	Hạng mục bổ sung

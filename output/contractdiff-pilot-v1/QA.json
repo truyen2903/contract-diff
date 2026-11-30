@@ -1,0 +1,187 @@
+{
+  "annotation_schema": "text-change-v1",
+  "scoring_target": "text_change",
+  "semantic_fields_scored": false,
+  "data_integrity": {
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+    "verified_artifacts": 31,
+    "review_items": 127,
+    "sources": 6,
+    "pairs": [
+      {
+        "pair_id": "N01",
+        "review_items": 60,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 11137
+      },
+      {
+        "pair_id": "N02",
+        "review_items": 18,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 25472
+      },
+      {
+        "pair_id": "N03",
+        "review_items": 37,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 5586
+      },
+      {
+        "pair_id": "T01",
+        "review_items": 10,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 66
+      },
+      {
+        "pair_id": "T02",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 621
+      },
+      {
+        "pair_id": "T03",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 463
+      }
+    ],
+    "all_changed_table_cells_covered": true,
+    "table_amounts_consistent": true,
+    "all_natural_diff_opcodes_covered": true,
+    "contractdiff_executed": false,
+    "review_status": "PENDING_HUMAN_REVIEW",
+    "scope": "Integrity verifier only; actual system execution is reported under evaluation."
+  },
+  "review_gate_tests": {
+    "status": "PASS",
+    "tests": 12,
+    "command": "python -X utf8 tools/test_pilot.py"
+  },
+  "text_schema_tests": {
+    "status": "PASS",
+    "tests": 2,
+    "command": "python -X utf8 tools/test_text_schema.py"
+  },
+  "text_migration_tests": {
+    "status": "PASS",
+    "command": "node tools/test_text_review.cjs"
+  },
+  "browser": {
+    "browser": "158.0.8127.37",
+    "annotation_schema": "text-change-v1",
+    "contractdiff_executed": false,
+    "external_requests": [],
+    "console_errors": [],
+    "checks": [
+      "Missing reviewer and incomplete primary review block completion",
+      "Accept/correction, pending, reload and real JSON export/import retain primary text fields",
+      "Wrong-hash import rejected and imported markup stays literal",
+      "Multiple events work and unknown primary text verdict blocks saving",
+      "No page overflow at widths 1440, 1024, 768, 390 and 320",
+      "All six pairs and final items render",
+      "N01-C011/C018/C019 migrate to text=true, semantic reference stays separate and collapsed",
+      "Unknown semantic opinion does not block saving the primary text review",
+      "Human notes, semantic descriptions, pending status, original records and merge precedence preserved",
+      "New JSON schema roundtrips text flags independently of semantic reference and keeps before snapshots",
+      "FORMAT_ONLY T02 is text=true; identical T03 is text=false",
+      "Complete mixed-source text review exports with semantic scoring explicitly disabled"
+    ],
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210"
+  },
+  "finalization_gate": {
+    "status": "PASS",
+    "check_only": true,
+    "inputs": [
+      "ai-review.json",
+      "isolated mixed-source browser QA fixture"
+    ]
+  },
+  "ai_review": {
+    "label_status": "AI_REVIEWED_DELEGATED_BY_AUTHOR",
+    "ai_reviewed_items": 127,
+    "human_reviewed_items": 0,
+    "reviewed_events": 296,
+    "text_changed_regions": {
+      "True": 126,
+      "False": 1
+    },
+    "text_changed_events": {
+      "True": 295,
+      "False": 1
+    },
+    "decomposed_regions": {
+      "N02-C014": 28,
+      "N02-C018": 143
+    },
+    "compound_review_items": []
+  },
+  "author_progress_inspected": false,
+  "author_progress_location": "Existing browser storage; AI revisions apply on refresh; human records/drafts require explicit adoption",
+  "contractdiff_executed": true,
+  "notes": [
+    "Only N02-C014 and N02-C018 annotation records were decomposed; all other annotation records are byte-equivalent JSON values.",
+    "Two target regions now contain 171 heading/clause/item-relation events; 15 unchanged excerpts are unscored audit evidence.",
+    "This is not a uniformly atomic gold dataset: other regions retain their prior annotation granularity.",
+    "The new 171 semantic opinions are unknown and unscored; prior aggregate semantic comments are retained in annotation history.",
+    "Human notes, decisions, exclusions and pending drafts are not automatically overwritten; author browser storage was not accessed.",
+    "No comparison engine changes, model integration or ContractDiff execution. Dataset IDs, hash and all 31 source/pair artifacts are unchanged.",
+    "System evaluation has now been executed; prior no-execution statements in archived annotation snapshots describe their preparation stage."
+  ],
+  "annotation_revision": "n02-clauses-v1",
+  "n02_decomposition_tests": {
+    "status": "PASS",
+    "tests": 5,
+    "command": "python -X utf8 tools/test_n02_decomposition.py",
+    "checks": [
+      "Exact quotations and physical source pages",
+      "Complete non-whitespace character coverage exactly once on both target sides",
+      "Context outside target regions never scored as target coverage",
+      "Unchanged records outside the two targets and retained before snapshots",
+      "Event identity/coverage survive export; stale positions and duplicate IDs rejected"
+    ]
+  },
+  "annotation_revision_tests": {
+    "status": "PASS",
+    "command": "node tools/test_annotation_revision.cjs"
+  },
+  "n02_browser": {
+    "browser": "158.0.8127.37",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+    "revision": "n02-clauses-v1",
+    "checks": [
+      "Existing AI aggregates refresh to 28/143 events; original records and unrelated decisions retained",
+      "Stale quote locations and duplicate event IDs are rejected before importing, without replacing saved decisions",
+      "Human decisions/drafts are never replaced automatically; explicit adoption retains notes, pending state and before snapshots",
+      "Collapsed events remain readable at four widths; confirmation/export/import/reload preserve every event ID, quote location, coverage and history",
+      "Complete mixed-source review still passes the primary text workflow; semantic reference remains optional and unscored"
+    ],
+    "console_errors": [],
+    "external_requests": [],
+    "contractdiff_executed": false,
+    "status": "PASS"
+  },
+  "source_visual_checks": {
+    "S04_physical_page_35": "Article 24 is printed in the source; do not auto-correct to 23",
+    "S04_physical_page_33": "Copyright punctuation and insurance wording checked against PDF",
+    "scope_boundary": "S04 page 43 begins separate specific conditions; selected scope ends at page 42"
+  },
+  "evaluation": {
+    "run": "evaluation/run-20261130-02",
+    "label_status": "MIXED_HUMAN_AI_REVIEW",
+    "frozen_author_submission_sha256": "907bad736038da69326e096905066faaf2e31548afda649b982b1afb940d0725",
+    "human_reviewed_regions": 17,
+    "ai_reviewed_regions": 110,
+    "structured_text_successful_pairs": 4,
+    "flat_text_successful_pairs": 6,
+    "total_text_pairs": 6,
+    "original_pdf_successful_pairs": 0,
+    "total_original_pdf_pairs": 3,
+    "configuration_tuned_on_pilot": false,
+    "scientific_eligible": false,
+    "semantic_fields_scored": false,
+    "verification": "evaluation/run-20261130-02/verification.json",
+    "report": "evaluation/run-20261130-02/report.md"
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "annotation_schema": "text-change-v1",
+  "scoring_target": "text_change",
+  "semantic_fields_scored": false,
+  "data_integrity": {
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210",
+    "verified_artifacts": 31,
+    "review_items": 127,
+    "sources": 6,
+    "pairs": [
+      {
+        "pair_id": "N01",
+        "review_items": 60,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 11137
+      },
+      {
+        "pair_id": "N02",
+        "review_items": 18,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 25472
+      },
+      {
+        "pair_id": "N03",
+        "review_items": 37,
+        "kind": "NATURAL_TEMPLATE_REVISION",
+        "largest_region_chars": 5586
+      },
+      {
+        "pair_id": "T01",
+        "review_items": 10,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 66
+      },
+      {
+        "pair_id": "T02",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 621
+      },
+      {
+        "pair_id": "T03",
+        "review_items": 1,
+        "kind": "CONTROLLED_TABLE_ON_REAL_TEMPLATE",
+        "largest_region_chars": 463
+      }
+    ],
+    "all_changed_table_cells_covered": true,
+    "table_amounts_consistent": true,
+    "all_natural_diff_opcodes_covered": true,
+    "contractdiff_executed": false,
+    "review_status": "PENDING_HUMAN_REVIEW"
+  },
+  "review_gate_tests": {
+    "status": "PASS",
+    "tests": 12,
+    "command": "python -X utf8 tools/test_pilot.py"
+  },
+  "text_schema_tests": {
+    "status": "PASS",
+    "tests": 2,
+    "command": "python -X utf8 tools/test_text_schema.py"
+  },
+  "text_migration_tests": {
+    "status": "PASS",
+    "command": "node tools/test_text_review.cjs"
+  },
+  "browser": {
+    "browser": "158.0.8127.37",
+    "annotation_schema": "text-change-v1",
+    "contractdiff_executed": false,
+    "external_requests": [],
+    "console_errors": [],
+    "checks": [
+      "Missing reviewer and incomplete primary review block completion",
+      "Accept/correction, pending, reload and real JSON export/import retain primary text fields",
+      "Wrong-hash import rejected and imported markup stays literal",
+      "Multiple events work and unknown primary text verdict blocks saving",
+      "No page overflow at widths 1440, 1024, 768, 390 and 320",
+      "All six pairs and final items render",
+      "N01-C011/C018/C019 migrate to text=true, semantic reference stays separate and collapsed",
+      "Unknown semantic opinion does not block saving the primary text review",
+      "Human notes, semantic descriptions, pending status, original records and merge precedence preserved",
+      "New JSON schema roundtrips text flags independently of semantic reference and keeps before snapshots",
+      "FORMAT_ONLY T02 is text=true; identical T03 is text=false",
+      "Complete mixed-source text review exports with semantic scoring explicitly disabled"
+    ],
+    "status": "PASS",
+    "dataset_sha256": "116991d2471047a196e3c2076c106c2c353d6679792791b069ed6215416af210"
+  },
+  "finalization_gate": {
+    "status": "PASS",
+    "check_only": true,
+    "inputs": [
+      "ai-review.json",
+      "isolated mixed-source browser QA fixture"
+    ]
+  },
+  "ai_review": {
+    "label_status": "AI_REVIEWED_DELEGATED_BY_AUTHOR",
+    "ai_reviewed_items": 127,
+    "human_reviewed_items": 0,
+    "text_changed": {
+      "True": 126,
+      "False": 1
+    },
+    "compound_review_items": [
+      "N02-C014",
+      "N02-C018"
+    ]
+  },
+  "author_progress_inspected": false,
+  "author_progress_location": "Existing browser storage; migration and backup apply on refresh at the same URL",
+  "contractdiff_executed": false,
+  "notes": [
+    "The primary criterion is textual change, including naming, case, whitespace and structural changes.",
+    "Previous semantic opinions are optional, separate and unscored; no meaning-equivalence migration is executed.",
+    "Migration tests preserve human notes, drafts, timestamps, provenance and original records.",
+    "Dataset, source files, IDs and hashes are unchanged. No real browser progress has been accessed.",
+    "N02-C014 and N02-C018 remain compound review regions, not atomic event gold."
+  ]
+}

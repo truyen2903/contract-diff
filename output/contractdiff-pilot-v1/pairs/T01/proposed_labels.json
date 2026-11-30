@@ -1,0 +1,230 @@
+[
+  {
+    "change_id": "T01-C001",
+    "opcode": "controlled",
+    "old_text": "1.200.000",
+    "new_text": "1.250.000",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "MONEY_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R1, cột 6: 1.200.000 → 1.250.000.",
+      "old_quote": "1.200.000",
+      "new_quote": "1.250.000"
+    },
+    "table_coordinate": [
+      "R1",
+      5
+    ]
+  },
+  {
+    "change_id": "T01-C002",
+    "opcode": "controlled",
+    "old_text": "48.000.000",
+    "new_text": "50.000.000",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "MONEY_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R1, cột 7: 48.000.000 → 50.000.000.",
+      "old_quote": "48.000.000",
+      "new_quote": "50.000.000"
+    },
+    "table_coordinate": [
+      "R1",
+      6
+    ]
+  },
+  {
+    "change_id": "T01-C003",
+    "opcode": "controlled",
+    "old_text": "43.200.000",
+    "new_text": "45.000.000",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "MONEY_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R1, cột 8: 43.200.000 → 45.000.000.",
+      "old_quote": "43.200.000",
+      "new_quote": "45.000.000"
+    },
+    "table_coordinate": [
+      "R1",
+      7
+    ]
+  },
+  {
+    "change_id": "T01-C004",
+    "opcode": "controlled",
+    "old_text": "1.800",
+    "new_text": "1.900",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "MODIFIED"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R2, cột 5: 1.800 → 1.900.",
+      "old_quote": "1.800",
+      "new_quote": "1.900"
+    },
+    "table_coordinate": [
+      "R2",
+      4
+    ]
+  },
+  {
+    "change_id": "T01-C005",
+    "opcode": "controlled",
+    "old_text": "32.400.000",
+    "new_text": "34.200.000",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "MONEY_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R2, cột 8: 32.400.000 → 34.200.000.",
+      "old_quote": "32.400.000",
+      "new_quote": "34.200.000"
+    },
+    "table_coordinate": [
+      "R2",
+      7
+    ]
+  },
+  {
+    "change_id": "T01-C006",
+    "opcode": "controlled",
+    "old_text": "Tạm giữ 5%",
+    "new_text": "Tạm giữ 7%",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "PERCENTAGE_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R3, cột 9: Tạm giữ 5% → Tạm giữ 7%.",
+      "old_quote": "Tạm giữ 5%",
+      "new_quote": "Tạm giữ 7%"
+    },
+    "table_coordinate": [
+      "R3",
+      8
+    ]
+  },
+  {
+    "change_id": "T01-C007",
+    "opcode": "controlled",
+    "old_text": "Hạn 30/11/2026",
+    "new_text": "Hạn 15/12/2026",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_CELL",
+        "DATE_DURATION_CHANGE"
+      ],
+      "meaning_changed": true,
+      "description": "Sửa ô R5, cột 9: Hạn 30/11/2026 → Hạn 15/12/2026.",
+      "old_quote": "Hạn 30/11/2026",
+      "new_quote": "Hạn 15/12/2026"
+    },
+    "table_coordinate": [
+      "R5",
+      8
+    ]
+  },
+  {
+    "change_id": "T01-C008",
+    "opcode": "controlled",
+    "old_text": "4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu",
+    "new_text": "",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_ROW_DELETED"
+      ],
+      "meaning_changed": true,
+      "description": "Xóa hàng R4 (Nhân công).",
+      "old_quote": "4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu",
+      "new_quote": ""
+    },
+    "table_coordinate": null
+  },
+  {
+    "change_id": "T01-C009",
+    "opcode": "controlled",
+    "old_text": "",
+    "new_text": "6\tMáy đào\tca\t8\t6\t1.500.000\t12.000.000\t9.000.000\tHạng mục bổ sung",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_ROW_ADDED"
+      ],
+      "meaning_changed": true,
+      "description": "Thêm hàng R6 (Máy đào).",
+      "old_quote": "",
+      "new_quote": "6\tMáy đào\tca\t8\t6\t1.500.000\t12.000.000\t9.000.000\tHạng mục bổ sung"
+    },
+    "table_coordinate": null
+  },
+  {
+    "change_id": "T01-C010",
+    "opcode": "controlled",
+    "old_text": "3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%",
+    "new_text": "3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 7%",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "TABLE_ROW_MOVED"
+      ],
+      "meaning_changed": false,
+      "description": "Chuyển R3 từ vị trí thứ 3 lên đầu. Thay đổi % của R3 được duyệt riêng ở sự kiện sửa ô.",
+      "old_quote": "3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%",
+      "new_quote": "3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 7%"
+    },
+    "table_coordinate": null
+  }
+]

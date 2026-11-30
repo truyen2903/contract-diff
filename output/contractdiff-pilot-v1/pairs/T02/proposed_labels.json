@@ -1,0 +1,21 @@
+[
+  {
+    "change_id": "T02-C001",
+    "opcode": "negative_control",
+    "old_text": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+    "new_text": "| STT | Tên công việc | Đơn vị | KL theo HĐ | KL thực hiện | Đơn giá (đồng) | Thành tiền HĐ (đồng) | Thành tiền thực hiện (đồng) | Ghi chú |\n|---|---|---|---|---|---|---|---|---|\n| 1 | Bê tông nền | m³ | 40 | 36 | 1.200.000 | 48.000.000 | 43.200.000 | Nghiệm thu đợt 1 |\n| 2 | Cốt thép | kg | 2.000 | 1.800 | 18.000 | 36.000.000 | 32.400.000 | Nghiệm thu đợt 1 |\n| 3 | Ván khuôn | m² | 120 | 100 | 150.000 | 18.000.000 | 15.000.000 | Tạm giữ 5% |\n| 4 | Nhân công | công | 30 | 25 | 350.000 | 10.500.000 | 8.750.000 | Chờ nghiệm thu |\n| 5 | Vận chuyển | chuyến | 10 | 8 | 800.000 | 8.000.000 | 6.400.000 | Hạn 30/11/2026 |",
+    "old_pages": [
+      58
+    ],
+    "new_pages": [],
+    "proposal": {
+      "labels": [
+        "FORMAT_ONLY"
+      ],
+      "meaning_changed": false,
+      "description": "Không ô dữ liệu nào thay đổi; kiểm tra báo động giả.",
+      "old_quote": "STT\tTên công việc\tĐơn vị\tKL theo HĐ\tKL thực hiện\tĐơn giá (đồng)\tThành tiền HĐ (đồng)\tThành tiền thực hiện (đồng)\tGhi chú\n1\tBê tông nền\tm³\t40\t36\t1.200.000\t48.000.000\t43.200.000\tNghiệm thu đợt 1\n2\tCốt thép\tkg\t2.000\t1.800\t18.000\t36.000.000\t32.400.000\tNghiệm thu đợt 1\n3\tVán khuôn\tm²\t120\t100\t150.000\t18.000.000\t15.000.000\tTạm giữ 5%\n4\tNhân công\tcông\t30\t25\t350.000\t10.500.000\t8.750.000\tChờ nghiệm thu\n5\tVận chuyển\tchuyến\t10\t8\t800.000\t8.000.000\t6.400.000\tHạn 30/11/2026",
+      "new_quote": "| STT | Tên công việc | Đơn vị | KL theo HĐ | KL thực hiện | Đơn giá (đồng) | Thành tiền HĐ (đồng) | Thành tiền thực hiện (đồng) | Ghi chú |\n|---|---|---|---|---|---|---|---|---|\n| 1 | Bê tông nền | m³ | 40 | 36 | 1.200.000 | 48.000.000 | 43.200.000 | Nghiệm thu đợt 1 |\n| 2 | Cốt thép | kg | 2.000 | 1.800 | 18.000 | 36.000.000 | 32.400.000 | Nghiệm thu đợt 1 |\n| 3 | Ván khuôn | m² | 120 | 100 | 150.000 | 18.000.000 | 15.000.000 | Tạm giữ 5% |\n| 4 | Nhân công | công | 30 | 25 | 350.000 | 10.500.000 | 8.750.000 | Chờ nghiệm thu |\n| 5 | Vận chuyển | chuyến | 10 | 8 | 800.000 | 8.000.000 | 6.400.000 | Hạn 30/11/2026 |"
+    }
+  }
+]
