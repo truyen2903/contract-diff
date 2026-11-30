@@ -2,7 +2,7 @@
 
 Quy trình và bằng chứng: `reviews/` (Round 1–3 + consensus + code review; isolation: thiết kế, phản biện, 2 vòng code review). Style: `coding-style-profile.md`. Thiết kế isolation: `process-isolation-design.md`.
 
-**Trạng thái: CHƯA đánh dấu Done.** R-LOOP và R-CPU đã đóng bằng bằng chứng kiểm thử. R-TIMEOUT đóng **có điều kiện** (C1, C2 bên dưới): 2/3 reviewer (Codex, Antigravity) không công nhận đóng vô điều kiện. Phase A chỉ được đánh dấu Done khi tác giả chấp nhận C1 và C2.
+**Trạng thái: Done trong phạm vi đồ án (2026-11-21).** R-LOOP và R-CPU đã đóng bằng bằng chứng kiểm thử. R-TIMEOUT đóng **có điều kiện** C1, C2 (bên dưới); tác giả chấp nhận C1/C2 là **rủi ro còn lại (residual risk) của đồ án, không phải bảo đảm cho môi trường production**. 2/3 reviewer (Codex, Antigravity) không công nhận R-TIMEOUT đóng vô điều kiện. R-TEMP, R-ORPHAN, R-HANDLE, R-SLOT, R-BOMB vẫn mở.
 
 ## Hợp đồng API sau Phase A
 
@@ -65,7 +65,7 @@ Bằng chứng (đã chạy, không suy luận):
 |---|---|---|---|
 | R-LOOP | Critical | **Đóng** | PDF tự tham chiếu bị kill sau 30 s (504), API và request kế tiếp không bị ảnh hưởng. Bản thân pdfminer vẫn lặp vô hạn trong worker. |
 | R-CPU | High | **Đóng** | `diff_words` chạy trong worker và bị kill khi quá hạn. Thuật toán vẫn siêu tuyến tính: input bệnh lý nhận 504 thay vì kết quả. |
-| R-TIMEOUT | High | **Đóng có điều kiện** | C1: `Process.start()` chạy trước Timer; không chặn chỉ khi dữ liệu bootstrap (hiện ~1,5 KiB) nhỏ hơn buffer pipe ~4 KiB — có test canh `< 3 KiB`, nhưng `sys.path`/`PYTHONPATH` rất dài khi triển khai có thể phá. C2: chép file tạm và decode kết quả (≤ 32 MiB) ở parent không kill được; kết quả quá hạn vẫn bị trả 504. Thời gian phản hồi tối đa ≈ 30 s + `join` 5 s. |
+| R-TIMEOUT | High | **Đóng có điều kiện — C1/C2 là rủi ro còn lại được tác giả chấp nhận (2026-11-21), không bảo đảm production** | C1: `Process.start()` chạy trước Timer; không chặn chỉ khi dữ liệu bootstrap (hiện ~1,5 KiB) nhỏ hơn buffer pipe ~4 KiB — có test canh `< 3 KiB`, nhưng `sys.path`/`PYTHONPATH` rất dài khi triển khai có thể phá. C2: chép file tạm và decode kết quả (≤ 32 MiB) ở parent không kill được; kết quả quá hạn vẫn bị trả 504. Thời gian phản hồi tối đa ≈ 30 s + `join` 5 s. |
 | R-TEMP | Medium | Mở (mới) | API bị hard-kill khi đang xử lý → thư mục `%TEMP%/contractdiff-*` (PDF hợp đồng, `job.pickle` chứa văn bản `/text`) **còn lại trên đĩa** (H1). Hướng xử lý: dọn thư mục quá hạn khi khởi động và/hoặc Job Object. |
 | R-ORPHAN | Low | Mở (mới) | Worker mồ côi tự thoát ≤ timeout + 5 s nhờ watchdog, nhưng watchdog chỉ bật khi `worker_main` bắt đầu: worker kẹt trong bootstrap lúc API chết không có chặn trên. Bước [7] Job Object (chưa làm, phải đánh giá lại trước khi triển khai Windows production). |
 | R-HANDLE | Low | Mở (mới) | Mỗi lần worker kẹt/crash trước khi nhận đầu pipe rò 1 handle trong API process (`DupHandle` của `multiprocessing` trên Windows). |

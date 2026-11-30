@@ -11,6 +11,9 @@ Tài liệu ghi lại các quy ước **đã quan sát thực tế** trong code 
 | Service | `app/services/` | Hàm module-level (không class), điều phối extractor/engine, trả về **dict thuần** (`{"key": value}`) — Pydantic chỉ dùng ở tầng `response_model`. | `comparison_service.py:5-36`, `document_service.py:3-10` |
 | Engine | `app/engines/` | Thuật toán thuần, không phụ thuộc FastAPI/Pydantic, input/output là `str`/`list[dict]`/`dict`. | `text_diff.py`, `text_mapping.py` |
 | Extractor | `app/extractors/` | Bọc thư viện ngoài (`pdfplumber`), trả `list[dict]`. | `pdf_extractor.py:2-17` |
+| Extractor (thuần, bổ sung Phase B1) | `app/extractors/layout_cleaner.py` | Thuật toán thuần trên dict trang của extractor (sổ dòng, soft-mask); đặt cạnh extractor có chủ đích vì xử lý trực tiếp đầu ra của nó. | `layout_cleaner.py` |
+| Parser (Phase B1) | `app/parsers/` | Thuật toán thuần (HFSM), không FastAPI/Pydantic, trả dict; chạy được trong worker. | `contract_parser.py` |
+| Experiments (Phase B1) | `experiments/` | Script đánh giá chạy bằng `python -m experiments.<tên>`, hàm độ đo có unit test. | `evaluate_structure.py` |
 | Schema | `app/schemas/` | Pydantic `BaseModel`, một file theo miền (`comparison.py`, `document.py`), schema có thể import chéo. | `comparison.py:2` |
 
 ## 2. Naming
@@ -50,7 +53,7 @@ Tài liệu ghi lại các quy ước **đã quan sát thực tế** trong code 
 
 - Thụt lề 4 dấu cách. Không có formatter/linter được cấu hình (không có `ruff`/`black` config).
 - Khoảng trắng chưa đồng nhất (`from fastapi import  APIRouter`, `pages= extract_pdf(...)`, `"filename":filename`). **Không** reformat code cũ ngoài phạm vi thay đổi.
-- `app/` không có comment/docstring nào; `tests/` có comment/docstring tiếng Việt ngắn. Code mới trong `app/` giữ tối thiểu comment.
+- `app/` không có comment/docstring nào; `tests/` có comment/docstring tiếng Việt ngắn. Code mới trong `app/` giữ tối thiểu comment. Từ Phase A/B1: module có bất biến không hiển nhiên (`worker.py`, `jobs.py`, `layout_cleaner.py`, `contract_parser.py`) có docstring module ngắn giải thích bất biến đó.
 - Line ending lẫn lộn (CRLF ở `comparison_service.py`, LF ở `comparisons.py`, `text_mapping.py`): giữ nguyên line ending của file đang sửa.
 - `__pycache__/*.pyc` đang bị git theo dõi (`.gitignore` chỉ có `.venv`) — không xử lý trong phạm vi endpoint, chỉ ghi nhận.
 
