@@ -31,4 +31,9 @@ describe('structured API client', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })))
     await expect(compareText('x', 'y')).rejects.toBeInstanceOf(ApiError)
   })
+
+  it.each([{}, [null]])('rejects malformed alignment containers without leaking a TypeError: %j', async (alignments) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...makeResult(), alignments }), { status: 200 })))
+    await expect(compareText('x', 'y')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
 })

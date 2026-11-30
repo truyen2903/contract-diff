@@ -106,6 +106,7 @@ class MatchingLevel:
         self.scores = defaultdict(dict)
         self.reverse = defaultdict(dict)
         self.vectors = None
+        self.similarities = {}
         anchors = unique_anchors([n.get("anchor_key", n["key"]) for n in old.values()],
                                  [n.get("anchor_key", n["key"]) for n in new.values()])
         for i, j in anchors:
@@ -121,14 +122,22 @@ class MatchingLevel:
             vectors = fit_lexical([node["key"] for node in both])
             split = len(self.old)
             self.vectors = (dict(zip(self.old, vectors[:split])), dict(zip(self.new, vectors[split:])))
-        x, y = self.vectors[0][u], self.vectors[1][v]
-        a, b = self.old[u]["title"], self.new[v]["title"]
-        work = min(len(x[1]), len(y[1])) + min(len(x[2]), len(y[2]))
-        if a and b and a != b:
-            work += len(a) * len(b)
-        self.budget.charge("score_work", work, stage)
-        lex = lexical_similarity(x, y)
-        title = title_similarity(a, b, self.config["one_sided_title"])
+        key = u, v
+        if key not in self.similarities:
+            x, y = self.vectors[0][u], self.vectors[1][v]
+            work = min(len(x[1]), len(y[1])) + min(len(x[2]), len(y[2]))
+            self.budget.charge("score_work", work, stage)
+            lex = lexical_similarity(x, y)
+            title = None
+            # Below the lexical floor, neither assignment nor confidence uses this pair.
+            if lex >= self.config["tau_lex_floor"]:
+                a, b = self.old[u]["title"], self.new[v]["title"]
+                title_work = len(a) * len(b) if a and b and a != b else 0
+                self.budget.charge("score_work", title_work, stage)
+                title = title_similarity(a, b, self.config["one_sided_title"])
+            self.similarities[key] = lex, title
+        lex, title = self.similarities[key]
+        # Position/threshold scope changes during recovery; cached components do not.
         return combine_scores(lex, title, position), lex
 
     def assign(self, left, right, stage):

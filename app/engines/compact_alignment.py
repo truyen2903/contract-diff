@@ -195,9 +195,23 @@ def build_result(old, new, *, alignment_config=None, budget=None):
     a, b = compact_document(old, "old"), compact_document(new, "new")
     old_nodes, new_nodes = {n["node_id"]: n for n in a["nodes"]}, {n["node_id"]: n for n in b["nodes"]}
     add_local_changes(records, old_nodes, new_nodes, budget)
-    add_semantic_entities(records, old_nodes, new_nodes, budget)
+    # Publish B3 atomically: a resource failure must not leak provisional priorities.
+    semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
+    semantic_stage = {"status": "COMPLETE", "error": None}
+    try:
+        add_semantic_entities(semantic_records, old_nodes, new_nodes, budget)
+    except (AlignmentBudgetError, AlignmentResultTooLargeError) as error:
+        semantic_stage = {"status": "INCOMPLETE_BUDGET", "error": {"error_code": error.code, "detail": str(error)}}
+        for row in records:
+            row.update(old_entities=[], new_entities=[], entity_deltas=[], semantic_signals=[],
+                       review_priority="UNASSESSED", review_reasons=["SEMANTIC_ANALYSIS_INCOMPLETE"],
+                       warnings=sorted(set(row["warnings"]) | {"SEMANTIC_ANALYSIS_INCOMPLETE"}), needs_review=True)
+    else:
+        records = semantic_records
     warnings = sorted({w for row in records for w in row["warnings"]} | set(a["warnings"]) | set(b["warnings"]))
+    if semantic_stage["status"] != "COMPLETE":
+        warnings = sorted(set(warnings) | {"SEMANTIC_ANALYSIS_INCOMPLETE"})
     return {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
             "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
             "b3_schema_version": "b3-v1", "entity_rules_version": "b3-rules-v1",
-            "priority_rules_version": "b3-priority-v1"}
+            "priority_rules_version": "b3-priority-v1", "semantic_stage": semantic_stage}

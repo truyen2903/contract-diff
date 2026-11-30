@@ -1,6 +1,10 @@
 export type NodeType = 'PREAMBLE' | 'PARAGRAPH' | 'ARTICLE' | 'CLAUSE' | 'SIGNATURE' | 'TABLE'
 export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED'
-export type ReviewPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+export type ReviewPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'UNASSESSED'
+
+export type SemanticStage =
+  | { status: 'COMPLETE'; error: null }
+  | { status: 'INCOMPLETE_BUDGET'; error: { error_code: 'ALIGNMENT_BUDGET_EXCEEDED' | 'RESULT_TOO_LARGE'; detail: string } }
 
 export interface SourceSegment {
   page: number
@@ -117,4 +121,5 @@ export interface StructuredResult {
   b3_schema_version: string
   entity_rules_version: string
   priority_rules_version: string
+  semantic_stage?: SemanticStage
 }

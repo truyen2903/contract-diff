@@ -17,8 +17,24 @@ export class ApiError extends Error {
 function isStructuredResult(value: unknown): value is StructuredResult {
   if (!value || typeof value !== 'object') return false
   const result = value as Partial<StructuredResult>
-  return Array.isArray(result.alignments)
-    && Boolean(result.old_document && result.new_document)
+  const rows = result.alignments
+  if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object')) return false
+  const stage = result.semantic_stage
+  if (stage !== undefined) {
+    if (!stage || typeof stage !== 'object') return false
+    if (stage.status === 'COMPLETE') {
+      if (stage.error !== null) return false
+    } else if (stage.status === 'INCOMPLETE_BUDGET') {
+      if (!stage.error || !['ALIGNMENT_BUDGET_EXCEEDED', 'RESULT_TOO_LARGE'].includes(stage.error.error_code)
+        || typeof stage.error.detail !== 'string' || !stage.error.detail.trim()) return false
+      if (rows.some((row) => row.review_priority !== 'UNASSESSED'
+        || !row.needs_review || !Array.isArray(row.warnings) || !row.warnings.includes('SEMANTIC_ANALYSIS_INCOMPLETE')
+        || !Array.isArray(row.review_reasons) || !row.review_reasons.includes('SEMANTIC_ANALYSIS_INCOMPLETE')
+        || ![row.old_entities, row.new_entities, row.entity_deltas, row.semantic_signals].every((values) => Array.isArray(values) && values.length === 0))) return false
+    } else return false
+  }
+  if (stage?.status !== 'INCOMPLETE_BUDGET' && rows.some((row) => row.review_priority === 'UNASSESSED')) return false
+  return Boolean(result.old_document && result.new_document)
     && typeof result.needs_review === 'boolean'
     && typeof result.b3_schema_version === 'string'
 }

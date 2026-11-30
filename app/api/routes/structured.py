@@ -14,7 +14,6 @@ router = APIRouter()
 
 
 def safe_filename(filename: str | None, fallback: str) -> str:
-    """Keep error details bounded and prevent client filenames becoming paths."""
     name = Path(filename or fallback).name
     name = re.sub(r"[\x00-\x1f\x7f]", "_", name).strip() or fallback
     return name[:128]

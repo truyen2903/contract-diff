@@ -24,7 +24,7 @@ CalendarType = Literal["CALENDAR", "WORKING", "UNSPECIFIED"]
 SemanticSignal = Literal["MONEY_CHANGE", "DATE_DURATION_CHANGE", "PERCENTAGE_CHANGE",
                          "MODALITY_SIGNAL_CHANGE", "CROSS_REF_CHANGE", "TEXT_EDIT",
                          "FORMATTING_ONLY", "INTERNAL_CROSS_REFERENCE_RISK"]
-ReviewPriority = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+ReviewPriority = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNASSESSED"]
 
 
 class CompactModel(BaseModel):
@@ -348,6 +348,22 @@ def validate_pair(row, nodes, parents, paired_parents):
     validate_edits(old, new, row.word_changes)
 
 
+class SemanticStageError(CompactModel):
+    error_code: Literal["ALIGNMENT_BUDGET_EXCEEDED", "RESULT_TOO_LARGE"]
+    detail: str = Field(min_length=1)
+
+
+class SemanticStage(CompactModel):
+    status: Literal["COMPLETE", "INCOMPLETE_BUDGET"] = "COMPLETE"
+    error: SemanticStageError | None = None
+
+    @model_validator(mode="after")
+    def check_error(self):
+        if (self.status == "COMPLETE") != (self.error is None):
+            raise ValueError("semantic stage status and error disagree")
+        return self
+
+
 class StructuredComparisonResponse(CompactModel):
     old_document: CompactDocument
     new_document: CompactDocument
@@ -358,6 +374,7 @@ class StructuredComparisonResponse(CompactModel):
     b3_schema_version: str = "b3-v1"
     entity_rules_version: str = "b3-rules-v1"
     priority_rules_version: str = "b3-priority-v1"
+    semantic_stage: SemanticStage = Field(default_factory=SemanticStage)
 
     @model_validator(mode="after")
     def check_references(self):
@@ -369,7 +386,16 @@ class StructuredComparisonResponse(CompactModel):
         parents = {r.old_node_id: r.new_node_id for r in self.alignments
                    if r.node_type == "ARTICLE" and r.old_node_id is not None and r.new_node_id is not None}
         paired = set(parents.values())
+        incomplete = self.semantic_stage.status != "COMPLETE"
         for row in self.alignments:
+            if incomplete:
+                if (row.review_priority != "UNASSESSED" or row.old_entities or row.new_entities or
+                        row.entity_deltas or row.semantic_signals or not row.needs_review or
+                        "SEMANTIC_ANALYSIS_INCOMPLETE" not in row.warnings or
+                        "SEMANTIC_ANALYSIS_INCOMPLETE" not in row.review_reasons):
+                    raise ValueError("incomplete semantics must be explicitly unassessed")
+            elif row.review_priority == "UNASSESSED" or "SEMANTIC_ANALYSIS_INCOMPLETE" in row.warnings:
+                raise ValueError("completed semantics cannot contain unassessed rows")
             for side, key in (("old", row.old_node_id), ("new", row.new_node_id)):
                 if key is not None:
                     if key in seen[side] or key not in nodes[side] or nodes[side][key].node_type != row.node_type:
@@ -380,6 +406,8 @@ class StructuredComparisonResponse(CompactModel):
             raise ValueError("missing alignment record")
         expected = set(self.old_document.warnings + self.new_document.warnings)
         expected.update(w for row in self.alignments for w in row.warnings)
+        if incomplete:
+            expected.add("SEMANTIC_ANALYSIS_INCOMPLETE")
         if self.warnings != sorted(expected) or self.needs_review != bool(
                 expected or self.old_document.needs_review or self.new_document.needs_review):
             raise ValueError("inconsistent result warnings")
