@@ -19,19 +19,38 @@ REVIEW_PAGE_WARNINGS = QUALITY_WARNINGS + ("LINE_GEOMETRY_UNAVAILABLE", "LAYOUT_
 
 LINE_BREAK = re.compile(r"\r\n|\r|\n")
 PAGE_NUMBER = re.compile(r"(?:(?:trang|page)[ \t]+[0-9]+(?:[ \t]*(?:/|trên|of)[ \t]*[0-9]+)?|-[ \t]*[0-9]+[ \t]*-)", re.IGNORECASE)
-PAGE_SUFFIX = re.compile(r"^(?P<prefix>.*?)[ \t]*(?:trang|page)[ \t]+(?P<page>[0-9]+)[ \t]*(?:/|trên|of)[ \t]*(?P<total>[0-9]+)$", re.IGNORECASE)
+# Try a whitespace run only at its first character, preserving the lazy prefix.
+PAGE_SUFFIX = re.compile(r"^(?P<prefix>.*?)(?<![ \t])[ \t]*+(?:trang|page)[ \t]++(?P<page>[0-9]++)[ \t]*+(?:/|trên|of)[ \t]*+(?P<total>[0-9]++)$", re.IGNORECASE)
 # Chỉ số trang tường minh ở cuối dòng; số trần ("đợt 3") không bị coi là số trang.
 TRAILING_PAGE_NUMBER = re.compile(
-    r"[ \t]*(?:(?:trang|page)[ \t]+[0-9]+(?:[ \t]*(?:/|trên|of)[ \t]*[0-9]+)?|(?<![0-9/])[0-9]+[ \t]*(?:/|trên|of)[ \t]*[0-9]+|-[ \t]*[0-9]+[ \t]*-)$",
+    r"(?<![ \t])[ \t]*+(?:(?:trang|page)[ \t]++[0-9]++(?:[ \t]*+(?:/|trên|of)[ \t]*+[0-9]++)?|(?<![0-9/])[0-9]++[ \t]*+(?:/|trên|of)[ \t]*+[0-9]++|-[ \t]*+[0-9]++[ \t]*+-)$",
     re.IGNORECASE,
 )
 STRUCTURE_START = re.compile(r"^(?:Điều|ĐIỀU|Khoản|KHOẢN|PHẦN|Phần|CHƯƠNG|Chương|PHỤ LỤC|Phụ lục|[0-9]+[.)]|[0-9]+\.[0-9]+|[a-zđ][.)])")
-PROTECTED_CONTENT = re.compile(
-    r"[0-9][0-9.,]*[ \t]*(?:đồng|tỷ|triệu|nghìn)\b|(?<![^\W\d_])(?:vnđ|vnd|usd|eur)(?![^\W\d_])|%"
+_PROTECTED_RUN = re.compile(r"[0-9][0-9.,]*+")
+_PROTECTED_AMOUNT = re.compile(r"[0-9][0-9.,]*+[ \t]*+(?:đồng|tỷ|triệu|nghìn)\b", re.I)
+_PROTECTED_OTHER = re.compile(
+    r"(?<![^\W\d_])(?:vnđ|vnd|usd|eur)(?![^\W\d_])|%"
     r"|[0-9]{1,2}[ \t]*[/.-][ \t]*[0-9]{1,2}[ \t]*[/.-][ \t]*[0-9]{2,4}"
     r"|\b(?:phải|không được|có nghĩa vụ|có quyền|cam kết|chịu trách nhiệm)\b",
     re.IGNORECASE,
 )
+
+
+class _ProtectedContent:
+    def search(self, text):
+        first = _PROTECTED_OTHER.search(text)
+        # A failed amount consumes its entire digit/separator run once, even 1..1...
+        for token in _PROTECTED_RUN.finditer(text):
+            if first is not None and token.start() > first.start():
+                break
+            amount = _PROTECTED_AMOUNT.match(text, token.start())
+            if amount is not None:
+                return amount
+        return first
+
+
+PROTECTED_CONTENT = _ProtectedContent()
 # Dấu hiệu khối ký (M7: dòng mở khối ký bắt đầu bằng "ĐẠI DIỆN"): không mask, không coi là trang quét.
 SIGNATURE_KEYWORDS = ("ĐẠI DIỆN", "KÝ TÊN", "GIÁM ĐỐC")
 GARBLED = re.compile(r"\x00|\ufffd|[\ue000-\uf8ff]|\(cid:[0-9]+\)")

@@ -1,7 +1,5 @@
 """Bounded, deterministic pairing of semantic entities across one alignment edge."""
 
-from decimal import Decimal
-
 from app.core import config
 from app.engines.alignment_budget import AlignmentResultTooLargeError
 
@@ -12,14 +10,26 @@ _SIGNAL = {"MONEY": "MONEY_CHANGE", "DATE": "DATE_DURATION_CHANGE", "DURATION": 
 
 def _key(entity):
     kind = entity["signal_type"]
+    value_field = {"MONEY": "money_amount", "DURATION": "duration_value", "PERCENTAGE": "percentage_rate"}.get(kind)
+    raw_number = None
+    # A spelled-out amount is already part of the key; it does not make the digits uncertain.
+    uncertain = entity.get("is_ambiguous") and entity.get("ambiguity_reason") != "NUMERIC_SPELLED_CONFLICT"
+    if value_field and (uncertain or entity.get(value_field) is None):
+        raw_number = entity["raw_text"]
+        if kind == "MONEY":
+            # Keep the entire number, sign, range and scale; currency aliases share a key.
+            for currency in ("đồng", "vnđ", "vnd", "usd", "eur", "jpy", "đ"):
+                if raw_number.lower().endswith(currency):
+                    raw_number = raw_number[:-len(currency)].rstrip()
+                    break
     if kind == "MONEY":
-        return kind, entity.get("money_amount"), entity.get("money_currency"), entity.get("money_spelled_raw")
+        return kind, entity.get("money_amount"), entity.get("money_currency"), entity.get("money_spelled_raw"), raw_number
     if kind == "DATE":
         return kind, entity.get("date_iso") if not entity.get("is_ambiguous") else entity.get("raw_text"), entity.get("is_ambiguous")
     if kind == "DURATION":
-        return kind, entity.get("duration_value"), entity.get("duration_unit"), entity.get("calendar_type")
+        return kind, entity.get("duration_value"), entity.get("duration_unit"), entity.get("calendar_type"), raw_number
     if kind == "PERCENTAGE":
-        return kind, entity.get("percentage_rate"), entity.get("percentage_period"), entity.get("percentage_base"), entity.get("percentage_cap"), entity.get("percentage_trigger")
+        return kind, entity.get("percentage_rate"), entity.get("percentage_period"), entity.get("percentage_base"), entity.get("percentage_cap"), entity.get("percentage_trigger"), raw_number
     if kind == "MODALITY":
         return kind, entity.get("modality_group")
     return kind, entity.get("cross_ref_target"), entity.get("is_ambiguous")
