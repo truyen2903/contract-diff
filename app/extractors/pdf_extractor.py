@@ -20,6 +20,17 @@ class PDFPageLimitError(ValueError):
     pass
 
 
+class TextTooLongError(ValueError):
+    pass
+
+
+def _close_page(page):
+    if hasattr(page, "close"):
+        page.close()
+    elif hasattr(page, "flush_cache"):
+        page.flush_cache()
+
+
 def raise_invalid_pdf(error):
     # pdfplumber bọc mọi lỗi trong PdfminerException; xét lỗi gốc bên trong.
     cause = error
@@ -41,12 +52,29 @@ def count_pdf_pages(file_stream, max_pages: int) -> int:
         raise_invalid_pdf(error)
 
 
-def read_page_texts(file_stream) -> list[str]:
+def read_page_texts(file_stream, max_text_chars: int | None = None) -> list[str]:
+    texts = []
+    total_chars = 0
     try:
         with pdfplumber.open(file_stream) as pdf:
-            return [page.extract_text() or "" for page in pdf.pages]
+            for idx, page in enumerate(pdf.pages):
+                sep_len = 2 if idx > 0 else 0
+                if max_text_chars is not None and total_chars + sep_len > max_text_chars:
+                    _close_page(page)
+                    raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+                try:
+                    text = page.extract_text() or ""
+                    total_chars += sep_len + len(text)
+                    if max_text_chars is not None and total_chars > max_text_chars:
+                        raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+                    texts.append(text)
+                finally:
+                    _close_page(page)
+    except TextTooLongError:
+        raise
     except Exception as error:
         raise_invalid_pdf(error)
+    return texts
 
 
 def check_page_count(file_stream, max_pages: int):
@@ -68,10 +96,10 @@ def text_warnings(text) -> list[str]:
     return warnings
 
 
-def extract_pdf(file_stream, max_pages: int) -> list[dict]:
+def extract_pdf(file_stream, max_pages: int, max_text_chars: int | None = None) -> list[dict]:
     check_page_count(file_stream, max_pages)
     pages = []
-    for page_number, text in enumerate(read_page_texts(file_stream), start=1):
+    for page_number, text in enumerate(read_page_texts(file_stream, max_text_chars=max_text_chars), start=1):
         pages.append({
             "page_number": page_number,
             "text": text,
@@ -108,34 +136,64 @@ def image_coverage(images, width, height) -> float:
     return min(1.0, float(largest / area))
 
 
-def read_page_layouts(file_stream) -> list[dict]:
+def read_page_layouts(file_stream, max_text_chars: int | None = None) -> list[dict]:
     # Khối try chỉ gọi thư viện trên dữ liệu không tin cậy; xử lý kết quả nằm ngoài
     # để lỗi lập trình không bị dán nhãn thành "PDF hỏng".
+    layouts = []
+    total_chars = 0
     try:
-        with pdfplumber.open(file_stream) as pdf:
-            raw_pages = [{
-                "text": page.extract_text() or "",
-                "text_lines": page.extract_text_lines(strip=False, return_chars=False),
-                "images": page.images,
-                "width": float(page.width),
-                "height": float(page.height),
-            } for page in pdf.pages]
+        pdf = pdfplumber.open(file_stream)
     except Exception as error:
         raise_invalid_pdf(error)
-    return [{
-        "text": page["text"],
-        "width": page["width"],
-        "height": page["height"],
-        "line_boxes": page_line_boxes(page["text"], page["text_lines"]),
-        "image_coverage": image_coverage(page["images"], page["width"], page["height"]),
-    } for page in raw_pages]
+    with pdf:
+        try:
+            pages_iter = iter(pdf.pages)
+        except Exception as error:
+            raise_invalid_pdf(error)
+        idx = 0
+        while True:
+            try:
+                page = next(pages_iter)
+            except StopIteration:
+                break
+            except Exception as error:
+                raise_invalid_pdf(error)
+            sep_len = 2 if idx > 0 else 0
+            if max_text_chars is not None and total_chars + sep_len > max_text_chars:
+                _close_page(page)
+                raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+            try:
+                try:
+                    text = page.extract_text() or ""
+                    total_chars += sep_len + len(text)
+                    if max_text_chars is not None and total_chars > max_text_chars:
+                        raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+                    text_lines = page.extract_text_lines(strip=False, return_chars=False)
+                    images = page.images
+                    width = float(page.width)
+                    height = float(page.height)
+                except TextTooLongError:
+                    raise
+                except Exception as error:
+                    raise_invalid_pdf(error)
+            finally:
+                _close_page(page)
+            layouts.append({
+                "text": text,
+                "width": width,
+                "height": height,
+                "line_boxes": page_line_boxes(text, text_lines),
+                "image_coverage": image_coverage(images, width, height),
+            })
+            idx += 1
+    return layouts
 
 
-def extract_pdf_lines(file_stream, max_pages: int) -> list[dict]:
+def extract_pdf_lines(file_stream, max_pages: int, max_text_chars: int | None = None) -> list[dict]:
     """Như extract_pdf, thêm kích thước trang, tọa độ từng dòng (khi ghép khớp) và độ phủ ảnh."""
     check_page_count(file_stream, max_pages)
     pages = []
-    for page_number, layout in enumerate(read_page_layouts(file_stream), start=1):
+    for page_number, layout in enumerate(read_page_layouts(file_stream, max_text_chars=max_text_chars), start=1):
         warnings = text_warnings(layout["text"])
         if layout["line_boxes"] is None and layout["text"].strip():
             warnings.append("LINE_GEOMETRY_UNAVAILABLE")

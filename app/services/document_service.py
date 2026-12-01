@@ -2,7 +2,7 @@ import os
 
 from fastapi import HTTPException
 
-from app.core.config import MAX_PDF_PAGES, MAX_UPLOAD_FILE_BYTES
+from app.core.config import MAX_PDF_PAGES, MAX_TEXT_CHARS, MAX_UPLOAD_FILE_BYTES
 from app.core.jobs import TextTooLongError, extract_pdf_file
 from app.core.worker import run_in_worker
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
@@ -37,7 +37,13 @@ def document_error(filename, error):
 def extract_document(filename, file_stream):
     validate_pdf_stream(filename, file_stream)
     try:
-        pages= run_in_worker(extract_pdf_file, MAX_PDF_PAGES, files=[file_stream], expected_errors=DOCUMENT_ERRORS)
+        pages = run_in_worker(
+            extract_pdf_file,
+            MAX_PDF_PAGES,
+            MAX_TEXT_CHARS,
+            files=[file_stream],
+            expected_errors=DOCUMENT_ERRORS,
+        )
     except DOCUMENT_ERRORS as error:
         raise document_error(filename, error) from error
     page_count = len(pages)

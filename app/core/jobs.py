@@ -7,16 +7,12 @@ from app.core import config
 from app.engines.alignment_budget import AlignmentResultTooLargeError, StructureTooLargeError
 from app.engines.text_diff import diff_words
 from app.engines.text_mapping import build_document_text, span_to_page_locations
-from app.extractors.pdf_extractor import extract_pdf
+from app.extractors.pdf_extractor import TextTooLongError, extract_pdf
 
 
-class TextTooLongError(ValueError):
-    pass
-
-
-def extract_pdf_file(path, max_pages):
+def extract_pdf_file(path, max_pages, max_text_chars=None):
     with open(path, "rb") as file_stream:
-        return extract_pdf(file_stream, max_pages)
+        return extract_pdf(file_stream, max_pages, max_text_chars=max_text_chars)
 
 
 def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
@@ -26,7 +22,7 @@ def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
     data = {}
     for side, path in (("old", old_path), ("new", new_path)):
         try:
-            pages[side] = extract_pdf_file(path, max_pages)
+            pages[side] = extract_pdf_file(path, max_pages, max_text_chars)
             data[side] = build_document_text(pages[side])
             if len(data[side]["fulltext"]) > max_text_chars:
                 raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
@@ -60,7 +56,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
         try:
             if source_type == "PDF_DIGITAL":
                 with open(value, "rb") as stream:
-                    pages = extract_pdf_lines(stream, max_pages)
+                    pages = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars)
             else:
                 pages = [{"page_number": 1, "text": value}]
             length = sum(len(p["text"]) for p in pages) + 2 * max(0, len(pages) - 1)
