@@ -373,7 +373,7 @@ class StructuredComparisonResponse(CompactModel):
     needs_review: bool
     b3_schema_version: str = "b3-v1"
     entity_rules_version: str = "b3-rules-v1"
-    priority_rules_version: str = "b3-priority-v1"
+    priority_rules_version: str = "b3-priority-v2"
     semantic_stage: SemanticStage = Field(default_factory=SemanticStage)
 
     @model_validator(mode="after")

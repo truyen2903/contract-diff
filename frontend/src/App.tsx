@@ -6,7 +6,7 @@ import { DiffPane } from './components/DiffPane'
 import { StructuralTree } from './components/StructuralTree'
 import { Alert, Badge, Button, Card, EmptyState } from './components/ui'
 import { downloadHtmlReport } from './report'
-import { incompleteSemanticMessage, isSemanticIncomplete } from './semanticStage'
+import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, reasonLabel } from './semanticStage'
 import type { StructuredResult } from './types'
 
 type View = 'overview' | 'new' | 'results'
@@ -33,10 +33,31 @@ function Results({ result, onNew, onHome }: { result: StructuredResult; onNew: (
   const [mobileSide, setMobileSide] = useState<'old' | 'new'>('old')
   const row = result.alignments[selected] ?? result.alignments[0]
   const counts = useMemo(() => summarize(result), [result])
-  if (!row) return <div className="page-wrap"><EmptyState title="Chưa có kết quả" action={<Button onClick={onNew}>So sánh tài liệu</Button>}>Không có bản ghi alignment để hiển thị.</EmptyState></div>
-  return <div className="results-page"><div className="results-toolbar"><div><button className="back-link" onClick={onHome}>← Tổng quan</button><h1>Kết quả phân tích</h1><p className="muted">{result.old_document.source_type === 'PDF_DIGITAL' ? 'PDF kỹ thuật số' : 'Văn bản'} · {result.alignments.length} nút cấu trúc</p></div><div className="toolbar-actions"><Button variant="secondary" onClick={() => downloadHtmlReport(result)}><Download size={16} /> Xuất báo cáo</Button><Button onClick={onNew}><RefreshCw size={16} /> So sánh khác</Button></div></div><SummaryBar result={result} counts={counts} />{isSemanticIncomplete(result) && <Alert>{incompleteSemanticMessage}</Alert>}<div className="review-grid"><StructuralTree result={result} selected={selected} onSelect={setSelected} /><section className="workspace-card"><div className="mobile-side-tabs"><button className={mobileSide === 'old' ? 'active' : ''} onClick={() => setMobileSide('old')}>Cũ</button><button className={mobileSide === 'new' ? 'active' : ''} onClick={() => setMobileSide('new')}>Mới</button></div><div className="comparison-panes"><DiffPane result={result} row={row} side="old" mobileActive={mobileSide === 'old'} /><div className="pane-divider" aria-hidden="true" /><DiffPane result={result} row={row} side="new" mobileActive={mobileSide === 'new'} /></div><AnalysisPanel result={result} row={row} /></section></div></div>
+  const topWarnings = useMemo(
+    () => [...new Set(result.warnings ?? [])].filter((code) => !(isSemanticIncomplete(result) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE')),
+    [result],
+  )
+  const docWarnings = useMemo(() => documentWarnings(result), [result])
+  const pageWarnings = useMemo(() => documentPageWarnings(result), [result])
+  const hasAlerts = hasResultWarningsOrReview(result)
+  if (!row && !hasAlerts) return <div className="page-wrap"><EmptyState title="Chưa có kết quả" action={<Button onClick={onNew}>So sánh tài liệu</Button>}>Không có bản ghi alignment để hiển thị.</EmptyState></div>
+  return <div className="results-page"><div className="results-toolbar"><div><button className="back-link" onClick={onHome}>← Tổng quan</button><h1>Kết quả phân tích</h1><p className="muted">{result.old_document.source_type === 'PDF_DIGITAL' || result.new_document.source_type === 'PDF_DIGITAL' ? 'PDF kỹ thuật số' : 'Văn bản'} · {result.alignments.length} nút cấu trúc</p></div><div className="toolbar-actions"><Button variant="secondary" onClick={() => downloadHtmlReport(result)}><Download size={16} /> Xuất báo cáo</Button><Button onClick={onNew}><RefreshCw size={16} /> So sánh khác</Button></div></div><SummaryBar result={result} counts={counts} pageWarningCount={pageWarnings.length} docWarningCount={docWarnings.reduce((total, entry) => total + entry.warnings.length, 0)} />{isSemanticIncomplete(result) && <Alert>{incompleteSemanticMessage}</Alert>}{topWarnings.length > 0 && <Alert>Cảnh báo xử lý: {topWarnings.map(reasonLabel).join(' · ')}</Alert>}{docWarnings.length > 0 && <Alert>Cảnh báo tài liệu: {docWarnings.map((entry) => `${entry.side === 'old' ? 'Cũ' : 'Mới'} (${entry.warnings.map(reasonLabel).join(', ')})`).join(' · ')}</Alert>}{pageWarnings.length > 0 && <Alert>Cảnh báo trang tài liệu: {pageWarnings.map((entry) => `${entry.side === 'old' ? 'Cũ' : 'Mới'} trang ${entry.page} (${entry.warnings.map(reasonLabel).join(', ')})`).join(' · ')}</Alert>}{row ? <div className="review-grid"><StructuralTree result={result} selected={selected} onSelect={setSelected} /><section className="workspace-card"><div className="mobile-side-tabs"><button className={mobileSide === 'old' ? 'active' : ''} onClick={() => setMobileSide('old')}>Cũ</button><button className={mobileSide === 'new' ? 'active' : ''} onClick={() => setMobileSide('new')}>Mới</button></div><div className="comparison-panes"><DiffPane result={result} row={row} side="old" mobileActive={mobileSide === 'old'} /><div className="pane-divider" aria-hidden="true" /><DiffPane result={result} row={row} side="new" mobileActive={mobileSide === 'new'} /></div><AnalysisPanel result={result} row={row} /></section></div> : <EmptyState title="Không có bản ghi alignment" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>Không có nút cấu trúc nào để đối chiếu trực tiếp. Vui lòng kiểm tra các cảnh báo ở trên hoặc xuất báo cáo HTML để lưu bằng chứng review.</EmptyState>}</div>
 }
 
-function SummaryBar({ result, counts }: { result: StructuredResult; counts: Record<string, number> }) { return <div className="summary-bar"><div className="summary-main"><span className="summary-icon"><FileDiff size={18} /></span><div><strong>{result.needs_review ? 'Có nội dung cần xem lại' : 'Không có cảnh báo review'}</strong><span>{result.warnings.length ? `${result.warnings.length} cảnh báo từ pipeline` : 'Các phiên bản đã được xử lý đầy đủ'}</span></div></div><div className="summary-stats"><SummaryStat label="Thay đổi" value={counts.changed} /><SummaryStat label={isSemanticIncomplete(result) ? 'Semantic chưa đánh giá' : 'Semantic'} value={isSemanticIncomplete(result) ? '—' : counts.semantic} /><SummaryStat label="Cần review" value={counts.review} tone={counts.review ? 'critical' : undefined} /></div></div> }
+function SummaryBar({ result, counts, pageWarningCount, docWarningCount }: { result: StructuredResult; counts: Record<string, number>; pageWarningCount: number; docWarningCount: number }) {
+  const needsReview = hasResultWarningsOrReview(result)
+  const statusDetail = result.warnings.length
+    ? `${result.warnings.length} cảnh báo từ pipeline`
+    : pageWarningCount
+      ? `${pageWarningCount} cảnh báo ở mức trang tài liệu`
+      : docWarningCount
+        ? `${docWarningCount} cảnh báo ở mức tài liệu`
+        : isSemanticIncomplete(result)
+          ? 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý'
+          : needsReview
+            ? 'Có cảnh báo ở mức tài liệu cần xem lại'
+            : 'Các phiên bản đã được xử lý đầy đủ'
+  return <div className="summary-bar"><div className="summary-main"><span className="summary-icon"><FileDiff size={18} /></span><div><strong>{needsReview ? 'Có nội dung cần xem lại' : 'Không có cảnh báo review'}</strong><span>{statusDetail}</span></div></div><div className="summary-stats"><SummaryStat label="Thay đổi" value={counts.changed} /><SummaryStat label={isSemanticIncomplete(result) ? 'Semantic chưa đánh giá' : 'Semantic'} value={isSemanticIncomplete(result) ? '—' : counts.semantic} /><SummaryStat label="Cần review" value={counts.review} tone={counts.review ? 'critical' : undefined} /></div></div>
+}
 function SummaryStat({ label, value, tone }: { label: string; value: number | string; tone?: string }) { return <div className="summary-stat"><span>{label}</span><strong className={tone}>{value}</strong></div> }
 function summarize(result: StructuredResult) { return result.alignments.reduce((summary, row) => { if (row.category !== 'UNCHANGED') summary.changed += 1; summary.semantic += row.entity_deltas.length; if (row.needs_review) summary.review += 1; return summary }, { changed: 0, semantic: 0, review: 0 }) }

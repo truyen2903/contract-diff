@@ -6,6 +6,7 @@ import re
 from app.core import config
 from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, AlignmentResultTooLargeError
 from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
+from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import extract_entities
 from app.engines.legal_tokens import tokenize_legal_spans
@@ -158,6 +159,15 @@ def add_semantic_entities(records, old, new, budget):
                                        row["warnings"], deltas, row["old_entities"], row["new_entities"],
                                        parent_status=row.get("parent_status"))
         row.update(classification)
+        if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
+            guard_codes = symmetric_unexplained_changes(
+                old_node["own_text"], old_node["body_offset"],
+                new_node["own_text"], new_node["body_offset"],
+                row["word_changes"], row["entity_deltas"],
+                guard_fn=unexplained_changes)
+            row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
+            row["needs_review"] = bool(row["warnings"])
         cross_refs = [entity for entity in row["old_entities"] + row["new_entities"]
                       if entity.get("signal_type") == "CROSS_REF"]
         if any(entity.get("evidence_scope") == "UNRESOLVED" for entity in cross_refs):
@@ -214,4 +224,4 @@ def build_result(old, new, *, alignment_config=None, budget=None):
     return {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
             "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
             "b3_schema_version": "b3-v1", "entity_rules_version": "b3-rules-v1",
-            "priority_rules_version": "b3-priority-v1", "semantic_stage": semantic_stage}
+            "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage}

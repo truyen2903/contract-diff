@@ -5,6 +5,7 @@ import App from './App'
 import { compareText } from './api'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { buildHtmlReport } from './report'
+import { reasonLabel } from './semanticStage'
 import { makeResult } from './test/fixtures'
 import type { StructuredResult } from './types'
 
@@ -19,6 +20,81 @@ function partial(): StructuredResult {
 }
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+it('labels safety net and backend warning/reason codes in Vietnamese', () => {
+  const knownCodes = [
+    'SEMANTIC_ANALYSIS_INCOMPLETE', 'UNEXPLAINED_NUMBER_CHANGE', 'UNEXPLAINED_NEGATION_CHANGE',
+    'DATE_OR_DURATION_CHANGE', 'INTERNAL_CROSS_REFERENCE_RISK', 'UNRESOLVED_CROSS_REFERENCE',
+    'AMBIGUOUS_ENTITY', 'AMBIGUOUS_CLAUSE_ALIGNMENT', 'CRITICAL_PRIORITY_CHANGE',
+    'PARENT_CHANGE_REQUIRES_REVIEW', 'TABLE_REQUIRES_MANUAL_REVIEW', 'CROSS_ARTICLE_CLAUSE_MOVE',
+    'PARENT_ALIGNMENT_UNKNOWN', 'CLAUSE_STRUCTURE_MISMATCH', 'TITLE_ONE_SIDED',
+    'SECTION_CONTEXT_CHANGED', 'AMBIGUOUS_CLAUSE_CANDIDATE', 'CLAUSE_INDENT_MISMATCH',
+    'DUPLICATE_CLAUSE_NUMBER', 'NON_CONSECUTIVE_CLAUSE_NUMBER', 'NUMBERING_PARENT_MISMATCH',
+    'ARTICLE_TITLE_UNRESOLVED', 'STRUCTURE_AFTER_SIGNATURE', 'UNCERTAIN_HEADING',
+    'NO_STRUCTURE_DETECTED', 'ALL_CONTENT_MASKED', 'EMPTY_OR_SCANNED_PAGE',
+    'GARBLED_TEXT_ENCODING', 'LINE_GEOMETRY_UNAVAILABLE', 'LAYOUT_CANDIDATE',
+    'EMPTY_TEXT', 'NULL_CHARACTER', 'LABEL_NOT_AT_START', 'MONEY_CHANGE_MATERIAL', 'PERCENTAGE_CHANGE_MATERIAL',
+    'MODALITY_SIGNAL_CHANGE_MATERIAL', 'ARTICLE_ADD_DELETE', 'CLAUSE_OR_TABLE_ADD_DELETE',
+    'MOVED_AND_MODIFIED', 'VERBATIM_MOVE', 'TEXT_EDIT',
+  ]
+  for (const code of knownCodes) {
+    expect(reasonLabel(code)).not.toBe(code)
+  }
+  expect(reasonLabel('UNEXPLAINED_NUMBER_CHANGE')).toBe('Số liệu thay đổi chưa được giải thích')
+  expect(reasonLabel('UNEXPLAINED_NEGATION_CHANGE')).toBe('Từ phủ định thay đổi chưa được giải thích')
+  expect(reasonLabel('DATE_OR_DURATION_CHANGE')).toBe('Thay đổi ngày hoặc thời hạn')
+  expect(reasonLabel('EMPTY_OR_SCANNED_PAGE')).toBe('Trang trống hoặc PDF scan không có text đọc được')
+  expect(reasonLabel('CROSS_ARTICLE_CLAUSE_MOVE')).toBe('Khoản di chuyển sang điều khác')
+  expect(reasonLabel('UNKNOWN_REASON')).toBe('UNKNOWN_REASON')
+})
+
+it('renders row warnings in AnalysisPanel when needs_review is true without entity deltas', () => {
+  const result = makeResult()
+  result.alignments[0] = {
+    ...result.alignments[0],
+    needs_review: true,
+    review_priority: 'MEDIUM',
+    review_reasons: ['UNEXPLAINED_NEGATION_CHANGE'],
+    warnings: ['UNEXPLAINED_NEGATION_CHANGE', 'GARBLED_TEXT_ENCODING'],
+    entity_deltas: [],
+  }
+  render(<AnalysisPanel result={result} row={result.alignments[0]} />)
+  expect(screen.getByText('Không có entity delta tự động; nút này có cảnh báo cần người xem lại.')).toBeInTheDocument()
+  expect(screen.getByText('Từ phủ định thay đổi chưa được giải thích')).toBeInTheDocument()
+  expect(screen.getByText('Lỗi mã hóa ký tự trong trang PDF')).toBeInTheDocument()
+})
+
+it('surfaces page warnings in the results UI without falsely claiming full processing', async () => {
+  const base = makeResult()
+  const scanned: StructuredResult = {
+    ...base,
+    needs_review: true,
+    warnings: [],
+    alignments: [{ ...base.alignments[0], category: 'UNCHANGED', needs_review: false, warnings: [], review_reasons: [] }],
+    old_document: {
+      ...base.old_document,
+      source_type: 'PDF_DIGITAL',
+      page_count: 2,
+      needs_review: true,
+      page_warnings: [
+        { page_number: 1, warnings: [] },
+        { page_number: 2, warnings: ['EMPTY_OR_SCANNED_PAGE'] },
+      ],
+    },
+  }
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(scanned), { status: 200 })))
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))
+  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Cũ')
+  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
+  await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+  expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
+  expect(screen.getByText('1 cảnh báo ở mức trang tài liệu')).toBeInTheDocument()
+  expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
+  expect(screen.queryByText('Các phiên bản đã được xử lý đầy đủ')).not.toBeInTheDocument()
+})
 
 describe('incomplete semantic analysis', () => {
   it('does not describe unassessed signals as no change or LOW', () => {
@@ -59,5 +135,109 @@ describe('incomplete semantic analysis', () => {
     expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
     expect(screen.getByText('Semantic chưa đánh giá')).toBeInTheDocument()
     expect(screen.getAllByText(/Phân tích tín hiệu chưa hoàn tất/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('H7-B3 empty alignment warning and export preservation', () => {
+  async function renderSubmittedResult(payload: StructuredResult) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 })))
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))
+    await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Cũ')
+    await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
+    await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+    return user
+  }
+
+  it('surfaces blank/scanned PDF page warnings, review status, and HTML export when alignments is empty', async () => {
+    const base = makeResult()
+    const blankPdfs: StructuredResult = {
+      ...base,
+      alignments: [],
+      warnings: [],
+      needs_review: true,
+      semantic_stage: { status: 'COMPLETE', error: null },
+      old_document: {
+        ...base.old_document,
+        source_type: 'PDF_DIGITAL',
+        nodes: [],
+        needs_review: true,
+        warnings: [],
+        page_warnings: [{ page_number: 1, warnings: ['EMPTY_TEXT', 'EMPTY_OR_SCANNED_PAGE'] }],
+      },
+      new_document: {
+        ...base.new_document,
+        source_type: 'PDF_DIGITAL',
+        nodes: [],
+        needs_review: true,
+        warnings: [],
+        page_warnings: [{ page_number: 1, warnings: ['EMPTY_TEXT', 'EMPTY_OR_SCANNED_PAGE'] }],
+      },
+    }
+    await renderSubmittedResult(blankPdfs)
+    expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
+    expect(screen.getByText('Có nội dung cần xem lại')).toBeInTheDocument()
+    expect(screen.getByText('2 cảnh báo ở mức trang tài liệu')).toBeInTheDocument()
+    expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
+    expect(screen.getByText(/Tài liệu không có nội dung văn bản/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Xuất báo cáo/ })).toBeInTheDocument()
+    expect(screen.queryByText('Các phiên bản đã được xử lý đầy đủ')).not.toBeInTheDocument()
+    const html = buildHtmlReport(blankPdfs)
+    expect(html).toContain('Trang trống hoặc PDF scan không có text đọc được')
+    expect(html).toContain('Tài liệu không có nội dung văn bản')
+    expect(html).not.toContain('không có mục cần xem lại')
+  })
+
+  it('surfaces one-sided empty/scanned document and top-level pipeline warnings when alignments is empty', async () => {
+    const base = makeResult()
+    const oneSided: StructuredResult = {
+      ...base,
+      alignments: [],
+      warnings: ['NO_STRUCTURE_DETECTED'],
+      needs_review: true,
+      old_document: {
+        ...base.old_document,
+        source_type: 'PDF_DIGITAL',
+        nodes: [],
+        needs_review: true,
+        warnings: ['ALL_CONTENT_MASKED'],
+        page_warnings: [{ page_number: 1, warnings: ['EMPTY_OR_SCANNED_PAGE'] }],
+      },
+      new_document: {
+        ...base.new_document,
+        source_type: 'PDF_DIGITAL',
+        nodes: [],
+        needs_review: false,
+        warnings: [],
+        page_warnings: [],
+      },
+    }
+    await renderSubmittedResult(oneSided)
+    expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
+    expect(screen.getByText(/Không nhận diện được cấu trúc điều khoản/)).toBeInTheDocument()
+    expect(screen.getByText(/Toàn bộ nội dung bị che bởi bộ lọc bố cục/)).toBeInTheDocument()
+    expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Xuất báo cáo/ })).toBeInTheDocument()
+    const html = buildHtmlReport(oneSided)
+    expect(html).toContain('Không nhận diện được cấu trúc điều khoản')
+    expect(html).toContain('Toàn bộ nội dung bị che bởi bộ lọc bố cục')
+  })
+
+  it('preserves clean empty-state behavior when alignments is empty and there are zero warnings or review flags', async () => {
+    const base = makeResult()
+    const cleanEmpty: StructuredResult = {
+      ...base,
+      alignments: [],
+      warnings: [],
+      needs_review: false,
+      semantic_stage: { status: 'COMPLETE', error: null },
+      old_document: { ...base.old_document, nodes: [], needs_review: false, warnings: [], page_warnings: [] },
+      new_document: { ...base.new_document, nodes: [], needs_review: false, warnings: [], page_warnings: [] },
+    }
+    await renderSubmittedResult(cleanEmpty)
+    expect(await screen.findByText('Chưa có kết quả')).toBeInTheDocument()
+    expect(screen.getByText('Không có bản ghi alignment để hiển thị.')).toBeInTheDocument()
   })
 })

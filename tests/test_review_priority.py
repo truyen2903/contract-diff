@@ -19,11 +19,12 @@ def test_material_money_change_is_critical_and_requires_review():
     assert "CRITICAL_PRIORITY_CHANGE" in result["warnings"]
 
 
-def test_high_date_change_does_not_automatically_require_review():
+def test_high_date_change_requires_review():
     old, new, deltas = delta("30 ngày", "45 ngày")
     result = classify_pair("MODIFIED", "CLAUSE", False, [], deltas, old, new)
     assert result["review_priority"] == "HIGH"
-    assert result["needs_review"] is False
+    assert result["needs_review"] is True
+    assert "DATE_OR_DURATION_CHANGE" in result["warnings"]
 
 
 def test_table_is_manual_review_and_formatting_only_is_low():

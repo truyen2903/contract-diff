@@ -20,6 +20,7 @@ def classify_pair(category, node_type, parent_changed, warnings, deltas, old_ent
         elif delta["signal_type"] == "DATE_DURATION_CHANGE" and delta["is_value_changed"]:
             high = True
             reasons.append("DATE_OR_DURATION_CHANGE")
+            resulting_warnings.add("DATE_OR_DURATION_CHANGE")
         elif delta["signal_type"] == "CROSS_REF_CHANGE":
             high = True
             reasons.append("INTERNAL_CROSS_REFERENCE_RISK")
