@@ -6,6 +6,7 @@ Worker con import module này khi khởi động nên không import thư viện 
 
 import ctypes
 import faulthandler
+import gc
 import json
 import multiprocessing
 import multiprocessing.connection
@@ -33,7 +34,7 @@ WATCHDOG_GRACE_SECONDS = 5
 JOIN_TIMEOUT_SECONDS = 5
 COPY_CHUNK_BYTES = 64 * 1024
 READY_HANDSHAKE_TIMEOUT_SECONDS = 5.0
-RSS_POLL_INTERVAL_SECONDS = 0.1
+RSS_POLL_INTERVAL_SECONDS = 0.025
 WORKER_TEMP_PREFIX = "contractdiff-"
 WORKER_MARKER_FILENAME = ".contractdiff-worker.json"
 _KNOWN_TEMP_FILES = frozenset({"0.pdf", "1.pdf", "job.pickle", WORKER_MARKER_FILENAME})
@@ -206,29 +207,63 @@ def _read_posix_rss_bytes(pid: int) -> int | None:
     return None
 
 
+def _read_posix_peak_rss_bytes(pid: int | str) -> int | None:
+    """Read max(VmRSS, VmHWM) from /proc/<pid>/status (per-mm_struct Linux peak, not inherited across exec)."""
+    peak: int | None = None
+    try:
+        with open(f"/proc/{pid}/status", "r", encoding="ascii") as status_file:
+            for line in status_file:
+                if line.startswith(("VmHWM:", "VmRSS:")):
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        value_bytes = int(parts[1]) * 1024
+                        peak = value_bytes if peak is None else max(peak, value_bytes)
+    except (OSError, ValueError):
+        peak = None
+    if peak is not None:
+        return peak
+    if isinstance(pid, int):
+        return _read_posix_rss_bytes(pid)
+    return None
+
+
 def _start_posix_rss_watchdog(process, memory_limit_bytes: int, stop_event: threading.Event, oom_killed: threading.Event):
     if sys.platform == "win32" or not memory_limit_bytes:
         return None
+    started = threading.Event()
 
     def _watch():
-        while not stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
+        started.set()
+        while not stop_event.is_set():
             pid = process.pid
             if not pid or not process.is_alive():
                 return
-            rss = _read_posix_rss_bytes(pid)
+            rss = _read_posix_peak_rss_bytes(pid)
             if rss is not None and rss > memory_limit_bytes:
                 oom_killed.set()
                 kill_worker(process)
                 return
+            if stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
+                return
 
     thread = threading.Thread(target=_watch, daemon=True)
     thread.start()
+    if not started.wait(timeout=1.0):
+        stop_event.set()
+        raise RuntimeError("Failed to start POSIX RSS watchdog thread")
     return thread
 
 
-def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=None):
+def worker_main(
+    connection,
+    job_path,
+    timeout,
+    ready_conn=None,
+    as_limit_bytes=None,
+    memory_limit_bytes=None,
+):
     faulthandler.dump_traceback_later(timeout + WATCHDOG_GRACE_SECONDS, exit=True)
-    # Startup handshake (N-B3): chờ parent gắn OS Job Object xong trước khi mở job/PDF.
+    # Startup handshake (N-B3): chờ parent gắn OS Job Object / khởi chạy RSS watchdog xong trước khi mở job/PDF.
     if ready_conn is not None:
         try:
             ready = multiprocessing.connection.wait([ready_conn], READY_HANDSHAKE_TIMEOUT_SECONDS)
@@ -248,6 +283,8 @@ def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=N
             import resource
             soft, hard = resource.getrlimit(resource.RLIMIT_AS)
             limit = int(as_limit_bytes)
+            if limit <= 0:
+                raise ValueError("as_limit_bytes must be positive")
             if hard != resource.RLIM_INFINITY:
                 limit = min(limit, hard)
             resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
@@ -260,11 +297,40 @@ def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=N
                 pass
             return
 
+    if sys.platform.startswith("linux") and memory_limit_bytes:
+        try:
+            import resource
+            soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
+            limit = int(memory_limit_bytes)
+            if limit <= 0:
+                raise ValueError("memory_limit_bytes must be positive")
+            if hard != resource.RLIM_INFINITY:
+                limit = min(limit, hard)
+            resource.setrlimit(resource.RLIMIT_DATA, (limit, hard))
+        except (OSError, ValueError, ImportError, AttributeError):
+            # SEC-B1: Fail closed — never open job/PDF if required Linux data-segment limit setup fails.
+            traceback.print_exc()
+            try:
+                connection.send(("failed", None))
+            except OSError:
+                pass
+            return
+
     try:
         with open(job_path, "rb") as job_file:
             job, args = pickle.load(job_file)
-        result = ("ok", job(*args))
+        output = job(*args)
+        if sys.platform.startswith("linux") and memory_limit_bytes:
+            peak_rss = _read_posix_peak_rss_bytes("self")
+            if peak_rss is not None and peak_rss > memory_limit_bytes:
+                output = None
+                result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+            else:
+                result = ("ok", output)
+        else:
+            result = ("ok", output)
     except MemoryError:
+        gc.collect()
         result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
     except PDFExtractionTimeoutError:
         result = ("timeout", None)
@@ -272,7 +338,13 @@ def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=N
         result = ("invalid", error)
     except Exception as error:
         if _has_memory_error(error):
-            result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+            side = getattr(error, "side", None)
+            error = None
+            gc.collect()
+            wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+            if side is not None:
+                wrapped.side = side
+            result = ("invalid", wrapped)
         elif isinstance(error, ValueError):
             # Có thể là lỗi do input; parent quyết định dựa trên expected_errors.
             result = ("invalid", error)
@@ -282,7 +354,13 @@ def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=N
     try:
         connection.send(result)
     except MemoryError:
-        connection.send(("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")))
+        side = getattr(result[1], "side", None) if isinstance(result, tuple) and len(result) == 2 else None
+        result = None
+        gc.collect()
+        fallback = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+        if side is not None:
+            fallback.side = side
+        connection.send(("invalid", fallback))
 
 
 def remaining(deadline):
@@ -534,6 +612,10 @@ def run_in_worker(
     try:
         deadline = time.monotonic() + COMPARISON_TIMEOUT_SECONDS
         try:
+            if (effective_mem_limit is not None and effective_mem_limit < 0) or (
+                effective_as_limit is not None and effective_as_limit < 0
+            ):
+                raise RuntimeError("Worker memory limits must be non-negative")
             temp_dir = tempfile.mkdtemp(prefix=WORKER_TEMP_PREFIX)
             _write_worker_marker(temp_dir)
             paths = [copy_to_temp(stream, temp_dir, index) for index, stream in enumerate(files)]
@@ -562,6 +644,7 @@ def run_in_worker(
                         COMPARISON_TIMEOUT_SECONDS,
                         ready_read,
                         effective_as_limit if sys.platform != "win32" else None,
+                        effective_mem_limit if sys.platform != "win32" else None,
                     ),
                     daemon=True,
                 )
@@ -579,6 +662,8 @@ def run_in_worker(
                         ready_write.close()
                         ready_write = None
                         raise RuntimeError("Failed to assign worker process to Windows Job Object")
+                # N-B3 / SEC-B1: Start POSIX RSS watchdog BEFORE releasing worker via READY handshake.
+                rss_thread = _start_posix_rss_watchdog(process, effective_mem_limit, rss_stop, oom_killed)
                 try:
                     ready_write.send_bytes(b"1")
                 except OSError:
@@ -587,7 +672,6 @@ def run_in_worker(
                 finally:
                     ready_write.close()
                     ready_write = None
-                rss_thread = _start_posix_rss_watchdog(process, effective_mem_limit, rss_stop, oom_killed)
                 started_timer = threading.Timer(remaining(deadline), kill_on_timeout, (process, timed_out))
                 started_timer.start()
                 # Chỉ gán sau khi start thành công: finally không join được thread chưa chạy.

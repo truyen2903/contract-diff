@@ -851,3 +851,149 @@ def test_v1b_flate_xref_stream_residual_contained_by_layer_a():
         )
     assert time.monotonic() - t0 < 15.0
     assert multiprocessing.active_children() == []
+
+
+def _inspect_linux_limits_and_probe_oom_job(alloc_mb: int) -> dict:
+    import resource
+    as_soft, as_hard = resource.getrlimit(resource.RLIMIT_AS)
+    data_soft, data_hard = resource.getrlimit(resource.RLIMIT_DATA)
+    before_peak = worker._read_posix_peak_rss_bytes("self")
+    oom_raised = False
+    try:
+        buf = bytearray(alloc_mb * 1024 * 1024)
+        for i in range(0, len(buf), 4096):
+            buf[i] = 1
+    except MemoryError:
+        oom_raised = True
+    after_peak = worker._read_posix_peak_rss_bytes("self")
+    return {
+        "as_soft": as_soft,
+        "as_hard": as_hard,
+        "data_soft": data_soft,
+        "data_hard": data_hard,
+        "oom_raised": oom_raised,
+        "before_peak": before_peak,
+        "after_peak": after_peak,
+    }
+
+
+def _transient_shared_mmap_job(megabytes: int) -> int:
+    import mmap
+    size = megabytes * 1024 * 1024
+    mapping = mmap.mmap(-1, size, flags=mmap.MAP_SHARED | mmap.MAP_ANONYMOUS)
+    try:
+        for i in range(0, size, 4096):
+            mapping[i] = 1
+        return size
+    finally:
+        mapping.close()
+
+
+def test_sec_b1_linux_rlimit_data_failure_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1: Linux RLIMIT_DATA setup OSError inside worker_main MUST fail closed before opening job_path."""
+    import types
+
+    sentinel_job = tmp_path / "never_opened_data.pickle"
+
+    class _FakeConn:
+        def __init__(self):
+            self.sent = []
+
+        def send(self, payload):
+            self.sent.append(payload)
+
+    fake_resource = types.ModuleType("resource")
+    fake_resource.RLIMIT_AS = 9
+    fake_resource.RLIMIT_DATA = 2
+    fake_resource.RLIM_INFINITY = -1
+    fake_resource.getrlimit = lambda _which: (1024 * 1024 * 1024, -1)
+
+    def _setrlimit(which, _limits):
+        if which == fake_resource.RLIMIT_DATA:
+            raise OSError("simulated RLIMIT_DATA setrlimit failure")
+
+    fake_resource.setrlimit = _setrlimit
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "resource", fake_resource)
+    conn = _FakeConn()
+    worker.worker_main(
+        conn,
+        str(sentinel_job),
+        5.0,
+        ready_conn=None,
+        as_limit_bytes=123456,
+        memory_limit_bytes=65536,
+    )
+    assert conn.sent == [("failed", None)]
+
+
+def test_sec_b1_posix_watchdog_start_failure_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / N-B3: POSIX RSS watchdog startup failure MUST NOT send READY and MUST fail closed."""
+    if sys.platform == "win32":
+        pytest.skip("POSIX-only watchdog fail-closed test")
+    sentinel = tmp_path / "should_not_exist_watchdog.txt"
+    work_dir = tmp_path / "work_watchdog"
+    work_dir.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(work_dir))
+
+    def _fail_watchdog(*_args, **_kwargs):
+        raise RuntimeError("simulated watchdog start failure")
+
+    monkeypatch.setattr(worker, "_start_posix_rss_watchdog", _fail_watchdog)
+    before_slots = worker.worker_slots._value
+    with pytest.raises(WorkerCrashedError):
+        run_in_worker(_touch_sentinel_job, str(sentinel), expected_errors=(PDFResourceLimitError,))
+    assert not sentinel.exists(), "Worker executed job despite POSIX RSS watchdog startup failure!"
+    assert multiprocessing.active_children() == []
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir.iterdir()) == []
+
+
+def test_linux_layer_a_kernel_rlimit_data_and_rlimit_as_active_before_job():
+    """Linux Layer A: kernel RLIMIT_DATA + RLIMIT_AS enforce synchronous MemoryError with zero 160 MiB overshoot."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only native kernel RLIMIT_DATA/RLIMIT_AS verification")
+    limit = 128 * 1024 * 1024
+    info = run_in_worker(
+        _inspect_linux_limits_and_probe_oom_job,
+        160,
+        expected_errors=(PDFResourceLimitError,),
+        memory_limit_bytes=limit,
+    )
+    assert info["data_soft"] <= limit
+    assert info["as_soft"] <= config.MAX_WORKER_AS_BYTES
+    assert info["oom_raised"] is True
+    assert info["before_peak"] is not None and info["after_peak"] is not None
+    assert info["after_peak"] <= limit
+    assert multiprocessing.active_children() == []
+
+
+def test_linux_layer_a_transient_shared_mmap_spike_rejected_by_vmhwm():
+    """Linux Layer A defense-in-depth: fast MAP_SHARED spike bypassing RLIMIT_DATA is caught via VmHWM/watchdog."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only native VmHWM/watchdog verification")
+    with pytest.raises(PDFResourceLimitError):
+        run_in_worker(
+            _transient_shared_mmap_job,
+            160,
+            expected_errors=(PDFResourceLimitError,),
+            memory_limit_bytes=128 * 1024 * 1024,
+        )
+    assert multiprocessing.active_children() == []
+
+
+def test_sec_b1_negative_memory_limits_fail_closed(tmp_path):
+    """SEC-B1: negative memory_limit_bytes or as_limit_bytes fail closed with WorkerCrashedError (HTTP 500)."""
+    sentinel = tmp_path / "never_created_negative.txt"
+    before_slots = worker.worker_slots._value
+    for kwargs in ({"memory_limit_bytes": -1}, {"as_limit_bytes": -1}):
+        with pytest.raises(WorkerCrashedError):
+            run_in_worker(
+                _touch_sentinel_job,
+                str(sentinel),
+                expected_errors=(PDFResourceLimitError,),
+                **kwargs,
+            )
+    assert not sentinel.exists()
+    assert multiprocessing.active_children() == []
+    assert worker.worker_slots._value == before_slots
