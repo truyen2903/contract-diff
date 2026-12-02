@@ -2,32 +2,57 @@
 
 import json
 import pickle
+import time
 
 from app.core import config
+from app.core.worker import _has_memory_error
 from app.engines.alignment_budget import AlignmentResultTooLargeError, StructureTooLargeError
 from app.engines.text_diff import diff_words
 from app.engines.text_mapping import build_document_text, span_to_page_locations
-from app.extractors.pdf_extractor import TextTooLongError, extract_pdf
+from app.extractors.pdf_extractor import PDFResourceLimitError, TextTooLongError, extract_pdf
+
+
+def _job_deadline() -> float:
+    return time.monotonic() + max(1.0, config.COMPARISON_TIMEOUT_SECONDS - 1.0)
 
 
 def extract_pdf_file(path, max_pages, max_text_chars=None):
-    with open(path, "rb") as file_stream:
-        return extract_pdf(file_stream, max_pages, max_text_chars=max_text_chars)
+    deadline = _job_deadline()
+    try:
+        with open(path, "rb") as file_stream:
+            return extract_pdf(file_stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
+    except PDFResourceLimitError:
+        raise
+    except Exception as error:
+        if _has_memory_error(error):
+            raise PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý") from None
+        raise
 
 
 def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
     # Kiểm tra xong tệp old mới parse tệp new (new có thể hỏng hoặc gây treo).
     # Lỗi input mang theo side ("old"/"new") để parent gắn đúng tên tệp.
+    deadline = _job_deadline()
     pages = {}
     data = {}
     for side, path in (("old", old_path), ("new", new_path)):
         try:
-            pages[side] = extract_pdf_file(path, max_pages, max_text_chars)
+            with open(path, "rb") as file_stream:
+                pages[side] = extract_pdf(file_stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
             data[side] = build_document_text(pages[side])
             if len(data[side]["fulltext"]) > max_text_chars:
                 raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
-        except ValueError as error:
+        except PDFResourceLimitError as error:
             error.side = side
+            raise
+        except Exception as error:
+            if _has_memory_error(error):
+                wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+                wrapped.side = side
+                raise wrapped from None
+            if isinstance(error, ValueError):
+                error.side = side
+                raise
             raise
 
     changes = diff_words(data["old"]["fulltext"], data["new"]["fulltext"])
@@ -55,12 +80,13 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
     from app.extractors.pdf_extractor import extract_pdf_lines
     from app.parsers.contract_parser import parse_contract_pages
 
+    deadline = _job_deadline()
     trees = []
     for side, value in (("old", old_input), ("new", new_input)):
         try:
             if source_type == "PDF_DIGITAL":
                 with open(value, "rb") as stream:
-                    pages = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars)
+                    pages = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
             else:
                 pages = [{"page_number": 1, "text": value}]
             length = sum(len(p["text"]) for p in pages) + 2 * max(0, len(pages) - 1)
@@ -70,8 +96,17 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             if len(tree["nodes"]) > config.MAX_STRUCTURE_NODES:
                 raise StructureTooLargeError(f"structure exceeds {config.MAX_STRUCTURE_NODES} nodes")
             trees.append(tree)
-        except ValueError as error:
+        except PDFResourceLimitError as error:
             error.side = side
+            raise
+        except Exception as error:
+            if _has_memory_error(error):
+                wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+                wrapped.side = side
+                raise wrapped from None
+            if isinstance(error, ValueError):
+                error.side = side
+                raise
             raise
     result = build_result(*trees)
     check_compact_size(result)

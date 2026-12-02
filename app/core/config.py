@@ -8,6 +8,18 @@ COMPARISON_TIMEOUT_SECONDS = 30.0
 MAX_ACTIVE_WORKERS = 2
 # Trần kích thước kết quả worker gửi về; kết quả hợp lệ lớn nhất cỡ vài MiB.
 MAX_WORKER_RESULT_BYTES = 32 * 1024 * 1024
+# SEC-F15.2-B: OS worker memory cap (calibrated empirically; Windows Job Object commit / POSIX RSS watchdog)
+# and POSIX RLIMIT_AS virtual address space cap (distinct from physical RSS).
+MAX_WORKER_MEMORY_BYTES = 768 * 1024 * 1024
+MAX_WORKER_AS_BYTES = 1536 * 1024 * 1024
+# SEC-F15.2-B: Layer B non-image stream decode caps & Layer C interpreter/Unicode caps (calibrated per I-SB-3).
+MAX_PDF_STREAM_BYTES = 32 * 1024 * 1024
+MAX_PDF_TOTAL_STREAM_BYTES = 64 * 1024 * 1024
+MAX_PDF_PAGE_DECODED_CHARS = 200_000
+MAX_PDF_PAGE_OPS = 100_000
+MAX_PDF_TOTAL_OPS = 1_500_000
+MAX_PDF_XOBJECT_DEPTH = 16
+MAX_PDF_XOBJECT_CALLS = 10_000
 
 MAX_STRUCTURE_NODES = 3_000
 MAX_ALIGNMENT_PAIRS = 50_000

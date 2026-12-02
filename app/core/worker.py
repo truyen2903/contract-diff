@@ -1,26 +1,36 @@
-"""Chạy job trong một process riêng để kill được khi quá hạn (R-LOOP, R-CPU, R-TIMEOUT).
+"""Chạy job trong một process riêng để kill được khi quá hạn (R-LOOP, R-CPU, R-TIMEOUT)
+và giới hạn bộ nhớ ở tầng hệ điều hành (SEC-F15.2-B Layer A).
 
-Đây không phải sandbox: worker chạy cùng quyền và RAM không bị giới hạn.
 Worker con import module này khi khởi động nên không import thư viện nặng ở top-level.
 """
 
+import ctypes
 import faulthandler
 import multiprocessing
 import multiprocessing.connection
 import os
 import pickle
 import shutil
+import sys
 import tempfile
 import threading
 import time
 import traceback
 
-from app.core.config import COMPARISON_TIMEOUT_SECONDS, MAX_ACTIVE_WORKERS, MAX_WORKER_RESULT_BYTES
+from app.core.config import (
+    COMPARISON_TIMEOUT_SECONDS,
+    MAX_ACTIVE_WORKERS,
+    MAX_WORKER_AS_BYTES,
+    MAX_WORKER_MEMORY_BYTES,
+    MAX_WORKER_RESULT_BYTES,
+)
 
 # Worker mồ côi (API bị kill đột ngột) tự thoát sau timeout + WATCHDOG_GRACE_SECONDS.
 WATCHDOG_GRACE_SECONDS = 5
 JOIN_TIMEOUT_SECONDS = 5
 COPY_CHUNK_BYTES = 64 * 1024
+READY_HANDSHAKE_TIMEOUT_SECONDS = 5.0
+RSS_POLL_INTERVAL_SECONDS = 0.1
 
 spawn_context = multiprocessing.get_context("spawn")
 worker_slots = threading.BoundedSemaphore(MAX_ACTIVE_WORKERS)
@@ -39,19 +49,230 @@ class WorkerCrashedError(Exception):
     pass
 
 
-def worker_main(connection, job_path, timeout):
-    faulthandler.dump_traceback_later(timeout + WATCHDOG_GRACE_SECONDS, exit=True)
-    with open(job_path, "rb") as job_file:
-        job, args = pickle.load(job_file)
+class PDFResourceLimitError(ValueError):
+    """Tệp PDF hoặc job vượt giới hạn tài nguyên (bộ nhớ / stream / toán tử)."""
+    pass
+
+
+class PDFExtractionTimeoutError(Exception):
+    """Quá thời gian tiền kiểm tra / trích xuất PDF (ánh xạ sang HTTP 504)."""
+    pass
+
+
+def _has_memory_error(error) -> bool:
+    """Walk exception args/__cause__/__context__ for MemoryError (I-SB-1; stdlib-only)."""
+    stack = [error]
+    seen = set()
+    while stack:
+        current = stack.pop()
+        obj_id = id(current)
+        if obj_id in seen:
+            continue
+        seen.add(obj_id)
+        if isinstance(current, MemoryError):
+            return True
+        if isinstance(current, BaseException):
+            if current.__cause__ is not None:
+                stack.append(current.__cause__)
+            if current.__context__ is not None:
+                stack.append(current.__context__)
+            for arg in getattr(current, "args", ()):
+                if isinstance(arg, BaseException):
+                    stack.append(arg)
+    return False
+
+
+# ── Layer A: OS Process Memory Isolation (Windows Job Object / POSIX RLIMIT_AS + RSS) ──
+
+if sys.platform == "win32":
+    from ctypes import wintypes
+
+    _JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100
+    _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+    _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
+    _PROCESS_SET_QUOTA = 0x0100
+    _PROCESS_TERMINATE = 0x0001
+
+    class _IO_COUNTERS(ctypes.Structure):
+        _fields_ = [
+            ("ReadOperationCount", ctypes.c_uint64),
+            ("WriteOperationCount", ctypes.c_uint64),
+            ("OtherOperationCount", ctypes.c_uint64),
+            ("ReadTransferCount", ctypes.c_uint64),
+            ("WriteTransferCount", ctypes.c_uint64),
+            ("OtherTransferCount", ctypes.c_uint64),
+        ]
+
+    class _JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class _JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", _JOBOBJECT_BASIC_LIMIT_INFORMATION),
+            ("IoInfo", _IO_COUNTERS),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    _kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    _kernel32.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+    ]
+    _kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    _kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    _kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    _kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    _kernel32.OpenProcess.restype = wintypes.HANDLE
+    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _kernel32.CloseHandle.restype = wintypes.BOOL
+    _kernel32.QueryInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+    ]
+    _kernel32.QueryInformationJobObject.restype = wintypes.BOOL
+
+
+def _create_windows_job(memory_limit_bytes: int):
+    if sys.platform != "win32" or not memory_limit_bytes:
+        return None
+    handle = _kernel32.CreateJobObjectW(None, None)
+    if not handle:
+        return None
+    info = _JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+    info.BasicLimitInformation.LimitFlags = (
+        _JOB_OBJECT_LIMIT_PROCESS_MEMORY | _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    )
+    info.ProcessMemoryLimit = int(memory_limit_bytes)
+    ok = _kernel32.SetInformationJobObject(
+        handle,
+        _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+        ctypes.byref(info),
+        ctypes.sizeof(info),
+    )
+    if not ok:
+        _kernel32.CloseHandle(handle)
+        return None
+    return handle
+
+
+def _assign_windows_job(job_handle, pid: int) -> bool:
+    if sys.platform != "win32" or not job_handle or not pid:
+        return False
+    proc_handle = _kernel32.OpenProcess(_PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, int(pid))
+    if not proc_handle:
+        return False
     try:
+        return bool(_kernel32.AssignProcessToJobObject(job_handle, proc_handle))
+    finally:
+        _kernel32.CloseHandle(proc_handle)
+
+
+def _close_windows_job(job_handle) -> None:
+    if sys.platform == "win32" and job_handle:
+        _kernel32.CloseHandle(job_handle)
+
+
+def _read_posix_rss_bytes(pid: int) -> int | None:
+    try:
+        with open(f"/proc/{pid}/statm", "r", encoding="ascii") as statm:
+            parts = statm.read().split()
+        if len(parts) >= 2:
+            return int(parts[1]) * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return None
+
+
+def _start_posix_rss_watchdog(process, memory_limit_bytes: int, stop_event: threading.Event, oom_killed: threading.Event):
+    if sys.platform == "win32" or not memory_limit_bytes:
+        return None
+
+    def _watch():
+        while not stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
+            pid = process.pid
+            if not pid or not process.is_alive():
+                return
+            rss = _read_posix_rss_bytes(pid)
+            if rss is not None and rss > memory_limit_bytes:
+                oom_killed.set()
+                kill_worker(process)
+                return
+
+    thread = threading.Thread(target=_watch, daemon=True)
+    thread.start()
+    return thread
+
+
+def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=None):
+    faulthandler.dump_traceback_later(timeout + WATCHDOG_GRACE_SECONDS, exit=True)
+    # Startup handshake (N-B3): chờ parent gắn OS Job Object xong trước khi mở job/PDF.
+    if ready_conn is not None:
+        try:
+            ready = multiprocessing.connection.wait([ready_conn], READY_HANDSHAKE_TIMEOUT_SECONDS)
+            if not ready:
+                os._exit(2)
+            ready_conn.recv_bytes(16)
+        except Exception:
+            os._exit(2)
+        finally:
+            try:
+                ready_conn.close()
+            except OSError:
+                pass
+
+    if sys.platform != "win32" and as_limit_bytes:
+        try:
+            import resource
+            soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+            limit = int(as_limit_bytes)
+            if hard != resource.RLIM_INFINITY:
+                limit = min(limit, hard)
+            resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
+        except (OSError, ValueError, ImportError):
+            # SEC-B1: Fail closed — never open job/PDF if required OS AS limit setup fails.
+            traceback.print_exc()
+            try:
+                connection.send(("failed", None))
+            except OSError:
+                pass
+            return
+
+    try:
+        with open(job_path, "rb") as job_file:
+            job, args = pickle.load(job_file)
         result = ("ok", job(*args))
-    except ValueError as error:
-        # Có thể là lỗi do input; parent quyết định dựa trên expected_errors.
+    except MemoryError:
+        result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+    except PDFExtractionTimeoutError:
+        result = ("timeout", None)
+    except PDFResourceLimitError as error:
         result = ("invalid", error)
-    except Exception:
-        traceback.print_exc()
-        result = ("failed", None)
-    connection.send(result)
+    except Exception as error:
+        if _has_memory_error(error):
+            result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+        elif isinstance(error, ValueError):
+            # Có thể là lỗi do input; parent quyết định dựa trên expected_errors.
+            result = ("invalid", error)
+        else:
+            traceback.print_exc()
+            result = ("failed", None)
+    try:
+        connection.send(result)
+    except MemoryError:
+        connection.send(("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")))
 
 
 def remaining(deadline):
@@ -97,9 +318,11 @@ def wait_for_result(process, connection, deadline):
     return "failed", None
 
 
-def release_worker(process, connection, temp_dir, slots):
+def release_worker(process, connection, temp_dir, slots, job_handle=None):
     # Chỉ gọi khi worker đã chết (hoặc chưa từng chạy).
     try:
+        if job_handle is not None:
+            _close_windows_job(job_handle)
         if temp_dir is not None:
             # Windows khóa file tới khi worker thoát nên chỉ xóa sau join.
             # Xóa trước tiên: file tạm chứa nội dung hợp đồng.
@@ -112,33 +335,50 @@ def release_worker(process, connection, temp_dir, slots):
         slots.release()
 
 
-def reap_worker(process, connection, temp_dir, slots):
+def reap_worker(process, connection, temp_dir, slots, job_handle=None):
     process.join()
-    release_worker(process, connection, temp_dir, slots)
+    release_worker(process, connection, temp_dir, slots, job_handle=job_handle)
 
 
-def stop_worker(process, connection, temp_dir, slots):
+def stop_worker(process, connection, temp_dir, slots, job_handle=None):
     if process is not None and process.pid is not None:
         kill_worker(process)
         process.join(JOIN_TIMEOUT_SECONDS)
         if process.exitcode is None:
-            # Chưa thu hồi được: giữ slot và file tạm cho tới khi worker thật sự chết.
+            # Chưa thu hồi được: giữ slot, job handle và file tạm cho tới khi worker thật sự chết.
             threading.Thread(
-                target=reap_worker, args=(process, connection, temp_dir, slots), daemon=True
+                target=reap_worker,
+                args=(process, connection, temp_dir, slots, job_handle),
+                daemon=True,
             ).start()
             return
-    release_worker(process, connection, temp_dir, slots)
+    release_worker(process, connection, temp_dir, slots, job_handle=job_handle)
 
 
-def run_in_worker(job, *args, files=(), expected_errors=()):
+def run_in_worker(
+    job,
+    *args,
+    files=(),
+    expected_errors=(),
+    memory_limit_bytes=None,
+    as_limit_bytes=None,
+):
     """Chạy job(*đường dẫn của files, *args) trong process mới và trả kết quả.
 
     Một ngân sách COMPARISON_TIMEOUT_SECONDS cho cả lần gọi, tính từ lúc nhận slot.
+    Layer A giới hạn bộ nhớ tầng OS (Windows Job Object / POSIX RLIMIT_AS + RSS watchdog)
+    trước khi worker mở tệp đầu vào.
     Lỗi thuộc expected_errors (lỗi do input) được ném lại nguyên vẹn; lỗi khác là WorkerCrashedError.
     """
     slots = worker_slots
-    process = connection = temp_dir = timer = None
+    process = connection = temp_dir = timer = job_handle = None
+    ready_write = None
+    rss_stop = threading.Event()
+    rss_thread = None
     timed_out = threading.Event()
+    oom_killed = threading.Event()
+    effective_mem_limit = MAX_WORKER_MEMORY_BYTES if memory_limit_bytes is None else memory_limit_bytes
+    effective_as_limit = MAX_WORKER_AS_BYTES if as_limit_bytes is None else as_limit_bytes
     if not slots.acquire(blocking=False):
         raise WorkerBusyError()
     try:
@@ -154,9 +394,24 @@ def run_in_worker(job, *args, files=(), expected_errors=()):
                 pickle.dump((job, (*paths, *args)), job_file)
             if remaining(deadline) > 0:
                 connection, child_connection = spawn_context.Pipe(duplex=False)
+                ready_read, ready_write = spawn_context.Pipe(duplex=False)
+                require_win_job = sys.platform == "win32" and bool(effective_mem_limit)
+                if require_win_job:
+                    job_handle = _create_windows_job(effective_mem_limit)
+                    if job_handle is None:
+                        # SEC-B1: Fail closed — never start worker without verified Windows Job Object cap.
+                        child_connection.close()
+                        ready_read.close()
+                        raise RuntimeError("Failed to create or configure Windows Job Object memory cap")
                 process = spawn_context.Process(
                     target=worker_main,
-                    args=(child_connection, job_path, COMPARISON_TIMEOUT_SECONDS),
+                    args=(
+                        child_connection,
+                        job_path,
+                        COMPARISON_TIMEOUT_SECONDS,
+                        ready_read,
+                        effective_as_limit if sys.platform != "win32" else None,
+                    ),
                     daemon=True,
                 )
                 try:
@@ -165,6 +420,23 @@ def run_in_worker(job, *args, files=(), expected_errors=()):
                     # Nếu parent giữ đầu pipe phía con, recv_bytes đang đọc dở không thấy EOF
                     # khi worker bị kill giữa lúc gửi kết quả.
                     child_connection.close()
+                    ready_read.close()
+                if require_win_job:
+                    assigned = process.pid is not None and _assign_windows_job(job_handle, process.pid)
+                    if not assigned:
+                        # SEC-B1: Fail closed — never send READY if Job Object attachment fails.
+                        ready_write.close()
+                        ready_write = None
+                        raise RuntimeError("Failed to assign worker process to Windows Job Object")
+                try:
+                    ready_write.send_bytes(b"1")
+                except OSError:
+                    # Worker có thể đã thoát sớm (vd. startup crash); wait_for_result sẽ báo failed.
+                    pass
+                finally:
+                    ready_write.close()
+                    ready_write = None
+                rss_thread = _start_posix_rss_watchdog(process, effective_mem_limit, rss_stop, oom_killed)
                 started_timer = threading.Timer(remaining(deadline), kill_on_timeout, (process, timed_out))
                 started_timer.start()
                 # Chỉ gán sau khi start thành công: finally không join được thread chưa chạy.
@@ -177,6 +449,11 @@ def run_in_worker(job, *args, files=(), expected_errors=()):
             # EOFError khi worker chết, OSError khi kết quả vượt trần.
             status, value = "failed", error
 
+        if oom_killed.is_set():
+            oom_err = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+            if isinstance(oom_err, expected_errors):
+                raise oom_err
+            raise WorkerCrashedError() from oom_err
         if status == "timeout" or timed_out.is_set():
             raise WorkerTimeoutError()
         if status == "invalid" and isinstance(value, expected_errors):
@@ -185,8 +462,16 @@ def run_in_worker(job, *args, files=(), expected_errors=()):
             raise WorkerCrashedError() from value
         return value
     finally:
+        rss_stop.set()
+        if rss_thread is not None:
+            rss_thread.join(timeout=1.0)
+        if ready_write is not None:
+            try:
+                ready_write.close()
+            except OSError:
+                pass
         if timer is not None:
             timer.cancel()
             # Đợi callback kill (nếu đang chạy) xong trước khi join và đóng handle của process.
             timer.join()
-        stop_worker(process, connection, temp_dir, slots)
+        stop_worker(process, connection, temp_dir, slots, job_handle=job_handle)

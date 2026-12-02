@@ -1,0 +1,853 @@
+"""Isolated-subprocess acceptance & security tests for SEC-F15.2-B (Layers A, B, C + I-SB-1..3)."""
+
+from __future__ import annotations
+
+import multiprocessing
+import sys
+import tempfile
+import time
+import zlib
+from io import BytesIO
+
+import pytest
+from fastapi.testclient import TestClient
+from pdfplumber.utils.exceptions import PdfminerException
+
+from app.core import config, jobs, worker
+from app.core.worker import (
+    PDFExtractionTimeoutError,
+    PDFResourceLimitError,
+    WorkerCrashedError,
+    WorkerTimeoutError,
+    run_in_worker,
+)
+from app.extractors import pdf_extractor
+from app.main import app
+
+
+# ── Pure-Python Synthetic PDF Builders (zero extra dependencies) ──────────
+
+def _assemble_pdf(objects: list[bytes]) -> bytes:
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = [0]
+    for idx, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out.extend(f"{idx} 0 obj\n".encode("ascii"))
+        out.extend(body)
+        if not body.endswith(b"\n"):
+            out.extend(b"\n")
+        out.extend(b"endobj\n")
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    out.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(out)
+
+
+def _single_page_pdf(content_stream: bytes, *, extra_objs: dict[int, bytes] | None = None,
+                     xobject_entries: str = "", font_obj: bytes | None = None) -> bytes:
+    """Build a valid 1-page PDF with arbitrary content stream, optional XObjects, and optional Font."""
+    font_body = font_obj or b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    res = b"<< /Font << /F1 4 0 R >>"
+    if xobject_entries:
+        res += f" /XObject << {xobject_entries} >>".encode("ascii")
+    res += b" >>"
+    objs: dict[int, bytes] = {
+        1: b"<< /Type /Catalog /Pages 2 0 R >>",
+        2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources " + res + b" /Contents 5 0 R >>",
+        4: font_body,
+        5: content_stream,
+    }
+    if extra_objs:
+        objs.update(extra_objs)
+    max_id = max(objs)
+    ordered = [objs.get(i, b"null") for i in range(1, max_id + 1)]
+    return _assemble_pdf(ordered)
+
+
+def _make_stream_obj(payload: bytes, extra_dict: str = "") -> bytes:
+    head = f"<< /Length {len(payload)}"
+    if extra_dict:
+        head += " " + extra_dict.strip()
+    head += " >>\nstream\n"
+    return head.encode("ascii") + payload + b"\nendstream"
+
+
+def _build_image_heavy_8page_a4_pdf() -> bytes:
+    """R3-SB-1 control: 8 A4 pages each with 2480x3508 grayscale Flate image (69.6 MB inflated) + text."""
+    # Single 2480x3508 zero-filled grayscale plane compresses to ~8.5 KiB via Flate!
+    raw_plane = b"\x80" * (2480 * 3508)
+    compressed_img = zlib.compress(raw_plane, level=9)
+    objs: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"",  # placeholder for Pages
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    page_ids: list[int] = []
+    for p in range(1, 9):
+        img_id = len(objs) + 1
+        objs.append(
+            _make_stream_obj(
+                compressed_img,
+                "/Type /XObject /Subtype /Image /Width 2480 /Height 3508 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode",
+            )
+        )
+        content_id = len(objs) + 1
+        text_stream = f"q 595 0 0 842 0 0 cm /Im{p} Do Q\nBT /F1 12 Tf 72 720 Td (Dieu {p}: Noi dung trang {p}) Tj ET\n".encode("ascii")
+        objs.append(_make_stream_obj(text_stream))
+        page_id = len(objs) + 1
+        page_ids.append(page_id)
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"/Resources << /Font << /F1 3 0 R >> /XObject << /Im{p} {img_id} 0 R >> >> "
+            f"/Contents {content_id} 0 R >>".encode("ascii")
+        )
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objs[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
+    return _assemble_pdf(objs)
+
+
+def _build_nested_flate_bomb(inflated_mb: int = 40) -> bytes:
+    inner = zlib.compress(b" " * (inflated_mb * 1024 * 1024), level=9)
+    outer = zlib.compress(inner, level=9)
+    stream = _make_stream_obj(outer, "/Filter [/FlateDecode /FlateDecode]")
+    return _single_page_pdf(stream)
+
+
+def _build_rle_bomb(inflated_mb: int = 40) -> bytes:
+    # RunLengthDecode: byte 129 repeats next byte 128 times (257 - 129 = 128).
+    repeats = (inflated_mb * 1024 * 1024) // 128 + 1
+    payload = (b"\x81\x20" * repeats) + b"\x80"
+    stream = _make_stream_obj(payload, "/Filter /RunLengthDecode")
+    return _single_page_pdf(stream)
+
+
+def _build_tounicode_expansion_bomb(glyph_count: int = 1500, chars_per_glyph: int = 200) -> bytes:
+    # Single glyph <01> expands to 200 UTF-16BE 'A' chars -> 1500 * 200 = 300,000 > 200,000!
+    hex_expansion = "0041" * chars_per_glyph
+    cmap = (
+        "/CIDInit /ProcSet findresource begin\n"
+        "12 dict begin begincmap\n"
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+        "/CMapName /TestCMap def /CMapType 2 def\n"
+        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n"
+        f"1 beginbfchar\n<01> <{hex_expansion}>\nendbfchar\n"
+        "endcmap CMapName currentdict /CMap defineresource pop end end\n"
+    ).encode("ascii")
+    font_obj = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>"
+    hex_str = "01" * glyph_count
+    content = f"BT /F1 12 Tf 72 720 Td <{hex_str}> Tj ET\n".encode("ascii")
+    return _single_page_pdf(
+        _make_stream_obj(zlib.compress(content), "/Filter /FlateDecode"),
+        extra_objs={6: _make_stream_obj(cmap)},
+        font_obj=font_obj,
+    )
+
+
+def _build_vector_ops_bomb(op_line: bytes, count: int) -> bytes:
+    compressed = zlib.compress(op_line * count, level=9)
+    return _single_page_pdf(_make_stream_obj(compressed, "/Filter /FlateDecode"))
+
+
+def _build_form_xobject_tree_bomb(depth: int = 18) -> bytes:
+    """Binary-tree Form XObject bomb: F0 calls F1 twice ... F_{depth-1} calls F_depth twice."""
+    extra: dict[int, bytes] = {}
+    # Object IDs 6 .. 6 + depth
+    leaf_id = 6 + depth
+    extra[leaf_id] = _make_stream_obj(
+        b"q Q\n",
+        "/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << >>",
+    )
+    for level in range(depth - 1, -1, -1):
+        obj_id = 6 + level
+        child_id = 6 + level + 1
+        child_name = f"F{level + 1}"
+        body = f"/{child_name} Do /{child_name} Do\n".encode("ascii")
+        extra[obj_id] = _make_stream_obj(
+            body,
+            f"/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /{child_name} {child_id} 0 R >> >>",
+        )
+    return _single_page_pdf(
+        _make_stream_obj(b"/F0 Do\n"),
+        extra_objs=extra,
+        xobject_entries="/F0 6 0 R",
+    )
+
+
+def _build_form_xobject_shallow_wide_bomb(branch_width: int = 120) -> bytes:
+    """I-SB-2 test: depth 2 (<= 16!), total calls = 1 + 120 + 14,400 = 14,521 (> 10,000!)."""
+    extra: dict[int, bytes] = {
+        8: _make_stream_obj(b"q Q\n", "/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << >>"),
+        7: _make_stream_obj(
+            (b"/F2 Do " * branch_width) + b"\n",
+            "/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /F2 8 0 R >> >>",
+        ),
+        6: _make_stream_obj(
+            (b"/F1 Do " * branch_width) + b"\n",
+            "/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /F1 7 0 R >> >>",
+        ),
+    }
+    return _single_page_pdf(
+        _make_stream_obj(b"/F0 Do\n"),
+        extra_objs=extra,
+        xobject_entries="/F0 6 0 R",
+    )
+
+
+def _build_per_glyph_positioned_valid_pdf(pages: int = 5, chars_per_page: int = 1200) -> bytes:
+    """I-SB-3 control: valid PDF positioning every single glyph individually (2 ops/glyph)."""
+    objs: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+    ]
+    page_ids: list[int] = []
+    sample = "Hop dong dich vu "
+    for p in range(1, pages + 1):
+        lines = [b"BT /F1 10 Tf 36 750 Td\n"]
+        text = (f"Dieu {p}: " + (sample * (chars_per_page // len(sample) + 1)))[:chars_per_page]
+        for idx, ch in enumerate(text):
+            if ch in ("(", ")", "\\"):
+                esc = "\\" + ch
+            else:
+                esc = ch
+            dx = 6 if (idx % 80) else 0
+            dy = -12 if (idx > 0 and idx % 80 == 0) else 0
+            lines.append(f"{dx} {dy} Td ({esc}) Tj\n".encode("ascii"))
+        lines.append(b"ET\n")
+        content_id = len(objs) + 1
+        objs.append(_make_stream_obj(zlib.compress(b"".join(lines)), "/Filter /FlateDecode"))
+        page_id = len(objs) + 1
+        page_ids.append(page_id)
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 3 0 R >> >> /Contents {content_id} 0 R >>".encode("ascii")
+        )
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objs[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
+    return _assemble_pdf(objs)
+
+
+def _build_tounicode_bfrange_bomb() -> bytes:
+    """V2b residual: tiny (~1.3 KB) 3-byte non-overlapping bfrange CMap expanding >3M dict entries (>250 MiB)."""
+    big_ranges = "\n".join(
+        f"<{i:02X}0000> <{i:02X}FFFF> <0041>" for i in range(48)
+    )
+    cmap = (
+        "/CIDInit /ProcSet findresource begin\n"
+        "12 dict begin\n"
+        "begincmap\n"
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+        "/CMapName /Adobe-Identity-UCS def\n"
+        "/CMapType 2 def\n"
+        "1 begincodespacerange\n<000000> <FFFFFF>\nendcodespacerange\n"
+        f"48 beginbfrange\n{big_ranges}\nendbfrange\n"
+        "endcmap\n"
+        "CMapName currentdict /CMap defineresource pop\n"
+        "end\nend\n"
+    ).encode("ascii")
+    cmap_comp = zlib.compress(cmap, level=9)
+    content = b"BT /F1 10 Tf 72 720 Td <000000> Tj ET\n"
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /BombFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
+        _make_stream_obj(cmap_comp, "/Filter /FlateDecode"),
+        _make_stream_obj(content),
+        b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /BombFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+    ]
+    return _assemble_pdf(objs)
+
+
+def _extract_in_worker_job(path: str) -> list[dict]:
+    from app.core.jobs import extract_pdf_file
+    return extract_pdf_file(path, 10, 500_000)
+
+
+def _allocate_memory_job(megabytes: int) -> int:
+    buf = bytearray(megabytes * 1024 * 1024)
+    for i in range(0, len(buf), 4096):
+        buf[i] = 1
+    return len(buf)
+
+
+def _raise_pdf_timeout_job() -> None:
+    raise PDFExtractionTimeoutError("synthetic preflight timeout")
+
+
+def _raise_pdfminer_memory_error_job() -> None:
+    raise PdfminerException(MemoryError("simulated oom inside pdfminer"))
+
+
+def _raise_pdfminer_os_error_job() -> None:
+    raise PdfminerException(OSError("simulated disk error inside pdfminer"))
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+    assert multiprocessing.active_children() == []
+
+
+# ── Tests ─────────────────────────────────────────────────────────────────
+
+def test_image_heavy_8page_a4_flate_control_returns_http_200(client):
+    """R3-SB-1: 8-page A4 grayscale Flate images (69.6 MB inflated) + text MUST pass HTTP 200 in < 2.0s."""
+    pdf_bytes = _build_image_heavy_8page_a4_pdf()
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("scan_contract.pdf", pdf_bytes, "application/pdf")},
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["page_count"] == 8
+    for idx, page in enumerate(body["pages"], start=1):
+        assert f"Dieu {idx}: Noi dung trang {idx}" in page["text"]
+    assert elapsed < 2.0, f"image-heavy control exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+def test_v1a_nested_flate_bomb_rejected_fast_with_422(client):
+    """R3-SB-2 / V1a: nested FlateDecode bomb rejected < 2.0s with flat HTTP 422."""
+    bomb = _build_nested_flate_bomb(inflated_mb=40)
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("flate_bomb.pdf", bomb, "application/pdf")},
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 422, resp.text
+    data = resp.json()
+    assert data["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+    assert "flate_bomb.pdf" in data["detail"]
+    assert elapsed < 2.0, f"nested flate bomb exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+def test_v1a_runlength_content_bomb_rejected_fast_with_422(client):
+    """R3-SB-2 / V1a: RunLengthDecode content bomb rejected < 2.0s with flat HTTP 422."""
+    bomb = _build_rle_bomb(inflated_mb=40)
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("rle_bomb.pdf", bomb, "application/pdf")},
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 422, resp.text
+    data = resp.json()
+    assert data["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+    assert "rle_bomb.pdf" in data["detail"]
+    assert elapsed < 2.0, f"rle bomb exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+def test_v2a_tounicode_expansion_bomb_rejected_with_422(client):
+    """SEC-3 / V2a: ToUnicode 1->200 glyph expansion bomb rejected < 2.0s with HTTP 422."""
+    bomb = _build_tounicode_expansion_bomb(glyph_count=1500, chars_per_glyph=200)
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("tounicode_bomb.pdf", bomb, "application/pdf")},
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+    assert elapsed < 2.0, f"ToUnicode expansion bomb exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+@pytest.mark.parametrize(
+    "name, op_line, count",
+    [
+        ("nonpainting_re_n", b"0 0 1 1 re n\n", 110_000),
+        ("unpainted_re", b"0 0 1 1 re\n", 110_000),
+        ("painted_rects", b"0 0 1 1 re f\n", 100_000),
+    ],
+)
+def test_v3_vector_operator_bombs_rejected_with_422(client, name, op_line, count):
+    """R3-SB-3 / V3: non-painting & painting operator bombs caught in < 2.0s."""
+    bomb = _build_vector_ops_bomb(op_line, count)
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": (f"{name}.pdf", bomb, "application/pdf")},
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+    assert elapsed < 2.0, f"{name} exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+def test_v3_form_xobject_deep_and_shallow_wide_bombs_caught(client):
+    """R3-SB-3 & mandatory I-SB-2: both deep tree AND shallow-wide (depth 2) Do fan-out caught < 2.0s."""
+    for fname, bomb in [
+        ("xobj_tree.pdf", _build_form_xobject_tree_bomb(depth=18)),
+        ("xobj_wide.pdf", _build_form_xobject_shallow_wide_bomb(branch_width=120)),
+    ]:
+        t0 = time.monotonic()
+        resp = client.post(
+            "/api/v1/documents/extract",
+            files={"file": (fname, bomb, "application/pdf")},
+        )
+        elapsed = time.monotonic() - t0
+        assert resp.status_code == 422, (fname, resp.text)
+        assert resp.json()["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+        assert elapsed < 2.0, f"{fname} exceeded locked 2.0s bound: {elapsed:.3f}s"
+
+
+def test_isb1_pdfminer_wrapped_memory_error_maps_to_resource_limit(monkeypatch, tmp_path, make_pdf):
+    """I-SB-1: PdfminerException(MemoryError) propagates out of extractor & maps to HTTP 422 at worker/job boundary."""
+    wrapped = PdfminerException(MemoryError("simulated oom inside pdfminer"))
+    # Direct extractor contract preserved (matches test_comparison_service.py): not relabeled as InvalidPDFError.
+    with pytest.raises(PdfminerException) as direct_info:
+        pdf_extractor.raise_invalid_pdf(wrapped)
+    assert isinstance(direct_info.value.args[0], MemoryError)
+
+    # Worker boundary maps PdfminerException(MemoryError) -> PDFResourceLimitError (HTTP 422), NOT WorkerCrashedError!
+    with pytest.raises(PDFResourceLimitError):
+        run_in_worker(_raise_pdfminer_memory_error_job, expected_errors=(PDFResourceLimitError,))
+
+    # Plain OSError wrapped in PdfminerException stays WorkerCrashedError (HTTP 500 server error).
+    os_wrapped = PdfminerException(OSError("disk error"))
+    with pytest.raises(PdfminerException):
+        pdf_extractor.raise_invalid_pdf(os_wrapped)
+    with pytest.raises(WorkerCrashedError):
+        run_in_worker(_raise_pdfminer_os_error_job, expected_errors=(PDFResourceLimitError,))
+
+    # Job boundary preserves side attribution when PdfminerException(MemoryError) occurs on new PDF.
+    clean_path = tmp_path / "clean.pdf"
+    boom_path = tmp_path / "boom.pdf"
+    clean_bytes = make_pdf(["Dieu 1: Noi dung."])
+    clean_path.write_bytes(clean_bytes)
+    boom_path.write_bytes(clean_bytes)
+
+    orig_extract = jobs.extract_pdf
+
+    def fake_extract(stream, *args, **kwargs):
+        if getattr(stream, "name", "").endswith("boom.pdf"):
+            raise PdfminerException(MemoryError("simulated oom"))
+        return orig_extract(stream, *args, **kwargs)
+
+    monkeypatch.setattr(jobs, "extract_pdf", fake_extract)
+    with pytest.raises(PDFResourceLimitError) as job_err:
+        jobs.compare_pdf_files(str(clean_path), str(boom_path), 10, 500_000)
+    assert getattr(job_err.value, "side", None) == "new"
+
+    with pytest.raises(PDFResourceLimitError):
+        jobs.extract_pdf_file(str(boom_path), 10, 500_000)
+
+
+def test_layer_a_os_memory_limit_enforced_before_job_execution():
+    """Layer A + N-B3 + I-SB-1: OS Job Object memory cap rejects early allocation as PDFResourceLimitError."""
+    # 160 MiB allocation inside a worker capped at 128 MiB MUST fail cleanly with PDFResourceLimitError.
+    with pytest.raises(PDFResourceLimitError):
+        run_in_worker(
+            _allocate_memory_job,
+            160,
+            expected_errors=(PDFResourceLimitError,),
+            memory_limit_bytes=128 * 1024 * 1024,
+        )
+    assert multiprocessing.active_children() == []
+
+
+def test_isb3_per_glyph_valid_pdf_passes_and_preflight_timeout_maps_to_504(client):
+    """I-SB-3: per-glyph-positioned valid PDF returns HTTP 200; preflight deadline returns HTTP 504."""
+    valid_pdf = _build_per_glyph_positioned_valid_pdf(pages=5, chars_per_page=1200)
+    resp = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("per_glyph.pdf", valid_pdf, "application/pdf")},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["page_count"] == 5
+    assert "Dieu 1:" in resp.json()["pages"][0]["text"]
+
+    # Direct preflight expired deadline raises PDFExtractionTimeoutError (NOT PDFResourceLimitError!).
+    big_ops_pdf = _build_vector_ops_bomb(b"0 0 1 1 re n\n", 3000)
+    with pytest.raises(PDFExtractionTimeoutError):
+        pdf_extractor.extract_pdf(BytesIO(big_ops_pdf), 10, deadline=time.monotonic() - 1.0)
+
+    # Worker maps PDFExtractionTimeoutError -> WorkerTimeoutError (HTTP 504), NOT 422!
+    with pytest.raises(WorkerTimeoutError):
+        run_in_worker(_raise_pdf_timeout_job, expected_errors=(PDFResourceLimitError,))
+
+
+def test_compare_and_structured_pdf_routes_return_422_with_side_attribution(client, make_pdf):
+    """All 3 PDF routes return flat HTTP 422 PDF_RESOURCE_LIMIT_EXCEEDED with side filename."""
+    clean = make_pdf(["Dieu 1: Noi dung hop le."])
+    bomb = _build_vector_ops_bomb(b"0 0 1 1 re n\n", 110_000)
+    for url in ("/api/v1/comparisons/pdf", "/api/v1/comparisons/structured/pdf"):
+        resp = client.post(
+            url,
+            files={
+                "old_file": ("clean_old.pdf", clean, "application/pdf"),
+                "new_file": ("evil_new.pdf", bomb, "application/pdf"),
+            },
+        )
+        assert resp.status_code == 422, (url, resp.text)
+        data = resp.json()
+        assert set(data.keys()) == {"error_code", "detail"}
+        assert data["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
+        assert "evil_new.pdf" in data["detail"]
+
+
+def test_v2b_bfrange_cmap_residual_contained_by_layer_a():
+    """R3-SB-2 / V2b residual: tiny 3-byte bfrange CMap (>250 MiB) MUST raise PDFResourceLimitError under 128 MiB cap."""
+    bomb = _build_tounicode_bfrange_bomb()
+    assert len(bomb) < 4096
+    t0 = time.monotonic()
+    with pytest.raises(PDFResourceLimitError):
+        run_in_worker(
+            _extract_in_worker_job,
+            files=[BytesIO(bomb)],
+            expected_errors=(PDFResourceLimitError,),
+            memory_limit_bytes=128 * 1024 * 1024,
+        )
+    assert time.monotonic() - t0 < 15.0
+    assert multiprocessing.active_children() == []
+
+
+def _touch_sentinel_job(sentinel_path: str) -> str:
+    from pathlib import Path
+    Path(sentinel_path).write_text("EXECUTED", encoding="utf-8")
+    return "uncontained-result"
+
+
+def test_sec_b1_windows_job_create_failure_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1: _create_windows_job failure MUST fail closed (WorkerCrashedError, no child, no slot/temp leak)."""
+    if sys.platform != "win32":
+        pytest.skip("Windows-only Job Object fail-closed test")
+    sentinel = tmp_path / "should_not_exist.txt"
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "work"))
+    (tmp_path / "work").mkdir()
+    monkeypatch.setattr(worker, "_create_windows_job", lambda _limit: None)
+    before_slots = worker.worker_slots._value
+    with pytest.raises(WorkerCrashedError):
+        run_in_worker(_touch_sentinel_job, str(sentinel), expected_errors=(PDFResourceLimitError,))
+    assert not sentinel.exists()
+    assert multiprocessing.active_children() == []
+    assert worker.worker_slots._value == before_slots
+    assert list((tmp_path / "work").iterdir()) == []
+
+
+def test_sec_b1_windows_job_assign_failure_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1: _assign_windows_job failure MUST NOT send READY, MUST kill/reap child, close handle, release slot."""
+    if sys.platform != "win32":
+        pytest.skip("Windows-only Job Object fail-closed test")
+    sentinel = tmp_path / "should_not_exist_assign.txt"
+    work_dir = tmp_path / "work_assign"
+    work_dir.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(work_dir))
+    closed_handles: list = []
+    orig_close = worker._close_windows_job
+
+    def tracking_close(h):
+        closed_handles.append(h)
+        orig_close(h)
+
+    monkeypatch.setattr(worker, "_assign_windows_job", lambda _handle, _pid: False)
+    monkeypatch.setattr(worker, "_close_windows_job", tracking_close)
+    before_slots = worker.worker_slots._value
+    with pytest.raises(WorkerCrashedError):
+        run_in_worker(_touch_sentinel_job, str(sentinel), expected_errors=(PDFResourceLimitError,))
+    assert not sentinel.exists(), "Worker executed job despite AssignProcessToJobObject failure!"
+    assert len(closed_handles) == 1
+    assert multiprocessing.active_children() == []
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir.iterdir()) == []
+
+
+def test_sec_b1_posix_rlimit_as_failure_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1: POSIX RLIMIT_AS setup OSError inside worker_main MUST fail closed before opening job_path."""
+    import types
+
+    sentinel_job = tmp_path / "never_opened.pickle"
+
+    class _FakeConn:
+        def __init__(self):
+            self.sent = []
+
+        def send(self, payload):
+            self.sent.append(payload)
+
+    fake_resource = types.ModuleType("resource")
+    fake_resource.RLIMIT_AS = 9
+    fake_resource.RLIM_INFINITY = -1
+    fake_resource.getrlimit = lambda _which: (1024 * 1024 * 1024, -1)
+
+    def _fail_setrlimit(_which, _limits):
+        raise OSError("simulated setrlimit failure")
+
+    fake_resource.setrlimit = _fail_setrlimit
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "resource", fake_resource)
+    conn = _FakeConn()
+    worker.worker_main(conn, str(sentinel_job), 5.0, ready_conn=None, as_limit_bytes=123456)
+    assert conn.sent == [("failed", None)]
+
+
+_VI_EXTRA_CHARS = (
+    "ĐđỀềÀàẢảỒồẠạỰựỆệỘộƯưỜờỈỉỌọỐốỮữẤấẾếỦủỊịỚớỨứĂăÂâÊêÔôƠơÁáÉéÍíÓóÚúÝýÌìÙùỲỳẼẽŨũỸỹ"
+    "ẨẩỔổỞởỬửẶặẮắẰằẲẳẴẵẮỀỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰ"
+)
+_VI_UNIQUE = "".join(dict.fromkeys(_VI_EXTRA_CHARS))[:120]
+_VI_CHAR_TO_BYTE = {chr(c): c for c in range(0x20, 0x7F)}
+for _vi_idx, _vi_ch in enumerate(_VI_UNIQUE):
+    _VI_CHAR_TO_BYTE[_vi_ch] = 0x80 + _vi_idx
+
+
+def _build_near_limit_contract_pdf(num_pages: int = 94, variant: int = 0, seed: int = 20261201) -> bytes:
+    """Self-contained deterministic 94-page (~497,908 chars) Vietnamese contract PDF builder (zero external skip)."""
+    import random
+
+    bfchars = "\n".join(f"<{code:02X}> <{ord(ch):04X}>" for ch, code in _VI_CHAR_TO_BYTE.items() if code >= 0x80)
+    cmap = (
+        "/CIDInit /ProcSet findresource begin\n"
+        "12 dict begin begincmap\n"
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+        "/CMapName /ContractViCMap def /CMapType 2 def\n"
+        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n"
+        "1 beginbfrange\n<20> <7E> <0020>\nendbfrange\n"
+        f"{len(_VI_UNIQUE)} beginbfchar\n{bfchars}\nendbfchar\n"
+        "endcmap CMapName currentdict /CMap defineresource pop end end\n"
+    ).encode("ascii")
+    rng = random.Random(seed)
+    topics = [
+        "cung ung thiet bi cong nghiep",
+        "bao tri he thong ky thuat so",
+        "van hanh ha tang du lieu noi bo",
+        "kiem dinh chat luong hang hoa",
+        "luu tru ho so nghiem thu dinh ky",
+        "giam sat quy trinh giao nhan kho",
+    ]
+    objs: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /ToUnicode 4 0 R >>",
+        _make_stream_obj(zlib.compress(cmap, level=6), "/Filter /FlateDecode"),
+    ]
+    page_ids: list[int] = []
+    art_num = 0
+    tail_start = max(1, num_pages - 3)
+    for p in range(1, num_pages + 1):
+        topic = topics[(p - 1 + rng.randint(0, 2)) % len(topics)]
+        lines: list[str] = []
+        if (p < tail_start and (p - 1) % 5 == 0) or p >= tail_start:
+            art_num += 1
+            lines.append(f"Điều {art_num}: Quy dinh chung {art_num:02d}")
+        else:
+            lines.append(
+                f"Tiep theo quy dinh chung ve nghia vu {topic} tai trang {p:03d} cua Dieu {art_num:02d} hop dong thuong mai."
+            )
+        is_edited = (variant == 1 and p in (tail_start + 1, num_pages))
+        if p >= tail_start:
+            amount = 12_000_000 + p * 100_000 + (500_000 if is_edited else 0)
+            days = 30 + (15 if is_edited else 0)
+            amt_str = f"{amount:,}".replace(",", ".")
+            date_str = "15/06/2026" if is_edited else "05/03/2026"
+            rate = "0.08%" if is_edited else "0.05%"
+            lines.append(f"Ben cung cap thuc hien nghia vu {topic} trong thoi han {days} ngày lam viec voi gia tri {amt_str} đồng.")
+            lines.append(f"Hai ben doi soat bien ban nghiem thu vao ngày {date_str} va xac nhan day du chung tu theo Điều {art_num}.")
+            lines.append(f"Truong hop cham thanh toan thi ben vi pham chiu muc phi phat cham tra {rate} moi thang theo hop dong.")
+        else:
+            lines.append(f"Ben cung cap to chuc thuc hien nghia vu {topic} dung pham vi quy trinh ky thuat va tieu chuan nghiem thu chung.")
+            lines.append("Hai ben phoi hop lap bien ban doi chieu trang thai thuc hien cong viec va luu tru ho so xac nhan tai tru so chinh.")
+            lines.append("Truong hop phat sinh vuong mac ky thuat trong qua trinh van hanh thi hai ben thong bao bang van ban de giai quyet.")
+        for k in range(1, 42):
+            lines.append(f"Tai lieu ky thuat bo sung dot {p:03d} muc {k:02d} quy dinh chi tiet pham vi ban giao ho so va kiem tra chat luong he thong so.")
+        ops = [b"BT /F1 4.5 Tf\n"]
+        cur_y = 770.0
+        for txt in lines:
+            hex_txt = "".join(f"{_VI_CHAR_TO_BYTE[ch]:02X}" for ch in txt)
+            ops.append(f"1 0 0 1 24 {cur_y:.1f} Tm <{hex_txt}> Tj\n".encode("ascii"))
+            cur_y -= 16.0
+        ops.append(b"ET\n")
+        content_id = len(objs) + 1
+        objs.append(_make_stream_obj(zlib.compress(b"".join(ops), level=6), "/Filter /FlateDecode"))
+        page_id = len(objs) + 1
+        page_ids.append(page_id)
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 3 0 R >> >> /Contents {content_id} 0 R >>".encode("ascii")
+        )
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objs[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
+    return _assemble_pdf(objs)
+
+
+def test_sec_b2_valid_near_500k_structured_pdf_passes_http_200_under_production_limits(client):
+    """SEC-B2: 2 x 94-page (~497,908 chars each) structured PDF passes HTTP 200 inside unmodified 30s / 768 MiB."""
+    old_pdf = _build_near_limit_contract_pdf(num_pages=94, variant=0, seed=20261201)
+    new_pdf = _build_near_limit_contract_pdf(num_pages=94, variant=1, seed=20261201)
+    t0 = time.monotonic()
+    resp = client.post(
+        "/api/v1/comparisons/structured/pdf",
+        files={
+            "old_file": ("contract_94p_old.pdf", old_pdf, "application/pdf"),
+            "new_file": ("contract_94p_new.pdf", new_pdf, "application/pdf"),
+        },
+    )
+    elapsed = time.monotonic() - t0
+    assert resp.status_code == 200, (resp.status_code, resp.text[:400])
+    assert elapsed < config.COMPARISON_TIMEOUT_SECONDS, f"Took {elapsed:.3f}s >= {config.COMPARISON_TIMEOUT_SECONDS}s"
+    body = resp.json()
+    assert body["old_document"]["page_count"] == 94
+    assert body["new_document"]["page_count"] == 94
+    assert len(body["alignments"]) >= 20
+
+
+def test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence(client):
+    """SEC-B2 R3: Valid PDFs with long punctuated PDF Name objects (e.g. /F:a:b... or /F!a$b;c=d...)
+    or container-nested tokens MUST NOT be falsely rejected, and _fast_prescan_count_ops matches
+    pdfminer PDFContentParser with 0 discrepancies across all 256 byte values and 1,000 random streams."""
+    import random
+    from pdfminer.pdfinterp import PDFContentParser
+    from pdfminer.pdftypes import PDFStream
+    from pdfminer.psparser import PSEOF, PSKeyword
+    from app.extractors.pdf_extractor import _fast_prescan_count_ops, extract_pdf
+
+    # 1. Valid 1-page PDF with >200 KB punctuated Name literal and only 7 actual ops -> HTTP 200!
+    long_punct_name = b"/" + b":".join(b"a" for _ in range(110_000))
+    mixed_punct_name = b"/F!a:b$c;d=e?f@g'h\"i,j~k|m\\n#20#2F##z"
+    content = (
+        b"q " + long_punct_name + b" pop " + mixed_punct_name + b" pop "
+        b"BT /F1 12 Tf 72 720 Td (Dieu 1: Hop dong hop le) Tj ET Q\n"
+    )
+    pdf_bytes = _single_page_pdf(_make_stream_obj(zlib.compress(content, level=6), "/Filter /FlateDecode"))
+    extracted = extract_pdf(BytesIO(pdf_bytes), max_pages=100, max_text_chars=500_000)
+    assert len(extracted) == 1
+    assert "Dieu 1: Hop dong hop le" in extracted[0]["text"]
+
+    resp_ext = client.post(
+        "/api/v1/documents/extract",
+        files={"file": ("valid_punct_name.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert resp_ext.status_code == 200, resp_ext.text
+    assert "Dieu 1: Hop dong hop le" in resp_ext.json()["pages"][0]["text"]
+
+    resp_cmp = client.post(
+        "/api/v1/comparisons/structured/pdf",
+        files={
+            "old_file": ("valid_punct_old.pdf", pdf_bytes, "application/pdf"),
+            "new_file": ("valid_punct_new.pdf", pdf_bytes, "application/pdf"),
+        },
+    )
+    assert resp_cmp.status_code == 200, resp_cmp.text
+
+    # 2. Container-nested keywords inside [...] (0 top-level ops) MUST NOT be falsely counted as operators!
+    nested_array_stream = b"[" + (b" re n" * 55_000) + b"] pop BT /F1 12 Tf 72 720 Td (OK) Tj ET\n"
+    assert _fast_prescan_count_ops([nested_array_stream]) == 6
+
+    # 3. Exhaustive 256 x 6 byte-position + 1,000-case randomized differential parity vs PDFContentParser
+    def _exact_count(chunks: list[bytes]) -> int:
+        streams = []
+        for i, c in enumerate(chunks):
+            s = PDFStream({}, c)
+            s.objid = i + 1
+            streams.append(s)
+        parser = PDFContentParser(streams)
+        cnt = 0
+        while True:
+            try:
+                _, obj = parser.nextobject()
+            except PSEOF:
+                break
+            if isinstance(obj, PSKeyword):
+                cnt += 1
+        return cnt
+
+    for byte_val in range(256):
+        ch = bytes([byte_val])
+        for sample in (
+            b"BT /A" + ch + b"B 12 Tf ET",
+            b"BT (A" + ch + b"B) Tj ET",
+            b"BT (A\\" + ch + b"B) Tj ET",
+            b"BT " + ch + b" ET",
+            b"BT foo" + ch + b"bar ET",
+            b"BT 12" + ch + b"34 ET",
+        ):
+            fc = _fast_prescan_count_ops([sample])
+            if fc is None:
+                continue
+            try:
+                ec = _exact_count([sample])
+            except Exception:
+                continue
+            assert fc == ec, f"Lexical mismatch on byte 0x{byte_val:02x}: fast={fc} != exact={ec}"
+
+    rng = random.Random(20261202)
+    atoms = [
+        b" ", b"\n", b"\r\n", b"\t", b"\x00",
+        b"% comment BT re n\n", b"(hello)", b"(esc \\( \\) \\\\ \\050)", b"(line\\\ncont)",
+        b"<48656C6C6F>", b"<>", b"/F1", b"/A!B:C$D;E=F?G@H'I\"J,K~L", b"/Hex#20Name#2F1",
+        b"/Empty#", b"/", b"/A##B", b"0", b"-12", b"+3.5", b".25", b"1.", b"123abc",
+        b"BT", b"ET", b"re", b"n", b"Tj", b"Tf", b"'", b'"', b"true", b"false", b"null",
+        b"[/A /B 1 (x)]", b"<< /K (v) /B true >>", b"{ 1 2 add }", b"[", b"]", b"<<", b">>", b"BI",
+    ]
+    for _ in range(1000):
+        sample = b"".join(rng.choices(atoms, k=rng.randint(1, 20)))
+        fc = _fast_prescan_count_ops([sample])
+        if fc is None:
+            continue
+        try:
+            ec = _exact_count([sample])
+        except Exception:
+            continue
+        assert fc == ec, f"Fuzz mismatch: fast={fc} != exact={ec} on {sample!r}"
+
+
+def test_windows_job_object_struct_alignment_and_ctypes_signatures():
+    """N-B3: verify 64-bit Windows JOBOBJECT_EXTENDED_LIMIT_INFORMATION size (144) and explicit ctypes signatures."""
+    import ctypes
+    import sys
+
+    if sys.platform != "win32":
+        pytest.skip("Windows-only Job Object ctypes check")
+    if ctypes.sizeof(ctypes.c_void_p) == 8:
+        assert ctypes.sizeof(worker._JOBOBJECT_EXTENDED_LIMIT_INFORMATION) == 144
+    for fn_name in (
+        "CreateJobObjectW",
+        "SetInformationJobObject",
+        "AssignProcessToJobObject",
+        "OpenProcess",
+        "CloseHandle",
+        "QueryInformationJobObject",
+    ):
+        fn = getattr(worker._kernel32, fn_name)
+        assert fn.argtypes is not None and len(fn.argtypes) >= 1, fn_name
+        assert fn.restype is not None, fn_name
+
+
+def _build_flate_xref_stream_bomb(inflated_mb: int = 160) -> bytes:
+    """V1b residual: tiny compressed PDF 1.5 Flate /XRef stream expanding during PDFDocument()."""
+    raw_xref = b"\x00" * (inflated_mb * 1024 * 1024)
+    comp = zlib.compress(raw_xref, level=9)
+    body = bytearray(b"%PDF-1.5\n%\xe2\xe3\xcf\xd3\n")
+    xref_off = len(body)
+    header = (
+        f"1 0 obj\n<< /Type /XRef /Size 2 /W [1 2 1] /Filter /FlateDecode /Length {len(comp)} >>\nstream\n"
+    ).encode("ascii")
+    body.extend(header)
+    body.extend(comp)
+    body.extend(b"\nendstream\nendobj\n")
+    body.extend(f"startxref\n{xref_off}\n%%EOF\n".encode("ascii"))
+    return bytes(body)
+
+
+def test_v1b_flate_xref_stream_residual_contained_by_layer_a():
+    """R3-SB-2 / V1b residual: Flate /XRef bomb in count_pdf_pages() raises PDFResourceLimitError via Layer A OS cap."""
+    bomb = _build_flate_xref_stream_bomb(inflated_mb=160)
+    t0 = time.monotonic()
+    with pytest.raises(PDFResourceLimitError):
+        run_in_worker(
+            _extract_in_worker_job,
+            files=[BytesIO(bomb)],
+            expected_errors=(PDFResourceLimitError,),
+            memory_limit_bytes=128 * 1024 * 1024,
+        )
+    assert time.monotonic() - t0 < 15.0
+    assert multiprocessing.active_children() == []

@@ -3,12 +3,12 @@ import os
 from fastapi import HTTPException
 
 from app.core.config import MAX_PDF_PAGES, MAX_TEXT_CHARS, MAX_UPLOAD_FILE_BYTES
-from app.core.jobs import TextTooLongError, extract_pdf_file
+from app.core.jobs import PDFResourceLimitError, TextTooLongError, extract_pdf_file
 from app.core.worker import run_in_worker
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
 
 # Lỗi do input mà worker trả về; lỗi khác không bị dán nhãn thành lỗi của tệp.
-DOCUMENT_ERRORS = (InvalidPDFError, PDFPageLimitError, TextTooLongError)
+DOCUMENT_ERRORS = (InvalidPDFError, PDFPageLimitError, TextTooLongError, PDFResourceLimitError)
 
 def http_error(status_code, error_code, detail):
     return HTTPException(
@@ -28,11 +28,14 @@ def validate_pdf_stream(filename, file_stream):
         raise http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{filename}: không phải tệp PDF")
 
 def document_error(filename, error):
+    prefix = f"{filename}: " if filename else ""
     if isinstance(error, InvalidPDFError):
-        return http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{filename}: {error}")
+        return http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{prefix}{error}")
     if isinstance(error, PDFPageLimitError):
-        return http_error(422, "PDF_TOO_MANY_PAGES", f"{filename}: {error}")
-    return http_error(422, "TEXT_TOO_LONG", f"{filename}: {error}")
+        return http_error(422, "PDF_TOO_MANY_PAGES", f"{prefix}{error}")
+    if isinstance(error, PDFResourceLimitError):
+        return http_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED", f"{prefix}{error}")
+    return http_error(422, "TEXT_TOO_LONG", f"{prefix}{error}")
 
 def extract_document(filename, file_stream):
     validate_pdf_stream(filename, file_stream)

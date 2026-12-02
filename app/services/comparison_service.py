@@ -29,7 +29,8 @@ def compare_document(old_filename, old_file_stream,new_filename, new_file_stream
         )
     except DOCUMENT_ERRORS as error:
         # Worker ghi side ("old"/"new") vào lỗi để biết tệp nào hỏng.
-        filename = old_filename if error.side == "old" else new_filename
+        side = getattr(error, "side", None)
+        filename = old_filename if side == "old" else (new_filename if side == "new" else None)
         raise document_error(filename, error) from error
 
     old_document = {"filename": old_filename, "page_count": len(old_pages), "pages": old_pages}

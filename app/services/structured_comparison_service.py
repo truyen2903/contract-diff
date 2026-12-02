@@ -14,7 +14,8 @@ def run_structured(job, *args, names, **kwargs):
     try:
         result = run_in_worker(job, *args, expected_errors=DOCUMENT_ERRORS + ALIGNMENT_ERRORS, **kwargs)
     except DOCUMENT_ERRORS as error:
-        raise document_error(names[error.side], error) from error
+        side = getattr(error, "side", None)
+        raise document_error(names.get(side) if side in names else None, error) from error
     except ALIGNMENT_ERRORS as error:
         side = getattr(error, "side", None)
         detail = f"{names[side]}: {error}" if side in names else str(error)
