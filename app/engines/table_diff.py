@@ -14,7 +14,12 @@ from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import _evidence as _node_entity_evidence
 from app.engines.entity_extractor import extract_entities
 from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
-from app.engines.text_diff import diff_words, diff_words_with_anchors, tokenize_with_spans
+from app.engines.text_diff import (
+    diff_words,
+    diff_words_with_anchors,
+    diff_words_with_anchors_and_meta,
+    tokenize_with_spans,
+)
 
 # Closed contract-header lexeme set from M8 Rev 6 §2.1(c).
 _HEADER_LEXEMES = frozenset({
@@ -1274,32 +1279,26 @@ def _diff_chunk_shifted(
     new_e: int,
     budget: AlignmentBudget,
     *,
-    allow_gap_fallback: bool = False,
+    diff_max_gap_steps: int | None = None,
 ) -> tuple[list[dict], bool]:
-    """Run whitespace-token diff_words_with_anchors on [old_s:old_e] vs [new_s:new_e] and shift into own_text."""
+    """Run anchor-guided step-capped diff_words_with_anchors_and_meta on [old_s:old_e] vs [new_s:new_e]
+    and shift into own_text (F-M9-1 / M9-2: zero legacy product > MAX_DIFF_PAIR_WORK rejection)."""
     old_seg = old_text[old_s:old_e] if old_s < old_e else ""
     new_seg = new_text[new_s:new_e] if new_s < new_e else ""
     old_toks = tokenize_with_spans(old_seg)
     new_toks = tokenize_with_spans(new_seg)
     if [t["text"] for t in old_toks] == [t["text"] for t in new_toks]:
         return [], False
-    product = len(old_toks) * len(new_toks)
-    if product > config.MAX_DIFF_PAIR_WORK:
-        if not allow_gap_fallback:
-            raise AlignmentBudgetError(f"local diff: {product} > {config.MAX_DIFF_PAIR_WORK}")
-        # N4-6: Line-bounded whitespace-token-safe coarse gap opcode + DIFF_SEGMENT_APPROXIMATED
-        o_span = {"start": old_s + old_toks[0]["start"], "end": old_s + old_toks[-1]["end"]} if old_toks else None
-        n_span = {"start": new_s + new_toks[0]["start"], "end": new_s + new_toks[-1]["end"]} if new_toks else None
-        if o_span and n_span:
-            return [{"type": "replace", "old_span": o_span, "new_span": n_span}], True
-        if o_span:
-            return [{"type": "delete", "old_span": o_span, "new_span": None, "new_anchor": new_s}], True
-        if n_span:
-            return [{"type": "insert", "old_span": None, "new_span": n_span, "old_anchor": old_s}], True
-        return [], False
 
-    budget.charge("diff_total", product, "local diff")
-    raw_ops = diff_words_with_anchors(old_seg, new_seg)
+    if diff_max_gap_steps is not None:
+        raw_ops, approximated, steps_used = diff_words_with_anchors_and_meta(
+            old_seg, new_seg, max_gap_steps=diff_max_gap_steps,
+        )
+    else:
+        raw_ops, approximated, steps_used = diff_words_with_anchors_and_meta(old_seg, new_seg)
+    if steps_used > 0:
+        budget.charge("diff_total", steps_used, "local diff")
+
     shifted: list[dict] = []
     for op in raw_ops:
         item = {"type": op["type"]}
@@ -1311,7 +1310,7 @@ def _diff_chunk_shifted(
         if op.get("new_anchor") is not None:
             item["new_anchor"] = op["new_anchor"] + new_s
         shifted.append(item)
-    return shifted, False
+    return shifted, approximated
 
 
 def build_table_aware_word_changes(
@@ -1319,8 +1318,10 @@ def build_table_aware_word_changes(
     new_node: dict,
     projections: list[tuple[dict, dict, list[tuple[int, int]]]],
     budget: AlignmentBudget,
+    *,
+    diff_max_gap_steps: int | None = None,
 ) -> tuple[list[dict], bool]:
-    """M8 §3.2 (R4-M8-3): Whitespace-token-safe per-row word_changes projection passing validate_edits()."""
+    """M8 §3.2 (R4-M8-3) + M9 F-16 (F-M9-1): Whitespace-token-safe per-row word_changes projection passing validate_edits()."""
     old_text = old_node["own_text"]
     new_text = new_node["own_text"]
     o_cur = old_node["body_offset"]
@@ -1337,7 +1338,10 @@ def build_table_aware_word_changes(
         ng_s, ng_e = max(n_cur, ng["span"]["start"]), min(n_end_all, ng["span"]["end"])
         # 1. Prose before this grid
         if o_cur < og_s or n_cur < ng_s:
-            ops, approx = _diff_chunk_shifted(old_text, o_cur, og_s, new_text, n_cur, ng_s, budget)
+            ops, approx = _diff_chunk_shifted(
+                old_text, o_cur, og_s, new_text, n_cur, ng_s, budget,
+                diff_max_gap_steps=diff_max_gap_steps,
+            )
             changes.extend(ops)
             approximated = approximated or approx
 
@@ -1362,7 +1366,8 @@ def build_table_aware_word_changes(
                 gs_n = n_rows[prev_n_r]["span"]["start"] if prev_n_r < ni else n_rows[ni]["span"]["start"]
                 ge_n = n_rows[ni - 1]["span"]["end"] if prev_n_r < ni else gs_n
                 ops, approx = _diff_chunk_shifted(
-                    old_text, gs_o, ge_o, new_text, gs_n, ge_n, budget, allow_gap_fallback=True,
+                    old_text, gs_o, ge_o, new_text, gs_n, ge_n, budget,
+                    diff_max_gap_steps=diff_max_gap_steps,
                 )
                 changes.extend(ops)
                 approximated = approximated or approx
@@ -1371,7 +1376,8 @@ def build_table_aware_word_changes(
             rs_n, re_n = n_rows[ni]["span"]["start"], n_rows[ni]["span"]["end"]
             if old_text[rs_o:re_o] != new_text[rs_n:re_n]:
                 ops, approx = _diff_chunk_shifted(
-                    old_text, rs_o, re_o, new_text, rs_n, re_n, budget, allow_gap_fallback=True,
+                    old_text, rs_o, re_o, new_text, rs_n, re_n, budget,
+                    diff_max_gap_steps=diff_max_gap_steps,
                 )
                 changes.extend(ops)
                 approximated = approximated or approx
@@ -1385,7 +1391,8 @@ def build_table_aware_word_changes(
             gs_n = n_rows[prev_n_r]["span"]["start"] if prev_n_r < len(n_rows) else ng_e
             ge_n = n_rows[-1]["span"]["end"] if prev_n_r < len(n_rows) else gs_n
             ops, approx = _diff_chunk_shifted(
-                old_text, gs_o, ge_o, new_text, gs_n, ge_n, budget, allow_gap_fallback=True,
+                old_text, gs_o, ge_o, new_text, gs_n, ge_n, budget,
+                diff_max_gap_steps=diff_max_gap_steps,
             )
             changes.extend(ops)
             approximated = approximated or approx
@@ -1395,7 +1402,10 @@ def build_table_aware_word_changes(
 
     # 3. Trailing prose after last grid
     if o_cur < o_end_all or n_cur < n_end_all:
-        ops, approx = _diff_chunk_shifted(old_text, o_cur, o_end_all, new_text, n_cur, n_end_all, budget)
+        ops, approx = _diff_chunk_shifted(
+            old_text, o_cur, o_end_all, new_text, n_cur, n_end_all, budget,
+            diff_max_gap_steps=diff_max_gap_steps,
+        )
         changes.extend(ops)
         approximated = approximated or approx
 

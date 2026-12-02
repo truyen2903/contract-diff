@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
 from app.core.config import MAX_TEXT_CHARS
 from app.schemas.document import DocumentExtractionResponse
@@ -49,9 +49,26 @@ class TextComparisonResponse(BaseModel):
     old_length: int
     new_length: int
     changes: list[ChangeItem]
+    diff_approximated: bool = False
+
+    @model_serializer(mode="wrap")
+    def _omit_false_approx(self, handler):
+        data = handler(self)
+        if not self.diff_approximated:
+            data.pop("diff_approximated", None)
+        return data
+
 
 class PDFComparisonResponse(BaseModel):
     old_document: DocumentExtractionResponse
     new_document: DocumentExtractionResponse
     changes: list[ChangeItem]
     needs_review: bool
+    diff_approximated: bool = False
+
+    @model_serializer(mode="wrap")
+    def _omit_false_approx(self, handler):
+        data = handler(self)
+        if not self.diff_approximated:
+            data.pop("diff_approximated", None)
+        return data

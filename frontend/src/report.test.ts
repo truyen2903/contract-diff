@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { buildHtmlReport, escapeHtml } from './report'
+import { describe, expect, it, vi } from 'vitest'
+import { buildHtmlReport, downloadHtmlReport, escapeHtml, MAX_B3_HTML_BYTES } from './report'
 import { makeResult } from './test/fixtures'
 
 describe('HTML report', () => {
@@ -220,5 +220,50 @@ describe('HTML report', () => {
     expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;')
     expect(html).not.toContain('<script>')
     expect(html).not.toContain('<img src=x')
+  })
+
+  it('caps exported HTML report size at MAX_B3_HTML_BYTES with explicit truncation notice', () => {
+    const base = makeResult()
+    const bigText = 'Điều khoản dài lặp lại nội dung hợp đồng. '.repeat(2500)
+    const nodes = Array.from({ length: 28 }, (_, i) => ({
+      ...base.old_document.nodes[0],
+      node_id: `n${i + 1}`,
+      own_text: bigText,
+    }))
+    const alignments = nodes.map((n) => ({
+      ...base.alignments[0],
+      old_node_id: n.node_id,
+      new_node_id: n.node_id,
+      word_changes: [],
+    }))
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes },
+      new_document: { ...base.new_document, nodes },
+      alignments,
+    })
+    expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+    expect(html).toContain('giới hạn 4 MiB')
+  })
+
+  it('defers URL.revokeObjectURL instead of revoking synchronously during download', () => {
+    vi.useFakeTimers()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-url')
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      downloadHtmlReport(makeResult())
+      expect(clickSpy).toHaveBeenCalledTimes(1)
+      expect(revokeSpy).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(60_000)
+      expect(revokeSpy).toHaveBeenCalledWith('blob:test-url')
+    } finally {
+      confirmSpy.mockRestore()
+      createSpy.mockRestore()
+      revokeSpy.mockRestore()
+      clickSpy.mockRestore()
+      vi.useRealTimers()
+    }
   })
 })

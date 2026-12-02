@@ -7,8 +7,9 @@ import time
 from app.core import config
 from app.core.worker import _has_memory_error
 from app.engines.alignment_budget import AlignmentResultTooLargeError, StructureTooLargeError
-from app.engines.text_diff import diff_words
+from app.engines.text_diff import diff_words, diff_words_with_meta
 from app.engines.text_mapping import build_document_text, span_to_page_locations
+from app.extractors.layout_cleaner import check_combining_mark_runs
 from app.extractors.pdf_extractor import PDFResourceLimitError, TextTooLongError, extract_pdf
 
 
@@ -29,9 +30,7 @@ def extract_pdf_file(path, max_pages, max_text_chars=None):
         raise
 
 
-def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
-    # Kiểm tra xong tệp old mới parse tệp new (new có thể hỏng hoặc gây treo).
-    # Lỗi input mang theo side ("old"/"new") để parent gắn đúng tên tệp.
+def compare_pdf_files_with_meta(old_path, new_path, max_pages, max_text_chars):
     deadline = _job_deadline()
     pages = {}
     data = {}
@@ -42,6 +41,7 @@ def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
             data[side] = build_document_text(pages[side])
             if len(data[side]["fulltext"]) > max_text_chars:
                 raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+            check_combining_mark_runs(data[side]["fulltext"])
         except PDFResourceLimitError as error:
             error.side = side
             raise
@@ -55,11 +55,16 @@ def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
                 raise
             raise
 
-    changes = diff_words(data["old"]["fulltext"], data["new"]["fulltext"])
+    changes, approximated = diff_words_with_meta(data["old"]["fulltext"], data["new"]["fulltext"])
     for change in changes:
         change["old_locations"] = span_to_page_locations(change["old_span"], data["old"]["page_ranges"])
         change["new_locations"] = span_to_page_locations(change["new_span"], data["new"]["page_ranges"])
-    return pages["old"], pages["new"], changes
+    return pages["old"], pages["new"], changes, approximated
+
+
+def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
+    old_pages, new_pages, changes, _ = compare_pdf_files_with_meta(old_path, new_path, max_pages, max_text_chars)
+    return old_pages, new_pages, changes
 
 
 def check_compact_size(result):

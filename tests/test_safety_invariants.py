@@ -268,3 +268,20 @@ def test_s8_m8_deleted_currency_column_and_irregular_table_preserve_critical():
     assert res_e["alignments"][0]["review_priority"] == "CRITICAL"
     assert res_e["alignments"][0]["needs_review"] is True
     assert "CRITICAL_PRIORITY_CHANGE" in res_e["alignments"][0]["warnings"]
+
+
+def test_s3_s8_m9_diff_approximation_forces_high_floor_and_partial_status():
+    """Invariant S3 & S8 (M9-1 / N4-1): Coarse diff fallback MUST set HIGH floor, warning, needs_review, PARTIAL."""
+    from app.engines.compact_alignment import build_result
+    from app.parsers.contract_parser import parse_contract_pages
+    from app.engines.review_priority import PRIORITY_RANK
+
+    ot = parse_contract_pages([{"page_number": 1, "text": "Điều 1. Quyền\n1. A không được bán còn B được thuê."}], "PLAIN_TEXT")
+    nt = parse_contract_pages([{"page_number": 1, "text": "Điều 1. Quyền\n1. A được bán còn B không được thuê."}], "PLAIN_TEXT")
+    res = build_result(ot, nt, diff_max_gap_steps=1)
+    StructuredComparisonResponse.model_validate(res)
+    row = next(r for r in res["alignments"] if r["node_type"] == "CLAUSE")
+    assert "DIFF_SEGMENT_APPROXIMATED" in row["warnings"]
+    assert row["needs_review"] is True
+    assert PRIORITY_RANK[row["review_priority"]] >= PRIORITY_RANK["HIGH"]
+    assert res["routing_metadata"]["processing_status"] == "PARTIAL"

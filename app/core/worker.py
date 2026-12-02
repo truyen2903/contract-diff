@@ -6,11 +6,14 @@ Worker con import module này khi khởi động nên không import thư viện 
 
 import ctypes
 import faulthandler
+import json
 import multiprocessing
 import multiprocessing.connection
 import os
 import pickle
+import secrets
 import shutil
+import stat
 import sys
 import tempfile
 import threading
@@ -31,6 +34,11 @@ JOIN_TIMEOUT_SECONDS = 5
 COPY_CHUNK_BYTES = 64 * 1024
 READY_HANDSHAKE_TIMEOUT_SECONDS = 5.0
 RSS_POLL_INTERVAL_SECONDS = 0.1
+WORKER_TEMP_PREFIX = "contractdiff-"
+WORKER_MARKER_FILENAME = ".contractdiff-worker.json"
+_KNOWN_TEMP_FILES = frozenset({"0.pdf", "1.pdf", "job.pickle", WORKER_MARKER_FILENAME})
+_PROCESS_START_TIME = time.time()
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x0400
 
 spawn_context = multiprocessing.get_context("spawn")
 worker_slots = threading.BoundedSemaphore(MAX_ACTIVE_WORKERS)
@@ -143,6 +151,8 @@ if sys.platform == "win32":
         wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
     ]
     _kernel32.QueryInformationJobObject.restype = wintypes.BOOL
+    _kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    _kernel32.GetExitCodeProcess.restype = wintypes.BOOL
 
 
 def _create_windows_job(memory_limit_bytes: int):
@@ -318,6 +328,145 @@ def wait_for_result(process, connection, deadline):
     return "failed", None
 
 
+def _is_reparse_or_symlink(path: str) -> bool:
+    """F-17: Refuse symlinks and Windows junctions/reparse points before any deletion."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return True
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    attrs = getattr(st, "st_file_attributes", 0)
+    if attrs & _FILE_ATTRIBUTE_REPARSE_POINT:
+        return True
+    return False
+
+
+def _is_pid_alive(pid: int) -> bool:
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if sys.platform == "win32":
+        _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        _STILL_ACTIVE = 259
+        handle = _kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            err = ctypes.get_last_error()
+            # Access denied (5) means process exists under another token; treat as alive!
+            return err == 5
+        try:
+            exit_code = wintypes.DWORD(0)
+            ok = _kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+            return bool(ok and exit_code.value == _STILL_ACTIVE)
+        finally:
+            _kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _write_worker_marker(temp_dir: str) -> None:
+    marker_path = os.path.join(temp_dir, WORKER_MARKER_FILENAME)
+    payload = {
+        "owner_pid": os.getpid(),
+        "owner_start_time": _PROCESS_START_TIME,
+        "created_at": time.time(),
+        "nonce": secrets.token_hex(8),
+    }
+    with open(marker_path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, separators=(",", ":"))
+
+
+def _remove_worker_temp_dir_safe(temp_dir: str) -> bool:
+    """F-17: Delete ONLY known worker files (refusing symlinks/reparse points) + rmdir with 3x retry."""
+    if not temp_dir or not os.path.exists(temp_dir):
+        return True
+    if _is_reparse_or_symlink(temp_dir) or not os.path.isdir(temp_dir):
+        return False
+    try:
+        entries = os.listdir(temp_dir)
+    except OSError:
+        return False
+    for name in entries:
+        if name not in _KNOWN_TEMP_FILES:
+            return False
+        entry_path = os.path.join(temp_dir, name)
+        if _is_reparse_or_symlink(entry_path) or os.path.isdir(entry_path):
+            return False
+    for name in entries:
+        entry_path = os.path.join(temp_dir, name)
+        for attempt in range(3):
+            try:
+                os.unlink(entry_path)
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                if attempt < 2:
+                    time.sleep(0.05)
+                else:
+                    return False
+    for attempt in range(3):
+        try:
+            os.rmdir(temp_dir)
+            return True
+        except FileNotFoundError:
+            return True
+        except OSError:
+            if attempt < 2:
+                time.sleep(0.05)
+    return False
+
+
+def sweep_stale_worker_temp_dirs(base_dir: str | None = None) -> dict[str, int]:
+    """F-17: Safe startup sweep of orphaned contractdiff-* dirs owned by dead processes."""
+    root = base_dir or tempfile.gettempdir()
+    stats = {"removed": 0, "skipped_foreign": 0, "skipped_symlink": 0, "skipped_live": 0}
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return stats
+    for name in names:
+        if not name.startswith(WORKER_TEMP_PREFIX):
+            continue
+        full_path = os.path.join(root, name)
+        if _is_reparse_or_symlink(full_path):
+            stats["skipped_symlink"] += 1
+            continue
+        if not os.path.isdir(full_path):
+            stats["skipped_foreign"] += 1
+            continue
+        marker_path = os.path.join(full_path, WORKER_MARKER_FILENAME)
+        if not os.path.isfile(marker_path) or _is_reparse_or_symlink(marker_path):
+            stats["skipped_foreign"] += 1
+            continue
+        try:
+            with open(marker_path, "r", encoding="utf-8") as handle:
+                marker = json.load(handle)
+            owner_pid = marker.get("owner_pid")
+            if not isinstance(owner_pid, int) or "nonce" not in marker:
+                stats["skipped_foreign"] += 1
+                continue
+        except (OSError, ValueError, TypeError):
+            stats["skipped_foreign"] += 1
+            continue
+        if _is_pid_alive(owner_pid):
+            stats["skipped_live"] += 1
+            continue
+        if _remove_worker_temp_dir_safe(full_path):
+            stats["removed"] += 1
+        else:
+            stats["skipped_foreign"] += 1
+    return stats
+
+
 def release_worker(process, connection, temp_dir, slots, job_handle=None):
     # Chỉ gọi khi worker đã chết (hoặc chưa từng chạy).
     try:
@@ -325,8 +474,9 @@ def release_worker(process, connection, temp_dir, slots, job_handle=None):
             _close_windows_job(job_handle)
         if temp_dir is not None:
             # Windows khóa file tới khi worker thoát nên chỉ xóa sau join.
-            # Xóa trước tiên: file tạm chứa nội dung hợp đồng.
-            shutil.rmtree(temp_dir, ignore_errors=True)
+            # Xóa trước tiên: file tạm chứa nội dung hợp đồng (F-17 3x retry safe cleanup).
+            if not _remove_worker_temp_dir_safe(temp_dir):
+                shutil.rmtree(temp_dir, ignore_errors=True)
         if connection is not None:
             connection.close()
         if process is not None and process.pid is not None:
@@ -384,7 +534,8 @@ def run_in_worker(
     try:
         deadline = time.monotonic() + COMPARISON_TIMEOUT_SECONDS
         try:
-            temp_dir = tempfile.mkdtemp(prefix="contractdiff-")
+            temp_dir = tempfile.mkdtemp(prefix=WORKER_TEMP_PREFIX)
+            _write_worker_marker(temp_dir)
             paths = [copy_to_temp(stream, temp_dir, index) for index, stream in enumerate(files)]
             # Job đi qua file, không qua args của Process hay Pipe: payload lớn trong args làm
             # start() chặn khi worker kẹt lúc khởi động (chưa có handle để kill); send qua Pipe

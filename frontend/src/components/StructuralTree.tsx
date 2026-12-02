@@ -8,12 +8,52 @@ interface StructuralTreeProps { result: StructuredResult; selected: number; onSe
 export function StructuralTree({ result, selected, onSelect }: StructuralTreeProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const rows = result.alignments
-  const visibleRows = rows.reduce<{ row: AlignmentRow; index: number; key: string; articleKey: string | null }[]>((visible, row, index) => {
+
+  // F-13: Explicit parent map from CompactDocument.nodes so clauses collapse strictly under their real parent ARTICLE.
+  const oldParentById = new Map<string, string | null>()
+  for (const node of result.old_document.nodes) {
+    oldParentById.set(node.node_id, node.parent_id)
+  }
+  const newParentById = new Map<string, string | null>()
+  for (const node of result.new_document.nodes) {
+    newParentById.set(node.node_id, node.parent_id)
+  }
+  const articleKeyByOldId = new Map<string, string>()
+  const articleKeyByNewId = new Map<string, string>()
+  for (const row of rows) {
+    if (row.node_type === 'ARTICLE') {
+      const key = `${row.old_node_id ?? ''}:${row.new_node_id ?? ''}`
+      if (row.old_node_id) articleKeyByOldId.set(row.old_node_id, key)
+      if (row.new_node_id) articleKeyByNewId.set(row.new_node_id, key)
+    }
+  }
+
+  let fallbackArticleKey: string | null = null
+  const visibleRows: { row: AlignmentRow; index: number; key: string; articleKey: string | null }[] = []
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index]
     const key = `${row.old_node_id ?? ''}:${row.new_node_id ?? ''}`
-    const articleKey = row.node_type === 'ARTICLE' ? key : visible.at(-1)?.articleKey ?? null
-    if (row.node_type === 'ARTICLE' || !articleKey || expanded[articleKey] !== false) visible.push({ row, index, key, articleKey })
-    return visible
-  }, [])
+    if (row.node_type === 'ARTICLE') {
+      fallbackArticleKey = key
+      visibleRows.push({ row, index, key, articleKey: key })
+      continue
+    }
+    let parentArticleKey: string | null = null
+    if (row.node_type === 'CLAUSE') {
+      const oldPid = row.old_node_id ? oldParentById.get(row.old_node_id) ?? null : null
+      const newPid = row.new_node_id ? newParentById.get(row.new_node_id) ?? null : null
+      if (oldPid && articleKeyByOldId.has(oldPid)) {
+        parentArticleKey = articleKeyByOldId.get(oldPid) ?? null
+      } else if (newPid && articleKeyByNewId.has(newPid)) {
+        parentArticleKey = articleKeyByNewId.get(newPid) ?? null
+      } else if (oldPid === null && newPid === null) {
+        parentArticleKey = fallbackArticleKey
+      }
+    }
+    if (!parentArticleKey || expanded[parentArticleKey] !== false) {
+      visibleRows.push({ row, index, key, articleKey: parentArticleKey })
+    }
+  }
   return <Card className="tree-card"><div className="panel-heading"><div><p className="eyebrow">Cấu trúc</p><h2>Cây điều khoản</h2></div><span className="count-label">{rows.length} nút</span></div><div className="tree-list" role="tree" aria-label="Cây điều khoản">{visibleRows.map(({ row, index, key }) => <TreeRow key={key} row={row} index={index} selected={index === selected} expanded={expanded[key] ?? true} onToggle={() => setExpanded((current) => ({ ...current, [key]: !(current[key] ?? true) }))} onSelect={() => onSelect(index)} />)}</div></Card>
 }
 

@@ -50,3 +50,15 @@ npm --prefix frontend run build
 
 See the [release report](docs/implementation/mission7-report.md) and the
 [acquisition and evaluation workflow](data/mission7-research-workflow.md).
+
+## Support Matrix & Operational Boundaries (Phases 1–7)
+
+| Capability | Status | Explicit Boundaries & Limits |
+|---|---|---|
+| Plain-text & digital PDF comparison (`/api/v1/comparisons/*`) | Supported | Digital text PDFs up to `15 MiB`, `100` pages, `500,000` total chars, and `200,000` decoded Unicode chars per page (`MAX_PDF_PAGE_DECODED_CHARS`); scanned/image-only PDFs emit `EMPTY_OR_SCANNED_PAGE` (no OCR). |
+| Structured alignment & evidence (`/api/v1/comparisons/structured/*`, `b3-v2`) | Supported | Up to `3,000` structural nodes, `50,000` candidate pairs (exact E1/E2 pruning), `2,000,000` index postings, `5,000,000` score work, `8 MiB` compact payload. |
+| Semantic entity extraction & risk floor (`S1`–`S8`) | Supported | Money, dates, durations, percentages, Vietnamese modalities, cross-references, H3a8 unexplained number/negation guard; `INCOMPLETE_BUDGET` marks rows `UNASSESSED` explicitly. |
+| Adaptive routing & paragraph move detection | Supported | `EXACT_FAST_PATH`, `CERTIFIED_SHORTCUT` (`key_len >= 20` certified), `FULL_STRUCTURED`, wrap-invariant `PARAGRAPH_MOVE`. |
+| Stage 3 relationship recovery (`SPLIT`/`MERGE`/`M:N`/`CROSS_TYPE`) | Supported | Bounded `MAX_RECOVERY_WORK = 500,000`; strict verbatim-only Rule 5 (`I-M7-1`) guarantees non-verbatim edits never downgrade member rows. |
+| Structure-aware table diff (`PIPE`, `TAB`, `PDF_GEOMETRY`) | Supported | Isolated `MAX_TABLE_CELLS_TOTAL = 4,000` & `MAX_TABLE_ENTITIES_TOTAL = 2,048`; irregular/merged grids emit `REFUSED_IRREGULAR` without hiding baseline risks; overflow emits `INCOMPLETE_BUDGET` (`CRITICAL` floor) without blanking prose. |
+| Fallback-safe diff (`F-16`), Unicode (`F-09`/`A-N7`), Worker isolation (`SEC-F15.2-B`/`F-17`/`F-18`) | Supported | Anchor-guided Patience + step-capped Myers (`DIFF_SEGMENT_APPROXIMATED` + `HIGH` floor on cap), combining-mark cap (`16`), OS memory cap (`768 MiB` commit / `1536 MiB` AS), safe owner-marker temp sweep, sanitized filenames, `4 MiB` CSP HTML report cap. |

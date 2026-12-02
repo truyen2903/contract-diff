@@ -1,14 +1,35 @@
 import os
+import re
 
 from fastapi import HTTPException
 
 from app.core.config import MAX_PDF_PAGES, MAX_TEXT_CHARS, MAX_UPLOAD_FILE_BYTES
 from app.core.jobs import PDFResourceLimitError, TextTooLongError, extract_pdf_file
 from app.core.worker import run_in_worker
+from app.extractors.layout_cleaner import CombiningMarkRunError
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
 
 # Lỗi do input mà worker trả về; lỗi khác không bị dán nhãn thành lỗi của tệp.
-DOCUMENT_ERRORS = (InvalidPDFError, PDFPageLimitError, TextTooLongError, PDFResourceLimitError)
+DOCUMENT_ERRORS = (
+    InvalidPDFError,
+    PDFPageLimitError,
+    TextTooLongError,
+    PDFResourceLimitError,
+    CombiningMarkRunError,
+)
+
+
+def safe_filename(filename: str | None, fallback: str) -> str:
+    """F-18 / N4-9: Strip Unix & Windows path segments and control chars from uploaded filenames."""
+    raw = filename or ""
+    # Split on both '/' and '\\' so traversal on either OS collapses strictly to basename.
+    parts = re.split(r"[/\\]+", raw)
+    base = next((p for p in reversed(parts) if p), "")
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "_", base).strip()
+    if not cleaned or cleaned in (".", ".."):
+        return fallback
+    return cleaned[:128]
+
 
 def http_error(status_code, error_code, detail):
     return HTTPException(
@@ -35,6 +56,8 @@ def document_error(filename, error):
         return http_error(422, "PDF_TOO_MANY_PAGES", f"{prefix}{error}")
     if isinstance(error, PDFResourceLimitError):
         return http_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED", f"{prefix}{error}")
+    if isinstance(error, CombiningMarkRunError):
+        return http_error(422, "INVALID_TEXT_COMBINING_RUN", f"{prefix}{error}")
     return http_error(422, "TEXT_TOO_LONG", f"{prefix}{error}")
 
 def extract_document(filename, file_stream):

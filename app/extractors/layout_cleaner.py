@@ -8,6 +8,31 @@ import re
 import unicodedata
 from statistics import median
 
+from app.core.config import MAX_COMBINING_MARKS_PER_CHAR
+
+
+class CombiningMarkRunError(ValueError):
+    code = "INVALID_TEXT_COMBINING_RUN"
+    side = None
+
+
+def check_combining_mark_runs(text: str, max_run: int = MAX_COMBINING_MARKS_PER_CHAR) -> None:
+    """A-N7: O(N) guard rejecting >max_run consecutive Unicode combining marks before NFC normalization."""
+    run = 0
+    for ch in text:
+        if ord(ch) < 0x0300:
+            run = 0
+            continue
+        cat = unicodedata.category(ch)
+        if cat == "Mn" or cat == "Mc" or cat == "Me":
+            run += 1
+            if run > max_run:
+                raise CombiningMarkRunError(
+                    f"Văn bản chứa chuỗi quá {max_run} dấu tổ hợp liên tiếp không hợp lệ"
+                )
+        else:
+            run = 0
+
 
 # Sai lệch có chủ đích so với §4.1 (8%/7%): header thực tế của fixture nằm tới 8,8% chiều cao trang.
 EDGE_ZONE_RATIO = 0.10
@@ -64,6 +89,7 @@ def recognition_text(text):
 
 
 def page_quality_warnings(text, image_coverage, source_type) -> list[str]:
+    check_combining_mark_runs(text)
     text = unicodedata.normalize("NFC", text)
     warnings = []
     content = text.strip()
@@ -85,6 +111,7 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
     clean_offset = 0
     for page in pages:
         raw = page["text"]
+        check_combining_mark_runs(raw)
         breaks = list(LINE_BREAK.finditer(raw)) + [None]
         boxes = page.get("line_boxes")
         line_words = page.get("line_words")

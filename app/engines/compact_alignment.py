@@ -22,7 +22,7 @@ from app.engines.similarity import (
     is_polarity_safe_format_only as _is_polarity_safe_format_only,
 )
 from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
-from app.engines.text_diff import diff_words, diff_words_with_anchors, tokenize_with_spans
+from app.engines.text_diff import diff_words, diff_words_with_anchors, diff_words_with_anchors_and_meta, tokenize_with_spans
 
 _ORIG_DIFF_WORDS = diff_words
 
@@ -108,8 +108,9 @@ def compact_document(tree, side):
             "warnings": tree["warnings"], "page_warnings": tree["page_warnings"], "needs_review": tree["needs_review"]}
 
 
-def add_local_changes(records, old, new, budget, *, row_table_info=None):
+def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_max_gap_steps=None):
     total_opcodes = 0
+    approx_rows: list[int] = []
     for row_idx, row in enumerate(records):
         changes = []
         row["word_changes"] = changes
@@ -121,6 +122,7 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None):
         if paired and tinfo and tinfo["projections"] and diff_words is _ORIG_DIFF_WORDS:
             projected_ops, approximated = build_table_aware_word_changes(
                 pair[0], pair[1], tinfo["projections"], budget,
+                diff_max_gap_steps=diff_max_gap_steps,
             )
             if total_opcodes + len(projected_ops) > config.MAX_CHANGE_OPCODES:
                 raise AlignmentResultTooLargeError("too many change opcodes")
@@ -129,17 +131,35 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None):
             if approximated:
                 row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
                 row["needs_review"] = True
+                row["_diff_approximated"] = True
+                approx_rows.append(row_idx)
                 tinfo["warnings"].update({"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
                 tinfo["reasons"].update({"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
                 tinfo["priority"] = max_priority(tinfo["priority"], "HIGH")
             continue
         offsets = [n["body_offset"] if n else 0 for n in pair]
         bodies = [n["own_text"][offset:] if n else "" for n, offset in zip(pair, offsets)]
-        product = len(tokenize_with_spans(bodies[0])) * len(tokenize_with_spans(bodies[1]))
-        if product > config.MAX_DIFF_PAIR_WORK:
-            raise AlignmentBudgetError(f"local diff: {product} > {config.MAX_DIFF_PAIR_WORK}")
-        budget.charge("diff_total", product, "local diff")
-        diff_items = diff_words_with_anchors(*bodies) if diff_words is _ORIG_DIFF_WORDS else diff_words(*bodies)
+        # M9 F-16 (M9-2): Removed legacy product > MAX_DIFF_PAIR_WORK pre-diff rejection;
+        # charge actual anchor-guided diff steps and enforce S3/S8 on coarse approximation.
+        if diff_words is _ORIG_DIFF_WORDS:
+            if diff_max_gap_steps is not None:
+                diff_items, approximated, steps_used = diff_words_with_anchors_and_meta(
+                    *bodies, max_gap_steps=diff_max_gap_steps,
+                )
+            else:
+                diff_items, approximated, steps_used = diff_words_with_anchors_and_meta(*bodies)
+            if steps_used > 0:
+                budget.charge("diff_total", steps_used, "local diff")
+        else:
+            product = len(tokenize_with_spans(bodies[0])) * len(tokenize_with_spans(bodies[1]))
+            budget.charge("diff_total", product, "local diff")
+            diff_items = diff_words(*bodies)
+            approximated = False
+        if approximated:
+            row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED"})
+            row["needs_review"] = True
+            row["_diff_approximated"] = True
+            approx_rows.append(row_idx)
         for change in diff_items:
             total_opcodes += 1
             if total_opcodes > config.MAX_CHANGE_OPCODES:
@@ -154,6 +174,7 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None):
                 if change.get("new_anchor") is not None:
                     item["new_anchor"] = change["new_anchor"] + offsets[1]
             changes.append(item)
+    return approx_rows
 
 
 def _label_predicates(old_node, new_node):
@@ -265,6 +286,7 @@ def _populate_structural_evidence(records, old, new, *, semantic_complete: bool)
     """Attach label_change & change_types cleanly even on INCOMPLETE_BUDGET fallback."""
     for row in records:
         row.pop("_via_recovery_gate", None)
+        row.pop("_diff_approximated", None)
         old_node = old.get(row.get("old_node_id"))
         new_node = new.get(row.get("new_node_id"))
         body_format = False
@@ -455,6 +477,13 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["review_reasons"] = sorted(set(row["review_reasons"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
             row["needs_review"] = True
             row["review_priority"] = "HIGH" if row["review_priority"] != "CRITICAL" else row["review_priority"]
+        # M9-1 / N4-1 (Invariants S3 & S8): Coarse diff approximation forces HIGH floor + DIFF_SEGMENT_APPROXIMATED + needs_review.
+        if row.get("_diff_approximated"):
+            row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED"})
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | {"DIFF_SEGMENT_APPROXIMATED"})
+            row["review_priority"] = max_priority(row["review_priority"], "HIGH")
+            row["needs_review"] = True
+            row["_body_format_only"] = False
         # M8 §3.1 (R4-M8-2, R5-M8-1, N6-1): Merge structured table evidence into owning row.
         if tinfo:
             row["table_diffs"] = tinfo["table_diffs"]
@@ -474,7 +503,7 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
                 row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
 
 
-def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False):
+def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False, diff_max_gap_steps=None):
     cfg = {**ALIGNMENT_CONFIG, **(alignment_config or {})}
     budget = budget or AlignmentBudget()
     stage1_decision, shortcut_records = route_stage1(old, new, force_full_structured=force_full_structured)
@@ -505,7 +534,22 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     routing_decisions.extend(table_decisions)
     limitations.extend(table_limitations)
 
-    add_local_changes(records, old_nodes, new_nodes, budget, row_table_info=row_table_info)
+    approx_rows = add_local_changes(
+        records, old_nodes, new_nodes, budget,
+        row_table_info=row_table_info,
+        diff_max_gap_steps=diff_max_gap_steps,
+    )
+    if approx_rows:
+        limitations.append("DIFF_SEGMENT_APPROXIMATED")
+        routing_decisions.append({
+            "scope": "local_diff",
+            "route_class": "BUDGET_LIMITED",
+            "stage1_strategy": stage1_decision["stage1_strategy"],
+            "stage2_actions": ["UNRESOLVED_FALLBACK"],
+            "reason": f"{len(approx_rows)} row(s) approximated at Myers step cap",
+            "old_node_ids": [records[i]["old_node_id"] for i in approx_rows if records[i]["old_node_id"]],
+            "new_node_ids": [records[i]["new_node_id"] for i in approx_rows if records[i]["new_node_id"]],
+        })
     # Publish B3 atomically: a resource failure must not leak provisional priorities.
     semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
     semantic_stage = {"status": "COMPLETE", "error": None}

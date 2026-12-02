@@ -4,6 +4,7 @@ import re
 import unicodedata
 
 from app.engines.text_diff import diff_words
+from app.extractors.layout_cleaner import check_combining_mark_runs
 
 
 _DIGITS = re.compile(r"[.,]?\d+(?:[.,]\d+)*")
@@ -55,7 +56,9 @@ def _read_alpha_word(text, pos, limit):
     while pos < limit and ((text[pos].isalpha() and not text[pos].isnumeric())
                            or "\u0300" <= text[pos] <= "\u036f"):
         pos += 1
-    return pos, unicodedata.normalize("NFC", text[start:pos]).casefold()
+    segment = text[start:pos]
+    check_combining_mark_runs(segment)
+    return pos, unicodedata.normalize("NFC", segment).casefold()
 
 
 def _find_accounting_paren_close(text, start):
