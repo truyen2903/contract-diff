@@ -207,50 +207,139 @@ def _read_posix_rss_bytes(pid: int) -> int | None:
     return None
 
 
-def _read_posix_peak_rss_bytes(pid: int | str) -> int | None:
+def _read_posix_peak_rss_bytes(pid: int | str, *, require_hwm: bool = False) -> int | None:
     """Read max(VmRSS, VmHWM) from /proc/<pid>/status (per-mm_struct Linux peak, not inherited across exec)."""
-    peak: int | None = None
+    vm_hwm: int | None = None
+    vm_rss: int | None = None
     try:
-        with open(f"/proc/{pid}/status", "r", encoding="ascii") as status_file:
+        with open(f"/proc/{pid}/status", "r", encoding="ascii", errors="ignore") as status_file:
             for line in status_file:
-                if line.startswith(("VmHWM:", "VmRSS:")):
+                if line.startswith("VmHWM:"):
                     parts = line.split()
                     if len(parts) >= 2:
-                        value_bytes = int(parts[1]) * 1024
-                        peak = value_bytes if peak is None else max(peak, value_bytes)
+                        vm_hwm = int(parts[1]) * 1024
+                elif line.startswith("VmRSS:"):
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        vm_rss = int(parts[1]) * 1024
     except (OSError, ValueError):
-        peak = None
-    if peak is not None:
-        return peak
+        vm_hwm = None
+        vm_rss = None
+    if require_hwm:
+        if vm_hwm is None:
+            return None
+        return max(vm_hwm, vm_rss) if vm_rss is not None else vm_hwm
+    if vm_hwm is not None and vm_rss is not None:
+        return max(vm_hwm, vm_rss)
+    if vm_hwm is not None:
+        return vm_hwm
+    if vm_rss is not None:
+        return vm_rss
     if isinstance(pid, int):
         return _read_posix_rss_bytes(pid)
     return None
 
 
-def _start_posix_rss_watchdog(process, memory_limit_bytes: int, stop_event: threading.Event, oom_killed: threading.Event):
+def _start_posix_rss_watchdog(
+    process,
+    memory_limit_bytes: int,
+    stop_event: threading.Event,
+    oom_killed: threading.Event,
+    telemetry_failed: threading.Event | None = None,
+):
     if sys.platform == "win32" or not memory_limit_bytes:
         return None
-    started = threading.Event()
+    require_linux_telemetry = sys.platform.startswith("linux")
+    initial_done = threading.Event()
+    initial_ok = False
 
     def _watch():
-        started.set()
-        while not stop_event.is_set():
+        nonlocal initial_ok
+        try:
+            # Step 1 (SEC-B1): Verify initial RSS telemetry BEFORE releasing worker via READY.
+            if stop_event.is_set():
+                return
             pid = process.pid
             if not pid or not process.is_alive():
                 return
             rss = _read_posix_peak_rss_bytes(pid)
+            if stop_event.is_set():
+                return
+            if require_linux_telemetry and rss == 0:
+                for _ in range(2):
+                    if stop_event.wait(0.001):
+                        return
+                    if not process.is_alive():
+                        return
+                    rss = _read_posix_peak_rss_bytes(pid)
+                    if stop_event.is_set():
+                        return
+                    if rss is None or rss > 0:
+                        break
+            if require_linux_telemetry and (rss is None or rss <= 0):
+                if stop_event.is_set():
+                    return
+                if telemetry_failed is not None:
+                    telemetry_failed.set()
+                kill_worker(process)
+                return
             if rss is not None and rss > memory_limit_bytes:
+                if stop_event.is_set():
+                    return
                 oom_killed.set()
                 kill_worker(process)
                 return
-            if stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
-                return
+            initial_ok = True
+            initial_done.set()
+
+            # Step 2: Mid-run polling loop (fail closed on Linux if telemetry disappears while alive).
+            while not stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
+                pid = process.pid
+                if not pid or not process.is_alive():
+                    return
+                rss = _read_posix_peak_rss_bytes(pid)
+                if stop_event.is_set():
+                    return
+                if require_linux_telemetry and rss == 0:
+                    for _ in range(2):
+                        if stop_event.wait(0.001):
+                            return
+                        if not process.is_alive():
+                            return
+                        rss = _read_posix_peak_rss_bytes(pid)
+                        if stop_event.is_set():
+                            return
+                        if rss is None or rss > 0:
+                            break
+                if rss is None or (require_linux_telemetry and rss <= 0):
+                    if require_linux_telemetry:
+                        if stop_event.is_set() or not process.is_alive():
+                            return
+                        if telemetry_failed is not None:
+                            telemetry_failed.set()
+                        kill_worker(process)
+                        return
+                    continue
+                if rss > memory_limit_bytes:
+                    if stop_event.is_set():
+                        return
+                    oom_killed.set()
+                    kill_worker(process)
+                    return
+        except Exception:
+            if require_linux_telemetry and not stop_event.is_set():
+                if telemetry_failed is not None:
+                    telemetry_failed.set()
+                kill_worker(process)
+        finally:
+            initial_done.set()
 
     thread = threading.Thread(target=_watch, daemon=True)
     thread.start()
-    if not started.wait(timeout=1.0):
+    if not initial_done.wait(timeout=1.0) or not initial_ok:
         stop_event.set()
-        raise RuntimeError("Failed to start POSIX RSS watchdog thread")
+        thread.join(timeout=1.0)
+        raise RuntimeError("Failed to initialize POSIX RSS watchdog telemetry")
     return thread
 
 
@@ -263,104 +352,133 @@ def worker_main(
     memory_limit_bytes=None,
 ):
     faulthandler.dump_traceback_later(timeout + WATCHDOG_GRACE_SECONDS, exit=True)
-    # Startup handshake (N-B3): chờ parent gắn OS Job Object / khởi chạy RSS watchdog xong trước khi mở job/PDF.
-    if ready_conn is not None:
-        try:
-            ready = multiprocessing.connection.wait([ready_conn], READY_HANDSHAKE_TIMEOUT_SECONDS)
-            if not ready:
-                os._exit(2)
-            ready_conn.recv_bytes(16)
-        except Exception:
-            os._exit(2)
-        finally:
-            try:
-                ready_conn.close()
-            except OSError:
-                pass
-
-    if sys.platform != "win32" and as_limit_bytes:
-        try:
-            import resource
-            soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-            limit = int(as_limit_bytes)
-            if limit <= 0:
-                raise ValueError("as_limit_bytes must be positive")
-            if hard != resource.RLIM_INFINITY:
-                limit = min(limit, hard)
-            resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
-        except (OSError, ValueError, ImportError):
-            # SEC-B1: Fail closed — never open job/PDF if required OS AS limit setup fails.
-            traceback.print_exc()
-            try:
-                connection.send(("failed", None))
-            except OSError:
-                pass
-            return
-
-    if sys.platform.startswith("linux") and memory_limit_bytes:
-        try:
-            import resource
-            soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
-            limit = int(memory_limit_bytes)
-            if limit <= 0:
-                raise ValueError("memory_limit_bytes must be positive")
-            if hard != resource.RLIM_INFINITY:
-                limit = min(limit, hard)
-            resource.setrlimit(resource.RLIMIT_DATA, (limit, hard))
-        except (OSError, ValueError, ImportError, AttributeError):
-            # SEC-B1: Fail closed — never open job/PDF if required Linux data-segment limit setup fails.
-            traceback.print_exc()
-            try:
-                connection.send(("failed", None))
-            except OSError:
-                pass
-            return
-
     try:
-        with open(job_path, "rb") as job_file:
-            job, args = pickle.load(job_file)
-        output = job(*args)
+        # Startup handshake (N-B3): chờ parent gắn OS Job Object / khởi chạy RSS watchdog xong trước khi mở job/PDF.
+        if ready_conn is not None:
+            try:
+                ready = multiprocessing.connection.wait([ready_conn], READY_HANDSHAKE_TIMEOUT_SECONDS)
+                if not ready:
+                    os._exit(2)
+                ready_conn.recv_bytes(16)
+            except Exception:
+                os._exit(2)
+            finally:
+                try:
+                    ready_conn.close()
+                except OSError:
+                    pass
+
+        if sys.platform != "win32" and as_limit_bytes:
+            try:
+                import resource
+                soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+                limit = int(as_limit_bytes)
+                if limit <= 0:
+                    raise ValueError("as_limit_bytes must be positive")
+                if hard != resource.RLIM_INFINITY:
+                    limit = min(limit, hard)
+                resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
+            except (OSError, ValueError, ImportError):
+                # SEC-B1: Fail closed — never open job/PDF if required OS AS limit setup fails.
+                traceback.print_exc()
+                try:
+                    connection.send(("failed", None))
+                except OSError:
+                    pass
+                return
+
         if sys.platform.startswith("linux") and memory_limit_bytes:
-            peak_rss = _read_posix_peak_rss_bytes("self")
-            if peak_rss is not None and peak_rss > memory_limit_bytes:
-                output = None
-                result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+            try:
+                import resource
+                soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
+                limit = int(memory_limit_bytes)
+                if limit <= 0:
+                    raise ValueError("memory_limit_bytes must be positive")
+                if hard != resource.RLIM_INFINITY:
+                    limit = min(limit, hard)
+                resource.setrlimit(resource.RLIMIT_DATA, (limit, hard))
+            except (OSError, ValueError, ImportError, AttributeError):
+                # SEC-B1: Fail closed — never open job/PDF if required Linux data-segment limit setup fails.
+                traceback.print_exc()
+                try:
+                    connection.send(("failed", None))
+                except OSError:
+                    pass
+                return
+
+        job = args = output = None
+        oom_fallback = False
+        oom_side = None
+        result = ("failed", None)
+        try:
+            with open(job_path, "rb") as job_file:
+                job, args = pickle.load(job_file)
+            output = job(*args)
+            job = None
+            args = None
+            if sys.platform.startswith("linux") and memory_limit_bytes:
+                peak_rss = _read_posix_peak_rss_bytes("self", require_hwm=True)
+                if peak_rss is None or peak_rss <= 0:
+                    # SEC-B1: Fail closed — never return ("ok", output) without verified Linux VmHWM telemetry.
+                    output = None
+                    result = ("failed", None)
+                elif peak_rss > memory_limit_bytes:
+                    output = None
+                    result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
+                else:
+                    result = ("ok", output)
+                    output = None
             else:
                 result = ("ok", output)
-        else:
-            result = ("ok", output)
-    except MemoryError:
-        gc.collect()
-        result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))
-    except PDFExtractionTimeoutError:
-        result = ("timeout", None)
-    except PDFResourceLimitError as error:
-        result = ("invalid", error)
-    except Exception as error:
-        if _has_memory_error(error):
-            side = getattr(error, "side", None)
-            error = None
+                output = None
+        except MemoryError as error:
+            oom_fallback = True
+            oom_side = getattr(error, "side", None)
+        except PDFExtractionTimeoutError:
+            result = ("timeout", None)
+        except PDFResourceLimitError as error:
+            result = ("invalid", error)
+        except Exception as error:
+            if _has_memory_error(error):
+                oom_fallback = True
+                oom_side = getattr(error, "side", None)
+            elif isinstance(error, ValueError):
+                # Có thể là lỗi do input; parent quyết định dựa trên expected_errors.
+                result = ("invalid", error)
+            else:
+                traceback.print_exc()
+                result = ("failed", None)
+
+        job = None
+        args = None
+        output = None
+        if oom_fallback:
             gc.collect()
             wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
-            if side is not None:
-                wrapped.side = side
+            if oom_side is not None:
+                wrapped.side = oom_side
             result = ("invalid", wrapped)
-        elif isinstance(error, ValueError):
-            # Có thể là lỗi do input; parent quyết định dựa trên expected_errors.
-            result = ("invalid", error)
-        else:
-            traceback.print_exc()
-            result = ("failed", None)
-    try:
-        connection.send(result)
-    except MemoryError:
-        side = getattr(result[1], "side", None) if isinstance(result, tuple) and len(result) == 2 else None
-        result = None
-        gc.collect()
-        fallback = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
-        if side is not None:
-            fallback.side = side
-        connection.send(("invalid", fallback))
+
+        send_oom = False
+        send_oom_side = None
+        try:
+            connection.send(result)
+        except MemoryError:
+            send_oom = True
+            send_oom_side = (
+                getattr(result[1], "side", None)
+                if isinstance(result, tuple) and len(result) == 2
+                else None
+            )
+        if send_oom:
+            result = None
+            gc.collect()
+            fallback = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+            if send_oom_side is not None:
+                fallback.side = send_oom_side
+            connection.send(("invalid", fallback))
+    finally:
+        faulthandler.cancel_dump_traceback_later()
 
 
 def remaining(deadline):
@@ -376,10 +494,10 @@ def copy_to_temp(file_stream, directory, index):
 
 
 def kill_worker(process):
-    # kill() có thể ném lỗi (vd. process vừa thoát); join phía sau mới quyết định worker đã chết chưa.
+    # kill() có thể ném lỗi (vd. process vừa thoát hoặc đã đóng); join phía sau mới quyết định worker đã chết chưa.
     try:
         process.kill()
-    except OSError:
+    except (OSError, ValueError):
         pass
 
 
@@ -605,6 +723,7 @@ def run_in_worker(
     rss_thread = None
     timed_out = threading.Event()
     oom_killed = threading.Event()
+    telemetry_failed = threading.Event()
     effective_mem_limit = MAX_WORKER_MEMORY_BYTES if memory_limit_bytes is None else memory_limit_bytes
     effective_as_limit = MAX_WORKER_AS_BYTES if as_limit_bytes is None else as_limit_bytes
     if not slots.acquire(blocking=False):
@@ -663,7 +782,9 @@ def run_in_worker(
                         ready_write = None
                         raise RuntimeError("Failed to assign worker process to Windows Job Object")
                 # N-B3 / SEC-B1: Start POSIX RSS watchdog BEFORE releasing worker via READY handshake.
-                rss_thread = _start_posix_rss_watchdog(process, effective_mem_limit, rss_stop, oom_killed)
+                rss_thread = _start_posix_rss_watchdog(
+                    process, effective_mem_limit, rss_stop, oom_killed, telemetry_failed
+                )
                 try:
                     ready_write.send_bytes(b"1")
                 except OSError:
@@ -684,13 +805,22 @@ def run_in_worker(
             # EOFError khi worker chết, OSError khi kết quả vượt trần.
             status, value = "failed", error
 
+        rss_stop.set()
+        if rss_thread is not None:
+            rss_thread.join(timeout=1.0)
+
         if oom_killed.is_set():
-            oom_err = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+            if status == "invalid" and isinstance(value, PDFResourceLimitError):
+                oom_err = value
+            else:
+                oom_err = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
             if isinstance(oom_err, expected_errors):
                 raise oom_err
             raise WorkerCrashedError() from oom_err
         if status == "timeout" or timed_out.is_set():
             raise WorkerTimeoutError()
+        if telemetry_failed.is_set():
+            raise WorkerCrashedError("Linux worker RSS telemetry unavailable")
         if status == "invalid" and isinstance(value, expected_errors):
             raise value
         if status != "ok":
@@ -698,7 +828,7 @@ def run_in_worker(
         return value
     finally:
         rss_stop.set()
-        if rss_thread is not None:
+        if rss_thread is not None and rss_thread.is_alive():
             rss_thread.join(timeout=1.0)
         if ready_write is not None:
             try:

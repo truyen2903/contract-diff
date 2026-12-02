@@ -891,9 +891,15 @@ def _transient_shared_mmap_job(megabytes: int) -> int:
 
 def test_sec_b1_linux_rlimit_data_failure_fails_closed(monkeypatch, tmp_path):
     """SEC-B1: Linux RLIMIT_DATA setup OSError inside worker_main MUST fail closed before opening job_path."""
+    import builtins
+    import os
+    import pickle
     import types
 
     sentinel_job = tmp_path / "never_opened_data.pickle"
+    sentinel_out = tmp_path / "never_executed_data.txt"
+    with open(sentinel_job, "wb") as handle:
+        pickle.dump((_touch_sentinel_job, (str(sentinel_out),)), handle)
 
     class _FakeConn:
         def __init__(self):
@@ -913,18 +919,37 @@ def test_sec_b1_linux_rlimit_data_failure_fails_closed(monkeypatch, tmp_path):
             raise OSError("simulated RLIMIT_DATA setrlimit failure")
 
     fake_resource.setrlimit = _setrlimit
+
+    real_open = builtins.open
+    opened_job_paths: list[str] = []
+
+    def _spying_open(file, *args, **kwargs):
+        try:
+            file_str = os.fspath(file)
+        except TypeError:
+            file_str = None
+        if file_str == str(sentinel_job):
+            opened_job_paths.append(file_str)
+        return real_open(file, *args, **kwargs)
+
     monkeypatch.setattr(worker.sys, "platform", "linux")
     monkeypatch.setitem(sys.modules, "resource", fake_resource)
+    monkeypatch.setattr(builtins, "open", _spying_open)
     conn = _FakeConn()
-    worker.worker_main(
-        conn,
-        str(sentinel_job),
-        5.0,
-        ready_conn=None,
-        as_limit_bytes=123456,
-        memory_limit_bytes=65536,
-    )
+    try:
+        worker.worker_main(
+            conn,
+            str(sentinel_job),
+            5.0,
+            ready_conn=None,
+            as_limit_bytes=123456,
+            memory_limit_bytes=65536,
+        )
+    finally:
+        worker.faulthandler.cancel_dump_traceback_later()
     assert conn.sent == [("failed", None)]
+    assert opened_job_paths == []
+    assert not sentinel_out.exists()
 
 
 def test_sec_b1_posix_watchdog_start_failure_fails_closed(monkeypatch, tmp_path):
@@ -997,3 +1022,350 @@ def test_sec_b1_negative_memory_limits_fail_closed(tmp_path):
     assert not sentinel.exists()
     assert multiprocessing.active_children() == []
     assert worker.worker_slots._value == before_slots
+
+
+# ── R2 Regression Tests (SEC-B1 Linux Watchdog/VmHWM Telemetry & I-SB-1 Send-OOM Reclamation) ──
+
+def _fast_ok_job(value: str = "ok") -> str:
+    return value
+
+
+def _sleep_and_return_ok_job(seconds: float) -> str:
+    time.sleep(seconds)
+    return "ok"
+
+
+class _TrackablePayload:
+    def __init__(self, size: int = 1024):
+        self.buf = bytearray(size)
+
+
+_TRACKABLE_PAYLOAD_REFS: list = []
+
+
+def _make_trackable_payload_job() -> _TrackablePayload:
+    import weakref
+
+    payload = _TrackablePayload(1024)
+    _TRACKABLE_PAYLOAD_REFS.append(weakref.ref(payload))
+    return payload
+
+
+def _raise_invalid_with_side_job(side: str) -> None:
+    err = ValueError("simulated invalid pdf error")
+    err.side = side
+    raise err
+
+
+def test_sec_b1_linux_watchdog_telemetry_unavailable_before_ready_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / AC-1: Unavailable (None) or zero (0) initial Linux RSS telemetry fails closed before READY."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only RSS watchdog telemetry fail-closed test")
+    for idx, bad_rss in enumerate((None, 0)):
+        sentinel = tmp_path / f"should_not_exist_rss_{idx}.txt"
+        work_dir = tmp_path / f"work_rss_{idx}"
+        work_dir.mkdir()
+        monkeypatch.setattr(tempfile, "tempdir", str(work_dir))
+
+        def _bad_rss_reader(pid, **kwargs):
+            return bad_rss
+
+        monkeypatch.setattr(worker, "_read_posix_peak_rss_bytes", _bad_rss_reader)
+        before_slots = worker.worker_slots._value
+        with pytest.raises(WorkerCrashedError) as exc_info:
+            run_in_worker(_touch_sentinel_job, str(sentinel), expected_errors=(PDFResourceLimitError,))
+        assert not isinstance(exc_info.value, PDFResourceLimitError)
+        assert not sentinel.exists(), f"Worker executed job despite bad initial RSS telemetry ({bad_rss!r})!"
+        assert multiprocessing.active_children() == []
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir.iterdir()) == []
+
+
+def test_sec_b1_linux_watchdog_verifies_rss_before_sending_ready(monkeypatch):
+    """SEC-B1 / AC-1 ordering: Watchdog MUST verify positive Linux RSS telemetry strictly before READY is sent."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only RSS watchdog ordering test")
+    import threading
+
+    events: list[tuple] = []
+    events_lock = threading.Lock()
+    first_rss_call = True
+    orig_read_rss = worker._read_posix_peak_rss_bytes
+    orig_pipe = worker.spawn_context.Pipe
+
+    def _recording_read_rss(pid, **kwargs):
+        nonlocal first_rss_call
+        should_delay = False
+        with events_lock:
+            if first_rss_call:
+                first_rss_call = False
+                should_delay = True
+        if should_delay:
+            time.sleep(0.02)
+        rss = orig_read_rss(pid, **kwargs)
+        with events_lock:
+            events.append(("rss_read", rss))
+        return rss
+
+    class _TrackingWriter:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def send_bytes(self, data):
+            with events_lock:
+                events.append(("ready_sent", bytes(data)))
+            return self._inner.send_bytes(data)
+
+        def close(self):
+            return self._inner.close()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    pipe_calls = 0
+
+    def _recording_pipe(*args, **kwargs):
+        nonlocal pipe_calls
+        pipe_calls += 1
+        reader, writer = orig_pipe(*args, **kwargs)
+        if pipe_calls == 2:
+            return reader, _TrackingWriter(writer)
+        return reader, writer
+
+    monkeypatch.setattr(worker, "_read_posix_peak_rss_bytes", _recording_read_rss)
+    monkeypatch.setattr(worker.spawn_context, "Pipe", _recording_pipe)
+
+    result = run_in_worker(_fast_ok_job, "verified", expected_errors=(PDFResourceLimitError,))
+    assert result == "verified"
+    assert multiprocessing.active_children() == []
+
+    ready_indices = [idx for idx, ev in enumerate(events) if ev == ("ready_sent", b"1")]
+    assert len(ready_indices) == 1, f"Expected single ready_sent event, got: {events}"
+    first_ready_idx = ready_indices[0]
+    positive_rss_before_ready = [
+        ev for ev in events[:first_ready_idx] if ev[0] == "rss_read" and isinstance(ev[1], int) and ev[1] > 0
+    ]
+    assert len(positive_rss_before_ready) >= 1, f"No positive rss_read before ready_sent: {events}"
+
+
+def test_sec_b1_linux_watchdog_mid_run_telemetry_loss_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / AC-2: Mid-run Linux RSS telemetry loss (None or 0) while worker is alive MUST fail closed."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only mid-run RSS telemetry loss test")
+    orig_read_rss = worker._read_posix_peak_rss_bytes
+
+    for idx, bad_mid_rss in enumerate((None, 0)):
+        work_dir = tmp_path / f"work_mid_run_loss_{idx}"
+        work_dir.mkdir()
+        monkeypatch.setattr(tempfile, "tempdir", str(work_dir))
+
+        calls: list[int | None] = []
+
+        def _drop_after_first_read(pid, **kwargs):
+            if not calls:
+                rss = orig_read_rss(pid, **kwargs)
+                calls.append(rss)
+                return rss
+            calls.append(bad_mid_rss)
+            return bad_mid_rss
+
+        monkeypatch.setattr(worker, "_read_posix_peak_rss_bytes", _drop_after_first_read)
+        before_slots = worker.worker_slots._value
+        with pytest.raises(WorkerCrashedError) as exc_info:
+            run_in_worker(
+                _sleep_and_return_ok_job,
+                0.25,
+                expected_errors=(PDFResourceLimitError,),
+            )
+        assert not isinstance(exc_info.value, PDFResourceLimitError)
+        assert (
+            len(calls) >= 2
+            and isinstance(calls[0], int)
+            and calls[0] > 0
+            and calls[1] == bad_mid_rss
+            and (calls[1] is None) == (bad_mid_rss is None)
+        )
+        assert multiprocessing.active_children() == []
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir.iterdir()) == []
+
+
+def test_sec_b1_linux_pre_send_vmhwm_telemetry_unavailable_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / AC-3: Unavailable (None) or zero (0) pre-send Linux VmHWM telemetry MUST send ('failed', None),
+    worker_main MUST pass require_hwm=True, and /proc/self/status parsing MUST enforce strict VmHWM & survive non-ASCII."""
+    import builtins
+    import pickle
+    import types
+
+    # Unit checks on _read_posix_peak_rss_bytes via mocked /proc/self/status files:
+    # (a) VmRSS without VmHWM returns None when require_hwm=True.
+    # (b) Non-ASCII bytes in Name: line do not break parsing when VmHWM is present.
+    real_open = builtins.open
+    status_no_hwm = tmp_path / "status_no_hwm"
+    status_no_hwm.write_bytes(b"Name:\tpython3\nVmRSS:\t 16384 kB\n")
+    status_non_ascii = tmp_path / "status_non_ascii"
+    status_non_ascii.write_bytes(b"Name:\tproc-\xff\xfe-\xc3\xa9\nVmHWM:\t 24576 kB\nVmRSS:\t 12288 kB\n")
+
+    with monkeypatch.context() as mp:
+        def _open_no_hwm(file, *args, **kwargs):
+            if file == "/proc/self/status":
+                return real_open(status_no_hwm, *args, **kwargs)
+            return real_open(file, *args, **kwargs)
+
+        mp.setattr(builtins, "open", _open_no_hwm)
+        assert worker._read_posix_peak_rss_bytes("self", require_hwm=True) is None
+        assert worker._read_posix_peak_rss_bytes("self", require_hwm=False) == 16384 * 1024
+
+    with monkeypatch.context() as mp:
+        def _open_non_ascii(file, *args, **kwargs):
+            if file == "/proc/self/status":
+                return real_open(status_non_ascii, *args, **kwargs)
+            return real_open(file, *args, **kwargs)
+
+        mp.setattr(builtins, "open", _open_non_ascii)
+        assert worker._read_posix_peak_rss_bytes("self", require_hwm=True) == 24576 * 1024
+
+    job_file = tmp_path / "valid_job_vmhwm.pickle"
+    with open(job_file, "wb") as handle:
+        pickle.dump((_fast_ok_job, ("ok",)), handle)
+
+    class _FakeConn:
+        def __init__(self):
+            self.sent = []
+
+        def send(self, payload):
+            self.sent.append(payload)
+
+    fake_resource = types.ModuleType("resource")
+    fake_resource.RLIMIT_AS = 9
+    fake_resource.RLIMIT_DATA = 2
+    fake_resource.RLIM_INFINITY = -1
+    fake_resource.getrlimit = lambda _which: (1024 * 1024 * 1024, -1)
+    fake_resource.setrlimit = lambda _which, _limits: None
+
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "resource", fake_resource)
+
+    for bad_peak in (None, 0):
+        observed_calls: list[tuple] = []
+
+        def _fake_read_peak(pid, *, require_hwm=False):
+            observed_calls.append((pid, require_hwm))
+            return bad_peak
+
+        monkeypatch.setattr(worker, "_read_posix_peak_rss_bytes", _fake_read_peak)
+        conn = _FakeConn()
+        try:
+            worker.worker_main(
+                conn,
+                str(job_file),
+                5.0,
+                ready_conn=None,
+                as_limit_bytes=123456,
+                memory_limit_bytes=65536,
+            )
+        finally:
+            worker.faulthandler.cancel_dump_traceback_later()
+        assert observed_calls == [("self", True)], (
+            f"Expected worker_main to call _read_posix_peak_rss_bytes('self', require_hwm=True), got {observed_calls!r}"
+        )
+        assert conn.sent == [("failed", None)], f"Expected fail-closed for bad_peak={bad_peak!r}, got {conn.sent!r}"
+
+
+def test_i_sb_1_send_memory_error_reclaims_output_before_fallback(tmp_path):
+    """I-SB-1 / AC-4: MemoryError during connection.send() releases payload & traceback frames before fallback send,
+    and preserves error.side attribution when sending ('invalid', err_with_side)."""
+    import pickle
+
+    # Case 1: ('ok', payload) raises MemoryError on send -> payload must be reclaimed BEFORE fallback send.
+    job_ok = tmp_path / "trackable_payload_job.pickle"
+    with open(job_ok, "wb") as handle:
+        pickle.dump((_make_trackable_payload_job, ()), handle)
+
+    _TRACKABLE_PAYLOAD_REFS.clear()
+    alive_on_fallback: list[bool] = []
+
+    class _OomOnFirstSendConn:
+        def __init__(self):
+            self.calls = 0
+            self.sent = []
+
+        def send(self, payload):
+            self.calls += 1
+            payload_ref = _TRACKABLE_PAYLOAD_REFS[-1]
+            if self.calls == 1:
+                assert payload[0] == "ok"
+                assert payload_ref() is not None
+                raise MemoryError("simulated send OOM")
+            alive_on_fallback.append(payload_ref() is not None)
+            self.sent.append(payload)
+
+    conn_ok = _OomOnFirstSendConn()
+    try:
+        try:
+            worker.worker_main(
+                conn_ok,
+                str(job_ok),
+                5.0,
+                ready_conn=None,
+                as_limit_bytes=None,
+                memory_limit_bytes=None,
+            )
+        finally:
+            worker.faulthandler.cancel_dump_traceback_later()
+    finally:
+        _TRACKABLE_PAYLOAD_REFS.clear()
+
+    assert conn_ok.calls == 2
+    assert alive_on_fallback == [False], "Output payload was NOT reclaimed before fallback send!"
+    assert len(conn_ok.sent) == 1
+    assert conn_ok.sent[0][0] == "invalid"
+    assert isinstance(conn_ok.sent[0][1], PDFResourceLimitError)
+
+    # Case 2: ('invalid', err_with_side) raises MemoryError on send -> fallback preserves side == 'old'.
+    job_side = tmp_path / "invalid_with_side_job.pickle"
+    with open(job_side, "wb") as handle:
+        pickle.dump((_raise_invalid_with_side_job, ("old",)), handle)
+
+    class _OomPreserveSideConn:
+        def __init__(self):
+            self.calls = 0
+            self.sent = []
+
+        def send(self, payload):
+            self.calls += 1
+            if self.calls == 1:
+                assert payload[0] == "invalid"
+                assert getattr(payload[1], "side", None) == "old"
+                raise MemoryError("simulated send OOM on invalid payload")
+            self.sent.append(payload)
+
+    conn_side = _OomPreserveSideConn()
+    try:
+        worker.worker_main(
+            conn_side,
+            str(job_side),
+            5.0,
+            ready_conn=None,
+            as_limit_bytes=None,
+            memory_limit_bytes=None,
+        )
+    finally:
+        worker.faulthandler.cancel_dump_traceback_later()
+
+    assert conn_side.calls == 2
+    assert len(conn_side.sent) == 1
+    assert conn_side.sent[0][0] == "invalid"
+    assert isinstance(conn_side.sent[0][1], PDFResourceLimitError)
+    assert getattr(conn_side.sent[0][1], "side", None) == "old"
+
+
+def test_linux_fast_valid_jobs_no_spurious_telemetry_failure():
+    """SEC-B1 / AC-2 non-regression: 20 consecutive fast valid jobs succeed with zero spurious telemetry failures."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only fast-exit watchdog non-regression test")
+    for idx in range(20):
+        expected = f"ok-{idx}"
+        actual = run_in_worker(_fast_ok_job, expected, expected_errors=(PDFResourceLimitError,))
+        assert actual == expected
+    assert multiprocessing.active_children() == []
