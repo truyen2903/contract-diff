@@ -166,6 +166,54 @@ export interface RoutingMetadata {
   limitations: string[]
 }
 
+export type TableStatus = 'COMPLETE' | 'INCOMPLETE_BUDGET' | 'REFUSED_IRREGULAR'
+
+export interface TableColumnMapping {
+  old_col: number | null
+  new_col: number | null
+  old_header: string | null
+  new_header: string | null
+  status: 'MATCHED' | 'MOVED' | 'ADDED' | 'DELETED'
+}
+
+export interface TableCellDiff {
+  col_index_old: number | null
+  col_index_new: number | null
+  column_header: string | null
+  old_span: Span | null
+  new_span: Span | null
+  word_changes: WordChange[]
+  entity_deltas: EntityDelta[]
+  review_priority: ReviewPriority
+  warnings: string[]
+  needs_review: boolean
+}
+
+export interface TableRowDiff {
+  row_key: string | null
+  old_row_index: number | null
+  new_row_index: number | null
+  old_row_span: Span | null
+  new_row_span: Span | null
+  status: 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'ADDED' | 'DELETED'
+  review_priority: ReviewPriority
+  cell_diffs: TableCellDiff[]
+  warnings: string[]
+  needs_review: boolean
+}
+
+export interface TableDiffResult {
+  table_index: number
+  table_status: TableStatus
+  has_header: boolean
+  key_columns: number[]
+  columns: TableColumnMapping[]
+  rows: TableRowDiff[]
+  review_priority: ReviewPriority
+  warnings: string[]
+  needs_review: boolean
+}
+
 export interface AlignmentRow {
   old_node_id: string | null
   new_node_id: string | null
@@ -190,7 +238,7 @@ export interface AlignmentRow {
   change_types?: ChangeType[]
   label_change?: LabelChange | null
   relation_ids?: string[]
-  table_diffs?: unknown[]
+  table_diffs?: TableDiffResult[]
   cross_type_match?: boolean
   new_node_type?: NodeType | null
   evidence_basis?: string | null

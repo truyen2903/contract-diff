@@ -471,8 +471,8 @@ def _entity_identity_key(ent: dict) -> tuple:
 
 def _verbatim_unchanged_spans(concat_old: str, concat_new: str, opcodes: list[dict]) -> list[tuple[int, int, int, int]]:
     """Compute exact aligned verbatim unchanged char intervals between opcodes via token alignment."""
-    old_toks = tokenize_with_spans(concat_old)
-    new_toks = tokenize_with_spans(concat_new)
+    old_toks = [(t["text"], t["start"], t["end"]) for t in tokenize_with_spans(concat_old)]
+    new_toks = [(t["text"], t["start"], t["end"]) for t in tokenize_with_spans(concat_new)]
     if not opcodes:
         if concat_old == concat_new and concat_old:
             return [(0, len(concat_old), 0, len(concat_new))]

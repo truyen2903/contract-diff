@@ -257,3 +257,14 @@ def test_s8_m7_non_verbatim_split_preserves_critical_on_all_members():
     member_rows = [r for r in res["alignments"] if split_rels[0]["relation_id"] in r.get("relation_ids", [])]
     assert len(member_rows) == 2
     assert all(r["review_priority"] == "CRITICAL" and r["needs_review"] for r in member_rows)
+
+
+def test_s8_m8_deleted_currency_column_and_irregular_table_preserve_critical():
+    """Invariant S8 + I-M8-1: Deleted TAB currency column AND REFUSED_IRREGULAR price edit stay CRITICAL."""
+    old_e = "Điều 1. Bảng giá\nHạng mục\tĐơn giá\tTiền tệ\nMáy bơm\t2.000.000\tđồng\nỐng dẫn\t500.000\tđồng"
+    new_e = "Điều 1. Bảng giá\nHạng mục\tĐơn giá\nMáy bơm\t2.000.000\nỐng dẫn\t500.000"
+    res_e = compare_structured_texts(old_e, new_e)
+    StructuredComparisonResponse.model_validate(res_e)
+    assert res_e["alignments"][0]["review_priority"] == "CRITICAL"
+    assert res_e["alignments"][0]["needs_review"] is True
+    assert "CRITICAL_PRIORITY_CHANGE" in res_e["alignments"][0]["warnings"]

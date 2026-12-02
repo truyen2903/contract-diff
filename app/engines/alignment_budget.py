@@ -33,6 +33,8 @@ class AlignmentBudget:
     max_b3_pair_candidates: int = config.MAX_B3_PAIR_CANDIDATES
     max_b3_pair_candidates_total: int = config.MAX_B3_PAIR_CANDIDATES_TOTAL
     max_b3_token_ops: int = config.MAX_B3_TOKEN_OPERATIONS
+    max_table_cells: int = config.MAX_TABLE_CELLS_TOTAL
+    max_table_entities: int = config.MAX_TABLE_ENTITIES_TOTAL
     used: dict = field(default_factory=dict, init=False)
 
     def charge(self, resource, work, stage):

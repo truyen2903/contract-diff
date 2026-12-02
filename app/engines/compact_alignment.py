@@ -9,7 +9,7 @@ from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
-from app.engines.entity_extractor import extract_direct_modalities, extract_entities
+from app.engines.entity_extractor import _mask_excluded_spans, extract_direct_modalities, extract_entities
 from app.engines.legal_tokens import _TOKEN_RE, tokenize_legal_spans
 from app.engines.relationship_recovery import recover_relationships
 from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
@@ -21,6 +21,7 @@ from app.engines.similarity import (
     extract_number_span,
     is_polarity_safe_format_only as _is_polarity_safe_format_only,
 )
+from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
 from app.engines.text_diff import diff_words, diff_words_with_anchors, tokenize_with_spans
 
 _ORIG_DIFF_WORDS = diff_words
@@ -107,15 +108,31 @@ def compact_document(tree, side):
             "warnings": tree["warnings"], "page_warnings": tree["page_warnings"], "needs_review": tree["needs_review"]}
 
 
-def add_local_changes(records, old, new, budget):
+def add_local_changes(records, old, new, budget, *, row_table_info=None):
     total_opcodes = 0
-    for row in records:
+    for row_idx, row in enumerate(records):
         changes = []
         row["word_changes"] = changes
         if row["category"] not in ("MODIFIED", "MOVED_AND_MODIFIED", "ADDED", "DELETED"):
             continue
         pair = (old.get(row["old_node_id"]), new.get(row["new_node_id"]))
         paired = pair[0] is not None and pair[1] is not None
+        tinfo = (row_table_info or {}).get(row_idx)
+        if paired and tinfo and tinfo["projections"] and diff_words is _ORIG_DIFF_WORDS:
+            projected_ops, approximated = build_table_aware_word_changes(
+                pair[0], pair[1], tinfo["projections"], budget,
+            )
+            if total_opcodes + len(projected_ops) > config.MAX_CHANGE_OPCODES:
+                raise AlignmentResultTooLargeError("too many change opcodes")
+            total_opcodes += len(projected_ops)
+            changes.extend(projected_ops)
+            if approximated:
+                row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
+                row["needs_review"] = True
+                tinfo["warnings"].update({"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
+                tinfo["reasons"].update({"DIFF_SEGMENT_APPROXIMATED", "TABLE_REQUIRES_MANUAL_REVIEW"})
+                tinfo["priority"] = max_priority(tinfo["priority"], "HIGH")
+            continue
         offsets = [n["body_offset"] if n else 0 for n in pair]
         bodies = [n["own_text"][offset:] if n else "" for n, offset in zip(pair, offsets)]
         product = len(tokenize_with_spans(bodies[0])) * len(tokenize_with_spans(bodies[1]))
@@ -260,7 +277,22 @@ def _populate_structural_evidence(records, old, new, *, semantic_complete: bool)
         row["label_change"] = label_change
 
 
-def add_semantic_entities(records, old, new, budget):
+def _filter_opcodes_outside_spans(word_changes: list[dict], ex_old: list[tuple[int, int]], ex_new: list[tuple[int, int]]) -> list[dict]:
+    if not ex_old and not ex_new:
+        return word_changes
+    kept = []
+    for wc in word_changes:
+        osp = wc.get("old_span")
+        nsp = wc.get("new_span")
+        in_old = osp is not None and any(s <= osp["start"] and osp["end"] <= e for s, e in ex_old)
+        in_new = nsp is not None and any(s <= nsp["start"] and nsp["end"] <= e for s, e in ex_new)
+        if (osp is None or in_old) and (nsp is None or in_new) and (in_old or in_new):
+            continue
+        kept.append(wc)
+    return kept
+
+
+def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
     """Run the bounded B3 stage after B2 local diff and before result aggregation."""
     # Pre-populate structural change_types so F-07.3 sees ALL renumbered rows (incl. MODIFIED/MOVED!).
     for row in records:
@@ -303,7 +335,7 @@ def add_semantic_entities(records, old, new, budget):
             cache[pid] = extract_direct_modalities(parent_node)
         return cache[pid]
 
-    for row in records:
+    for row_idx, row in enumerate(records):
         row.setdefault("old_entities", [])
         row.setdefault("new_entities", [])
         row.setdefault("entity_deltas", [])
@@ -314,18 +346,29 @@ def add_semantic_entities(records, old, new, budget):
         new_node = new.get(row.get("new_node_id"))
         old_parent = old.get(old_node.get("parent_id")) if old_node and old_node.get("parent_id") else None
         new_parent = new.get(new_node.get("parent_id")) if new_node and new_node.get("parent_id") else None
+        tinfo = (row_table_info or {}).get(row_idx)
+        ex_old = tinfo["exclude_old"] if tinfo else []
+        ex_new = tinfo["exclude_new"] if tinfo else []
         if old_node:
             # F-23.2: zero-allocation exact legal token count matching len(tokenize_legal_spans(text)).
-            norm_old = unicodedata.normalize("NFC", old_node["own_text"]).replace("\u00a0", " ").replace("\ufeff", " ")
+            old_scan = _mask_excluded_spans(old_node["own_text"], ex_old) if ex_old else old_node["own_text"]
+            norm_old = unicodedata.normalize("NFC", old_scan).replace("\u00a0", " ").replace("\ufeff", " ")
             budget.charge("b3_token_ops", sum(1 for _ in _TOKEN_RE.finditer(norm_old)), "B3 tokenization")
             row["old_entities"] = extract_entities(
-                old_node, old_parent, parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
+                old_node,
+                old_parent,
+                parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
+                exclude_spans=ex_old or None,
             )
         if new_node:
-            norm_new = unicodedata.normalize("NFC", new_node["own_text"]).replace("\u00a0", " ").replace("\ufeff", " ")
+            new_scan = _mask_excluded_spans(new_node["own_text"], ex_new) if ex_new else new_node["own_text"]
+            norm_new = unicodedata.normalize("NFC", new_scan).replace("\u00a0", " ").replace("\ufeff", " ")
             budget.charge("b3_token_ops", sum(1 for _ in _TOKEN_RE.finditer(norm_new)), "B3 tokenization")
             row["new_entities"] = extract_entities(
-                new_node, new_parent, parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
+                new_node,
+                new_parent,
+                parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
+                exclude_spans=ex_new or None,
             )
         budget.charge("b3_entities", len(row["old_entities"]) + len(row["new_entities"]), "B3 extraction")
         if row["category"] in ("UNCHANGED", "RENUMBERED"):
@@ -337,7 +380,7 @@ def add_semantic_entities(records, old, new, budget):
         row["entity_deltas"] = deltas
         residue_format_only = (
             _has_only_formatting_residue(old_node, new_node, row["word_changes"], deltas)
-            if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED")
+            if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") and not tinfo
             else False
         )
         classification = classify_pair(
@@ -354,17 +397,19 @@ def add_semantic_entities(records, old, new, budget):
         row.update(classification)
         guard_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
-            guard_codes = symmetric_unexplained_changes(
-                old_node["own_text"], old_node["body_offset"],
-                new_node["own_text"], new_node["body_offset"],
-                row["word_changes"], row["entity_deltas"],
-                guard_fn=unexplained_changes,
-                old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
-                new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
-            )
-            row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
-            row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
-            row["needs_review"] = bool(row["warnings"])
+            prose_changes = _filter_opcodes_outside_spans(row["word_changes"], ex_old, ex_new)
+            if prose_changes:
+                guard_codes = symmetric_unexplained_changes(
+                    old_node["own_text"], old_node["body_offset"],
+                    new_node["own_text"], new_node["body_offset"],
+                    prose_changes, row["entity_deltas"],
+                    guard_fn=unexplained_changes,
+                    old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
+                    new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
+                )
+                row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
+                row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
+                row["needs_review"] = bool(row["warnings"])
         # M3 §1.3 Invariant S8 (R4-M3-1): Production unpaired baseline priority floor on F-02 recovery pairs.
         if row.get("_via_recovery_gate") and old_node and new_node:
             del_op = (
@@ -410,6 +455,23 @@ def add_semantic_entities(records, old, new, budget):
             row["review_reasons"] = sorted(set(row["review_reasons"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
             row["needs_review"] = True
             row["review_priority"] = "HIGH" if row["review_priority"] != "CRITICAL" else row["review_priority"]
+        # M8 §3.1 (R4-M8-2, R5-M8-1, N6-1): Merge structured table evidence into owning row.
+        if tinfo:
+            row["table_diffs"] = tinfo["table_diffs"]
+            merged_prio = max_priority(row["review_priority"], tinfo["priority"])
+            merged_warns = set(row["warnings"]) | set(tinfo["warnings"])
+            merged_reasons = set(row["review_reasons"]) | set(tinfo["reasons"]) | set(tinfo["warnings"])
+            merged_signals = set(row["semantic_signals"]) | set(tinfo["signals"])
+            if merged_prio == "CRITICAL":
+                merged_warns.add("CRITICAL_PRIORITY_CHANGE")
+                merged_reasons.add("CRITICAL_PRIORITY_CHANGE")
+            row["review_priority"] = merged_prio
+            row["warnings"] = sorted(merged_warns)
+            row["review_reasons"] = sorted(merged_reasons)
+            row["semantic_signals"] = sorted(merged_signals)
+            row["needs_review"] = bool(row["warnings"])
+            if tinfo["relation_ids"]:
+                row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
 
 
 def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False):
@@ -422,14 +484,36 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
         records = align_documents(old["nodes"], new["nodes"], cfg, budget)
     a, b = compact_document(old, "old"), compact_document(new, "new")
     old_nodes, new_nodes = {n["node_id"]: n for n in a["nodes"]}, {n["node_id"]: n for n in b["nodes"]}
-    add_local_changes(records, old_nodes, new_nodes, budget)
+
+    # Precompute renumbered targets for M8 step (f) cross-reference risk on unchanged table lines (Case A).
+    for row in records:
+        ct, lc = _compute_change_types(
+            row, old_nodes.get(row.get("old_node_id")), new_nodes.get(row.get("new_node_id")), body_format_only=False,
+        )
+        row["change_types"] = ct
+        row["label_change"] = lc
+    pre_renumbered_targets = _build_renumbered_targets(records, old_nodes, new_nodes)
+
+    # M8: Evaluate structured table diffs on paired grids (isolated table_cells / table_entities budget).
+    routing_decisions = [stage1_decision]
+    limitations: list[str] = []
+    relations: list[dict] = []
+    row_table_info, table_relations, table_decisions, table_limitations = evaluate_table_diffs(
+        records, old_nodes, new_nodes, pre_renumbered_targets, budget,
+    )
+    relations.extend(table_relations)
+    routing_decisions.extend(table_decisions)
+    limitations.extend(table_limitations)
+
+    add_local_changes(records, old_nodes, new_nodes, budget, row_table_info=row_table_info)
     # Publish B3 atomically: a resource failure must not leak provisional priorities.
     semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
     semantic_stage = {"status": "COMPLETE", "error": None}
-    routing_decisions = [stage1_decision]
-    limitations: list[str] = []
     try:
-        add_semantic_entities(semantic_records, old_nodes, new_nodes, budget)
+        if row_table_info:
+            add_semantic_entities(semantic_records, old_nodes, new_nodes, budget, row_table_info=row_table_info)
+        else:
+            add_semantic_entities(semantic_records, old_nodes, new_nodes, budget)
     except (AlignmentBudgetError, AlignmentResultTooLargeError) as error:
         semantic_stage = {"status": "INCOMPLETE_BUDGET", "error": {"error_code": error.code, "detail": str(error)}}
         limitations.append("SEMANTIC_ANALYSIS_INCOMPLETE")
@@ -442,10 +526,19 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
             "old_node_ids": [],
             "new_node_ids": [],
         })
-        for row in records:
+        for row_idx, row in enumerate(records):
+            tinfo = row_table_info.get(row_idx)
+            if tinfo:
+                row["table_diffs"] = tinfo["table_diffs"]
+                if tinfo["relation_ids"]:
+                    row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
             row.update(old_entities=[], new_entities=[], entity_deltas=[], semantic_signals=[],
                        review_priority="UNASSESSED", review_reasons=["SEMANTIC_ANALYSIS_INCOMPLETE"],
                        warnings=sorted(set(row["warnings"]) | {"SEMANTIC_ANALYSIS_INCOMPLETE"}), needs_review=True)
+        for rel in relations:
+            rel["review_priority"] = "UNASSESSED"
+            rel["warnings"] = sorted(set(rel["warnings"]) | {"SEMANTIC_ANALYSIS_INCOMPLETE"})
+            rel["needs_review"] = True
         _populate_structural_evidence(records, old_nodes, new_nodes, semantic_complete=False)
     else:
         _populate_structural_evidence(semantic_records, old_nodes, new_nodes, semantic_complete=True)
@@ -454,7 +547,6 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     # Stage 2: Wrap-invariant PARAGRAPH_MOVE detection (M5 §3)
     old_parents_with_children = {n["node_id"] for n in old["nodes"] if n.get("children")}
     new_parents_with_children = {n["node_id"] for n in new["nodes"] if n.get("children")}
-    relations: list[dict] = []
     if shortcut_records is None:
         pm_relations, pm_decisions = detect_paragraph_moves(
             records,

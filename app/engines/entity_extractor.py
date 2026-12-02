@@ -343,13 +343,36 @@ def _date_entity(node, match, claimed):
     return item
 
 
-def extract_entities(node, parent=None, *, max_entities=config.MAX_B3_ENTITIES_PER_NODE, parent_modalities=None):
+def _mask_excluded_spans(text: str, exclude_spans) -> str:
+    """Replace excluded spans with same-length spaces (preserving newlines) so char offsets remain exact."""
+    if not exclude_spans:
+        return text
+    chars = list(text)
+    n = len(chars)
+    for start, end in exclude_spans:
+        s = max(0, start)
+        e = min(n, end)
+        for i in range(s, e):
+            if chars[i] != "\n":
+                chars[i] = " "
+    return "".join(chars)
+
+
+def extract_entities(
+    node,
+    parent=None,
+    *,
+    max_entities=config.MAX_B3_ENTITIES_PER_NODE,
+    parent_modalities=None,
+    exclude_spans=None,
+):
     """Extract explicit entities and optional inherited modality evidence.
 
     Returned values are plain dictionaries so the worker can serialize them before
     the parent process performs strict schema validation.
     """
-    text = node.get("own_text", "")
+    raw_text_full = node.get("own_text", "")
+    text = _mask_excluded_spans(raw_text_full, exclude_spans) if exclude_spans else raw_text_full
     entities = []
     claimed = []
 

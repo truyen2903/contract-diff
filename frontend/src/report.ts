@@ -1,10 +1,39 @@
 import { formatEntityValue } from './entityFormat'
-import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
+import { codePointToUtf16Offsets, renderEvidenceHtml, rowHasVisibleChange } from './evidence'
 import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, priorityLabel, reasonLabel, rowReviewItems } from './semanticStage'
-import type { AlignmentRow, CompactNode, EntityDelta, StructuredResult } from './types'
+import type { AlignmentRow, CompactNode, EntityDelta, Span, StructuredResult, TableDiffResult } from './types'
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] ?? character))
+}
+
+function sliceSpanText(node: CompactNode | null, span: Span | null | undefined): string {
+  if (!node || !span) return '—'
+  const offsets = codePointToUtf16Offsets(node.own_text)
+  const s = Math.max(0, Math.min(span.start, offsets.length - 1))
+  const e = Math.max(s, Math.min(span.end, offsets.length - 1))
+  return node.own_text.slice(offsets[s], offsets[e])
+}
+
+function tableDiffsHtml(tables: TableDiffResult[] | undefined, oldNode: CompactNode | null, newNode: CompactNode | null): string {
+  if (!tables?.length) return ''
+  return tables.map((table) => {
+    const changedRows = table.rows.filter((r) => r.status !== 'UNCHANGED' || r.needs_review)
+    const colNotes = table.columns
+      .filter((c) => c.status !== 'MATCHED')
+      .map((c) => `${escapeHtml(c.status)}: ${escapeHtml(c.old_header ?? c.new_header ?? `Cột ${(c.old_col ?? c.new_col ?? 0) + 1}`)}`)
+    const rowItems = changedRows.map((r) => {
+      const keyLabel = r.row_key ? escapeHtml(r.row_key) : `Dòng ${escapeHtml(String((r.old_row_index ?? r.new_row_index ?? 0) + 1))}`
+      const cells = r.cell_diffs.map((c) => {
+        const hdr = escapeHtml(c.column_header ?? `Cột ${(c.col_index_old ?? c.col_index_new ?? 0) + 1}`)
+        const oldVal = escapeHtml(sliceSpanText(oldNode, c.old_span))
+        const newVal = escapeHtml(sliceSpanText(newNode, c.new_span))
+        return `${hdr}: ${oldVal} → ${newVal}`
+      }).join('; ')
+      return `<li><strong>${escapeHtml(r.status)}</strong> · ${keyLabel} · ${escapeHtml(priorityLabel(r.review_priority))}${cells ? ` — ${cells}` : ''}</li>`
+    }).join('')
+    return `<section class="table-diff"><h3>Bảng #${escapeHtml(String(table.table_index + 1))} · ${escapeHtml(table.table_status)} · ${escapeHtml(priorityLabel(table.review_priority))}</h3>${colNotes.length ? `<p>Thay đổi cột: ${colNotes.join(' · ')}</p>` : ''}${rowItems ? `<ul>${rowItems}</ul>` : ''}</section>`
+  }).join('')
 }
 
 
@@ -56,7 +85,7 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
     const typeNote = row.category === 'UNCHANGED' && rowChangeTypes.length > 0
       ? ` (${rowChangeTypes.join(', ')})`
       : ''
-    return `<article><h2>${escapeHtml(rowLabel(row, oldNode, newNode))}</h2><p><strong>${escapeHtml(row.category + typeNote)}</strong> · ${escapeHtml(priorityLabel(row.review_priority))}${row.needs_review ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    return `<article><h2>${escapeHtml(rowLabel(row, oldNode, newNode))}</h2><p><strong>${escapeHtml(row.category + typeNote)}</strong> · ${escapeHtml(priorityLabel(row.review_priority))}${row.needs_review ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row.table_diffs, oldNode, newNode)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
   }).join('')
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#172033}article{border:1px solid #e4e8ef;border-radius:12px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#9a5a00;font-weight:600}.disclaimer,.warnings{background:#fff7e8;border:1px solid #f1dfb7;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fff4ed;border:1px solid #f4decd;border-radius:6px;padding:8px 10px;font-size:13px;color:#8d5c27}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #edf0f5;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#34445d}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fbe4e5;color:#8e3f42;text-decoration:line-through}.diff-mark.inserted{background:#e2f4e6;color:#2c6840}.diff-mark.modified{background:#fff0d1;color:#865d1c}.diff-mark.label{background:#e8f1fb;color:#2c5684;font-weight:600}.diff-mark.format{background:#eef3fa;color:#4a5d75;border-bottom:1px dashed #8da1bb}.diff-mark.move,.diff-mark.split-merge{background:#eeeafe;color:#5c4da5}.diff-anchor{display:inline-block;color:#2f6fed;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${isSemanticIncomplete(result) ? `<p class="disclaimer">${escapeHtml(incompleteSemanticMessage)}</p>` : ''}${warningsHtml}${list || emptyListMessage}<footer><small>Entity rules ${escapeHtml(result.entity_rules_version)} · Priority rules ${escapeHtml(result.priority_rules_version)}</small></footer></body></html>`
 }

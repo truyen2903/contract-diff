@@ -165,4 +165,60 @@ describe('HTML report', () => {
     expect(html).toContain('ĐIỀU 2')
     expect(html).not.toContain('Hai phiên bản không có thay đổi')
   })
+
+  it('renders table_diffs and escapes XSS payloads in headers, row keys, and cell text', () => {
+    const base = makeResult()
+    const oldText = 'Mã | Đơn giá\nK1 | <script>alert(1)</script>'
+    const newText = 'Mã | Đơn giá\nK1 | <img src=x onerror=alert(2)>'
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes: [{ ...base.old_document.nodes[0], own_text: oldText }] },
+      new_document: { ...base.new_document, nodes: [{ ...base.new_document.nodes[0], own_text: newText }] },
+      alignments: [{
+        ...base.alignments[0],
+        word_changes: [],
+        table_diffs: [{
+          table_index: 0,
+          table_status: 'COMPLETE',
+          has_header: true,
+          key_columns: [0],
+          columns: [{ old_col: 0, new_col: 0, old_header: '<b>Mã</b>', new_header: '<b>Mã</b>', status: 'ADDED' }],
+          rows: [{
+            row_key: '<script>k</script>',
+            old_row_index: 0,
+            new_row_index: 0,
+            old_row_span: { start: 13, end: oldText.length },
+            new_row_span: { start: 13, end: newText.length },
+            status: 'MOVED_AND_MODIFIED',
+            review_priority: 'CRITICAL',
+            cell_diffs: [{
+              col_index_old: 1,
+              col_index_new: 1,
+              column_header: '<img onerror=x>',
+              old_span: { start: 18, end: oldText.length },
+              new_span: { start: 18, end: newText.length },
+              word_changes: [],
+              entity_deltas: [],
+              review_priority: 'CRITICAL',
+              warnings: ['CRITICAL_PRIORITY_CHANGE'],
+              needs_review: true,
+            }],
+            warnings: ['CRITICAL_PRIORITY_CHANGE'],
+            needs_review: true,
+          }],
+          review_priority: 'CRITICAL',
+          warnings: ['CRITICAL_PRIORITY_CHANGE'],
+          needs_review: true,
+        }],
+      }],
+    })
+    expect(html).toContain('Bảng #1')
+    expect(html).toContain('MOVED_AND_MODIFIED')
+    expect(html).toContain('&lt;script&gt;k&lt;/script&gt;')
+    expect(html).toContain('&lt;img onerror=x&gt;')
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;')
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<img src=x')
+  })
 })
