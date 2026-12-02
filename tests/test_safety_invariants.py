@@ -217,3 +217,21 @@ def test_invariant_s8_heuristic_risk_preservation_m3_f02_recovery():
     assert row["review_priority"] == "CRITICAL"
     assert row["needs_review"] is True
     assert "AMBIGUOUS_CLAUSE_ALIGNMENT" in row["warnings"]
+
+
+def test_invariant_s8_heuristic_risk_preservation_m5_paragraph_move():
+    """S8 (M5): PARAGRAPH_MOVE never lowers owning row priority and flags moved money/negation changes."""
+    old_doc = (
+        "Bên mua thanh toán 100.000.000 đồng tiền đặt cọc tại ngân hàng.\n\n"
+        "Bên bán bàn giao chứng từ gốc và biên bản nghiệm thu tại kho hàng trung tâm."
+    )
+    new_doc = (
+        "Bên bán bàn giao chứng từ gốc và biên bản nghiệm thu tại kho hàng trung tâm.\n\n"
+        "Bên mua thanh toán 200.000.000 đồng tiền đặt cọc tại ngân hàng."
+    )
+    res = compare_structured_texts(old_doc, new_doc)
+    StructuredComparisonResponse.model_validate(res)
+    row = res["alignments"][0]
+    assert row["review_priority"] == "CRITICAL"
+    assert row["needs_review"] is True
+    assert "CRITICAL_PRIORITY_CHANGE" in row["warnings"]

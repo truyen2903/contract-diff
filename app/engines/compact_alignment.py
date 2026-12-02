@@ -7,6 +7,7 @@ from app.core import config
 from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, AlignmentResultTooLargeError
 from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
+from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import extract_direct_modalities, extract_entities
 from app.engines.legal_tokens import tokenize_legal_spans
@@ -406,20 +407,36 @@ def add_semantic_entities(records, old, new, budget):
             row["review_priority"] = "HIGH" if row["review_priority"] != "CRITICAL" else row["review_priority"]
 
 
-def build_result(old, new, *, alignment_config=None, budget=None):
+def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False):
     cfg = {**ALIGNMENT_CONFIG, **(alignment_config or {})}
     budget = budget or AlignmentBudget()
-    records = align_documents(old["nodes"], new["nodes"], cfg, budget)
+    stage1_decision, shortcut_records = route_stage1(old, new, force_full_structured=force_full_structured)
+    if shortcut_records is not None:
+        records = shortcut_records
+    else:
+        records = align_documents(old["nodes"], new["nodes"], cfg, budget)
     a, b = compact_document(old, "old"), compact_document(new, "new")
     old_nodes, new_nodes = {n["node_id"]: n for n in a["nodes"]}, {n["node_id"]: n for n in b["nodes"]}
     add_local_changes(records, old_nodes, new_nodes, budget)
     # Publish B3 atomically: a resource failure must not leak provisional priorities.
     semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
     semantic_stage = {"status": "COMPLETE", "error": None}
+    routing_decisions = [stage1_decision]
+    limitations: list[str] = []
     try:
         add_semantic_entities(semantic_records, old_nodes, new_nodes, budget)
     except (AlignmentBudgetError, AlignmentResultTooLargeError) as error:
         semantic_stage = {"status": "INCOMPLETE_BUDGET", "error": {"error_code": error.code, "detail": str(error)}}
+        limitations.append("SEMANTIC_ANALYSIS_INCOMPLETE")
+        routing_decisions.append({
+            "scope": "semantic_stage",
+            "route_class": "BUDGET_LIMITED",
+            "stage1_strategy": stage1_decision["stage1_strategy"],
+            "stage2_actions": ["UNRESOLVED_FALLBACK"],
+            "reason": str(error),
+            "old_node_ids": [],
+            "new_node_ids": [],
+        })
         for row in records:
             row.update(old_entities=[], new_entities=[], entity_deltas=[], semantic_signals=[],
                        review_priority="UNASSESSED", review_reasons=["SEMANTIC_ANALYSIS_INCOMPLETE"],
@@ -428,11 +445,40 @@ def build_result(old, new, *, alignment_config=None, budget=None):
     else:
         _populate_structural_evidence(semantic_records, old_nodes, new_nodes, semantic_complete=True)
         records = semantic_records
-    warnings = sorted({w for row in records for w in row["warnings"]} | set(a["warnings"]) | set(b["warnings"]))
+
+    # Stage 2: Wrap-invariant PARAGRAPH_MOVE detection (M5 §3)
+    old_parents_with_children = {n["node_id"] for n in old["nodes"] if n.get("children")}
+    new_parents_with_children = {n["node_id"] for n in new["nodes"] if n.get("children")}
+    relations: list[dict] = []
+    if shortcut_records is None:
+        pm_relations, pm_decisions = detect_paragraph_moves(
+            records,
+            old_nodes,
+            new_nodes,
+            old_parents_with_children,
+            new_parents_with_children,
+            budget,
+            semantic_complete=(semantic_stage["status"] == "COMPLETE"),
+        )
+        relations.extend(pm_relations)
+        routing_decisions.extend(pm_decisions)
+
+    warnings = sorted(
+        {w for row in records for w in row["warnings"]}
+        | {w for rel in relations for w in rel["warnings"]}
+        | set(a["warnings"])
+        | set(b["warnings"])
+    )
     if semantic_stage["status"] != "COMPLETE":
         warnings = sorted(set(warnings) | {"SEMANTIC_ANALYSIS_INCOMPLETE"})
+    processing_status = "PARTIAL" if (semantic_stage["status"] != "COMPLETE" or limitations) else "COMPLETE"
+    routing_metadata = {
+        "processing_status": processing_status,
+        "decisions": routing_decisions,
+        "limitations": sorted(set(limitations)),
+    }
     return {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
             "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
             "b3_schema_version": "b3-v2", "entity_rules_version": "b3-rules-v1",
             "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage,
-            "relations": []}
+            "relations": relations, "routing_metadata": routing_metadata}
