@@ -1,0 +1,17 @@
+{
+  "disjoint_1250L_median_s": 0.0335,
+  "disjoint_2500L_median_s": 0.0694,
+  "disjoint_doubling_ratio": 2.072,
+  "overlap_tall_2500L_32500W_median_s": 0.1748,
+  "overlap_tall_5000L_65000W_median_s": 0.3721,
+  "overlap_tall_doubling_ratio": 2.129,
+  "http_2x2400L_status": 200,
+  "http_2x2400L_s": 6.921,
+  "extract_3200L_tall_glyph_s": 4.1,
+  "tall_glyph_pdf_bytes": 12275,
+  "tall_glyph_pdf_chars": 178273,
+  "http_2x3200L_tall_glyph_status": 200,
+  "http_2x3200L_tall_glyph_s": 10.361,
+  "http_valid_punct_name_extract_status": 200,
+  "http_valid_punct_name_extract_s": 1.931
+}

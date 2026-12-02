@@ -1,0 +1,25 @@
+﻿[PASS] M6_zero_existing_limits_raised
+[PASS] M3_F03A_cross_article_move_priority
+[PASS] M3_F03C_format_only_money_does_not_mask_prose_to_LOW
+[PASS] M3_F10_ben_phai_party_noun_no_bogus_modality
+[PASS] M4_paragraph_boundaries_recorded
+[PASS] M4_table_grid_parse_cap_4000
+[PASS] M5_wrap_invariance_zero_false_paragraph_moves
+[PASS] M7_IM7_1_exception_edit_plus_moved_money_keeps_both_CRITICAL
+[PASS] M7_IM7_1_altered_money_part_keeps_CRITICAL
+[PASS] M7_N5_3_pairing_status_enum_im7
+[PASS] M7_N5_3_pairing_status_enum_im7_alt
+[PASS] M7_N5_3_pairing_status_enum_f03a
+[PASS] M8_IM8_1_Part1_CaseE_deleted_currency_col_CRITICAL
+[PASS] M8_IM8_1_Part2_table_overflow_CRITICAL_and_unrelated_clause_COMPLETE_HIGH
+[PASS] M8_REFUSED_IRREGULAR_preserves_B3_CRITICAL
+[PASS] M9_1_and_N4_1_forced_coarse_fallback_HIGH_PARTIAL
+[PASS] M9_F18_N4_9_all_3_routes_sanitize_filename
+[PASS] M9_AN7_combining_mark_boundary
+[PASS] M8_R4_M8_1_changed_header_percentage_CRITICAL_needs_review
+[PASS] M8_N5_4_header_currency_only_matches_flat_baseline_no_fake_money
+[PASS] M8_N6_2_added_table_row_priority_at_least_HIGH
+[PASS] M7_N5_2_percent_drop_refuses_verbatim_downgrade
+[PASS] M9_F09_NFD_vs_NFC_negation_quiet_and_no_spurious_diff
+
+=== ADVERSARIAL PROBE SUMMARY: 0 failures ===

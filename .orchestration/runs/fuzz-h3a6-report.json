@@ -1,0 +1,350 @@
+{
+  "schema": "aedd-fuzz-report-v1",
+  "milestone": "H3a6",
+  "base_commit": "4cb6259",
+  "target_file": "app/engines/change_guard.py",
+  "target_sha256": "93fcc31054146f5e7b14ec9afa8bce3bcd814c9b78572b55fcd888ce8d890c7b",
+  "seed": 20261201,
+  "command": ".orchestration\\repro\\fuzz_change_guard.py --seed 20261201 --cases 5000 --output .orchestration\\runs\\fuzz-h3a6-report.json",
+  "generator_spec": {
+    "vocab_size": 108,
+    "clause_tokens_range": [
+      4,
+      18
+    ],
+    "mutations": [
+      "replace",
+      "insert",
+      "delete",
+      "swap",
+      "nfd",
+      "fresh"
+    ],
+    "includes_nfd": true,
+    "includes_astral": true,
+    "includes_invalid_entity_spans": true,
+    "malformed_opcode_cases": 500
+  },
+  "input_distribution": {
+    "total_cases": 5000,
+    "nfd_cases": 1732,
+    "astral_cases": 575,
+    "with_random_entity_deltas": 1572,
+    "malformed_opcode_cases": 500
+  },
+  "properties": {
+    "exceptions": 0,
+    "malformed_exceptions": 0,
+    "nondeterminism": 0,
+    "mode_a_mirrored_opcode_asymmetry": 0,
+    "mode_b_diff_words_asymmetry": 93,
+    "mode_b_note": "change_guard is strictly symmetric under mirrored opcodes (Mode A == 0). Mode B asymmetries reflect upstream difflib.SequenceMatcher non-symmetric alignment in text_diff.diff_words."
+  },
+  "mode_a_asymmetry_samples": [],
+  "mode_b_asymmetry_samples": [
+    {
+      "case": 39,
+      "old": "cấm\n \ndối\n \nquyền\n \n5 chẳng. \n\n",
+      "new": "cấm\n \ndối\n \n5 \nquyền\n chẳng. \n\n",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 59,
+      "old": "bản %. \n \n ba, nhất",
+      "new": "ba, %. \n \n bản nhất",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 208,
+      "old": "chỉ_- 5\n \nphải miễn cấm 5\nmua",
+      "new": "chỉ_- \nphải 5\n miễn cấm 5\nmua",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 253,
+      "old": "- 5\n \n1/-5, vấn có\n \ndối, –5 vấn thể\nhàng-đầu, lận-chưa_lận túi",
+      "new": "- 5\n \n1/-5, vấn có\n \ndối, –5 vấn thể\nhàng-đầu, túi lận-chưa_lận",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 339,
+      "old": "phép-thống\n \n−5-1/-5_quyền",
+      "new": "\n−5-1/-5_quyền phép-thống\n",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 510,
+      "old": "%\ndối, miễn + 5-trăm\nphép. 😀\nI giao 5.000 bên 5.000. mua",
+      "new": "%\ndối, miễn + giao 😀\nI 5-trăm\nphép. 5.000 bên 5.000. mua",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 617,
+      "old": "vận miễn_túi -5 vấn",
+      "new": "vận -5 miễn_túi vấn",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 672,
+      "old": "gói bên-05/03/2026 giao",
+      "new": "bên-05/03/2026 gói giao",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 697,
+      "old": "lệ\nkhí đơn\n \n%_I phải-vận tư mười ,-tập chân 10 cảng nhận",
+      "new": "lệ\nkhí đơn\n \n%_I phải-vận tư mười ,-tập chân nhận cảng 10",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    },
+    {
+      "case": 712,
+      "old": "chẳng\n \n10, 10_gian. , bản, ½ . nhất IV\nhồ. khí",
+      "new": "\n10, chẳng\n 10_gian. , bản, ½ . nhất IV\nhồ. khí",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "difflib.SequenceMatcher non-symmetric opcode partitioning"
+    }
+  ],
+  "multi_point_scaling": {
+    "mixed_clauses": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4958,
+        "opcodes": 74,
+        "elapsed_seconds": 0.022201,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9983,
+        "opcodes": 149,
+        "elapsed_seconds": 0.04456,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.014,
+        "time_ratio_vs_5k": 2.007
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24991,
+        "opcodes": 373,
+        "elapsed_seconds": 0.118146,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.041,
+        "time_ratio_vs_5k": 5.322
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49982,
+        "opcodes": 746,
+        "elapsed_seconds": 0.231614,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.081,
+        "time_ratio_vs_5k": 10.433
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99964,
+        "opcodes": 1492,
+        "elapsed_seconds": 0.49214,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.162,
+        "time_ratio_vs_5k": 22.167
+      }
+    ],
+    "dense_numbers_and_entities": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4977,
+        "opcodes": 79,
+        "elapsed_seconds": 0.022025,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9954,
+        "opcodes": 158,
+        "elapsed_seconds": 0.056954,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 2.586
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24948,
+        "opcodes": 396,
+        "elapsed_seconds": 0.127758,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.013,
+        "time_ratio_vs_5k": 5.801
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49959,
+        "opcodes": 793,
+        "elapsed_seconds": 0.265644,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.038,
+        "time_ratio_vs_5k": 12.061
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99981,
+        "opcodes": 1587,
+        "elapsed_seconds": 0.516468,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.089,
+        "time_ratio_vs_5k": 23.449
+      }
+    ],
+    "dense_negations_and_modals": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4940,
+        "opcodes": 76,
+        "elapsed_seconds": 0.041161,
+        "result": [
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9945,
+        "opcodes": 153,
+        "elapsed_seconds": 0.068125,
+        "result": [
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.013,
+        "time_ratio_vs_5k": 1.655
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24960,
+        "opcodes": 384,
+        "elapsed_seconds": 0.156372,
+        "result": [
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.053,
+        "time_ratio_vs_5k": 3.799
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49985,
+        "opcodes": 769,
+        "elapsed_seconds": 0.297025,
+        "result": [
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.118,
+        "time_ratio_vs_5k": 7.216
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99970,
+        "opcodes": 1538,
+        "elapsed_seconds": 0.665509,
+        "result": [
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.237,
+        "time_ratio_vs_5k": 16.168
+      }
+    ]
+  },
+  "runtime_seconds": 8.498,
+  "exit_code": 0
+}

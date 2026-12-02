@@ -1,0 +1,49 @@
+{
+  "audit_date": "2026-12-01",
+  "scope": "Gate 7 & Gate 11 baseline (pre-M2, H3a8 + isolated SEC-F15.2-A pending Codex Gate 6)",
+  "secret_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "frontend_xss_sink_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "backend_dangerous_primitive_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "route_filename_sanitization": [
+    {
+      "route_file": "app/api/routes/documents.py",
+      "uses_safe_filename": false,
+      "planned_fix_milestone": "M9 (P7-HARDENING)"
+    },
+    {
+      "route_file": "app/api/routes/comparisons.py",
+      "uses_safe_filename": false,
+      "planned_fix_milestone": "M9 (P7-HARDENING)"
+    },
+    {
+      "route_file": "app/api/routes/structured.py",
+      "uses_safe_filename": true,
+      "planned_fix_milestone": null
+    }
+  ],
+  "csp_and_http_hardening": {
+    "frontend_index_has_csp_meta": true,
+    "frontend_index_has_no_referrer": true,
+    "frontend_index_object_src_none": true,
+    "frontend_index_base_uri_none": true,
+    "backend_has_body_limit_middleware": true,
+    "backend_strips_validation_input": true,
+    "report_ts_has_escapeHtml": true,
+    "report_ts_has_csp_meta_in_exported_html": true
+  },
+  "frozen_pilot_integrity": {
+    "demo_git_diff_6dd3d8c_output_empty": true,
+    "aedd_git_diff_6dd3d8c_output_empty": true,
+    "demo_output_file_count": 372,
+    "demo_output_tree_sha256_16": "0f9efc23a0c372e9"
+  }
+}

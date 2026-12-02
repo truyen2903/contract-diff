@@ -1,0 +1,76 @@
+{
+  "revision_id": "rev1",
+  "recovered_from": "transcript_full.jsonl (exact write_file payload)",
+  "files": {
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "737ffdb458f34ac1eb466df664a56e5f78c024af5930ff0fe84c7c9bd44f0eab",
+      "sha256_12": "737ffdb458f3",
+      "bytes": 11368,
+      "lines": 89,
+      "transcript_line": 183
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "98bcadcc6908c7c2937047bb8344ea28dce07a2dbfa2fed5c1a84bacda18c35f",
+      "sha256_12": "98bcadcc6908",
+      "bytes": 13808,
+      "lines": 142,
+      "transcript_line": 136
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "781284b60df6810f9f99d162d7197f12b91c02f86583ad4944007ba9c9a27ae5",
+      "sha256_12": "781284b60df6",
+      "bytes": 10127,
+      "lines": 97,
+      "transcript_line": 136
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "04d5127e576ad6617ec815ea5b44b04ee9d8924e74f8456b815d296d1b6db289",
+      "sha256_12": "04d5127e576a",
+      "bytes": 8564,
+      "lines": 96,
+      "transcript_line": 142
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "32c94ba427d450a725f0ac755e2cfb6180eded44210727512682863ac704342f",
+      "sha256_12": "32c94ba427d4",
+      "bytes": 5266,
+      "lines": 60,
+      "transcript_line": 142
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "09927e72097ed93804f7a01b5aa70ee6eb64b39ad3f14eb1d44c83ccac1a24f7",
+      "sha256_12": "09927e72097e",
+      "bytes": 9440,
+      "lines": 88,
+      "transcript_line": 142
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "5397186a41198bafdaa70cd63ecdf881861b41250864615894e5ca2f7fba6fce",
+      "sha256_12": "5397186a4119",
+      "bytes": 6503,
+      "lines": 67,
+      "transcript_line": 148
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "2c615c589479df5ac6a6141ff7ac4766762f9c2aa7213356a4207d57ec44891c",
+      "sha256_12": "2c615c589479",
+      "bytes": 4963,
+      "lines": 60,
+      "transcript_line": 148
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "6a017b5630c25cb309ea975c468bed89283130753853a182979dadd467a2b72d",
+      "sha256_12": "6a017b5630c2",
+      "bytes": 5583,
+      "lines": 54,
+      "transcript_line": 148
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "099462355aba6ef555cbadbea3ced826bdba62fa16dd1a8f18a22383e5f93296",
+      "sha256_12": "099462355aba",
+      "bytes": 9533,
+      "lines": 63,
+      "transcript_line": 183
+    }
+  }
+}

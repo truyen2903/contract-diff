@@ -1,0 +1,13 @@
+# Codex Task Package — M6 (`P4-PRUNING`): Exact Candidate Pruning, Source-Verified Vectorization & Fenwick LIS (Revision 3)
+
+- **Specs (read verbatim):** `.orchestration/specs/SHARED-DATA-MODEL.md` (Rev 3) + `.orchestration/specs/M6-Phase4-pruning-scalability-spec.md` (Rev 3)
+- **Precondition:** `M5` (`P3-ROUTER`) passed Gate 6 & committed; Claude Revision 3 Design Review `APPROVED` for `M6`.
+- **Workspace:** `C:\Users\Admin\contract-diff-aedd` (`aedd/integration`). Never touch `C:\Users\Admin\contract-diff` or `output/`.
+- **Allowed Write Scope:** `app/core/config.py` (only new `MAX_INDEX_POSTINGS = 2_000_000`; NEVER raise existing limits!), `app/engines/{alignment_budget,clause_aligner,similarity,compact_alignment}.py`, `app/extractors/pdf_extractor.py`, `tests/test_pruning_differential.py`.
+
+## Key Requirements (Revision 3)
+1. **Source-Verified Exact Subtree Vectorization (`M6-1`, `F-21A`):** Per `app/engines/similarity.py:38-55`, `char_features` pads each whitespace word independently — therefore article `char_features` is the **exact plain sum** of child `char_features` (ZERO cross-space boundary char n-grams!). For `word_features`, add boundary bigram `(last_word(prev), first_word(curr))` ONLY across consecutive **word-bearing** parts (skipping empty and punctuation-only parts!).
+2. **Equal-Key Hash Join BEFORE E2 Prefix Filtering:** Unconditionally add ALL equal-key pairs `(u, v)` (including `key == ""` empty/punctuation-only bodies and short keys `< 20`) before dual-channel IDF prefix filtering (`E1`/`E2`, guarded by `tau_lex_floor > 0`).
+3. **Restated 3-Condition E5 Title Skip + Budget Discipline (`M6-2`, `SDM-2`):** Add `MAX_INDEX_POSTINGS = 2_000_000`; use exact `alignment_budget.py:24-33` resource names; treat pruned `self.scores[u].get(v)` cleanly as `None`; skip title Levenshtein under E5 ONLY when all 3 conditions hold (`ub < threshold` AND `>= 3` strictly better confirmed candidates on both `u` and `v`), and recompute lazily in `recover()` across scope transitions.
+4. **Exact Fenwick Tree `weighted_lis` + `F-23.1`/`F-23.2`:** Store `((weight, count, -disp), -edge_index)` bit-identical to $O(K^2)$ reference; single-pass PDF layout where differential-verified; remove discarded `tokenize_legal_spans` allocation.
+5. **Mandatory Verification:** 500-part randomized Counter equality test (empty/punct/1-char), differential test WITH and WITHOUT E5, 200+ dense-ref differential cases (`tau_lex_floor=0`, empty bodies, ties), 500 Fenwick perms, `dev_over_budget` `ok 230/230` without raising existing limits, **`tests/test_safety_invariants.py` (`X-1`)**, full pytest, `14/14` compat, `27/27` harness. Do NOT commit or push.

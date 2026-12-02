@@ -1,0 +1,12 @@
+# Codex Task Package — M4 (`P1`, Revision 4): Unified Document Representation
+
+- **Specs (read verbatim):** `.orchestration/specs/SHARED-DATA-MODEL.md` (Locked Rev 4, `7e3308682434`) + `.orchestration/specs/M4-Phase1-unified-doc-spec.md` (Locked Rev 4, `d1e8d4406abb`)
+- **Precondition:** `M3` passed Gate 6 & committed. (`M4` design LOCKED APPROVED in `reviews/REV4-delta-challenge-claude.md` with note `N4-4`.)
+- **Workspace:** `C:\Users\Admin\contract-diff-aedd` (`aedd/integration`). Never touch `C:\Users\Admin\contract-diff` or `output/`.
+- **Allowed Write Scope:** `app/parsers/{contract_parser,sentence_splitter}.py`, `app/extractors/{layout_cleaner,pdf_extractor}.py`, `app/engines/{similarity,change_guard,compact_alignment}.py`, `app/schemas/{alignment,structure}.py`, `tests/{test_unified_document,test_contract_parser,test_safety_invariants}.py`.
+
+## Key Requirements (Locked Rev 4 + Note `N4-4`)
+1. **P1-NOSPACE & Abbreviation-Safe 4-Rule Heading Precedence (`M4-3`, `N-M4-1`):** Missing-space `2.Tên` / `1.2.Nội` grammar with uppercase + `CURRENCY_START` (`JPY`/`VNÐ`/`VNĐ`/`Đồng`) + file-extension guards + possessive `DELIMITED_REST`; 4-rule inline heading precedence with `has_inline_body` excluding case-insensitive `_VI_ABBREVIATIONS` (`Q.`, `TP.`, `Tp.`, `P.`, `TNHH.`) from Rule 2 `". "` delimiter!
+2. **Pre-Filter `line_index`-Gap `paragraph_boundaries` + `H6-7` Wiring (`M4-1`, `N-M4-2`):** Derive `paragraph_boundaries` (capped 256) from same-page `line_index` gaps & PDF vertical gaps BEFORE blank-line filtering, wire into `change_guard._adjacent()` cleanly, and implement internal wrap-invariant `sentence_splitter.py` (0 JSON bytes).
+3. **Span-Only Capped `table_grids: list[TableGrid]` (`M4-2`, `M4-3`, `R3-X1`, `N4-4`):** Full `PIPE`/`TAB`/`PDF_GEOMETRY` detection attached to owning `TABLE`/`ARTICLE`/`CLAUSE` (2-level tree preserved, empty cell `start==end` legal per `N-SDM-1`), parser cap `MAX_PARSE_TABLE_CELLS = 4_000` (`TABLE_GRID_TOO_LARGE`), 2-col signature & bilingual parallel-prose refusal rules. **Note `N4-4`:** Capture per-word x-coordinates (`extract_words`) in `pdf_extractor.py` for `PDF_GEOMETRY` column detection (while preserving `page.close()` & Layer A/B/C guards from `SEC-F15.2-A/B`!).
+4. **Mandatory Verification:** All tests in `M4-Phase1-unified-doc-spec.md §4` (incl. `Q. Bình Thạnh` `N-M4-1`, `H6-7` blank-line modal break, near-500k table cap, frozen M2 `b3-v2` compat), **`tests/test_safety_invariants.py` (`S1`–`S8`)**, full pytest, `14/14` compat, `27/27` harness. Do NOT commit or push.

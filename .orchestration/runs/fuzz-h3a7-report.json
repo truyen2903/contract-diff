@@ -1,0 +1,1443 @@
+{
+  "schema": "aedd-fuzz-report-v2",
+  "milestone": "H3a7",
+  "base_commit": "4cb6259",
+  "target_file": "app/engines/change_guard.py",
+  "target_sha256": "87a414bd47db47e17976607c99fc12dee345390b8f019d6aa488cc49463dc03e",
+  "seed": 20261201,
+  "command": ".orchestration\\repro\\fuzz_change_guard.py --seed 20261201 --cases 5000 --output .orchestration\\runs\\fuzz-h3a7-report.json",
+  "input_distribution": {
+    "total_cases": 5000,
+    "delta_free_cases": 3423,
+    "with_random_entity_deltas": 1577,
+    "nfd_cases": 1736,
+    "astral_cases": 519,
+    "malformed_opcode_cases": 500
+  },
+  "properties": {
+    "exceptions": 0,
+    "malformed_exceptions": 0,
+    "nondeterminism": 0,
+    "mode_a_mirrored_opcode_asymmetry": "0/5000",
+    "symmetric_guard_mode_b_asymmetry": "0/5000",
+    "raw_unexplained_changes_mode_b_asymmetry": "72/3423",
+    "raw_mode_b_one_sided_silent": 63,
+    "raw_mode_b_both_different_codes": 9,
+    "raw_mode_b_root_cause_breakdown": {
+      "sequencematcher_tiebreak_number_reorder": 49,
+      "token_reclassification_on_reorder": 14,
+      "sequencematcher_tiebreak_negation_context": 4,
+      "sequencematcher_tiebreak_mixed_reorder": 5
+    }
+  },
+  "metamorphic_safety_oracle": {
+    "cases_per_property": 300,
+    "negation_deletion_violations": 0,
+    "number_mutation_violations": 0,
+    "samples": []
+  },
+  "mode_a_asymmetry_samples": [],
+  "symmetric_mode_b_asymmetry_samples": [],
+  "all_raw_mode_b_asymmetries": [
+    {
+      "case": 114,
+      "old": "+5-làm-.5-½ + 5_lệ, ngành_phương\nm²\n-½ bên -5 khí +05/03/2026 −5 làm năm",
+      "new": "+5-làm-.5-½ + 5_lệ, ngành_phương\nm²\n-½ bên khí -5 +05/03/2026 −5 làm năm",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 182,
+      "old": "1/-5\n \ncước quý. –5",
+      "new": "1/-5\n \ncước –5 quý.",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 187,
+      "old": "10\nquý khí. phép_giao --USD không_thống_bản ≥-5_đường_đường",
+      "new": "10\nquý khí. phép_giao ≥-5_đường_đường không_thống_bản --USD",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 419,
+      "old": "ngành được\n \n05/03/2026 ~-5_gian khách . quyền chuyển, một_năm\n. triệu-rửa, (5.000)",
+      "new": "\n05/03/2026 được\n ngành ~-5_gian khách . quyền chuyển, một_năm\n. triệu-rửa, (5.000)",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 696,
+      "old": "\n\n nghĩa-được gói. 5\n \nphép 😀\ncảng đầu cước\n \nlận\nmiễn",
+      "new": "dối vấn\nphép\nbốn_ngành B\n \nđầu miễn\n \n😀 5 –5",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 4,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 792,
+      "old": "(5%)_triệu ngân USD quyền\n|-5|",
+      "new": "ngân (5%)_triệu USD quyền\n|-5|",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 896,
+      "old": "rửa thống. + 5, 1/-5-mua_chẳng chân. trăm gói-thể cấm ,5_- 5",
+      "new": "rửa thống. + 5, 1/-5-mua_chẳng chân. cấm gói-thể trăm ,5_- 5",
+      "fwd": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 1073,
+      "old": "cảng-bốn chân chân mua_đầu 05/03/2026\n \n\n_phải",
+      "new": "cảng-bốn chân 05/03/2026\n mua_đầu chân \n\n_phải",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1093,
+      "old": "(5.000) .5-cần\nB 1/-5. chuyển, sơ, lận_thể nghĩa :-mua\n \n5 nhất. gói\nA-- 5",
+      "new": "(5.000) .5-cần\nB 1/-5. chuyển, sơ, lận_thể \n5 :-mua\n nghĩa nhất. gói\nA-- 5",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 1105,
+      "old": "rửa. mười hòa\n+ 5 A chân",
+      "new": "mười rửa. hòa\n+ 5 A chân",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1222,
+      "old": "VNĐ-đơn (5.000), trá. ba làm",
+      "new": "VNĐ-đơn (5.000), ba trá. làm",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1263,
+      "old": "đường tỷ_triệu ~-5 chưa cấm đường, - 5",
+      "new": "tỷ_triệu đường ~-5 chưa cấm đường, - 5",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1317,
+      "old": "m²\n \ngói\ntập_-½, bên ~-5 được",
+      "new": "m²\n \ngói\ntập_-½, bên được ~-5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1383,
+      "old": "thuê\n \nbao (5%). vụ thống",
+      "new": "(5%). \nbao thuê\n vụ thống",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1483,
+      "old": "thể-giao, (5%)\n05/03/2026.5 B. , phương cấm-– khí",
+      "new": "thể-giao, phương B. , (5%)\n05/03/2026.5 cấm-– khí",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1608,
+      "old": "cần. ngành_vấn ngân miễn-phải, trá",
+      "new": "cần. ngành_vấn miễn-phải, ngân trá",
+      "fwd": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_negation_context"
+    },
+    {
+      "case": 1720,
+      "old": "nhất\nthuê_hàng_\n\n, hồ tập :. ba",
+      "new": "nhất\nthuê_hàng_\n\n, hồ tập ba :.",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1847,
+      "old": "năm. nhận lận triệu -. bốn",
+      "new": "năm. nhận lận triệu bốn -.",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 1851,
+      "old": "phương \n\n-( 5.000 ) vận-có_trá. :",
+      "new": "phương 5.000 \n\n-( ) vận-có_trá. :",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1958,
+      "old": "gian ≥-5_(5%) bán. (5%)",
+      "new": "≥-5_(5%) gian bán. (5%)",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1964,
+      "old": "bản. |-5|\n– gian, %_tập tỷ miễn, mua nhận, đơn_1/-5",
+      "new": "bản. tỷ gian, %_tập |-5|\n– miễn, mua nhận, đơn_1/-5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1978,
+      "old": "nhất_phương +5. trăm. .-lệ",
+      "new": "nhất_phương .-lệ trăm. +5.",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 1988,
+      "old": ":\nI. đầu, đơn\n \nthống nên đầu_đầu\n \nlàm bên +05/03/2026_phép. khách-bên",
+      "new": ":\nI. đầu, đơn\n \nthống nên đầu_đầu\n \nlàm +05/03/2026_phép. bên khách-bên",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2003,
+      "old": "+05/03/2026-5.000 cảng\n \n+05/03/2026",
+      "new": "cảng\n +05/03/2026-5.000 \n+05/03/2026",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2021,
+      "old": "±5 B-😀-.",
+      "new": "B-😀-. ±5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2028,
+      "old": "thống_phải. nên, giao 10-tỷ. “-5”\nnghĩa\n \n\n \n",
+      "new": "thống_phải. 10-tỷ. giao nên, “-5”\nnghĩa\n \n\n \n",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2193,
+      "old": "≥-5 : hãng-bản khí",
+      "new": ": ≥-5 hãng-bản khí",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2250,
+      "old": "-5\nđược nhất, chẳng thứ-;. bao 5.000 nghĩa. −5 nên_thể",
+      "new": "-5\nđược nhất, chẳng thứ-;. bao nghĩa. 5.000 −5 nên_thể",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2628,
+      "old": "05/03/2026, - 5, bao-+5-chẳng\n \nthuê\n \nbản phương",
+      "new": "05/03/2026, - 5, \nbản \nthuê\n bao-+5-chẳng\n phương",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_mixed_reorder"
+    },
+    {
+      "case": 2660,
+      "old": "thuê tỷ-một, quyền triệu-cước, tư-1/-5",
+      "new": "tỷ-một, thuê quyền triệu-cước, tư-1/-5",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2686,
+      "old": "bán\n \ntỷ IV. ( 5.000 ) USD",
+      "new": "bán\n IV. \ntỷ ( 5.000 ) USD",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 2695,
+      "old": "khí 1/-5. ( 5.000 )_chưa_bán-không-😀, IV, chuyển giờ 05/03/2026.5-−5, gian 10, năm không - 5",
+      "new": "khí 1/-5. ( 5.000 )_chưa_bán-không-😀, IV, chuyển giờ 05/03/2026.5-−5, gian 10, không năm - 5",
+      "fwd": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 2728,
+      "old": "- chỉ triệu-5.000",
+      "new": "- triệu-5.000 chỉ",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 2769,
+      "old": "- + 5 không bốn nhận hàng_quý tập",
+      "new": "- không 5 + bốn nhận hàng_quý tập",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 2778,
+      "old": "khí, ngày thứ “-5”\n\n\n \nchẳng tư nhất_~-5 \n \n. hai khí giao",
+      "new": "khí, ngày thứ “-5”\n\n\n \nchẳng tư \n. \n nhất_~-5 hai khí giao",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 2968,
+      "old": ". ½-khí - 5. :\nchưa_dối miễn-chân_–5 IV_hồ + 5_hồ. nên",
+      "new": ". ½-khí - 5. :\nchưa_dối IV_hồ miễn-chân_–5 + 5_hồ. nên",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_mixed_reorder"
+    },
+    {
+      "case": 2994,
+      "old": "phép IV .5 vấn",
+      "new": "phép IV vấn .5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3211,
+      "old": "khí\n≥-5, túi\nphương B gian_-",
+      "new": "túi\nphương khí\n≥-5, B gian_-",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3244,
+      "old": "VNĐ \n năm ;\nvật mười-VNĐ-rửa\n“-5”",
+      "new": "năm \n VNĐ ;\nvật mười-VNĐ-rửa\n“-5”",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 3332,
+      "old": "rửa hòa-hồ cảng--5",
+      "new": "rửa cảng--5 hòa-hồ",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3398,
+      "old": "05/03/2026.5, khách “-5” chỉ mua",
+      "new": "05/03/2026.5, “-5” khách chỉ mua",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3462,
+      "old": "giao 10\n\n \n 1/-5-m²\n \nbên lận mười gói_mười B-😀 hồ thống .-chỉ",
+      "new": "giao 10\n\n \n \nbên 1/-5-m²\n lận mười gói_mười B-😀 hồ thống .-chỉ",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3482,
+      "old": "hàng-(5%) trá mười\n\n \n –5-không",
+      "new": "trá hàng-(5%) mười\n\n \n –5-không",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3498,
+      "old": "½. nghĩa_gian giờ",
+      "new": "nghĩa_gian ½. giờ",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3660,
+      "old": "lận. rửa. mười ½\nbán nhận. hàng. chân\n \n.",
+      "new": "lận. rửa. mười chân\n nhận. hàng. ½\nbán \n.",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3826,
+      "old": "+ 5\nchẳng --10 –5 thuê",
+      "new": "+ 5\nchẳng --10 thuê –5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3890,
+      "old": "-5 khí, sơ-triệu",
+      "new": "sơ-triệu khí, -5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 3914,
+      "old": "gian-nghĩa_B cần_A, phải-lận-(5%)\nbán, ba_≥-5-mười_cấm 1/-5 %. ±5 vật",
+      "new": "gian-nghĩa_B cần_A, phải-lận-(5%)\nbán, %. 1/-5 ba_≥-5-mười_cấm ±5 vật",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_negation_context"
+    },
+    {
+      "case": 3916,
+      "old": "phương thống miễn_( 5.000 ). mua trăm có_trăm. sơ, I_½ vật phải (5%) vấn_rửa năm_nhất",
+      "new": "phương thống miễn_( 5.000 trăm mua ). có_trăm. sơ, I_½ vật phải (5%) vấn_rửa năm_nhất",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 3936,
+      "old": "gói\nhãng cần. miễn VNĐ, 1/-5-bán + 5\n5.000 miễn\n \n(5.000)-miễn bao. quyền khí chưa, (5.000)",
+      "new": "gói\nhãng cần. miễn VNĐ, 1/-5-bán + 5\n5.000 miễn\n \n(5.000)-miễn bao. quyền khí (5.000) chưa,",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_mixed_reorder"
+    },
+    {
+      "case": 3970,
+      "old": "vật cấm-nhận-5 chưa",
+      "new": "cấm-nhận-5 vật chưa",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_mixed_reorder"
+    },
+    {
+      "case": 4081,
+      "old": "(5.000) , năm nhất trăm\nnghĩa",
+      "new": ", (5.000) năm nhất trăm\nnghĩa",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4083,
+      "old": "\n \n\nlận\nchưa + 5 chẳng -, đầu\nnhất_trăm. tỷ\n \nUSD",
+      "new": "\n \n\nlận\nchưa + 5 -, chẳng đầu\nnhất_trăm. tỷ\n \nUSD",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_negation_context"
+    },
+    {
+      "case": 4155,
+      "old": "1/-5, phép-nhất_IV\n \n( 5.000 ). ½",
+      "new": "phép-nhất_IV\n 1/-5, \n( 5.000 ). ½",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4185,
+      "old": "cấm_m² bán\n, túi_+ 5\n \n\n, cấm_- 5\n \ntỷ chuyển. “-5”\n \nngân. cước, cần mười-túi",
+      "new": "cấm_m² bán\n, túi_+ 5\n \n\n, cấm_- 5\n \ntỷ chuyển. \nngân. “-5”\n cước, cần mười-túi",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4230,
+      "old": "một_(5%) làm, hàng",
+      "new": "làm, một_(5%) hàng",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4287,
+      "old": "5 vụ\n \nbao rửa\n \nthiết −5\n–5 phép thể\nhãng-cần ½ hãng + 5. khách\n \nngày",
+      "new": "vụ\n 5 \nbao rửa\n \nthiết −5\n–5 phép thể\nhãng-cần ½ hãng + 5. khách\n \nngày",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4299,
+      "old": "một\n \n−5. quyền, trăm",
+      "new": "một\n quyền, \n−5. trăm",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4309,
+      "old": "giao. giao. m². + 5 nên \n\n có. ba ( 5.000 )-triệu, vận có\n \n−5",
+      "new": "giao. giao. m². + 5 nên \n\n có. ba ( 5.000 có\n vận )-triệu, \n−5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 4351,
+      "old": "một 05/03/2026 được ngành_I\n \ncó. một 10_gói B-ngành bên hàng\nlận_IV",
+      "new": "một 05/03/2026 được ngành_I\n \ncó. một bên B-ngành 10_gói hàng\nlận_IV",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 4363,
+      "old": "chuyển gói ±5 thứ túi + 5 bao tư-lận\nngành + 5 dối .5",
+      "new": "chuyển gói ±5 thứ túi + 5 bao tư-lận\nngành + dối 5 .5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 4492,
+      "old": "phải, ,5_triệu :\n \nba. 05/03/2026.5, % hòa-giao. phép (5.000)_hãng",
+      "new": "phải, ,5_triệu \nba. :\n 05/03/2026.5, % hòa-giao. phép (5.000)_hãng",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4528,
+      "old": "-½\n \nnăm-túi-vấn\n \ndối",
+      "new": "\ndối \nnăm-túi-vấn\n -½\n",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4536,
+      "old": "giờ-: +05/03/2026_cấm ,5-+5",
+      "new": "+05/03/2026_cấm giờ-: ,5-+5",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE",
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4539,
+      "old": "đầu-cảng. chân cấm-\n\n ngày I, miễn\n \nnên-bên nghĩa\n \nvận, thuê--5",
+      "new": "đầu-cảng. chân cấm-\n\n ngày I, miễn\n \nnên-bên thuê--5 \nvận, nghĩa\n",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4583,
+      "old": "tư\nquyền thiết phải, hàng\n \n(5%)",
+      "new": "tư\nquyền thiết phải, \n(5%) hàng\n",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4739,
+      "old": "chẳng\n+5 😀\nlàm chẳng_đầu_cần trăm. vụ_gian bốn_vụ chân chuyển\n\n\n;",
+      "new": "chẳng\n+5 😀\nlàm trăm. chẳng_đầu_cần vụ_gian bốn_vụ chân chuyển\n\n\n;",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_negation_context"
+    },
+    {
+      "case": 4811,
+      "old": "~-5\n- 5, bên\nnhận\n-5, miễn nhận đường - hai miễn tỷ_miễn nên",
+      "new": "~-5\n- 5, bên\nnhận\n-5, miễn nhận hai - đường miễn tỷ_miễn nên",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4885,
+      "old": "05/03/2026.5 - miễn thứ\n \nlận",
+      "new": "miễn - 05/03/2026.5 thứ\n \nlận",
+      "fwd": [
+        "UNEXPLAINED_NEGATION_CHANGE"
+      ],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_mixed_reorder"
+    },
+    {
+      "case": 4898,
+      "old": "chỉ lận rửa -5 😀. quý",
+      "new": "chỉ lận rửa quý 😀. -5",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    },
+    {
+      "case": 4901,
+      "old": "ba\n \ngói lệ\n+ 5, -. quý-hòa nhất 10 lận_+ 5 nhận triệu",
+      "new": "ba\n \ngói lệ\n+ 5, -. quý-hòa nhất lận_+ 10 5 nhận triệu",
+      "fwd": [],
+      "rev": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "token_reclassification_on_reorder"
+    },
+    {
+      "case": 4917,
+      "old": "đơn m²-\n khách",
+      "new": "m²-\n đơn khách",
+      "fwd": [
+        "UNEXPLAINED_NUMBER_CHANGE"
+      ],
+      "rev": [],
+      "fwd_opcodes": 2,
+      "rev_opcodes": 2,
+      "root_cause": "sequencematcher_tiebreak_number_reorder"
+    }
+  ],
+  "multi_point_scaling_7_profiles_3_repeats": {
+    "no_entities": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4984,
+        "approx_tokens": 1157,
+        "entity_deltas": 0,
+        "opcodes": 89,
+        "median_seconds": 0.020967,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9968,
+        "approx_tokens": 2314,
+        "entity_deltas": 0,
+        "opcodes": 178,
+        "median_seconds": 0.045278,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 2.159
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24976,
+        "approx_tokens": 5798,
+        "entity_deltas": 0,
+        "opcodes": 446,
+        "median_seconds": 0.112607,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.011,
+        "time_ratio_vs_5k": 5.371
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49952,
+        "approx_tokens": 11596,
+        "entity_deltas": 0,
+        "opcodes": 892,
+        "median_seconds": 0.222496,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.022,
+        "time_ratio_vs_5k": 10.612
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99960,
+        "approx_tokens": 23205,
+        "entity_deltas": 0,
+        "opcodes": 1785,
+        "median_seconds": 0.62376,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.056,
+        "time_ratio_vs_5k": 29.75
+      }
+    ],
+    "sparse_entities": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4984,
+        "approx_tokens": 1157,
+        "entity_deltas": 5,
+        "opcodes": 89,
+        "median_seconds": 0.032275,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9968,
+        "approx_tokens": 2314,
+        "entity_deltas": 9,
+        "opcodes": 178,
+        "median_seconds": 0.041525,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 1.287
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24976,
+        "approx_tokens": 5798,
+        "entity_deltas": 23,
+        "opcodes": 446,
+        "median_seconds": 0.112776,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.011,
+        "time_ratio_vs_5k": 3.494
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49952,
+        "approx_tokens": 11596,
+        "entity_deltas": 45,
+        "opcodes": 892,
+        "median_seconds": 0.242403,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.022,
+        "time_ratio_vs_5k": 7.511
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99960,
+        "approx_tokens": 23205,
+        "entity_deltas": 90,
+        "opcodes": 1785,
+        "median_seconds": 0.484869,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.056,
+        "time_ratio_vs_5k": 15.023
+      }
+    ],
+    "dense_entities": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4984,
+        "approx_tokens": 1157,
+        "entity_deltas": 178,
+        "opcodes": 89,
+        "median_seconds": 0.021121,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9968,
+        "approx_tokens": 2314,
+        "entity_deltas": 356,
+        "opcodes": 178,
+        "median_seconds": 0.044527,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 2.108
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24976,
+        "approx_tokens": 5798,
+        "entity_deltas": 892,
+        "opcodes": 446,
+        "median_seconds": 0.112823,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.011,
+        "time_ratio_vs_5k": 5.342
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49952,
+        "approx_tokens": 11596,
+        "entity_deltas": 1784,
+        "opcodes": 892,
+        "median_seconds": 0.238358,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.022,
+        "time_ratio_vs_5k": 11.285
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99960,
+        "approx_tokens": 23205,
+        "entity_deltas": 3570,
+        "opcodes": 1785,
+        "median_seconds": 0.501715,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.056,
+        "time_ratio_vs_5k": 23.754
+      }
+    ],
+    "overlapping_entities": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4984,
+        "approx_tokens": 1157,
+        "entity_deltas": 178,
+        "opcodes": 89,
+        "median_seconds": 0.020959,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9968,
+        "approx_tokens": 2314,
+        "entity_deltas": 356,
+        "opcodes": 178,
+        "median_seconds": 0.044297,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 2.114
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24976,
+        "approx_tokens": 5798,
+        "entity_deltas": 892,
+        "opcodes": 446,
+        "median_seconds": 0.114594,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.011,
+        "time_ratio_vs_5k": 5.468
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49952,
+        "approx_tokens": 11596,
+        "entity_deltas": 1784,
+        "opcodes": 892,
+        "median_seconds": 0.249215,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.022,
+        "time_ratio_vs_5k": 11.891
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99960,
+        "approx_tokens": 23205,
+        "entity_deltas": 3570,
+        "opcodes": 1785,
+        "median_seconds": 0.489417,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.056,
+        "time_ratio_vs_5k": 23.351
+      }
+    ],
+    "many_opcodes": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4984,
+        "approx_tokens": 1157,
+        "entity_deltas": 0,
+        "opcodes": 267,
+        "median_seconds": 0.021608,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9968,
+        "approx_tokens": 2314,
+        "entity_deltas": 0,
+        "opcodes": 534,
+        "median_seconds": 0.068297,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.0,
+        "time_ratio_vs_5k": 3.161
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24976,
+        "approx_tokens": 5798,
+        "entity_deltas": 0,
+        "opcodes": 1338,
+        "median_seconds": 0.172128,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.011,
+        "time_ratio_vs_5k": 7.966
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49952,
+        "approx_tokens": 11596,
+        "entity_deltas": 0,
+        "opcodes": 2676,
+        "median_seconds": 0.33638,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.022,
+        "time_ratio_vs_5k": 15.567
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99960,
+        "approx_tokens": 23205,
+        "entity_deltas": 0,
+        "opcodes": 5355,
+        "median_seconds": 0.587061,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.056,
+        "time_ratio_vs_5k": 27.169
+      }
+    ],
+    "long_repeated_sequences": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4965,
+        "approx_tokens": 1146,
+        "entity_deltas": 0,
+        "opcodes": 1,
+        "median_seconds": 0.023699,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9970,
+        "approx_tokens": 2301,
+        "entity_deltas": 0,
+        "opcodes": 1,
+        "median_seconds": 0.053018,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.008,
+        "time_ratio_vs_5k": 2.237
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24985,
+        "approx_tokens": 5766,
+        "entity_deltas": 0,
+        "opcodes": 1,
+        "median_seconds": 0.131353,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.032,
+        "time_ratio_vs_5k": 5.543
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 50010,
+        "approx_tokens": 11541,
+        "entity_deltas": 0,
+        "opcodes": 1,
+        "median_seconds": 0.296085,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.073,
+        "time_ratio_vs_5k": 12.494
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99995,
+        "approx_tokens": 23076,
+        "entity_deltas": 0,
+        "opcodes": 1,
+        "median_seconds": 0.528937,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.14,
+        "time_ratio_vs_5k": 22.319
+      }
+    ],
+    "pathological_nfd_and_oversized_spelled": [
+      {
+        "target_chars": 5000,
+        "actual_chars": 4960,
+        "approx_tokens": 880,
+        "entity_deltas": 20,
+        "opcodes": 80,
+        "median_seconds": 0.022198,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 1.0,
+        "time_ratio_vs_5k": 1.0
+      },
+      {
+        "target_chars": 10000,
+        "actual_chars": 9982,
+        "approx_tokens": 1771,
+        "entity_deltas": 41,
+        "opcodes": 161,
+        "median_seconds": 0.046043,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 2.013,
+        "time_ratio_vs_5k": 2.074
+      },
+      {
+        "target_chars": 25000,
+        "actual_chars": 24986,
+        "approx_tokens": 4433,
+        "entity_deltas": 101,
+        "opcodes": 403,
+        "median_seconds": 0.113052,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 5.037,
+        "time_ratio_vs_5k": 5.093
+      },
+      {
+        "target_chars": 50000,
+        "actual_chars": 49972,
+        "approx_tokens": 8866,
+        "entity_deltas": 202,
+        "opcodes": 806,
+        "median_seconds": 0.26637,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 10.075,
+        "time_ratio_vs_5k": 12.0
+      },
+      {
+        "target_chars": 100000,
+        "actual_chars": 99944,
+        "approx_tokens": 17732,
+        "entity_deltas": 403,
+        "opcodes": 1612,
+        "median_seconds": 0.491745,
+        "result": [
+          "UNEXPLAINED_NUMBER_CHANGE",
+          "UNEXPLAINED_NEGATION_CHANGE"
+        ],
+        "char_ratio_vs_5k": 20.15,
+        "time_ratio_vs_5k": 22.153
+      }
+    ]
+  },
+  "runtime_seconds": 31.616,
+  "exit_code": 0
+}

@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-02",
+  "command": "C:\\Users\\Admin\\contract-diff\\.venv\\Scripts\\python.exe C:\\Users\\Admin\\contract-diff-aedd\\.orchestration\\repro\\calibrate_sec15b_memory.py",
+  "git_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "seed": 20261201,
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.3",
+    "pdfplumber_version": "0.11.10",
+    "pdfminer_version": "20260107",
+    "host_ram_free_gib_at_start": 9.2,
+    "host_ram_total_gib": 31.31,
+    "ram_gate_gib": 8.0
+  },
+  "artifact_hashes": {
+    "app/core/config.py": "5613e3af094af8024c1afafebbd304124f320ac70d5e1e6c9a90ebed27b74c27",
+    "app/core/worker.py": "76c862df5c4fc64847f2546ad2cb2470c8672648923c39fe1e73c0a2f1b756bf",
+    "app/extractors/pdf_extractor.py": "cb6fba10ee9377edcd0c33e80aaeda6ea5a77ab9f71d5259f0dbbcfa62926d5e",
+    "app/core/jobs.py": "13656e9afa440b2a1544a728c0bace254d184d807231fbe4e56ce0e9ecd5f064"
+  },
+  "production_limits_unmodified": {
+    "MAX_PDF_PAGES": 100,
+    "MAX_TEXT_CHARS": 500000,
+    "MAX_STRUCTURE_NODES": 3000,
+    "MAX_WORKER_MEMORY_BYTES": 805306368,
+    "MAX_WORKER_MEMORY_MIB": 768,
+    "MAX_WORKER_AS_BYTES": 1610612736,
+    "MAX_PDF_STREAM_BYTES": 33554432,
+    "MAX_PDF_TOTAL_STREAM_BYTES": 67108864,
+    "MAX_PDF_PAGE_DECODED_CHARS": 200000,
+    "MAX_PDF_PAGE_OPS": 100000,
+    "MAX_PDF_TOTAL_OPS": 1500000,
+    "MAX_PDF_XOBJECT_DEPTH": 16,
+    "MAX_PDF_XOBJECT_CALLS": 10000
+  },
+  "formula": "ceil_64MiB(max(768 MiB, 2.5 * measured_structured_500k_peak_private_bytes))",
+  "recommended_max_worker_memory_bytes": 805306368,
+  "recommended_max_worker_memory_mib": 768,
+  "configured_meets_formula": true,
+  "valid_near_limit_fixtures": {
+    "provenance": {
+      "old_pdf": {
+        "builder": "build_near_limit_contract_pdf",
+        "seed": 20261201,
+        "variant": 0,
+        "num_pages": 94,
+        "byte_size": 91618,
+        "sha256": "a723bb02ea30b34adc8df3ce53964aaa2b1baa33631f4bc75b9b7316856b7095",
+        "estimated_chars_with_joins": 497908,
+        "actual_pages": 94,
+        "actual_extracted_chars": 497908
+      },
+      "new_pdf": {
+        "builder": "build_near_limit_contract_pdf",
+        "seed": 20261201,
+        "variant": 1,
+        "num_pages": 94,
+        "byte_size": 91621,
+        "sha256": "7a0800e2f057e8efe2f0b3ce25ec7c12a58f1db5730d5b23bb3dddeacb2be2fc",
+        "estimated_chars_with_joins": 497908,
+        "actual_pages": 94,
+        "actual_extracted_chars": 497908
+      }
+    },
+    "extract_500k_http_200_e2e": {
+      "endpoint": "/api/v1/documents/extract",
+      "expected_status": 200,
+      "actual_status": 200,
+      "elapsed_seconds": 10.336,
+      "actual_pages": 94,
+      "actual_extracted_chars": 497908,
+      "production_timeout_seconds": 30.0,
+      "production_memory_mib": 768
+    },
+    "structured_2x493k_probe_2048mib": {
+      "outcome": "OK",
+      "elapsed_seconds": 18.075,
+      "peak_private_bytes": 116445184,
+      "peak_private_mib": 111.05,
+      "expected_outcome": "OK",
+      "measurement_note": "2048 MiB memory-headroom probe running unmodified compare_structured_pdf_files under unmodified 30.0s timeout.",
+      "old_pages": 94,
+      "new_pages": 94,
+      "old_extracted_chars": 497908,
+      "new_extracted_chars": 497908,
+      "old_nodes": 22,
+      "new_nodes": 22,
+      "alignments": 22,
+      "semantic_stage": "INCOMPLETE_BUDGET"
+    },
+    "structured_2x493k_under_prod_cap": {
+      "outcome": "OK",
+      "elapsed_seconds": 18.445,
+      "peak_private_bytes": 116039680,
+      "peak_private_mib": 110.66,
+      "expected_outcome": "OK",
+      "unmodified_production_limits": true
+    },
+    "structured_2x246k_within_30s_http_200_e2e": {
+      "endpoint": "/api/v1/comparisons/structured/pdf",
+      "expected_status": 200,
+      "actual_status": 200,
+      "elapsed_seconds": 21.425,
+      "response_bytes": 1060936,
+      "old_pages": 94,
+      "new_pages": 94,
+      "old_nodes": 22,
+      "new_nodes": 22,
+      "alignments": 22,
+      "semantic_stage": "INCOMPLETE_BUDGET",
+      "old_sha256": "a723bb02ea30b34adc8df3ce53964aaa2b1baa33631f4bc75b9b7316856b7095",
+      "new_sha256": "7a0800e2f057e8efe2f0b3ce25ec7c12a58f1db5730d5b23bb3dddeacb2be2fc",
+      "production_timeout_seconds": 30.0,
+      "production_memory_mib": 768
+    },
+    "image_heavy_8page_a4_69_6mb": {
+      "outcome": "OK",
+      "elapsed_seconds": 1.467,
+      "peak_private_bytes": 61530112,
+      "peak_private_mib": 58.68,
+      "expected_outcome": "OK",
+      "actual_pages": 8,
+      "fixture_sha256": "1abf0b60d2bf231209bd4c43c604ef382b756b9bfc4c350d705d5289ebcc30a5"
+    },
+    "per_glyph_positioned_5page": {
+      "outcome": "OK",
+      "elapsed_seconds": 2.44,
+      "peak_private_bytes": 95866880,
+      "peak_private_mib": 91.43,
+      "expected_outcome": "OK",
+      "actual_pages": 5,
+      "fixture_sha256": "06f52e9ebd18b2867acccfeeb19034c10966fc78e6bd30ddfa04924a47695250"
+    }
+  },
+  "over_limit_rejection_fixtures": {
+    "over_page_limit_101p": {
+      "outcome": "PDFPageLimitError",
+      "error_detail": "Tệp PDF vượt quá 100 trang",
+      "elapsed_seconds": 1.959,
+      "peak_private_bytes": 62038016,
+      "peak_private_mib": 59.16,
+      "expected_outcome": "PDFPageLimitError",
+      "provenance": {
+        "builder": "build_over_page_limit_pdf",
+        "num_pages": 101,
+        "byte_size": 36880,
+        "sha256": "8f9a00f38a51bbb7b999f57150c1c0d029cdc1a4e4a52bac9b1bbe110f754340",
+        "expected_error": "PDFPageLimitError"
+      }
+    },
+    "over_text_limit_96p_500k_plus": {
+      "outcome": "TextTooLongError",
+      "error_detail": "văn bản trích xuất vượt quá 500000 ký tự",
+      "elapsed_seconds": 9.959,
+      "peak_private_bytes": 105107456,
+      "peak_private_mib": 100.24,
+      "expected_outcome": "TextTooLongError",
+      "provenance": {
+        "builder": "build_near_limit_contract_pdf",
+        "seed": 20261201,
+        "variant": 0,
+        "num_pages": 96,
+        "byte_size": 93541,
+        "sha256": "821d844319a1d49436ef2436cc08eb745d8cff43bf8693ed5e4d3d1aebad5b27",
+        "estimated_chars_with_joins": 508456
+      }
+    }
+  },
+  "pathological_resource_exhaustion_fixtures": {
+    "v1a_nested_flate_40mb": {
+      "outcome": "PDFResourceLimitError",
+      "error_detail": "Stream nén PDF vượt quá giới hạn giải nén cho phép",
+      "elapsed_seconds": 1.804,
+      "peak_private_bytes": 127725568,
+      "peak_private_mib": 121.81,
+      "expected_outcome": "PDFResourceLimitError",
+      "fixture_sha256": "60977dd5272bc3c0c7a6c0eacfd22862d87f3d5d97c90c5502b7dd653ffec1c7",
+      "fixture_bytes": 793
+    },
+    "v2a_tounicode_expansion": {
+      "outcome": "PDFResourceLimitError",
+      "error_detail": "Số ký tự giải mã trên một trang PDF vượt quá giới hạn (200000)",
+      "elapsed_seconds": 1.86,
+      "peak_private_bytes": 94138368,
+      "peak_private_mib": 89.78,
+      "expected_outcome": "PDFResourceLimitError",
+      "fixture_sha256": "5637062450f5cf1d0b1d4c1f5508af387a4fb96d2ac9f342170f147458b2c2ab",
+      "fixture_bytes": 1842
+    },
+    "v3_nonpainting_110k_ops": {
+      "outcome": "PDFResourceLimitError",
+      "error_detail": "Trang PDF vượt quá giới hạn 100000 toán tử",
+      "elapsed_seconds": 1.909,
+      "peak_private_bytes": 95641600,
+      "peak_private_mib": 91.21,
+      "expected_outcome": "PDFResourceLimitError",
+      "fixture_sha256": "1e0e68ed3559fcbb0bc0443c3d4f21ca2a86d16ad4237a1faf62c32d8f40d3f6",
+      "fixture_bytes": 3383
+    },
+    "isb2_xobject_shallow_wide": {
+      "outcome": "PDFResourceLimitError",
+      "error_detail": "Tệp PDF vượt quá giới hạn 10000 lần gọi Form XObject",
+      "elapsed_seconds": 2.343,
+      "peak_private_bytes": 66998272,
+      "peak_private_mib": 63.89,
+      "expected_outcome": "PDFResourceLimitError",
+      "fixture_sha256": "840668b198a2f87a01cda17abad95bf1962ccdf49fc17369ee7475c9a81a764b",
+      "fixture_bytes": 2724
+    }
+  }
+}

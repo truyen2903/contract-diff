@@ -1,0 +1,19 @@
+{
+  "integration_head": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0",
+  "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "avail_phys_gib": 7.832,
+  "locked_specs_count": 14,
+  "locked_specs_all_match": true,
+  "demo_output_tree_oid": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+  "int_output_tree_oid": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+  "frozen_pilot_intact": true,
+  "secret_hits": [],
+  "dangerous_py_hits": [],
+  "frontend_xss_hits": [],
+  "safe_filename_routes": {
+    "app/api/routes/documents.py": true,
+    "app/api/routes/comparisons.py": true,
+    "app/api/routes/structured.py": true
+  },
+  "zero_ai_attribution_in_commits": true
+}

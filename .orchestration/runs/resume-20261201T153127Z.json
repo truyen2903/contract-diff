@@ -1,0 +1,114 @@
+{
+  "timestamp_utc": "20261201T153127Z",
+  "mode": "MODE_B_MANUAL_HANDOFF",
+  "resource_check": {
+    "free_gib_observed": 7.06,
+    "required_gib": 8.0,
+    "decision": "DO_NOT_START_HEAVY_TASKS",
+    "polling": false
+  },
+  "review6": {
+    "path": "reviews/REV6-micro-delta-claude.md",
+    "present_at_resume": false,
+    "action": "retain 11 existing locked approvals; do not lock pending M8/ALGORITHM"
+  },
+  "combined": {
+    "commit": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+    "prepared_snapshot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\aedd-resume-20261201T153127Z\\combined-07d9d2d",
+    "snapshot_manifest_sha256": "300b64df0c2dcefadf4e4e7631659eab9deba434b75c66066a94af2bd8a51d50",
+    "files": 353,
+    "regression": "NOT_RUN_RESOURCE_GUARD",
+    "demo_head": "2239b82dd6e5ec3ff78a9fd4c3264154cf56dc2c",
+    "demo_fast_forward": false,
+    "regression_worktree": "C:/Users/Admin/contract-diff-combined-07d9d2d",
+    "regression_worktree_head_verified": true
+  },
+  "sec15b": {
+    "calibration_report_present": false,
+    "full_regression_evidence_present": false,
+    "calibration_fixture_probe": {
+      "method": "AST-isolated builder; compressed content captured without PDF parsing or worker startup",
+      "pages": 140,
+      "logical_text_chars": 290454,
+      "max_pages": 100,
+      "target_chars": 495000,
+      "passes_fixture_requirements": false
+    },
+    "fixture_correction_required": true,
+    "calibration_must_verify_configured_cap": true,
+    "additional_calibration_gaps": [
+      "Current builder emits ASCII Dieu headings, which do not match the parser ARTICLE regex; validate structured fixture admission, not just page/char counts.",
+      "Structured peak is measured with a hardcoded 2048 MiB cap; no second structured run under configured MAX_WORKER_MEMORY_BYTES exists despite the comment.",
+      "Require positive OS peak telemetry, actual near-500k extracted chars <=100 pages, configured-cap success and required HTTP 200 proof before treating calibration as complete."
+    ]
+  },
+  "m2": {
+    "full_regression_evidence_present": false,
+    "build_evidence_present": false,
+    "hash_table_entries": 22
+  },
+  "package": {
+    "path": "prompts/CODEX-SEC15B-M2-REVIEW-PACKAGE.md",
+    "status": "DRAFT_HOLD",
+    "hash_transcription_repairs": [
+      {
+        "task": "P2.a",
+        "file": "app/engines/entity_delta.py",
+        "old": "cc27cc57de9f5df65a2b88960c5f3aded32836551e97b1daea3299787fd6009",
+        "sha256": "cc27cc57de9f5df65a2b88960c5f3aded32836551e97b1daea3299787fd06009"
+      },
+      {
+        "task": "P2.a",
+        "file": "tests/test_structured_jobs.py",
+        "old": "50162647ab082a5844e66f80bd66b63a80233dd3c85b46b07a87d8d70193d675f2",
+        "sha256": "50162647ab082a5844e66f80bd66b63a80233dd3c85b46b07a87d70193d675f2"
+      }
+    ]
+  },
+  "production_changes": false,
+  "git_changes": "created clean detached regression worktree only; existing HEADs/indices/history unchanged",
+  "push": false,
+  "sequential_pending_queue": [
+    {
+      "task": "combined-07d9d2d",
+      "requires_free_gib": 8,
+      "worktree": "C:/Users/Admin/contract-diff-combined-07d9d2d",
+      "checks": [
+        "full backend pytest",
+        "frontend smoke/required regression",
+        "Phase A compatibility",
+        "frozen pilot integrity"
+      ],
+      "on_pass": "fast-forward demo to 07d9d2d; remove sec15a worktree only after verified clean and preserved commit"
+    },
+    {
+      "task": "SEC-F15.2-B",
+      "requires_free_gib": 8,
+      "checks": [
+        "correct/admit calibration fixture under existing production limits",
+        "measure near-500k structured worker peak",
+        "verify configured cap and formula and actual HTTP 200",
+        "write calibration JSON with source hashes",
+        "full backend pytest"
+      ]
+    },
+    {
+      "task": "P2.a",
+      "requires_free_gib": 8,
+      "checks": [
+        "full backend pytest",
+        "frontend vite build",
+        "retain existing LABEL/compatibility evidence"
+      ]
+    },
+    {
+      "task": "SEC15B-M2-Gate6",
+      "checks": [
+        "all preceding heavy evidence exists and passes",
+        "refresh exact hash tables",
+        "remove DRAFT/HOLD only then",
+        "independent reviewer; no self approval"
+      ]
+    }
+  ]
+}

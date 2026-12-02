@@ -1,0 +1,403 @@
+{
+ "P0": {
+  "status": "PASSED",
+  "date": "2026-12-01",
+  "evidence": [
+   "harness aedd-dev-v2 independently verified",
+   "runs/before-6dd3d8c-v2.json",
+   "supervisor approved (reviews/P0.5-V4-agy.md)",
+   "audit adjudicated in known-issues.md"
+  ]
+ },
+ "H1-H2": {
+  "status": "PASSED",
+  "date": "2026-12-01",
+  "evidence": [
+   "1019 backend tests (Claude run)",
+   "reviews/H-R3-agy.md blockers fixed, approved in reviews/H-R4-agy.md",
+   "F-01 and F-14 no longer reproduce",
+   "check_phase_a_compat output identical to base",
+   "merged into phase-a-hardening (f24137a, 4cb6259)"
+  ]
+ },
+ "H3": {
+  "status": "PASSED",
+  "milestone": "H3a8",
+  "date": "2026-12-01",
+  "commit": "2239b82dd6e5ec3ff78a9fd4c3264154cf56dc2c",
+  "demo_fast_forwarded": true,
+  "reviewer": "codex",
+  "review_report": "reviews/H3a8-SEC15A-R-codex.md",
+  "evidence": [
+   "VERDICT_H3A8: APPROVED (reviews/H3a8-SEC15A-R-codex.md; H7-B1, H7-B2, H7-B3, H7-N1 CLOSED; 1 optional LOW backlog note O-H8-1)",
+   "1487/1487 full backend pytest, 31/31 frontend Vitest + tsc/oxlint/vite build, 228 independent probes + 264 mask checks + 1200 metamorphic, headless Chrome blank-PDF upload/HTML/PDF export",
+   "Committed 2239b82 on aedd/integration and fast-forwarded into phase-a-hardening; rollback tag rollback-pre-h3a8 at 4cb6259; frozen pilot output untouched"
+  ]
+ },
+ "SEC-F15.2-A": {
+  "status": "PASSED",
+  "design_status": "APPROVED_LOCKED_REV3",
+  "design_sha256_12": "c55d2bb3ed8b",
+  "branch_commit": "c78da2c201a9344e6ca23529d181c5e0c176d9dd",
+  "integration_commit": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "demo_fast_forwarded": true,
+  "reviewer": "codex",
+  "review_report": "reviews/H3a8-SEC15A-R-codex.md",
+  "evidence": [
+   "VERDICT_SEC15A: APPROVED (reviews/H3a8-SEC15A-R-codex.md; all 16 acceptance conditions VERIFIED)",
+   "Combined 07d9d2d (H3a8 + SEC-F15.2-A) full backend pytest: 1495/1495 passed in 119.94s (FreeGiB=8.05), 14/14 Phase A compat diffs=[], 27/27 harness (runs/after-07d9d2d-combined-verify.json)",
+   "Fast-forwarded C:\\Users\\Admin\\contract-diff (phase-a-hardening) to 07d9d2d (rollback tag rollback-pre-sec15a at 2239b82); demo smoke PASSED; frozen output/ untouched (diff len 0); clean contract-diff-sec15a & temp combined worktrees removed"
+  ],
+  "heavy_verification_status": "VERIFIED_PASSED",
+  "resume_evidence": ".orchestration/runs/resume-20261201T153127Z.json",
+  "rollback_tag": "rollback-pre-sec15a"
+ },
+ "SEC-F15.2-B": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_status": "APPROVED_LOCKED_REV4",
+  "design_sha256_12": "e7c052d74c80",
+  "branch": "aedd/sec-f15-2b",
+  "worktree": "C:\\Users\\Admin\\contract-diff-aedd",
+  "conditions": [
+   "I-SB-1",
+   "I-SB-2",
+   "I-SB-3"
+  ],
+  "spec": "specs/SEC-F15-2B-pdf-dos-hardening-spec.md",
+  "prompt": "prompts/SEC-F15-2B-pdf-dos-hardening.md",
+  "review_package": "prompts/CODEX-SEC15B-R3-MICRO-DELTA-PACKAGE.md",
+  "expected_review_report": "reviews/SEC15B-R3-codex.md",
+  "evidence": [
+   "Full backend pytest: 1510/1510 passed in 137.54s (FreeGiB=11.94 -> 11.96; incl. 15/15 test_pdf_dos_hardening.py, 37/37 unmodified test_comparison_service.py, 8/8 test_pdf_streaming_limit.py, 33/33 test_process_isolation.py, 16/16 test_safety_invariants.py)",
+   "Empirical calibration (runs/sec-f15-2b-calibration.json, unmodified prod limits 100p/500k/30s/768MiB): 94p 497,908 chars extract HTTP 200 (18.965s), 2x94p structured peak 113.2 MiB (2048 MiB probe) / 111.26 MiB (768 MiB prod cap OK), recommended=768 MiB == configured=768 MiB, 2x48p structured HTTP 200 (21.413s), 8p 69.6 MB image-heavy OK (58.77 MiB), 5p per-glyph OK (92.68 MiB), over-limit 101p/96p properly rejected, all 4 DoS vectors PDFResourceLimitError <128 MiB",
+   "14/14 Phase A API compat matched (exit 0); 27/27 AEDD harness repeat 3 (runs/after-sec15b-verify-final.json); clean M2 git apply --check (exit 0)",
+   "R2 fixes (SEC-B1 fail-closed Job Object/RLIMIT_AS + SEC-B2 _fast_prescan_stream_ops/_extract_page_fast/V2b bfrange/<2s bounds): 1514/1514 full backend pytest (143.50s), unmodified 30s/768MiB 2x94p structured HTTP 200 in 21.425s (peak 111.05 MiB, runs/sec-f15-2b-calibration.json), 14/14 Phase A compat vs 07d9d2d, 27/27 harness repeat 3 (runs/after-sec15b-r2-verify.json).",
+   "R3 micro-delta fix (SEC-B2 exact contiguous _FAST_OP_TOKEN_RE + delimiter stack + multi-stream guard + self-contained 94p test): 0/15,000 random 1-&2-stream + 0/1,536 byte-position differential mismatches vs PDFContentParser; targeted 114/114 pytest 0 skipped (100.50s), 14/14 Phase A compat vs 07d9d2d, 27/27 deterministic harness (runs/after-sec15b-r3-verify.json), clean M2 5c4f88b git apply --check exit 0; full 1,515-test suite deferred under RAM gate (AvailPhys=4.79 GiB < 8.0 GiB).",
+   "VERDICT_SEC15B: APPROVED (reviews/SEC15B-R3-codex.md, 11/11 hashes MATCH, SEC-B2 CLOSED). Committed on aedd/sec-f15-2b (46e939b) and cleanly integrated onto aedd/integration (979cc8c)."
+  ],
+  "heavy_verification_status": "VERIFIED_PASSED",
+  "calibration_status": "VERIFIED_PASSED",
+  "calibration_report": ".orchestration/runs/sec-f15-2b-calibration.json",
+  "r1_review_report": "reviews/SEC15B-M2-R-codex.md",
+  "r1_verdict": "CHANGES_REQUIRED (SEC-B1, SEC-B2)",
+  "code_gate6_approved": true,
+  "r2_review_report": "reviews/SEC15B-M2-R2-codex.md",
+  "r2_verdict": "CHANGES_REQUIRED (SEC-B1 CLOSED; SEC-B2 valid punctuated PDF Name OPEN)",
+  "date": "2026-12-02",
+  "branch_commit": "46e939b12a46cfc599c33c9fc46990ccf0f1771a",
+  "integration_commit": "979cc8c02476dbaec28e3ef574168f44baca8c3a",
+  "integrated": true,
+  "demo_fast_forwarded": false,
+  "r3_review_report": "reviews/SEC15B-R3-codex.md",
+  "r3_verdict": "APPROVED (SEC-B2 CLOSED; SEC-B1 CLOSED; 11/11 hashes MATCH; deferred combined full regression at >=8 GiB required before demo fast-forward)"
+ },
+ "SHARED-DATA-MODEL": {
+  "status": "DESIGN_APPROVED_LOCKED_REV4",
+  "design_sha256_12": "7e3308682434",
+  "notes": [
+   "N4-1",
+   "N4-2",
+   "N4-3",
+   "DEC-M2-LABEL-SPAN-20261201"
+  ],
+  "spec": "specs/SHARED-DATA-MODEL.md"
+ },
+ "P2.a": {
+  "status": "PASSED",
+  "design_status": "APPROVED_LOCKED_REV4",
+  "design_sha256_12": "e25406e79bf5",
+  "branch": "aedd/m2-p2a",
+  "worktree": "C:\\Users\\Admin\\contract-diff-m2",
+  "notes": [
+   "N4-2",
+   "DEC-M2-LABEL-SPAN-20261201"
+  ],
+  "spec": "specs/M2-P2a-spec.md",
+  "prompt": "prompts/P2a-change-evidence.md",
+  "review_package": "prompts/CODEX-SEC15B-M2-DELTA-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/SEC15B-M2-R2-codex.md",
+  "evidence": [
+   "Full backend pytest: 1520/1520 passed in 117.67s (FreeGiB=11.92 -> 11.84; incl. 25/25 test_change_evidence.py, 16/16 test_safety_invariants.py)",
+   "Frontend full verification: 36/36 Vitest (8/8 files), tsc -b (0 errors), oxlint src (0 warnings/errors), vite build (2138 modules, built in 4.38s)",
+   "HTTP E2E wire-exact match (Response.content == serialize_structured_response, 11367 B, b3-v2); 14/14 Phase A compat matched; 27/27 harness repeat 3 (runs/after-m2-verify.json: 4/4 direct LABEL 1/1); clean git apply --check on final SEC-F15.2-B",
+   "R2 fixes (M2-B1 shared canonical is_polarity_safe_format_only + M2-B2 rowHasVisibleChange/equal-kappa label-format mark + M2-B3 SDM-1 inv 4 empty-cell guard): 1522/1522 full backend pytest (124.00s), 38/38 Vitest (8/8 files) + tsc -b + oxlint (0 warn) + vite build (2.35s), 14/14 Phase A compat vs 07d9d2d, 27/27 harness repeat 3 (runs/after-m2-r2-verify.json), binary git apply --check exit 0 on R2 SEC-F15.2-B.",
+   "VERDICT_M2: APPROVED (reviews/SEC15B-M2-R2-codex.md, 35/35 hashes MATCH; M2-B1, M2-B2, M2-B3 ALL CLOSED). Committed 23 approved files in aedd/m2-p2a as 5c4f88b90844f1c694f3ea5a88a786df366486f7 (zero AI attribution) and fast-forwarded aedd/integration to 5c4f88b90844f1c694f3ea5a88a786df366486f7 (demo phase-a-hardening untouched at 07d9d2d)."
+  ],
+  "heavy_verification_status": "VERIFIED_PASSED",
+  "r1_review_report": "reviews/SEC15B-M2-R-codex.md",
+  "r1_verdict": "CHANGES_REQUIRED (M2-B1, M2-B2, M2-B3)",
+  "code_gate6_approved": true,
+  "date": "2026-12-02",
+  "branch_commit": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+  "integration_commit": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+  "integrated": true,
+  "demo_fast_forwarded": false,
+  "reviewer": "codex",
+  "review_report": "reviews/SEC15B-M2-R2-codex.md",
+  "r2_review_report": "reviews/SEC15B-M2-R2-codex.md",
+  "r2_verdict": "APPROVED (M2-B1, M2-B2, M2-B3 ALL CLOSED; 35/35 hashes MATCH)"
+ },
+ "M3-ALIGN": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "8308f7398724",
+  "notes": [
+   "N5-1"
+  ],
+  "review_report": "reviews/REV5-micro-delta-claude.md",
+  "spec": "specs/M3-alignment-correctness-spec.md",
+  "prompt": "prompts/M3-alignment-correctness.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "f1df8bb4df7b5c782247ca95b816c79e50de88dc",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "evidence": [
+   "Full backend pytest: 1549/1549 passed; 14/14 Phase A compat; 27/27 harness deterministic (runs/after-m3-staging-verify.json); DEC-M3-F19-SUPERMODULAR-20261202 (0/370 & 0/636+ crossings)."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "APPROVED (conditional on prerequisite SEC-F15.2-B & M2 Gate 6; 0 core files touched in R2)",
+  "code_gate6_approved_r1": true,
+  "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files touched in R3 f85334b..fb440b7)",
+  "date": "2026-12-02",
+  "integration_commit": "8ca82b682a72edaa9e397a4c1b8e635c5f0c7206",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as 8ca82b6)"
+ },
+ "P1": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "d1e8d4406abb",
+  "notes": [
+   "N4-4"
+  ],
+  "spec": "specs/M4-Phase1-unified-doc-spec.md",
+  "prompt": "prompts/P1-unified-doc.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "fb440b7739944f5d1cada2a29a5fc1c739bf0941",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CLAUDE-M4-R3-MICRO-DELTA-PACKAGE.md",
+  "expected_review_report": "reviews/M4-R3-claude.md",
+  "evidence": [
+   "Full backend pytest: 1556/1556 passed; 14/14 Phase A compat; 2/2 structure checks (dev_heading_no_space & dev_numeric_non_headings); 27/27 harness deterministic (runs/after-m4-staging-verify.json).",
+   "R2 fix (2e7ff1b, F-M4-1): O((W+L) log(W+L)) sweep-line min-heap page_line_words + single-pass raw_words extraction; 2500L 8.69s->0.0476s (182.5x faster, 1.912x doubling ratio), Claude 2x2400L single-page PDF HTTP 200 in 7.963s (runs/r2-delta-benchmarks.json).",
+   "R3 micro-delta fix (fb440b7, F-M4-2 & F-M4-3): iterative presence segment tree over compressed distinct finite center_y + lazy-deleted per-center line_idx min-heaps + (x0, orig_word_idx) sort (0/40,000 raw differential mismatches vs b7e892d oracle; overlap_tall 2500L=0.1748s -> 5000L=0.3721s ratio=2.129x; Claude 2x3200L tall-glyph PDF HTTP 200 in 10.361s vs base 17.5s; 128/128 targeted staging pytest 0 skipped, 14/14 Phase A compat vs 07d9d2d, 27/27 ok & det dirty=false runs/after-m4-r3-staging-verify.json, runs/r3-delta-benchmarks.json, runs/security-audit-m4-r3-staging.json; full 1,611-test suite deferred under RAM gate AvailPhys=4.79 GiB < 8.0 GiB).",
+   "VERDICT_M4: APPROVED & VERDICT_CROSS_MILESTONE_INTEGRATION: APPROVED (reviews/M4-R3-claude.md, 6/6 hashes MATCH, 160,000/160,000 differential parity 0 diffs). Sequentially integrated onto aedd/integration as 2950cd7."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "CHANGES_REQUIRED (F-M4-1 only)",
+  "r2_review_report": "reviews/M4-M9-R2-claude.md",
+  "r2_verdict": "CHANGES_REQUIRED (F-M4-1 disjoint CLOSED; F-M4-2 overlapping tall-box O(W*A) & F-M4-3 equal-x0 tie order OPEN)",
+  "date": "2026-12-02",
+  "integration_commit": "2950cd7b08e47513955ec9db958dd942b30e8f0f",
+  "demo_fast_forwarded": false,
+  "r3_review_report": "reviews/M4-R3-claude.md",
+  "r3_verdict": "APPROVED (F-M4-2 CLOSED, F-M4-3 CLOSED, 160,000/160,000 oracle parity 0 diffs, 6/6 hashes MATCH; VERDICT_CROSS_MILESTONE_INTEGRATION: APPROVED)"
+ },
+ "P3": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "43bd509c3bbd",
+  "notes": [
+   "N4-5"
+  ],
+  "spec": "specs/M5-Phase3-router-spec.md",
+  "prompt": "prompts/P3-router.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "7779a822d3f4a88ec4479fab2ca5d3898ec2b223",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "evidence": [
+   "Full backend pytest: 1562/1562 passed; 14/14 Phase A compat; 27/27 harness deterministic (runs/after-m5-staging-verify.json); DEC-M5-SENTENCE-FALLBACK-20261202 wrap-invariant PARAGRAPH_MOVE."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "APPROVED (conditional on prerequisite SEC-F15.2-B & M2 Gate 6; 0 core files touched in R2)",
+  "code_gate6_approved_r1": true,
+  "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files touched in R3 f85334b..fb440b7)",
+  "date": "2026-12-02",
+  "integration_commit": "b9f90a480e1d17a6489f0724b1ce02e02192deec",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as b9f90a4)"
+ },
+ "P4": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "2024aecc737c",
+  "spec": "specs/M6-Phase4-pruning-scalability-spec.md",
+  "prompt": "prompts/P4-pruning.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "4dbd6c94efd0a2ac18f0f90496a2ddc7af79e87c",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "evidence": [
+   "Full backend pytest: 1570/1570 passed (153.40s); 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m6-staging-verify.json; dev_over_budget ok 0.536s, pairs 52900->4003, CONTENT 230/230, 0 raised limits)."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "APPROVED (conditional on prerequisite SEC-F15.2-B & M2 Gate 6; 0 core files touched in R2)",
+  "code_gate6_approved_r1": true,
+  "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files touched in R3 f85334b..fb440b7)",
+  "date": "2026-12-02",
+  "integration_commit": "ff7e4ead4f585a4adb26bed2d967706292e72a63",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as ff7e4ea)"
+ },
+ "P5": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "cc72d4ecb1ff",
+  "conditions": [
+   "I-M7-1"
+  ],
+  "notes": [
+   "N5-2",
+   "N5-3"
+  ],
+  "review_report": "reviews/REV5-micro-delta-claude.md",
+  "spec": "specs/M7-Phase5-relationship-recovery-spec.md",
+  "prompt": "prompts/P5-recovery.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "4cb7ae5eadf418d13feec7433855ac8acf020491",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "evidence": [
+   "Full backend pytest: 1584/1584 passed (174.94s, incl. mandatory I-M7-1); 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m7-staging-verify.json)."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "APPROVED (conditional on prerequisite SEC-F15.2-B & M2 Gate 6; 0 core files touched in R2)",
+  "code_gate6_approved_r1": true,
+  "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files touched in R3 f85334b..fb440b7)",
+  "date": "2026-12-02",
+  "integration_commit": "269d055f0f1bf1649c2bf411076b4e1f4b547d87",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as 269d055)"
+ },
+ "P6": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "0b4b4576a13b",
+  "conditions": [
+   "I-M8-1"
+  ],
+  "notes": [
+   "N5-4",
+   "N6-1",
+   "N6-2",
+   "N6-3",
+   "N6-4",
+   "N6-5",
+   "N6-6"
+  ],
+  "review_report": "reviews/REV6-micro-delta-claude.md",
+  "spec": "specs/M8-Phase6-table-diff-spec.md",
+  "prompt": "prompts/P6-tables.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "7ded9f629a366952e4bae1858dbedfc575e5e68b",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "evidence": [
+   "Full backend pytest: 1592/1592 passed (156.69s, incl. mandatory I-M8-1 Parts 1 & 2); frontend 37/37 Vitest + tsc/oxlint/vite; 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m8-staging-verify.json)."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "APPROVED (conditional on prerequisite SEC-F15.2-B & M2 Gate 6; 0 core files touched in R2)",
+  "code_gate6_approved_r1": true,
+  "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files touched in R3 f85334b..fb440b7)",
+  "date": "2026-12-02",
+  "integration_commit": "7e824b3b9240daca65b8cc255a8fae658b949da0",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as 7e824b3)"
+ },
+ "P7": {
+  "status": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+  "design_sha256_12": "e7f55118386e",
+  "spec": "specs/M9-Phase7-hardening-spec.md",
+  "prompt": "prompts/P7-hardening.md",
+  "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+  "staging_branch": "aedd/staging-m3-m9",
+  "staging_commit": "f85334b4c26ee72a7b2144c65f082d847c05fdf0",
+  "code_gate6_approved": true,
+  "integrated": true,
+  "review_package": "prompts/CLAUDE-M4-M9-DELTA-REVIEW-PACKAGE.md",
+  "expected_review_report": "reviews/M4-M9-R2-claude.md",
+  "evidence": [
+   "Full backend pytest: 1602/1602 passed (176.81s, FreeGiB=14.96); frontend 40/40 Vitest + tsc -b + oxlint (0 warn) + vite build (2.11s); 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m9-staging-verify.json, 2/2 struct, 0% approx)",
+   "Benchmarks & Security: runs/m9-hardening-benchmarks.json (800t=0.1907s, 1400t=0.3091s, 3k=0.2544s, 20k=0.0390s), runs/b3v2-extended-dev-scoring-m9.json, runs/audit-p02-after-m9-staging.txt (exit 0), runs/security-audit-m9-staging.json (0 secrets, 0 XSS, 0 dangerous py, 3/3 safe_filename, 14/14 specs, 10/10 SEC-B, 23/23 M2, output tree OID 8f7f122516be0328ca3d8b1e8e9e7e7804e572bb intact)",
+   "R2 fix (f85334b, F-M9-1 + N-B2 + N-4 + N-6 + favicon): table_diff.py routed through diff_words_with_anchors_and_meta charging actual steps_used (3k prose + paired PIPE table HTTP 200 COMPLETE in 1.897s); full combined staging verification at clean HEAD f85334b: 1609 passed, 1 skipped (159.85s), 42/42 Vitest + tsc -b + oxlint (0 warn) + vite build (3.10s), 14/14 Phase A compat vs --revision 07d9d2d, 27/27 harness ok & det dirty=false (runs/after-m9-r2-staging-verify.json), Chrome responsive E2E 4 viewports 0px overflow & 0 console errors (runs/m9-responsive-e2e-chrome.json), 14/14 locked specs & frozen output intact (runs/security-audit-m9-r2-staging.json).",
+   "VERDICT_M9: APPROVED (reviews/M4-M9-R2-claude.md, 18/18 + 4/4 hashes MATCH; F-M9-1 CLOSED; 0 M9 files modified in R3 f85334b..fb440b7; awaiting SEC-F15.2-B R3 & M4 R3 for sequential integration)."
+  ],
+  "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+  "r1_verdict": "CHANGES_REQUIRED (F-M9-1 + prereq gate)",
+  "r2_review_report": "reviews/M4-M9-R2-claude.md",
+  "r2_verdict": "APPROVED (F-M9-1 CLOSED; 300/300 seam fuzz passed; conditional on prereq SEC-F15.2-B & M4 R3; 0 M9 files touched in R3 f85334b..fb440b7)",
+  "code_gate6_approved_r2": true,
+  "date": "2026-12-02",
+  "integration_commit": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0",
+  "demo_fast_forwarded": false,
+  "r3_confirmation": "reviews/M4-R3-claude.md (STANDING APPROVED; sequentially integrated onto aedd/integration as cfee62a)"
+ },
+ "TRACEABILITY-MATRIX": {
+  "status": "DESIGN_APPROVED_LOCKED_REV3",
+  "design_sha256_12": "821945275506",
+  "spec": "specs/TRACEABILITY-MATRIX.md"
+ },
+ "ALGORITHM-RESEARCH": {
+  "status": "DESIGN_APPROVED_LOCKED_REV6",
+  "design_sha256_12": "cb9fb190d5fd",
+  "notes": [
+   "N6-7"
+  ],
+  "review_report": "reviews/REV6-micro-delta-claude.md",
+  "spec": "specs/ALGORITHM-RESEARCH.md"
+ },
+ "RESUME_RESOURCE_CHECKPOINT": {
+  "at_utc": "2026-12-02T10:41:00+00:00",
+  "status": "ALL_10_MILESTONES_APPROVED_AND_INTEGRATED_ON_AEDD_INTEGRATION_PENDING_COMBINED_VERIFICATION_AT_8GIB",
+  "free_gib_observed": 7.588,
+  "required_gib": 8,
+  "r3_ingested_reports": [
+   ".orchestration/reviews/SEC15B-R3-codex.md",
+   ".orchestration/reviews/M4-R3-claude.md"
+  ],
+  "all_10_milestones_gate6_approved": true,
+  "integration_commits": {
+   "M2": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+   "SEC-F15.2-B-branch": "46e939b12a46cfc599c33c9fc46990ccf0f1771a",
+   "SEC-F15.2-B": "979cc8c02476dbaec28e3ef574168f44baca8c3a",
+   "M3": "8ca82b682a72edaa9e397a4c1b8e635c5f0c7206",
+   "M4": "2950cd7b08e47513955ec9db958dd942b30e8f0f",
+   "M5": "b9f90a480e1d17a6489f0724b1ce02e02192deec",
+   "M6": "ff7e4ead4f585a4adb26bed2d967706292e72a63",
+   "M7": "269d055f0f1bf1649c2bf411076b4e1f4b547d87",
+   "M8": "7e824b3b9240daca65b8cc255a8fae658b949da0",
+   "M9": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0"
+  },
+  "integration_head": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0",
+  "integration_worktree": "C:\\Users\\Admin\\contract-diff-int",
+  "integration_vs_fb440b7_py_diff_bytes": 0,
+  "static_security_audit": ".orchestration/runs/security-audit-aedd-integration-cfee62a.json",
+  "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "demo_fast_forwarded": false
+ },
+ "DESIGN_LOCK": {
+  "status": "13/13 DESIGN_APPROVED_AND_LOCKED",
+  "date": "2026-12-01",
+  "manifest": "specs/snapshots/rev6/MANIFEST.json",
+  "mandatory_implementation_conditions": [
+   "I-SB-1",
+   "I-SB-2",
+   "I-SB-3",
+   "I-M7-1",
+   "I-M8-1"
+  ],
+  "note": "Design approval is NOT implementation approval; Gate 6 independent code review remains mandatory per milestone."
+ }
+}

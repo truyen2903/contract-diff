@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-02",
+  "staging_head": "f85334b4c26ee72a7b2144c65f082d847c05fdf0",
+  "viewports": {
+    "mobile_390": {
+      "width": 390,
+      "height": 844,
+      "overview_overflow_px": 0,
+      "form_overflow_px": 0,
+      "results_overflow_px": 0,
+      "summary_visible": true,
+      "export_visible": true,
+      "tree_button_count": 8,
+      "export_html_verified": null,
+      "console_errors": [],
+      "page_errors": [],
+      "failed_requests": []
+    },
+    "tablet_768": {
+      "width": 768,
+      "height": 1024,
+      "overview_overflow_px": 0,
+      "form_overflow_px": 0,
+      "results_overflow_px": 0,
+      "summary_visible": true,
+      "export_visible": true,
+      "tree_button_count": 8,
+      "export_html_verified": null,
+      "console_errors": [],
+      "page_errors": [],
+      "failed_requests": []
+    },
+    "desktop_1024": {
+      "width": 1024,
+      "height": 768,
+      "overview_overflow_px": 0,
+      "form_overflow_px": 0,
+      "results_overflow_px": 0,
+      "summary_visible": true,
+      "export_visible": true,
+      "tree_button_count": 8,
+      "export_html_verified": null,
+      "console_errors": [],
+      "page_errors": [],
+      "failed_requests": []
+    },
+    "desktop_1440": {
+      "width": 1440,
+      "height": 900,
+      "overview_overflow_px": 0,
+      "form_overflow_px": 0,
+      "results_overflow_px": 0,
+      "summary_visible": true,
+      "export_visible": true,
+      "tree_button_count": 8,
+      "export_html_verified": true,
+      "console_errors": [],
+      "page_errors": [],
+      "failed_requests": []
+    }
+  },
+  "blank_pdf_e2e": {
+    "summary_visible": true,
+    "export_visible": true,
+    "alert_count": 1,
+    "summary_text": "Có nội dung cần xem lại\n2 cảnh báo ở mức trang tài liệu\nThay đổi\n0\nSemantic\n0\nCần review\n0",
+    "console_errors": [],
+    "page_errors": []
+  }
+}

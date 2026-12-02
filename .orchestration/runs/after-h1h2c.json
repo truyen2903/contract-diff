@@ -1,0 +1,10816 @@
+{
+ "metric_version": "aedd-dev-v2",
+ "aggregation_note": "Per-kind totals must not be micro-averaged across cases, because the over-budget case holds most CONTENT gold.",
+ "git": {
+  "commit": "6dd3d8c2d8628d587590ee83e3db9199897a3edf",
+  "dirty": true
+ },
+ "app_sha256": {
+  "app/api/router.py": "7bd40ed95966c0efc1b441b98b257100f13df3e4fcf1b027ef745d822a6a9eb3",
+  "app/api/routes/comparisons.py": "e9405fc4a8f5e0a21b24b504bc452441d1f2a176fcefd14dc55e89d7399ff938",
+  "app/api/routes/documents.py": "688f98a796ca4de3bc43191151eb334819b2bbabc374fb296de03ca3c4d24a91",
+  "app/api/routes/health.py": "cdd0fb22ea9a671d5bcc1655c4c3779508ba4b25235dcef1d5b733c4471a0406",
+  "app/api/routes/structured.py": "f4d441cae3cc7b22075a374f2dc06fc19dc5010c60b204f0e54e1a9e487d1f06",
+  "app/core/config.py": "a88162fdb62dcb1bf97e1e34b0d6dff18bfb420ec4aaef1c3d6a89e9e761c65c",
+  "app/core/jobs.py": "ea6701f294aed23f76cf63dc505995ae2714542a882013235f3ee5853dd28ef7",
+  "app/core/worker.py": "f7501abfc3f04f9b51f1cc6b05eabd05375aca20a0f9716dba2ab6e153a87392",
+  "app/engines/alignment_budget.py": "3268218ca8843dd5831c5de7454fcc2dbfea7b6b9184fa5394a192730bb88c9e",
+  "app/engines/assignment.py": "718c1d5f1de3eced04eb890399b65e5c4b2b6a38e3965dc0736c4987f603229b",
+  "app/engines/clause_aligner.py": "c8b58cae436f449777eb3fa3193410e2b3d7868bede7953f6fb7f0817cfb9008",
+  "app/engines/compact_alignment.py": "292abdb26c254a3df5a7b627d6df7b9300a4738a287dc4d0babbae90bede766d",
+  "app/engines/entity_delta.py": "bc1fc8284b86678d1baa687a1f4ca13a375bba3248364a786e308ba29cf83fc0",
+  "app/engines/entity_extractor.py": "804698cdf946f7215e1d7992cff6112be1b657684bd29ae4092fab515a4c4039",
+  "app/engines/legal_tokens.py": "67aba2223db7133ea2825f1858fd2feed01ce2e105466d65816fab14a6239621",
+  "app/engines/review_priority.py": "46135223524e08aa18248f2d628ec685d4fee4c6b0f3a6bb5d8137110c65d610",
+  "app/engines/similarity.py": "4f729ed662fb94557c249199741876722ed091415932923bb47de74e06847dcb",
+  "app/engines/text_diff.py": "5f56ab83b344b292b4dad8fe5025899805aba0d64dc6fc3d91b2340b7d650d25",
+  "app/engines/text_mapping.py": "9704ee8df0f8330203ef0406b1047d36ca22d78b46a554dcb60206b96dc184c5",
+  "app/extractors/layout_cleaner.py": "546fb488fb599b601d155fd5bfc0bebd5cf7a3172581f12aa415d3f4a8f487cc",
+  "app/extractors/pdf_extractor.py": "35eedfc19cd84b20568009e5c4f4688b2f69be5f91ea1933051c086fc752451f",
+  "app/main.py": "b96807bda748d2334027cc5919b2eb07479841bdefcf99ba8f1e153b126ad704",
+  "app/parsers/contract_parser.py": "a97b23fdb06d1aef3c889b826ed808f035cb6fb61fba2128d84cd3a1830d1fb1",
+  "app/schemas/alignment.py": "fa2ad19cc7c7ff567a3d80950ed85146d58ce6acf096897fa87079f9d9d8d0bb",
+  "app/schemas/comparison.py": "85d031bdd65b7c2da68f6cf93859eb8a48696834886e0aa35bb2629f64a0dbd8",
+  "app/schemas/document.py": "ab3ef2a6741b41faffb374821392c32bfd702b880eb4b59f02a11a6b85702fba",
+  "app/schemas/health.py": "58eb81529f69ea9961632bc1cd57899c1f3677ddc1bd81a27500010a372f1fa4",
+  "app/schemas/structure.py": "faa5a8b17c112d6d396a2ceb87c5bc5e525d4076d9df0e8ca677115d832a79b3",
+  "app/services/comparison_service.py": "b3c9ec6cb27d978cd6d49f23f8b41a7e15fdcb653f7552a8f48f4bd6c06c48f7",
+  "app/services/document_service.py": "8efed052d4ce257a43913d28601576d9711da2319a2ef27575888fa1deaeed51",
+  "app/services/structured_comparison_service.py": "67bfe6e887728f511f6a88aba6bd91cceaa0edfc67373ac469179283ba87790e"
+ },
+ "alignment_config": {
+  "tau_min": 0.4,
+  "tau_lex_floor": 0.15,
+  "tau_orphan": 0.6,
+  "tau_high": 0.65,
+  "delta_margin": 0.08,
+  "edge_penalty_alpha": 0.0,
+  "one_sided_title": "omit",
+  "move_convention": "v2-4.3-zero-based-v1"
+ },
+ "limits": {
+  "COMPARISON_TIMEOUT_SECONDS": 30.0,
+  "MAX_ACTIVE_WORKERS": 2,
+  "MAX_ALIGNMENT_PAIRS": 50000,
+  "MAX_ASSIGNMENT_CUBIC": 16777216,
+  "MAX_ASSIGNMENT_DIMENSION": 256,
+  "MAX_B3_ENTITIES_PER_NODE": 64,
+  "MAX_B3_ENTITIES_TOTAL": 512,
+  "MAX_B3_HTML_BYTES": 4194304,
+  "MAX_B3_PAIR_CANDIDATES": 256,
+  "MAX_B3_PAIR_CANDIDATES_TOTAL": 100000,
+  "MAX_B3_TOKEN_OPERATIONS": 20000,
+  "MAX_CHANGE_OPCODES": 50000,
+  "MAX_COMPACT_BYTES": 8388608,
+  "MAX_DIFF_PAIR_WORK": 2000000,
+  "MAX_DIFF_TOTAL_WORK": 10000000,
+  "MAX_LIS_WORK": 1000000,
+  "MAX_PDF_PAGES": 100,
+  "MAX_REQUEST_BODY_BYTES": 32505856,
+  "MAX_SCORE_WORK": 5000000,
+  "MAX_STRUCTURE_NODES": 3000,
+  "MAX_TEXT_CHARS": 500000,
+  "MAX_UPLOAD_FILE_BYTES": 15728640,
+  "MAX_WORKER_RESULT_BYTES": 33554432
+ },
+ "python_version": "3.14.3",
+ "repeat": 5,
+ "cases": [
+  {
+   "id": "dev_identical",
+   "category": "identical",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.001519799989182502,
+   "peak_memory_bytes": 58244,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "9a624bec517d53dc215c758cad58e2e2bc9a8dfbdf656105b2144758fee05f32",
+    "new": "9a624bec517d53dc215c758cad58e2e2bc9a8dfbdf656105b2144758fee05f32"
+   },
+   "result_sha256": "686eb78c3769d312ffbe37aff96150c5b4b3c9152185b2bdc205ea3fc5e5ce8d",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 2
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 830,
+    "lis": 2,
+    "b3_token_ops": 34,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_one_character",
+   "category": "one_character",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.00226239999756217,
+   "peak_memory_bytes": 58697,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "9a624bec517d53dc215c758cad58e2e2bc9a8dfbdf656105b2144758fee05f32",
+    "new": "2285fda8385d01e59685d58bd5b5e9f206172ea0ebb073081f24f0056748efa6"
+   },
+   "result_sha256": "7ac87a4077ab24d84998045a4582f6b619fee89bd022f537f31890ac52fb525a",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 830,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 81,
+    "b3_token_ops": 34,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 1,
+        "total": 1
+       },
+       "new": {
+        "marked": 1,
+        "total": 1
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 3,
+     "new": 3
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 1,
+        "total": 1
+       },
+       "new": {
+        "marked": 1,
+        "total": 1
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 3,
+     "new": 3
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_money",
+   "category": "money",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0019105999963358045,
+   "peak_memory_bytes": 66719,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "93ba688f3508aed1575f309bbcf70fb55537926aab9d0146cbd563da00476f47",
+    "new": "c2427944e82d857555796d50bca1ad1256740befcfe2e327902778115125e424"
+   },
+   "result_sha256": "2c1054c1f1445bc04e5a3ee9ddef9f265c32767cbeee630881f878dd72e9110e",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 998,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 81,
+    "b3_token_ops": 34,
+    "b3_entities": 2,
+    "b3_pair_candidates_total": 1
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 10,
+        "total": 10
+       },
+       "new": {
+        "marked": 10,
+        "total": 10
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 10,
+        "total": 10
+       },
+       "new": {
+        "marked": 10,
+        "total": 10
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_deadline",
+   "category": "deadline",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0019240999972680584,
+   "peak_memory_bytes": 60945,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "62714fec82e8b66aba9cb638319a173cdc0c506bd3e4c6c3d1b1a2f72ea169b0",
+    "new": "48b82c5aa11dde035898602084f8b6eb2887148678676d05ef81169c451e8846"
+   },
+   "result_sha256": "bbd67edbd8184302782b50cdfc9ba6ce0cbf7b9064ac373beecd95441bcad974",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 997,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 100,
+    "b3_token_ops": 38,
+    "b3_entities": 2,
+    "b3_pair_candidates_total": 1
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 2,
+        "total": 2
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 2,
+        "total": 2
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_negation_added",
+   "category": "negation_added",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0024323999969055876,
+   "peak_memory_bytes": 61793,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "81de0b2464f66e3b1cdd52721e174110174a66638864097631abfa122b5cf032",
+    "new": "28aa181e0312ded41347eebba7d54aff5ef4aa5db4d031c9f358fbbd0b220e70"
+   },
+   "result_sha256": "4ee20e24b6d69069ac0615bb41cc25f74acc0c53d54022b5579de3a9bff263a9",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 905,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 110,
+    "b3_token_ops": 37,
+    "b3_entities": 1,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 5,
+        "total": 5
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 5,
+        "total": 5
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_negation_removed",
+   "category": "negation_removed",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0018933000101242214,
+   "peak_memory_bytes": 62007,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "28aa181e0312ded41347eebba7d54aff5ef4aa5db4d031c9f358fbbd0b220e70",
+    "new": "81de0b2464f66e3b1cdd52721e174110174a66638864097631abfa122b5cf032"
+   },
+   "result_sha256": "83619fea5cbe1df3adbb69d1a59326180b35772407a4b0a16ffcf039a575afda",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 905,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 110,
+    "b3_token_ops": 37,
+    "b3_entities": 1,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 5,
+        "total": 5
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 5,
+        "total": 5
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_article_renumber_edit",
+   "category": "article_renumber_edit",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0012797000090358779,
+   "peak_memory_bytes": 41722,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "70ac3735f724da8ddf2f51d7508deb627b489ecb525a2cced568486df245100d",
+    "new": "b6824d72b67e412833a4dfda6ffa03853b91839c3017890cb739adf37ef95741"
+   },
+   "result_sha256": "1729dace8bc851c758a716f9accc0c26fac32be5eb167914a94fe500cd072d14",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 486,
+    "cubic": 1,
+    "lis": 1,
+    "diff_total": 121,
+    "b3_token_ops": 30,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 5,
+        "total": 5
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 5,
+        "total": 5
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_article_renumber_only",
+   "category": "article_renumber_only",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0014916999934939668,
+   "peak_memory_bytes": 41321,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "70ac3735f724da8ddf2f51d7508deb627b489ecb525a2cced568486df245100d",
+    "new": "4cbe80354f895f8b90fda1dba75668fd3de3782de67425dfa61993f2d634eabb"
+   },
+   "result_sha256": "68c0d47553fccd895038893135d0894f2ac57dba28be240d6d6fac9fbd8aca8a",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "RENUMBERED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 482,
+    "lis": 1,
+    "b3_token_ops": 30,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 1,
+        "total": 1
+       },
+       "new": {
+        "marked": 1,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 45,
+     "new": 45
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_clause_renumber_edit",
+   "category": "clause_renumber_edit",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0022950999991735443,
+   "peak_memory_bytes": 61833,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "aeb818133015147c0bc53dbba817bd9313af3a7a611ab91fdf8729e91444ac09",
+    "new": "1f45e2f040b62ccf9ec0eeec0ed4f533e4984fe64b98fc41c8058da11cd53fae"
+   },
+   "result_sha256": "80780a7cc65584c4bfafe1a339b8c237ac036f0f6515c0107c5a804bc5317458",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 887,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 100,
+    "b3_token_ops": 36,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 3,
+        "total": 3
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 3,
+        "total": 3
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_clause_renumber_only",
+   "category": "clause_renumber_only",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0015841999993426725,
+   "peak_memory_bytes": 61263,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "aeb818133015147c0bc53dbba817bd9313af3a7a611ab91fdf8729e91444ac09",
+    "new": "bde10c7ca38e25e22657937c8ccba60e03def468aba51b8f631f1c2eba0da25b"
+   },
+   "result_sha256": "64b089ee060935a1fea5c6fe98ea17f266514be06c6359db73fed720fb30f5c6",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "RENUMBERED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 887,
+    "lis": 2,
+    "b3_token_ops": 36,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 1,
+        "total": 1
+       },
+       "new": {
+        "marked": 1,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 34,
+     "new": 34
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_moved_article",
+   "category": "moved_article",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0042566999909467995,
+   "peak_memory_bytes": 141019,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "45a9b6f788a526dfa4f18ab6b5162170c2312d287abc3ac8861f74c08cd0dbb0",
+    "new": "80dc41772d1f96b61b091995ca94ff0a4848118b9983ac80c4112fb05cef31b3"
+   },
+   "result_sha256": "3dd21d0ee1e1a009d5a4e2fcee34aea8141b1b39855fbdc9d1bc266d265d7e27",
+   "node_counts": {
+    "old": 3,
+    "new": 3
+   },
+   "row_count": 3,
+   "categories": {
+    "MOVED": 1,
+    "UNCHANGED": 2
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 9,
+    "score_work": 2407,
+    "lis": 9,
+    "b3_token_ops": 126,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 26
+       },
+       "new": {
+        "marked": 0,
+        "total": 26
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 26,
+        "total": 26
+       },
+       "new": {
+        "marked": 26,
+        "total": 26
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_moved_paragraph",
+   "category": "moved_paragraph",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.003075700005865656,
+   "peak_memory_bytes": 116163,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "d2b46fed88aa9a1b11b9d61d1db1d15647eb0d3b4d650936240aad557c131b40",
+    "new": "36617c6b55520c1c485a2da3bb18b1698e4cd96a6472c1ce20d2ef2e24783233"
+   },
+   "result_sha256": "cc07b26b2641b2343ca5c0ac8c94c977c998011ba58061f0366cb60771da1ba9",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 1363,
+    "cubic": 1,
+    "lis": 1,
+    "diff_total": 1024,
+    "b3_token_ops": 76,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_split",
+   "category": "split",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.00228610000340268,
+   "peak_memory_bytes": 72434,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "53c34231b0e227f4c60e32275af5d16313f523dd0f8ac6d7ec487e52c8e799d2",
+    "new": "406fc47dfa51ad302b7a5f766666e4d75fb3b8150dcefefd6d425704532f5820"
+   },
+   "result_sha256": "3d4eec999701fb971ec79170117d199443bb15acedbe3de42ed77c768b1cffb2",
+   "node_counts": {
+    "old": 2,
+    "new": 3
+   },
+   "row_count": 3,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1,
+    "ADDED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 4,
+    "score_work": 1282,
+    "cubic": 9,
+    "lis": 2,
+    "diff_total": 98,
+    "b3_token_ops": 48,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 1,
+        "total": 1
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 1
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_merge",
+   "category": "merge",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.002307900009327568,
+   "peak_memory_bytes": 73698,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "406fc47dfa51ad302b7a5f766666e4d75fb3b8150dcefefd6d425704532f5820",
+    "new": "53c34231b0e227f4c60e32275af5d16313f523dd0f8ac6d7ec487e52c8e799d2"
+   },
+   "result_sha256": "58a29a67cb56a0fc0ef1579a5e6db0cda7adb00c6fe249a5138b7cea88f08ad0",
+   "node_counts": {
+    "old": 3,
+    "new": 2
+   },
+   "row_count": 3,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1,
+    "DELETED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 4,
+    "score_work": 1282,
+    "cubic": 9,
+    "lis": 2,
+    "diff_total": 98,
+    "b3_token_ops": 48,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 1,
+        "total": 1
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 25,
+        "total": 25
+       },
+       "new": {
+        "marked": 25,
+        "total": 25
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_duplicates",
+   "category": "duplicates",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0024704999959794804,
+   "peak_memory_bytes": 88599,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "69960dda68aff88183a525377ab7d45da4517374dbd0b51c63ff7ff242ef21ec",
+    "new": "8121184803507ab4201162aa791effad9d70745176b6ddb79cc776910e338f7c"
+   },
+   "result_sha256": "40e81a04b4843a270564d804d299684f29e051bd01f0b1d176d61f2d4756cb91",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 1426,
+    "cubic": 1,
+    "lis": 1,
+    "diff_total": 1131,
+    "b3_token_ops": 81,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 33,
+        "total": 33
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 33,
+        "total": 33
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_no_articles",
+   "category": "no_articles",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0019724999874597415,
+   "peak_memory_bytes": 70261,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "5fe4499c3d4c99c4fe744faefb5a45aa59a2e11bbbfd15eb5585fc7b3bd087bf",
+    "new": "ad8f765dc463ce0ea7f3b3808c935f1488fbda4eb7e20f80c42ac53a51aa4009"
+   },
+   "result_sha256": "0673b85948a1f43f0d43cf1a22f26d6e35fce3d5f52e77f3ae08c117791c62f0",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 850,
+    "cubic": 1,
+    "lis": 0,
+    "diff_total": 400,
+    "b3_token_ops": 44,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 2,
+        "total": 2
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 2,
+        "total": 2
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_heading_no_space",
+   "category": "heading_no_space",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0025093000003835186,
+   "peak_memory_bytes": 101198,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "4ab65e450c0fcf929baf67596a301714a9c87a858755691f4b5524d0fc6500ae",
+    "new": "601e12a2f9536df038db5fa643efa0b6ecf2caa5885d4277ec9bb35af57f1a5c"
+   },
+   "result_sha256": "82571eb7e89dcd138cdc34409bdb4d6d1de39d51107a743dc98fd4ee4ce10603",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 1534,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 256,
+    "b3_token_ops": 54,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": {
+    "old": {
+     "expected": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ],
+      [
+       "CLAUSE",
+       "2"
+      ]
+     ],
+     "actual": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "matches": false
+    },
+    "new": {
+     "expected": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ],
+      [
+       "CLAUSE",
+       "2"
+      ]
+     ],
+     "actual": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "matches": false
+    }
+   },
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 3,
+        "total": 3
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 3,
+        "total": 3
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_numeric_non_headings",
+   "category": "numeric_non_headings",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.003964200004702434,
+   "peak_memory_bytes": 189045,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "bef907e29099ecbc902c5300dbb62b92bad1265eaa046b73c859a5421e099cdc",
+    "new": "4712335ec57cb34a3bb2ade35af3c091f444eb7338f39cbc8b74575884867ae8"
+   },
+   "result_sha256": "2af5a2a05fb4080cfd763cebb262292dc673d1ac70dddf4367696b06612ef59d",
+   "node_counts": {
+    "old": 2,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "UNCHANGED": 1,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 2,
+    "score_work": 3218,
+    "cubic": 2,
+    "lis": 2,
+    "diff_total": 1296,
+    "b3_token_ops": 96,
+    "b3_entities": 2,
+    "b3_pair_candidates_total": 1
+   },
+   "structure_check": {
+    "old": {
+     "expected": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "actual": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "matches": true
+    },
+    "new": {
+     "expected": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "actual": [
+      [
+       "ARTICLE",
+       "Điều 1"
+      ],
+      [
+       "CLAUSE",
+       "1"
+      ]
+     ],
+     "matches": true
+    }
+   },
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 1,
+     "new": 1
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_long_inline",
+   "category": "long_inline",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.015487300013774075,
+   "peak_memory_bytes": 144927,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "bf954a4ba451a23fd124433a93f1e4d73f00342e070d74a2727e84c0949c774f",
+    "new": "90792d425c99fd62ff108d5a70e6a95a0aac567918f23c991451abbf4f268fd9"
+   },
+   "result_sha256": "9f9e9372084d8517231d2b232cb7dbdc1182dc3badb834f1d8d5c1c1eeb6ff0f",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 56036,
+    "cubic": 1,
+    "lis": 1,
+    "diff_total": 2704,
+    "b3_token_ops": 116,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 4,
+        "total": 4
+       },
+       "new": {
+        "marked": 2,
+        "total": 2
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_table_reorder",
+   "category": "table_reorder",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.001635399996303022,
+   "peak_memory_bytes": 51467,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "8d3c3a901796f544e3bd6013a256445ccc4a47422a80689e02e194f715913160",
+    "new": "d640110f6c3638045b9e861a6bc06201b8a65e30768659d64e488fd291ca21fc"
+   },
+   "result_sha256": "5da9c3a2294166a92ede5cdb57a9656785a2cdac3695e6e28e1da64279cde567",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 1,
+   "categories": {
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 888,
+    "cubic": 1,
+    "lis": 1,
+    "diff_total": 784,
+    "b3_token_ops": 62,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 13,
+        "total": 13
+       },
+       "new": {
+        "marked": 13,
+        "total": 13
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 0,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 13,
+        "total": 13
+       },
+       "new": {
+        "marked": 13,
+        "total": 13
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_long_document",
+   "category": "long_document",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.6652391999959946,
+   "peak_memory_bytes": 12715971,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "243e0f026e7089418e1e352a0686a232470a407bb687cd0c006daeff7266a540",
+    "new": "08c5dd9bcbe2ae05e72f291c631652d7725cfc932d45ff9d332c8277447913a1"
+   },
+   "result_sha256": "cd2999885e636dd9f0a7bc23ad0b4791c5ead9f6ed66ee334c095c8d9257bf8a",
+   "node_counts": {
+    "old": 320,
+    "new": 320
+   },
+   "row_count": 320,
+   "categories": {
+    "UNCHANGED": 319,
+    "MODIFIED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 7120,
+    "score_work": 1828811,
+    "cubic": 2,
+    "lis": 7120,
+    "diff_total": 100,
+    "b3_token_ops": 7360,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 5,
+        "total": 5
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 1,
+        "total": 1
+       }
+      },
+      "same_row": {
+       "hit": 1,
+       "total": 1
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 5,
+        "total": 5
+       },
+       "new": {
+        "marked": 3,
+        "total": 3
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_unrelated",
+   "category": "unrelated",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.001296100002946332,
+   "peak_memory_bytes": 59993,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "5bc3a37d5341e0cd34460f4e75441bffe0432da259183092916520fec3489dd0",
+    "new": "4384dcb64ecdf605732db99e6841b72077a0b726dbedaf6ab12039873f87cb05"
+   },
+   "result_sha256": "5a55419940d6759222ec703d192f5c3786814cdcfb737474944f5a8d0a7e2ab3",
+   "node_counts": {
+    "old": 1,
+    "new": 1
+   },
+   "row_count": 2,
+   "categories": {
+    "DELETED": 1,
+    "ADDED": 1
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "pairs": 1,
+    "score_work": 603,
+    "lis": 0,
+    "diff_total": 0,
+    "b3_token_ops": 36,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 58,
+        "total": 64
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 44,
+        "total": 50
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 64,
+        "total": 64
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 50,
+        "total": 50
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_empty",
+   "category": "empty",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.00015659999917261302,
+   "peak_memory_bytes": 10853,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "new": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "result_sha256": "60a28ae1bfcc68f0f19c5ee056dc40cc8eb2a430c6db334fde2d2c3f4deffb5c",
+   "node_counts": {
+    "old": 0,
+    "new": 0
+   },
+   "row_count": 0,
+   "categories": {},
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "lis": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_whitespace",
+   "category": "whitespace",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.00015910000365693122,
+   "peak_memory_bytes": 11872,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "09c31fee27debe7505f3b15fbd72f2c1275fc49f9a40f07e1089fce6eeb65198",
+    "new": "1a6bfdc0a75169b5ca4fd84718db641c08d91ba8207ce42693923a817fcada3c"
+   },
+   "result_sha256": "60a28ae1bfcc68f0f19c5ee056dc40cc8eb2a430c6db334fde2d2c3f4deffb5c",
+   "node_counts": {
+    "old": 0,
+    "new": 0
+   },
+   "row_count": 0,
+   "categories": {},
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "lis": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_empty_to_document",
+   "category": "empty_to_document",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.0006865000032121316,
+   "peak_memory_bytes": 25476,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "new": "9a624bec517d53dc215c758cad58e2e2bc9a8dfbdf656105b2144758fee05f32"
+   },
+   "result_sha256": "ad35920d02460561af519d67cd46a3773533ea0117f18ba3a07e008ab4193aa6",
+   "node_counts": {
+    "old": 0,
+    "new": 2
+   },
+   "row_count": 2,
+   "categories": {
+    "ADDED": 2
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "lis": 0,
+    "diff_total": 0,
+    "b3_token_ops": 17,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 37,
+        "total": 45
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 1,
+        "total": 1
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 45,
+        "total": 45
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_document_to_empty",
+   "category": "document_to_empty",
+   "status": "ok",
+   "error": null,
+   "median_wall_seconds": 0.000971500005107373,
+   "peak_memory_bytes": 25233,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "9a624bec517d53dc215c758cad58e2e2bc9a8dfbdf656105b2144758fee05f32",
+    "new": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "result_sha256": "70664327682b04a554dd92aad50d73518186e6f6e015c07adf44d0f9d51d128b",
+   "node_counts": {
+    "old": 2,
+    "new": 0
+   },
+   "row_count": 2,
+   "categories": {
+    "DELETED": 2
+   },
+   "semantic_stage": {
+    "status": "COMPLETE",
+    "error": null
+   },
+   "budget_counters": {
+    "lis": 0,
+    "diff_total": 0,
+    "b3_token_ops": 17,
+    "b3_entities": 0,
+    "b3_pair_candidates_total": 0
+   },
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 37,
+        "total": 45
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 1,
+        "total": 1
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 1,
+       "total": 1
+      },
+      "coverage": {
+       "old": {
+        "marked": 45,
+        "total": 45
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  },
+  {
+   "id": "dev_over_budget",
+   "category": "over_budget",
+   "status": "ALIGNMENT_BUDGET_EXCEEDED",
+   "error": {
+    "code": "ALIGNMENT_BUDGET_EXCEEDED",
+    "detail": "STAGE1_ARTICLE: pairs 52900 > 50000"
+   },
+   "median_wall_seconds": 0.037539999990258366,
+   "peak_memory_bytes": 2341199,
+   "deterministic": true,
+   "input_sha256": {
+    "old": "0210b66db17ad88204af0cdf906b82800f90b90329f1f78280ba43646c5558a7",
+    "new": "525ea8e58297ba2f5ebc858570fce206f54e19490b7fd2c63e8a62ea94c71cdf"
+   },
+   "result_sha256": "b88c2c7999e458ea5c5a2edd8c31564ff3d3c2916be48bd5007fe64f15434089",
+   "node_counts": null,
+   "row_count": 0,
+   "categories": {},
+   "semantic_stage": null,
+   "budget_counters": {},
+   "structure_check": null,
+   "quality": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 230
+       },
+       "new": {
+        "hit": 0,
+        "total": 230
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 230
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 230
+      },
+      "typed": {
+       "hit": 0,
+       "total": 230
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 920
+       },
+       "new": {
+        "marked": 0,
+        "total": 1150
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   },
+   "quality_whole_node": {
+    "by_kind": {
+     "CONTENT": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 230
+       },
+       "new": {
+        "hit": 0,
+        "total": 230
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 230
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 230
+      },
+      "typed": {
+       "hit": 0,
+       "total": 230
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 920
+       },
+       "new": {
+        "marked": 0,
+        "total": 1150
+       }
+      }
+     },
+     "LABEL": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "MOVE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "ADD": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     },
+     "DELETE": {
+      "touched": {
+       "old": {
+        "hit": 0,
+        "total": 0
+       },
+       "new": {
+        "hit": 0,
+        "total": 0
+       },
+       "both_sides": {
+        "hit": 0,
+        "total": 0
+       }
+      },
+      "same_row": {
+       "hit": 0,
+       "total": 0
+      },
+      "typed": {
+       "hit": 0,
+       "total": 0
+      },
+      "coverage": {
+       "old": {
+        "marked": 0,
+        "total": 0
+       },
+       "new": {
+        "marked": 0,
+        "total": 0
+       }
+      }
+     }
+    },
+    "over_marking": {
+     "old": 0,
+     "new": 0
+    },
+    "inexact_locations": 0
+   }
+  }
+ ]
+}

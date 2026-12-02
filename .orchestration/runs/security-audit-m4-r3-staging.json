@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-02",
+  "avail_phys_gib": 4.79,
+  "staging_head": "fb440b7739944f5d1cada2a29a5fc1c739bf0941",
+  "staging_dirty": false,
+  "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "integration_head": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+  "m2_branch_head": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+  "demo_untouched_07d9d2d": true,
+  "frozen_pilot_diff_empty": true,
+  "frozen_pilot_tree_oid": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+  "locked_specs_checked": 12,
+  "locked_specs_all_match": true
+}

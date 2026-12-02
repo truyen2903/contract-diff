@@ -1,0 +1,139 @@
+{
+  "schema": "aedd-h3a7-corpus-eval-v1",
+  "policy": "DEC-SAFE-20261201 (Conservative Safety Net; synthetic 13-category corpus — no misleading aggregate accuracy headline)",
+  "total_cases": 68,
+  "categories_count": 14,
+  "total_fn": 0,
+  "total_fp": 0,
+  "by_category": {
+    "real_negations": {
+      "total": 5,
+      "expected_flag": 5,
+      "expected_quiet": 0,
+      "tp": 5,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "real_nominal_compounds_edited": {
+      "total": 5,
+      "expected_flag": 5,
+      "expected_quiet": 0,
+      "tp": 5,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "real_nominal_compounds_unedited": {
+      "total": 3,
+      "expected_flag": 0,
+      "expected_quiet": 3,
+      "tp": 0,
+      "tn": 3,
+      "fp": 0,
+      "fn": 0
+    },
+    "ambiguous_contexts": {
+      "total": 5,
+      "expected_flag": 5,
+      "expected_quiet": 0,
+      "tp": 5,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "negation_near_compounds": {
+      "total": 5,
+      "expected_flag": 5,
+      "expected_quiet": 0,
+      "tp": 5,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "modal_verbs_and_scope": {
+      "total": 7,
+      "expected_flag": 5,
+      "expected_quiet": 2,
+      "tp": 5,
+      "tn": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "numeric_compounds": {
+      "total": 6,
+      "expected_flag": 0,
+      "expected_quiet": 6,
+      "tp": 0,
+      "tn": 6,
+      "fp": 0,
+      "fn": 0
+    },
+    "numbers_before_compounds": {
+      "total": 5,
+      "expected_flag": 5,
+      "expected_quiet": 0,
+      "tp": 5,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "spelled_numbers": {
+      "total": 5,
+      "expected_flag": 3,
+      "expected_quiet": 2,
+      "tp": 3,
+      "tn": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "reordered_tokens": {
+      "total": 4,
+      "expected_flag": 4,
+      "expected_quiet": 0,
+      "tp": 4,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "unicode_and_signs": {
+      "total": 8,
+      "expected_flag": 6,
+      "expected_quiet": 2,
+      "tp": 6,
+      "tn": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "entity_overlap": {
+      "total": 5,
+      "expected_flag": 3,
+      "expected_quiet": 2,
+      "tp": 3,
+      "tn": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "multiple_simultaneous": {
+      "total": 2,
+      "expected_flag": 2,
+      "expected_quiet": 0,
+      "tp": 2,
+      "tn": 0,
+      "fp": 0,
+      "fn": 0
+    },
+    "long_repeated_content": {
+      "total": 3,
+      "expected_flag": 2,
+      "expected_quiet": 1,
+      "tp": 2,
+      "tn": 1,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "false_negatives": [],
+  "false_positives": [],
+  "exit_code": 0
+}

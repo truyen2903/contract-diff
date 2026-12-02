@@ -1,0 +1,69 @@
+{
+  "audit_date": "2026-12-02",
+  "scope": "M9 Staging Final Security & Frozen Integrity Audit (aedd/staging-m3-m9 @ b7e892d)",
+  "staging_head": "b7e892d4e58c0b4e862a264282e432785eed79db",
+  "secret_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "frontend_xss_sink_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "backend_dangerous_primitive_scan": {
+    "hit_count": 0,
+    "hits": []
+  },
+  "route_filename_sanitization": [
+    {
+      "route_file": "app/api/routes/documents.py",
+      "uses_safe_filename": true
+    },
+    {
+      "route_file": "app/api/routes/comparisons.py",
+      "uses_safe_filename": true
+    },
+    {
+      "route_file": "app/api/routes/structured.py",
+      "uses_safe_filename": true
+    }
+  ],
+  "csp_and_http_hardening": {
+    "frontend_index_has_csp_meta": true,
+    "frontend_index_has_no_referrer": true,
+    "frontend_index_object_src_none": true,
+    "frontend_index_base_uri_none": true,
+    "backend_has_body_limit_middleware": true,
+    "backend_strips_validation_input": true,
+    "backend_has_worker_temp_sweep_lifespan": true,
+    "report_ts_has_escapeHtml": true,
+    "report_ts_has_csp_meta_in_exported_html": true,
+    "report_ts_has_max_html_bytes_cap": true,
+    "report_ts_has_deferred_revokeObjectURL": true
+  },
+  "dependency_inventory": {
+    "python_package_count": 74,
+    "pip_audit_installed": false,
+    "npm_lockfile_present": true,
+    "note": "Offline local inventory verified; pip-audit is not installed in local .venv and online advisory DB lookup requires network CI."
+  },
+  "frozen_baseline_integrity": {
+    "locked_specs_checked": 14,
+    "locked_specs_mismatches": [],
+    "sec15b_worktree_files_checked": 10,
+    "sec15b_worktree_mismatches": [],
+    "m2_worktree_files_checked": 23,
+    "m2_worktree_mismatches": [],
+    "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+    "integration_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+    "both_at_07d9d2d": true,
+    "demo_git_diff_6dd3d8c_output_empty": true,
+    "demo_output_file_count": 372,
+    "demo_output_tree_sha256_16": "02520afa77ec08bd",
+    "demo_output_matches_baseline_hash": false,
+    "demo_output_git_tree_oid_6dd3d8c": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+    "demo_output_git_tree_oid_head": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+    "demo_output_git_tree_oid_match": true,
+    "demo_output_status_porcelain_empty": false
+  }
+}

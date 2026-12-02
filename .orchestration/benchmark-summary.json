@@ -1,0 +1,205 @@
+{
+ "metric_version": "aedd-dev-v2",
+ "git": {
+  "commit": "6dd3d8c2d8628d587590ee83e3db9199897a3edf",
+  "dirty": true
+ },
+ "run_file": ".orchestration/runs/before-6dd3d8c-v2.json",
+ "sha256": "e2b2784b29bc8ba20c01eeb540f4835dac21310045995e32fb1049bc9b282473",
+ "repeat": 5,
+ "cases": {
+  "dev_identical": {
+   "status": "ok",
+   "seconds": 0.0014,
+   "peak_kib": 56,
+   "deterministic": true
+  },
+  "dev_one_character": {
+   "status": "ok",
+   "seconds": 0.0016,
+   "peak_kib": 57,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_money": {
+   "status": "ok",
+   "seconds": 0.0018,
+   "peak_kib": 65,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_deadline": {
+   "status": "ok",
+   "seconds": 0.0017,
+   "peak_kib": 59,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_negation_added": {
+   "status": "ok",
+   "seconds": 0.0018,
+   "peak_kib": 60,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_negation_removed": {
+   "status": "ok",
+   "seconds": 0.0018,
+   "peak_kib": 60,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_article_renumber_edit": {
+   "status": "ok",
+   "seconds": 0.0011,
+   "peak_kib": 40,
+   "deterministic": true,
+   "CONTENT": "typed 1/1",
+   "LABEL": "typed 0/1"
+  },
+  "dev_article_renumber_only": {
+   "status": "ok",
+   "seconds": 0.001,
+   "peak_kib": 40,
+   "deterministic": true,
+   "LABEL": "typed 0/1"
+  },
+  "dev_clause_renumber_edit": {
+   "status": "ok",
+   "seconds": 0.0016,
+   "peak_kib": 60,
+   "deterministic": true,
+   "CONTENT": "typed 1/1",
+   "LABEL": "typed 0/1"
+  },
+  "dev_clause_renumber_only": {
+   "status": "ok",
+   "seconds": 0.0015,
+   "peak_kib": 59,
+   "deterministic": true,
+   "LABEL": "typed 0/1"
+  },
+  "dev_moved_article": {
+   "status": "ok",
+   "seconds": 0.003,
+   "peak_kib": 137,
+   "deterministic": true,
+   "MOVE": "typed 1/1"
+  },
+  "dev_moved_paragraph": {
+   "status": "ok",
+   "seconds": 0.0019,
+   "peak_kib": 113,
+   "deterministic": true,
+   "MOVE": "typed 0/1"
+  },
+  "dev_split": {
+   "status": "ok",
+   "seconds": 0.0021,
+   "peak_kib": 70,
+   "deterministic": true,
+   "LABEL": "typed 0/1",
+   "MOVE": "typed 0/1"
+  },
+  "dev_merge": {
+   "status": "ok",
+   "seconds": 0.0022,
+   "peak_kib": 72,
+   "deterministic": true,
+   "LABEL": "typed 0/1",
+   "MOVE": "typed 0/1"
+  },
+  "dev_duplicates": {
+   "status": "ok",
+   "seconds": 0.0019,
+   "peak_kib": 86,
+   "deterministic": true,
+   "ADD": "typed 1/1"
+  },
+  "dev_no_articles": {
+   "status": "ok",
+   "seconds": 0.0013,
+   "peak_kib": 68,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_heading_no_space": {
+   "status": "ok",
+   "seconds": 0.002,
+   "peak_kib": 98,
+   "deterministic": true,
+   "CONTENT": "typed 1/1",
+   "structure_ok": false
+  },
+  "dev_numeric_non_headings": {
+   "status": "ok",
+   "seconds": 0.0034,
+   "peak_kib": 184,
+   "deterministic": true,
+   "CONTENT": "typed 1/1",
+   "structure_ok": true
+  },
+  "dev_long_inline": {
+   "status": "ok",
+   "seconds": 0.0143,
+   "peak_kib": 141,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_table_reorder": {
+   "status": "ok",
+   "seconds": 0.0016,
+   "peak_kib": 50,
+   "deterministic": true,
+   "MOVE": "typed 0/1"
+  },
+  "dev_long_document": {
+   "status": "ok",
+   "seconds": 0.5649,
+   "peak_kib": 12420,
+   "deterministic": true,
+   "CONTENT": "typed 1/1"
+  },
+  "dev_unrelated": {
+   "status": "ok",
+   "seconds": 0.0012,
+   "peak_kib": 58,
+   "deterministic": true,
+   "ADD": "typed 1/1",
+   "DELETE": "typed 1/1"
+  },
+  "dev_empty": {
+   "status": "ok",
+   "seconds": 0.0002,
+   "peak_kib": 10,
+   "deterministic": true
+  },
+  "dev_whitespace": {
+   "status": "ok",
+   "seconds": 0.0003,
+   "peak_kib": 11,
+   "deterministic": true
+  },
+  "dev_empty_to_document": {
+   "status": "ok",
+   "seconds": 0.0007,
+   "peak_kib": 25,
+   "deterministic": true,
+   "ADD": "typed 1/1"
+  },
+  "dev_document_to_empty": {
+   "status": "ok",
+   "seconds": 0.0007,
+   "peak_kib": 25,
+   "deterministic": true,
+   "DELETE": "typed 1/1"
+  },
+  "dev_over_budget": {
+   "status": "ALIGNMENT_BUDGET_EXCEEDED",
+   "seconds": 0.0318,
+   "peak_kib": 2286,
+   "deterministic": true,
+   "CONTENT": "typed 0/230"
+  }
+ }
+}

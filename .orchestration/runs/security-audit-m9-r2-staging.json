@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-02",
+  "staging_head": "f85334b4c26ee72a7b2144c65f082d847c05fdf0",
+  "staging_dirty": false,
+  "demo_branch": "phase-a-hardening",
+  "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "integration_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "base_untouched_07d9d2d": true,
+  "frozen_pilot_diff_empty": true,
+  "frozen_pilot_tree_oid": "8f7f122516be0328ca3d8b1e8e9e7e7804e572bb",
+  "frozen_pilot_matches_6dd3d8c": true,
+  "locked_specs_checked": 14,
+  "locked_specs_all_match": true,
+  "spec_checks": {
+    "specs/SEC-F15-2B-pdf-dos-hardening-spec.md": {
+      "expected_12": "e7c052d74c80",
+      "actual_sha256": "e7c052d74c803911b16f9b75ca3c3ba38a2cee3a82220e40cef54cd2d179c790",
+      "match": true
+    },
+    "specs/SHARED-DATA-MODEL.md": {
+      "expected_12": "7e3308682434",
+      "actual_sha256": "7e3308682434743632677cd2bf998c552b9b64603b0442f9b744d6230748bf56",
+      "match": true
+    },
+    "specs/M2-P2a-spec.md": {
+      "expected_12": "e25406e79bf5",
+      "actual_sha256": "e25406e79bf5a4c47ad1a3515894b640673dade38775b00ddfeac9799a36cf46",
+      "match": true
+    },
+    "specs/M3-alignment-correctness-spec.md": {
+      "expected_12": "8308f7398724",
+      "actual_sha256": "8308f7398724b9873c4e49c447b6006bce4060a5ad9ec643c00f783940c90f20",
+      "match": true
+    },
+    "specs/M4-Phase1-unified-doc-spec.md": {
+      "expected_12": "d1e8d4406abb",
+      "actual_sha256": "d1e8d4406abbdc5c19d611bbd7e41f32edcb06f520c2a67463a3999318b067df",
+      "match": true
+    },
+    "specs/M5-Phase3-router-spec.md": {
+      "expected_12": "43bd509c3bbd",
+      "actual_sha256": "43bd509c3bbddf6aae0383b15bebddb8ac3f16ca4662952fe1683f3b22507b48",
+      "match": true
+    },
+    "specs/M6-Phase4-pruning-scalability-spec.md": {
+      "expected_12": "2024aecc737c",
+      "actual_sha256": "2024aecc737c815ad178a908a36de1c16adff7da2bdce701073fde63421fdfa9",
+      "match": true
+    },
+    "specs/M7-Phase5-relationship-recovery-spec.md": {
+      "expected_12": "cc72d4ecb1ff",
+      "actual_sha256": "cc72d4ecb1ff9b76a4718fc14d6545e38590d0e471c51ee107e74995fe52a84b",
+      "match": true
+    },
+    "specs/M8-Phase6-table-diff-spec.md": {
+      "expected_12": "0b4b4576a13b",
+      "actual_sha256": "0b4b4576a13b9db19986d9f91e7f8c7deb89782df79cbbe7f3007b07340ab638",
+      "match": true
+    },
+    "specs/M9-Phase7-hardening-spec.md": {
+      "expected_12": "e7f55118386e",
+      "actual_sha256": "e7f55118386efb4656a5797396783071f19de12f0faf55609f20cbd50d825fbf",
+      "match": true
+    },
+    "specs/TRACEABILITY-MATRIX.md": {
+      "expected_12": "821945275506",
+      "actual_sha256": "821945275506bc806173be177913f2bd629131aba1b1ee5fddabf9e2a56a3bb5",
+      "match": true
+    },
+    "specs/ALGORITHM-RESEARCH.md": {
+      "expected_12": "cb9fb190d5fd",
+      "actual_sha256": "cb9fb190d5fd7c6473ccf377e39021a16e359ee19fdb6da68cb5469a20bb933e",
+      "match": true
+    },
+    "specs/SEC-F15-2A-hotfix-spec.md": {
+      "actual_sha256": "c55d2bb3ed8b85c9a2ba464f8408d250ccf9994ef04f89d6151a5c58d31c9755",
+      "match": true
+    },
+    "specs/H3a7-safety-redesign-spec.md": {
+      "actual_sha256": "108bbcf511bba0dcd78b1108b096ca05ea1dbc220ffcdb19d41cc9dd0c741a9c",
+      "match": true
+    }
+  }
+}

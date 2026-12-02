@@ -1,0 +1,102 @@
+{
+  "revision_id": "rev6",
+  "previous_revision": "rev5",
+  "date": "2026-12-01",
+  "locked_approved_count": 13,
+  "rev6_modified_count": 0,
+  "files": {
+    "SEC-F15-2A-hotfix-spec.md": {
+      "sha256": "c55d2bb3ed8b85c9a2ba464f8408d250ccf9994ef04f89d6151a5c58d31c9755",
+      "sha256_12": "c55d2bb3ed8b",
+      "status": "APPROVED_LOCKED_REV3",
+      "lines": 59
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "2024aecc737c815ad178a908a36de1c16adff7da2bdce701073fde63421fdfa9",
+      "sha256_12": "2024aecc737c",
+      "status": "APPROVED_LOCKED_REV3",
+      "lines": 64
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "e7f55118386efb4656a5797396783071f19de12f0faf55609f20cbd50d825fbf",
+      "sha256_12": "e7f55118386e",
+      "status": "APPROVED_LOCKED_REV3",
+      "lines": 73
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "821945275506bc806173be177913f2bd629131aba1b1ee5fddabf9e2a56a3bb5",
+      "sha256_12": "821945275506",
+      "status": "APPROVED_LOCKED_REV3",
+      "lines": 59
+    },
+    "SEC-F15-2B-pdf-dos-hardening-spec.md": {
+      "sha256": "e7c052d74c803911b16f9b75ca3c3ba38a2cee3a82220e40cef54cd2d179c790",
+      "sha256_12": "e7c052d74c80",
+      "status": "APPROVED_LOCKED_REV4",
+      "lines": 85
+    },
+    "SHARED-DATA-MODEL.md": {
+      "sha256": "7e3308682434743632677cd2bf998c552b9b64603b0442f9b744d6230748bf56",
+      "sha256_12": "7e3308682434",
+      "status": "APPROVED_LOCKED_REV4",
+      "lines": 378
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "e25406e79bf5a4c47ad1a3515894b640673dade38775b00ddfeac9799a36cf46",
+      "sha256_12": "e25406e79bf5",
+      "status": "APPROVED_LOCKED_REV4",
+      "lines": 100
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "d1e8d4406abbdc5c19d611bbd7e41f32edcb06f520c2a67463a3999318b067df",
+      "sha256_12": "d1e8d4406abb",
+      "status": "APPROVED_LOCKED_REV4",
+      "lines": 96
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "43bd509c3bbddf6aae0383b15bebddb8ac3f16ca4662952fe1683f3b22507b48",
+      "sha256_12": "43bd509c3bbd",
+      "status": "APPROVED_LOCKED_REV4",
+      "lines": 66
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "8308f7398724b9873c4e49c447b6006bce4060a5ad9ec643c00f783940c90f20",
+      "sha256_12": "8308f7398724",
+      "status": "APPROVED_LOCKED_REV5",
+      "lines": 141
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "cc72d4ecb1ff9b76a4718fc14d6545e38590d0e471c51ee107e74995fe52a84b",
+      "sha256_12": "cc72d4ecb1ff",
+      "status": "APPROVED_LOCKED_REV5",
+      "lines": 105
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "0b4b4576a13b9db19986d9f91e7f8c7deb89782df79cbbe7f3007b07340ab638",
+      "sha256_12": "0b4b4576a13b",
+      "status": "APPROVED_LOCKED_REV6",
+      "lines": 142
+    },
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "cb9fb190d5fd7c6473ccf377e39021a16e359ee19fdb6da68cb5469a20bb933e",
+      "sha256_12": "cb9fb190d5fd",
+      "status": "APPROVED_LOCKED_REV6",
+      "lines": 268
+    },
+    "REVISION-6-FINDING-LEDGER.md": {
+      "sha256": "14483ca902a4a4b8ffdbab2e749ca77b6b8b71820f7c16df5aa837c2de237490",
+      "sha256_12": "14483ca902a4",
+      "status": "LEDGER",
+      "lines": 14
+    }
+  },
+  "design_lock_status": "13/13 DESIGN_APPROVED_AND_LOCKED",
+  "approval_report": "reviews/REV6-micro-delta-claude.md",
+  "mandatory_implementation_conditions": {
+    "I-SB-1": "prompts/SEC-F15-2B-pdf-dos-hardening.md",
+    "I-SB-2": "prompts/SEC-F15-2B-pdf-dos-hardening.md",
+    "I-SB-3": "prompts/SEC-F15-2B-pdf-dos-hardening.md",
+    "I-M7-1": "prompts/P5-recovery.md",
+    "I-M8-1": "prompts/P6-tables.md"
+  }
+}

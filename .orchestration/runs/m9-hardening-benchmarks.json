@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-02",
+  "alternating_tokens": [
+    {
+      "tokens": 200,
+      "median_s": 0.0111,
+      "runs_s": [
+        0.0113,
+        0.0107,
+        0.0111
+      ],
+      "approximated": false,
+      "opcodes": 100
+    },
+    {
+      "tokens": 400,
+      "median_s": 0.0469,
+      "runs_s": [
+        0.0469,
+        0.0428,
+        0.0503
+      ],
+      "approximated": false,
+      "opcodes": 200
+    },
+    {
+      "tokens": 800,
+      "median_s": 0.1907,
+      "runs_s": [
+        0.1907,
+        0.1814,
+        0.2121
+      ],
+      "approximated": false,
+      "opcodes": 400
+    },
+    {
+      "tokens": 1400,
+      "median_s": 0.3091,
+      "runs_s": [
+        0.3091,
+        0.3815,
+        0.3058
+      ],
+      "approximated": true,
+      "opcodes": 1
+    }
+  ],
+  "structured_3000_single_edit": {
+    "wall_s": 0.2544,
+    "approximated": false,
+    "processing_status": "COMPLETE"
+  },
+  "phase_a_20000_single_edit": {
+    "wall_s": 0.039,
+    "approximated": false,
+    "opcodes": 1
+  },
+  "harness_summary": {
+    "ok": 27,
+    "total": 27,
+    "deterministic": 27,
+    "approx_cases": []
+  }
+}

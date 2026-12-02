@@ -1,0 +1,126 @@
+{
+  "revision_id": "rev4",
+  "locked_at": "2026-12-01",
+  "previous_revision": "rev3",
+  "files": {
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "e6b9974257e67f536f3e3231795b65d2812eae59901a08a4e3e743d16bc0c399",
+      "sha256_12": "e6b9974257e6",
+      "bytes": 43410,
+      "lines": 268,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "H3a7-safety-redesign-spec.md": {
+      "sha256": "108bbcf511bba0dcd78b1108b096ca05ea1dbc220ffcdb19d41cc9dd0c741a9c",
+      "sha256_12": "108bbcf511bb",
+      "bytes": 14131,
+      "lines": 86,
+      "approval_status": "HISTORICAL_H3A7"
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "e25406e79bf5a4c47ad1a3515894b640673dade38775b00ddfeac9799a36cf46",
+      "sha256_12": "e25406e79bf5",
+      "bytes": 10200,
+      "lines": 100,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "0636c12116bf494bcb9e701241b8c83923a8f46b3dfe0982b3eeadfb1786b2fa",
+      "sha256_12": "0636c12116bf",
+      "bytes": 15117,
+      "lines": 131,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "d1e8d4406abbdc5c19d611bbd7e41f32edcb06f520c2a67463a3999318b067df",
+      "sha256_12": "d1e8d4406abb",
+      "bytes": 13034,
+      "lines": 96,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "43bd509c3bbddf6aae0383b15bebddb8ac3f16ca4662952fe1683f3b22507b48",
+      "sha256_12": "43bd509c3bbd",
+      "bytes": 8617,
+      "lines": 66,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "2024aecc737c815ad178a908a36de1c16adff7da2bdce701073fde63421fdfa9",
+      "sha256_12": "2024aecc737c",
+      "bytes": 7341,
+      "lines": 64,
+      "approval_status": "APPROVED_LOCKED_REV3"
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "b49b9a0bfffc62cb8dff88def4781a098346bfe623daf8b6ce37f9025ad08898",
+      "sha256_12": "b49b9a0bfffc",
+      "bytes": 15752,
+      "lines": 100,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "c2cd94647e7aff12196fbc39b50da8a911ef0b74bb47d3f0546e942da751823c",
+      "sha256_12": "c2cd94647e7a",
+      "bytes": 16036,
+      "lines": 112,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "e7f55118386efb4656a5797396783071f19de12f0faf55609f20cbd50d825fbf",
+      "sha256_12": "e7f55118386e",
+      "bytes": 9967,
+      "lines": 73,
+      "approval_status": "APPROVED_LOCKED_REV3"
+    },
+    "REVISION-3-FINDING-LEDGER.md": {
+      "sha256": "bb553dc909d7906adf8c086a60ae32cd974369be72d90a0440fd3f8b01c928d0",
+      "sha256_12": "bb553dc909d7",
+      "bytes": 24115,
+      "lines": 54,
+      "approval_status": "HISTORICAL_REV3"
+    },
+    "REVISION-4-FINDING-LEDGER.md": {
+      "sha256": "39b373653556c74f9fe2150f581d6d7ae9760adfc12141923ecf50de16034930",
+      "sha256_12": "39b373653556",
+      "bytes": 9980,
+      "lines": 32,
+      "approval_status": "LEDGER_REV4"
+    },
+    "SEC-F15-2-pdf-hotfix-spec.md": {
+      "sha256": "37ed2f41a2b190cfd746683d5fe39d3f99011637a9dfe3cee96f60ed108ff197",
+      "sha256_12": "37ed2f41a2b1",
+      "bytes": 708,
+      "lines": 6,
+      "approval_status": "SUPERSEDED_REDIRECT"
+    },
+    "SEC-F15-2A-hotfix-spec.md": {
+      "sha256": "c55d2bb3ed8b85c9a2ba464f8408d250ccf9994ef04f89d6151a5c58d31c9755",
+      "sha256_12": "c55d2bb3ed8b",
+      "bytes": 6594,
+      "lines": 59,
+      "approval_status": "APPROVED_LOCKED_REV3"
+    },
+    "SEC-F15-2B-pdf-dos-hardening-spec.md": {
+      "sha256": "e7c052d74c803911b16f9b75ca3c3ba38a2cee3a82220e40cef54cd2d179c790",
+      "sha256_12": "e7c052d74c80",
+      "bytes": 13547,
+      "lines": 85,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "SHARED-DATA-MODEL.md": {
+      "sha256": "7e3308682434743632677cd2bf998c552b9b64603b0442f9b744d6230748bf56",
+      "sha256_12": "7e3308682434",
+      "bytes": 27784,
+      "lines": 378,
+      "approval_status": "RESOLVED_PENDING_REVIEW_REV4"
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "821945275506bc806173be177913f2bd629131aba1b1ee5fddabf9e2a56a3bb5",
+      "sha256_12": "821945275506",
+      "bytes": 14367,
+      "lines": 59,
+      "approval_status": "APPROVED_LOCKED_REV3"
+    }
+  }
+}

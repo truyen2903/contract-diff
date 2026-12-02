@@ -1,0 +1,116 @@
+{
+  "revision_id": "rev5",
+  "previous_revision": "rev4",
+  "created_at": "2026-12-01",
+  "locked_approved_rev3": [
+    "SEC-F15-2A-hotfix-spec.md",
+    "M6-Phase4-pruning-scalability-spec.md",
+    "M9-Phase7-hardening-spec.md",
+    "TRACEABILITY-MATRIX.md"
+  ],
+  "locked_approved_rev4": [
+    "SEC-F15-2B-pdf-dos-hardening-spec.md",
+    "SHARED-DATA-MODEL.md",
+    "M2-P2a-spec.md",
+    "M4-Phase1-unified-doc-spec.md",
+    "M5-Phase3-router-spec.md"
+  ],
+  "rev5_micro_delta_specs": [
+    "M3-alignment-correctness-spec.md",
+    "M7-Phase5-relationship-recovery-spec.md",
+    "M8-Phase6-table-diff-spec.md",
+    "ALGORITHM-RESEARCH.md"
+  ],
+  "files": {
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "76948ed23ff87e955535aed5d19affb3faf1bccb532448481f88122d24f5abd9",
+      "sha256_12": "76948ed23ff8",
+      "bytes": 44843
+    },
+    "H3a7-safety-redesign-spec.md": {
+      "sha256": "108bbcf511bba0dcd78b1108b096ca05ea1dbc220ffcdb19d41cc9dd0c741a9c",
+      "sha256_12": "108bbcf511bb",
+      "bytes": 14131
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "e25406e79bf5a4c47ad1a3515894b640673dade38775b00ddfeac9799a36cf46",
+      "sha256_12": "e25406e79bf5",
+      "bytes": 10200
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "8308f7398724b9873c4e49c447b6006bce4060a5ad9ec643c00f783940c90f20",
+      "sha256_12": "8308f7398724",
+      "bytes": 16925
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "d1e8d4406abbdc5c19d611bbd7e41f32edcb06f520c2a67463a3999318b067df",
+      "sha256_12": "d1e8d4406abb",
+      "bytes": 13034
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "43bd509c3bbddf6aae0383b15bebddb8ac3f16ca4662952fe1683f3b22507b48",
+      "sha256_12": "43bd509c3bbd",
+      "bytes": 8617
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "2024aecc737c815ad178a908a36de1c16adff7da2bdce701073fde63421fdfa9",
+      "sha256_12": "2024aecc737c",
+      "bytes": 7341
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "cc72d4ecb1ff9b76a4718fc14d6545e38590d0e471c51ee107e74995fe52a84b",
+      "sha256_12": "cc72d4ecb1ff",
+      "bytes": 17445
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "db1552fd80bf0948b5f14af989bf609b6d7fec16845e42501058035a9e67785b",
+      "sha256_12": "db1552fd80bf",
+      "bytes": 22289
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "e7f55118386efb4656a5797396783071f19de12f0faf55609f20cbd50d825fbf",
+      "sha256_12": "e7f55118386e",
+      "bytes": 9967
+    },
+    "REVISION-3-FINDING-LEDGER.md": {
+      "sha256": "bb553dc909d7906adf8c086a60ae32cd974369be72d90a0440fd3f8b01c928d0",
+      "sha256_12": "bb553dc909d7",
+      "bytes": 24115
+    },
+    "REVISION-4-FINDING-LEDGER.md": {
+      "sha256": "39b373653556c74f9fe2150f581d6d7ae9760adfc12141923ecf50de16034930",
+      "sha256_12": "39b373653556",
+      "bytes": 9980
+    },
+    "REVISION-5-FINDING-LEDGER.md": {
+      "sha256": "22e7323966a1ad7e8371d1a0d1f5e5adac04edaf86962a5d3964398454e82d18",
+      "sha256_12": "22e7323966a1",
+      "bytes": 4900
+    },
+    "SEC-F15-2-pdf-hotfix-spec.md": {
+      "sha256": "37ed2f41a2b190cfd746683d5fe39d3f99011637a9dfe3cee96f60ed108ff197",
+      "sha256_12": "37ed2f41a2b1",
+      "bytes": 708
+    },
+    "SEC-F15-2A-hotfix-spec.md": {
+      "sha256": "c55d2bb3ed8b85c9a2ba464f8408d250ccf9994ef04f89d6151a5c58d31c9755",
+      "sha256_12": "c55d2bb3ed8b",
+      "bytes": 6594
+    },
+    "SEC-F15-2B-pdf-dos-hardening-spec.md": {
+      "sha256": "e7c052d74c803911b16f9b75ca3c3ba38a2cee3a82220e40cef54cd2d179c790",
+      "sha256_12": "e7c052d74c80",
+      "bytes": 13547
+    },
+    "SHARED-DATA-MODEL.md": {
+      "sha256": "7e3308682434743632677cd2bf998c552b9b64603b0442f9b744d6230748bf56",
+      "sha256_12": "7e3308682434",
+      "bytes": 27784
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "821945275506bc806173be177913f2bd629131aba1b1ee5fddabf9e2a56a3bb5",
+      "sha256_12": "821945275506",
+      "bytes": 14367
+    }
+  }
+}

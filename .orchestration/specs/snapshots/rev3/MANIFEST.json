@@ -1,0 +1,120 @@
+{
+  "revision_id": "rev3",
+  "locked_at": "2026-12-01",
+  "previous_revision": "rev2",
+  "review_source": ".orchestration/reviews/REV3-design-challenge-claude.md",
+  "files": {
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "74eb087e841530cc93cfb86b89caeda72a59becf85deb6f4fd0a1ca2dd504a58",
+      "sha256_12": "74eb087e8415",
+      "bytes": 18587,
+      "lines": 119,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "H3a7-safety-redesign-spec.md": {
+      "sha256": "108bbcf511bba0dcd78b1108b096ca05ea1dbc220ffcdb19d41cc9dd0c741a9c",
+      "sha256_12": "108bbcf511bb",
+      "bytes": 14131,
+      "lines": 86,
+      "approval_status": "CHANGES_REQUIRED_CODE_H3a8"
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "101735a7c8b15a2ccb8647d7fa4629965317189687d3a574b5bd9ffa3042aa22",
+      "sha256_12": "101735a7c8b1",
+      "bytes": 6795,
+      "lines": 62,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "c279fd3251919573fa995fdb4e3aad2b5b0c3bb6569b72ef2258df37d039eb06",
+      "sha256_12": "c279fd325191",
+      "bytes": 10934,
+      "lines": 97,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "a9e36a1ce07075740c0f65ff7597a17fe28e4925037e6a15693642a8823f093d",
+      "sha256_12": "a9e36a1ce070",
+      "bytes": 7396,
+      "lines": 73,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "410607be2a66bac15c1033b91d1effe827b1acf177d4ab547e3d7950290fe1f6",
+      "sha256_12": "410607be2a66",
+      "bytes": 5588,
+      "lines": 49,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "2024aecc737c815ad178a908a36de1c16adff7da2bdce701073fde63421fdfa9",
+      "sha256_12": "2024aecc737c",
+      "bytes": 7341,
+      "lines": 64,
+      "approval_status": "APPROVED"
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "347b807d111cd1b316d4d6db5a5baa159f9dfda759dee27bd43c15d4995c28cf",
+      "sha256_12": "347b807d111c",
+      "bytes": 7816,
+      "lines": 61,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "bf90fad63bcf862ef2e5d74d0e88080787dc538d467b8f2831d8aaae2628175b",
+      "sha256_12": "bf90fad63bcf",
+      "bytes": 7491,
+      "lines": 60,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "e7f55118386efb4656a5797396783071f19de12f0faf55609f20cbd50d825fbf",
+      "sha256_12": "e7f55118386e",
+      "bytes": 9967,
+      "lines": 73,
+      "approval_status": "APPROVED"
+    },
+    "REVISION-3-FINDING-LEDGER.md": {
+      "sha256": "bb553dc909d7906adf8c086a60ae32cd974369be72d90a0440fd3f8b01c928d0",
+      "sha256_12": "bb553dc909d7",
+      "bytes": 24115,
+      "lines": 54,
+      "approval_status": "SNAPSHOT_LOCKED"
+    },
+    "SEC-F15-2-pdf-hotfix-spec.md": {
+      "sha256": "37ed2f41a2b190cfd746683d5fe39d3f99011637a9dfe3cee96f60ed108ff197",
+      "sha256_12": "37ed2f41a2b1",
+      "bytes": 708,
+      "lines": 6,
+      "approval_status": "SUPERSEDED_REDIRECT"
+    },
+    "SEC-F15-2A-hotfix-spec.md": {
+      "sha256": "c55d2bb3ed8b85c9a2ba464f8408d250ccf9994ef04f89d6151a5c58d31c9755",
+      "sha256_12": "c55d2bb3ed8b",
+      "bytes": 6594,
+      "lines": 59,
+      "approval_status": "APPROVED"
+    },
+    "SEC-F15-2B-pdf-dos-hardening-spec.md": {
+      "sha256": "b6487a440b32b96561288692270f5fe4c65521cc7f9d019a81a1563e11403aa7",
+      "sha256_12": "b6487a440b32",
+      "bytes": 7266,
+      "lines": 57,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "SHARED-DATA-MODEL.md": {
+      "sha256": "ac0315af8545838fc12fc0e883c630faf158a26a5b21a4f10e4e933c5f63e26e",
+      "sha256_12": "ac0315af8545",
+      "bytes": 17674,
+      "lines": 225,
+      "approval_status": "CHANGES_REQUIRED"
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "821945275506bc806173be177913f2bd629131aba1b1ee5fddabf9e2a56a3bb5",
+      "sha256_12": "821945275506",
+      "bytes": 14367,
+      "lines": 59,
+      "approval_status": "APPROVED"
+    }
+  }
+}

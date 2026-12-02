@@ -1,0 +1,14 @@
+{
+  "page_line_words_300L_3900W_s": 0.0058,
+  "page_line_words_1250L_16250W_s": 0.024,
+  "page_line_words_2500L_32500W_s": 0.0748,
+  "doubling_ratio_1250_to_2500": 3.117,
+  "extract_pdf_lines_2400L_s": 3.066,
+  "dense_pdf_bytes": 7006,
+  "dense_pdf_chars": 136820,
+  "http_structured_pdf_2x2400L_status": 200,
+  "http_structured_pdf_2x2400L_s": 7.963,
+  "http_structured_text_3k_prose_plus_table_status": 200,
+  "http_structured_text_3k_prose_plus_table_s": 1.897,
+  "http_structured_text_3k_prose_plus_table_processing_status": "COMPLETE"
+}

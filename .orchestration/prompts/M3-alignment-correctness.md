@@ -1,0 +1,14 @@
+# Implementation Task Package — M3-ALIGN (Revision 5): Single-Pass Joint F-02 + F-19, S8 Production `P_base` & Semantic Correctness
+
+- **Spec (read verbatim):** `.orchestration/specs/M3-alignment-correctness-spec.md` (LOCKED APPROVED Rev 5, `8308f7398724`)
+- **Shared Contract:** `.orchestration/specs/SHARED-DATA-MODEL.md` (LOCKED Rev 4, `7e3308682434`)
+- **Precondition:** `M2` (`P2.a`) committed & Gate 6 `APPROVED`. (`M3` design APPROVED & LOCKED in `reviews/REV5-micro-delta-claude.md`, note `N5-1`.)
+- **Workspace:** `C:\Users\Admin\contract-diff-aedd` (`aedd/integration`). Never touch `C:\Users\Admin\contract-diff` or `output/`.
+- **Allowed Write Scope:** `app/engines/{clause_aligner,assignment,similarity,review_priority,compact_alignment,entity_extractor}.py`, `experiments/reference_labels.py`, `tests/{test_alignment_correctness,test_assignment,test_clause_aligner,test_review_priority}.py`.
+
+## Key Requirements (LOCKED Rev 5 + Note `N5-1`)
+1. **Single-Pass Unified F-02 Recovery (`DEC-F02-20261201`, `M3-1`):** Preserve intra-article `LOCAL` scores in `local_scores[u][v]`; build ONE unified eligibility table over `(left, right)` with `alpha_rec = 0.25` (internal to `recover()` only); score `second_best_gap` on ONE unified `recovery_scores` scale.
+2. **Discriminative Gate + Production-Path S8 Priority Monotonicity (`M3-2`, `R4-M3-1`):** Use exact enumerated `_VI_LEGAL_STOPWORDS` (47) and `_VI_LEGAL_SCAFFOLD_PHRASES` (22) + `cos_dist >= 0.25` + `|shared| >= 2` + 1 word `>= median_idf` (or shared entity category). For EVERY gate-admitted pair (`lex < tau_orphan`), compute `P_base(u, v)` via the **EXACT production unpaired path** (`pair_entities(old_e, [], del_op)` / `pair_entities([], new_e, add_op)` into `classify_pair`, NEVER `deltas=[]`!), enforce `row.review_priority = max(row.review_priority, P_base)` (adding `"CRITICAL_PRIORITY_CHANGE"` if elevated to `CRITICAL`), AND attach `AMBIGUOUS_CLAUSE_ALIGNMENT` + `needs_review = True`!
+3. **F-19 Quantized $L_2^2$ + Key-Agnostic `uncross`:** Exact-numerator `position_similarity`; `SCORE_QUANT = 10**9`, exact integer `t_2(i, j) = M^2 - (x_i - y_j)^2`, `base = size * M^2 + 1`; key-agnostic equal-weight `uncross()`.
+4. **F-22 Scorer Bound + `F-03A`, `F-03C`, `F-08` (case-insensitive `_VI_ABBREVIATIONS`), `F-10` (cached parent modality):** Implement verbatim per M3 Rev 5 §§3–4.
+5. **Verification (`N5-1`):** Multi-clause S8 monotonicity test MUST construct filler clauses that repeat common wording (per `N5-1`) AND explicitly assert that the party-name pair IS admitted by the gate before checking `paired.priority >= max(unpaired_del, unpaired_add)` (`Minh Long` stays `CRITICAL`!), mandatory 5-mode F-02+F-19 matrix (`0/370`, `0/636+`), `tests/test_safety_invariants.py`, full pytest, `14/14` compat, harness. Do NOT commit or push without Gate 6.

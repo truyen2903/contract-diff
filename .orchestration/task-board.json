@@ -1,0 +1,1722 @@
+{
+ "tasks": {
+  "P0.1": {
+   "title": "Baseline",
+   "state": "COMPLETED",
+   "prompt": "",
+   "write": false,
+   "agents": [],
+   "reviewer": "-",
+   "depends": [],
+   "allowed_files": [],
+   "acceptance": "394 backend tests in worktree"
+  },
+  "P0.2": {
+   "title": "Independent pipeline audit",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.2-audit.md",
+   "write": false,
+   "agents": [
+    "agy",
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "Findings with file:line; Claude reproduces each before accepting",
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T19:00:14+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.3-R": {
+   "title": "Review dev set and harness",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.3-review.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "No unresolved defect in cases, gold or metrics",
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T18:55:26+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.5-R": {
+   "title": "Review supervisor",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.5-supervisor-review.md",
+   "write": false,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "No unresolved defect",
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T18:47:37+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.5-V": {
+   "title": "Re-verify supervisor fixes",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.5-V.md",
+   "write": false,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "Reviewer reports no unresolved defect",
+   "pid": 46728,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T18:54:49+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.5-V2": {
+   "title": "Third review of supervisor",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.5-V2.md",
+   "write": false,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "Reviewer reports no unresolved defect",
+   "pid": 45316,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T19:03:26+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    ".orchestration/decisions.md",
+    ".orchestration/handoff.md",
+    ".orchestration/known-issues.md",
+    ".orchestration/prompts/P0.3-F-harness-fix.md",
+    ".orchestration/quality-gates.json",
+    ".orchestration/repro/audit_p02.py"
+   ],
+   "outside_allowed_files": [
+    ".orchestration/decisions.md",
+    ".orchestration/handoff.md",
+    ".orchestration/known-issues.md",
+    ".orchestration/prompts/P0.3-F-harness-fix.md",
+    ".orchestration/quality-gates.json",
+    ".orchestration/repro/audit_p02.py"
+   ]
+  },
+  "P0.3-F": {
+   "title": "Fix development harness",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.3-F-harness-fix.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.3-R"
+   ],
+   "allowed_files": [
+    "experiments/aedd/__init__.py",
+    "experiments/aedd/cases.py",
+    "experiments/aedd/harness.py",
+    "tests/test_aedd_harness.py"
+   ],
+   "acceptance": "Independent verification P0.3-V approves; full test suite passes under Claude",
+   "pid": 25992,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T19:15:06+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "experiments/aedd/cases.py",
+    "experiments/aedd/harness.py",
+    "tests/test_aedd_harness.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "P0.3-V": {
+   "title": "Verify harness fix and supervisor cleanup rule",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.3-V.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "No required change remains",
+   "pid": 50464,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T19:28:54+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.3-F2": {
+   "title": "Harness fixes round 2",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.3-F2.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.3-R"
+   ],
+   "allowed_files": [
+    "experiments/aedd/cases.py",
+    "experiments/aedd/harness.py",
+    "tests/test_aedd_harness.py"
+   ],
+   "acceptance": "P0.3-V2 approves; Claude runs the suite",
+   "pid": 43480,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T19:35:17+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "experiments/aedd/cases.py",
+    "experiments/aedd/harness.py",
+    "tests/test_aedd_harness.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "P0.3-V2": {
+   "title": "Verify round 2",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.3-V2.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 49924,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "INCOMPLETE",
+     "exit": 0,
+     "at": "2026-11-30T19:44:49+00:00"
+    }
+   ]
+  },
+  "P0.5-V3": {
+   "title": "Verify containment handling",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.5-V3.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 18552,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T20:07:22+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "P0.5-V4": {
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.1"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "title": "Verify last containment fix",
+   "state": "COMPLETED",
+   "prompt": "prompts/P0.5-V4.md",
+   "pid": 47772,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T20:13:07+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "H1-H2": {
+   "title": "ReDoS and number parsing safety",
+   "state": "COMPLETED",
+   "prompt": "prompts/H1-H2.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2",
+    "P0.3-F2"
+   ],
+   "allowed_files": [
+    "app/engines/entity_extractor.py",
+    "app/engines/entity_delta.py",
+    "tests/test_number_safety.py"
+   ],
+   "acceptance": "Independent review approves; full suite passes; repro F-01/F-14 resolved",
+   "pid": 40700,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T20:28:01+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/entity_delta.py",
+    "app/engines/entity_extractor.py",
+    "tests/test_number_safety.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "H1-H2b": {
+   "title": "ReDoS and number safety, round 2",
+   "state": "COMPLETED",
+   "prompt": "prompts/H1-H2b.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2",
+    "P0.3-F2"
+   ],
+   "allowed_files": [
+    "app/engines/entity_extractor.py",
+    "app/engines/entity_delta.py",
+    "app/extractors/layout_cleaner.py",
+    "tests/test_number_safety.py"
+   ],
+   "acceptance": "No HEAD entity lost; linear on adversarial input; independent review approves",
+   "pid": 42060,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T20:41:17+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/entity_delta.py",
+    "app/engines/entity_extractor.py",
+    "app/extractors/layout_cleaner.py",
+    "tests/test_number_safety.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "H-R": {
+   "title": "Independent review of H1-H2",
+   "state": "COMPLETED",
+   "prompt": "prompts/H-review.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 10668,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T21:02:13+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "H1-H2c": {
+   "title": "Number safety, redesigned tokenizer",
+   "state": "COMPLETED",
+   "prompt": "prompts/H1-H2c.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2",
+    "P0.3-F2"
+   ],
+   "allowed_files": [
+    "app/engines/entity_extractor.py",
+    "app/engines/entity_delta.py",
+    "app/extractors/layout_cleaner.py",
+    "tests/test_number_safety.py"
+   ],
+   "acceptance": "No HEAD entity lost; linear on adversarial input; independent review approves",
+   "pid": 39996,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T21:19:02+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/entity_delta.py",
+    "app/engines/entity_extractor.py",
+    "tests/test_number_safety.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "H-R2": {
+   "title": "Independent review of tokenizer redesign",
+   "state": "COMPLETED",
+   "prompt": "prompts/H-review2.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 48140,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T21:40:17+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "H1-H2d": {
+   "title": "Number safety, review fixes",
+   "state": "COMPLETED",
+   "prompt": "prompts/H1-H2d.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2",
+    "P0.3-F2"
+   ],
+   "allowed_files": [
+    "app/engines/entity_extractor.py",
+    "app/engines/entity_delta.py",
+    "tests/test_number_safety.py"
+   ],
+   "acceptance": "No HEAD entity lost; linear on adversarial input; independent review approves",
+   "pid": 44480,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T21:49:57+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/entity_extractor.py",
+    "tests/test_number_safety.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "H-R3": {
+   "title": "Third independent review of number safety",
+   "state": "COMPLETED",
+   "prompt": "prompts/H-review3.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 44320,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T22:06:42+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "H-R4": {
+   "title": "Verify the two final fixes",
+   "state": "COMPLETED",
+   "prompt": "prompts/H-review4.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P0.2"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 34444,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-11-30T22:18:29+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": []
+  },
+  "H3a": {
+   "title": "Review safety net",
+   "state": "COMPLETED",
+   "prompt": "prompts/H3a-safety-net.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "agy",
+   "depends": [],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "app/engines/compact_alignment.py",
+    "app/engines/review_priority.py",
+    "app/schemas/alignment.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "tests/test_change_guard.py",
+    "tests/test_review_priority.py",
+    "tests/test_number_safety.py"
+   ],
+   "acceptance": "Safety net flags without raising priority; independent review approves",
+   "pid": 5504,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-12-01T06:04:56+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "app/engines/compact_alignment.py",
+    "app/engines/review_priority.py",
+    "app/schemas/alignment.py",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/semanticStage.ts",
+    "tests/test_change_guard.py",
+    "tests/test_review_priority.py"
+   ],
+   "outside_allowed_files": [],
+   "review": "architect probes found two spec gaps; follow-up H3a2"
+  },
+  "H3a2": {
+   "title": "Safety net gaps",
+   "state": "COMPLETED",
+   "prompt": "prompts/H3a2-safety-net-gaps.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "agy",
+   "depends": [
+    "H3a"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py"
+   ],
+   "acceptance": "G1, G2 fixed",
+   "pid": 16108,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-12-01T06:11:24+00:00"
+    }
+   ],
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py"
+   ],
+   "outside_allowed_files": []
+  },
+  "H3a-R": {
+   "title": "Review safety net",
+   "state": "COMPLETED",
+   "prompt": "prompts/H3a-review.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a2"
+   ],
+   "allowed_files": [],
+   "acceptance": "approved",
+   "pid": 18328,
+   "attempts": [
+    {
+     "agent": "agy",
+     "outcome": "OK",
+     "exit": 0,
+     "at": "2026-12-01T06:30:42+00:00"
+    }
+   ],
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": [],
+   "review": "changes required: 5 blocking"
+  },
+  "H3a3": {
+   "title": "Safety net redesign",
+   "state": "COMPLETED",
+   "prompt": "prompts/H3a3-redesign.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "agy",
+   "depends": [
+    "H3a-R"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "app/engines/compact_alignment.py",
+    "tests/test_change_guard.py"
+   ],
+   "acceptance": "review examples satisfied",
+   "pid": 19520,
+   "attempts": [
+    {
+     "agent": "codex",
+     "outcome": "INCOMPLETE",
+     "exit": 0,
+     "at": "2026-12-01T06:43:13+00:00"
+    }
+   ],
+   "review": "superseded: 2 failures from spec gap, work kept"
+  },
+  "H3a4": {
+   "title": "Modal negation phrase",
+   "state": "COMPLETED",
+   "prompt": "prompts/H3a4-modal-phrase.md",
+   "write": true,
+   "agents": [
+    "codex",
+    "agy"
+   ],
+   "reviewer": "agy",
+   "depends": [
+    "H3a3"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py"
+   ],
+   "acceptance": "all tests pass",
+   "pid": 40972,
+   "implemented_by": "codex",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py"
+   ],
+   "outside_allowed_files": [],
+   "recovery_note": "PID 40972 terminated during memory pressure after Codex wrote changes; stale write.lock verified dead and removed 2026-12-01.",
+   "review": "changes required: 4 blocking (B1-B4) + 3 minor/medium (M1-M3) in reviews/H3a4-R-agy.md; superseded by H3a5"
+  },
+  "H3a4-R": {
+   "title": "Independent review of H3a4 safety net",
+   "state": "COMPLETED",
+   "prompt": "reviews/H3a4-R-agy.md",
+   "write": false,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "agy",
+   "depends": [
+    "H3a4"
+   ],
+   "allowed_files": [],
+   "acceptance": "All 4 hypotheses and adversarial categories verified with runtime evidence",
+   "implemented_by": "agy",
+   "changed_files": [],
+   "outside_allowed_files": [],
+   "review": "changes required: 4 blocking (B1 punctuation/sentence modal crossing, B2 partial entity masking, B3 partial opcode intersection & OOB crash, B4 UI/HTML/print-PDF needs_review inconsistency) + 3 minor/medium (M1 unary delimiters, M2 VNÐ, M3 không thể/nên)"
+  },
+  "H3a5": {
+   "title": "Fix H3a4 blocking findings (B1-B4, M1-M3)",
+   "state": "COMPLETED",
+   "prompt": "reviews/H3a4-R-agy.md",
+   "write": true,
+   "agents": [
+    "agy",
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a4-R"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "frontend/src/components/AnalysisPanel.tsx",
+    "frontend/src/App.tsx"
+   ],
+   "acceptance": "1242 backend + 26 frontend + typecheck + lint + build + 14/14 compat + 27/27 harness + Claude Code independent review APPROVED",
+   "implemented_by": "agy",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "frontend/src/components/AnalysisPanel.tsx",
+    "frontend/src/App.tsx"
+   ],
+   "outside_allowed_files": [],
+   "verification": "1242 backend passed (97.46s); 26 frontend passed; tsc/oxlint/vite build clean; 14/14 Phase A compat; 27/27 harness deterministic (runs/after-h3a5-verify.json)",
+   "review": "CHANGES_REQUIRED by Claude Code (reviews/H3a5-R-claude.md): 1 critical blocker A-B1 + non-blocking A-N1..A-N10; superseded by H3a6"
+  },
+  "H3a5-R": {
+   "title": "Master Review Package #01: H3a5 Independent Review + M2-M9 Design Challenge + Cross-Milestone Architecture Audit",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-MASTER-PACKAGE-01.md",
+   "expected_outputs": [
+    "reviews/H3a5-R-claude.md",
+    "reviews/M2-M9-design-challenge-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a5"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/H3a5-R-claude.md",
+    ".orchestration/reviews/M2-M9-design-challenge-claude.md"
+   ],
+   "acceptance": "Claude Code writes H3a5-R-claude.md and M2-M9-design-challenge-claude.md",
+   "review": "Completed 2026-12-01: H3a5 CHANGES_REQUIRED (A-B1, A-N1..A-N10); M2-M9 & CROSS_MILESTONE CHANGES_REQUIRED / M3 BLOCKED (resolved by DEC-F02-20261201 + Revision 2 specs + SHARED-DATA-MODEL.md)"
+  },
+  "H3a6": {
+   "title": "Resolve Claude H3a5-R blocker A-B1 and non-blocking A-N1, A-N2, A-N4, A-N6, A-N8, A-N9, A-N10",
+   "state": "COMPLETED",
+   "prompt": "reviews/H3a5-R-claude.md",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a5-R"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/fuzz-h3a6-report.json",
+    ".orchestration/runs/after-h3a6-verify.json"
+   ],
+   "acceptance": "A-B1 + A-N1/2/4/6/8/9/10 fixed with TDD; 1298 backend + 27 frontend + tsc/oxlint/vite + 5000+500 fuzz (0 Mode A asym) + 14/14 compat + 27/27 harness + Claude Code Gate 6 APPROVED",
+   "implemented_by": "agy",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "tests/test_change_guard.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/fuzz-h3a6-report.json",
+    ".orchestration/runs/after-h3a6-verify.json"
+   ],
+   "outside_allowed_files": [],
+   "verification": "278/278 test_change_guard; 1298/1298 backend passed (86.05s); 27/27 frontend + tsc/oxlint/vite clean (1.67s); 14/14 Phase A compat vs 4cb6259; 27/27 harness deterministic (0 non-perf diffs vs H3a5); fuzz_change_guard 5000+500 cases (0 exceptions, 0 Mode A asym, 5-point linear scaling 5k..100k); HTTP E2E A-B1/A-N1/A-N2/A-N4 + real PDF fixtures all 200 OK; pilot output untouched",
+   "review": "CHANGES_REQUIRED by Claude Code (reviews/H3a6-R-claude.md): H6-1 CRITICAL trigram không bypasses, H6-2 HIGH unguarded triệu tập/tỷ lệ, non-blocking H6-3..H6-10; NOT committed; superseded by H3a7"
+  },
+  "H3a6-R": {
+   "title": "Master Review Package #02: H3a6 Focused Gate 6 Re-Review + SEC-F15.2 & SHARED-DATA-MODEL & Revised M2-M9 Design Re-Challenge",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-MASTER-PACKAGE-02.md",
+   "expected_outputs": [
+    "reviews/H3a6-R-claude.md",
+    "reviews/M2-M9-rechallenge-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a6"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/H3a6-R-claude.md",
+    ".orchestration/reviews/M2-M9-rechallenge-claude.md"
+   ],
+   "acceptance": "Claude Code writes H3a6-R-claude.md and M2-M9-rechallenge-claude.md",
+   "review": "Completed 2026-12-01: H3a6 CHANGES_REQUIRED (H6-1..H6-10; Claude disclosed limited independence on trigrams); M2-M9 & SEC-F15.2 & SHARED-DATA-MODEL CHANGES_REQUIRED (SEC-1..4, SDM-1..4, M2-1..M9-4, X-1..2, T-1, A-1); addressed by H3a7 + Revision 3 specs"
+  },
+  "H3a7": {
+   "title": "Safety-First Root-Cause Redesign (DEC-SAFE-20261201, Invariants S1-S7, H6-1..H6-10)",
+   "state": "COMPLETED",
+   "spec": "specs/H3a7-safety-redesign-spec.md",
+   "prompt": "reviews/H3a6-R-claude.md",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "H3a6-R"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "app/engines/compact_alignment.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "tests/test_change_guard.py",
+    "tests/test_safety_invariants.py",
+    ".orchestration/specs/H3a7-safety-redesign-spec.md",
+    ".orchestration/repro/eval_h3a7_corpus.py",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/eval-h3a7-corpus-report.json",
+    ".orchestration/runs/fuzz-h3a7-report.json",
+    ".orchestration/runs/after-h3a7-verify.json"
+   ],
+   "acceptance": "DEC-SAFE-20261201 zero không compound exemptions; universal _preceded_by_numeric + digit neighbor; NBSP/parens/symmetric spaced signs; scope adverb in replace/pre-negation; symmetric_unexplained_changes (0/5000 Mode B); LABEL_NOT_AT_START + programmatic sync; 68-case 13-cat corpus 0 FN/0 FP; 1365 backend + 27 frontend + tsc/oxlint/vite + 14/14 compat + 27/27 harness + HTTP E2E; Codex Gate 6 APPROVED",
+   "implemented_by": "agy",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "app/engines/compact_alignment.py",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "tests/test_change_guard.py",
+    "tests/test_safety_invariants.py",
+    ".orchestration/specs/H3a7-safety-redesign-spec.md",
+    ".orchestration/repro/eval_h3a7_corpus.py",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/eval-h3a7-corpus-report.json",
+    ".orchestration/runs/fuzz-h3a7-report.json",
+    ".orchestration/runs/after-h3a7-verify.json"
+   ],
+   "outside_allowed_files": [],
+   "verification": "328/328 test_change_guard + 18/18 test_safety_invariants; 1365/1365 backend passed (90.50s); 27/27 frontend + tsc/oxlint/vite clean (1.69s); 14/14 Phase A compat vs 4cb6259; 27/27 harness deterministic (runs/after-h3a7-verify.json, 0 non-perf diffs vs H3a6); 68-case 13-cat eval_h3a7_corpus (0 FN, 0 FP under DEC-SAFE-20261201); fuzz_change_guard 5000+500 cases (exact denom 3423, 0 exceptions, 0/5000 Mode A, 0/5000 symmetric Mode B, 72/3423 raw Mode B classified, 0/600 metamorphic violations, 7-profile 3-repeat entity-rich scaling 5k..100k <=0.624s); HTTP E2E 200 OK; pilot output untouched",
+   "review": "CHANGES_REQUIRED by OpenAI Codex (reviews/H3a7-R-codex.md): 3 HIGH blockers (H7-B1 contextual numeric compounds after một/năm/trăm/nghìn, H7-B2 accounting parens with space/NBSP grouping or multi-word scale/currency, H7-B3 empty-alignment UI hiding PDF warnings & export) + 1 LOW non-blocking (H7-N1); NOT committed; superseded by H3a8"
+  },
+  "H3a7-R": {
+   "title": "Independent Gate 6 Review of H3a7 Safety-First Redesign (OpenAI Codex — DEC-REVIEWER-H3a7-20261201)",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CODEX-H3a7-REVIEW-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/H3a7-R-codex.md"
+   ],
+   "write": false,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "H3a7"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/H3a7-R-codex.md"
+   ],
+   "acceptance": "OpenAI Codex independently verifies H3a7 code, tests, S1-S7 invariants, DEC-SAFE-20261201 6 test updates, fuzz/corpus reports, and writes reviews/H3a7-R-codex.md",
+   "review": "Completed 2026-12-01: CHANGES_REQUIRED (H7-B1, H7-B2, H7-B3 blocking HIGH; H7-N1 non-blocking LOW; verified zero unauthorized test weakening & 176/176 pilot checksums intact)"
+  },
+  "REV3-R": {
+   "title": "Revision 3 Architecture & Spec Design Re-Challenge (Claude Code)",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-REVISION-3-DESIGN-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/REV3-design-challenge-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "H3a6-R"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/REV3-design-challenge-claude.md"
+   ],
+   "acceptance": "Claude Code reviews Revision 3 deltas and writes reviews/REV3-design-challenge-claude.md",
+   "review": "Completed 2026-12-01: INCREMENTAL APPROVALS locked (DEC-INC-APPROVAL-20261201): SEC-F15.2-A (c55d2bb3ed8b), M6 (2024aecc737c), M9 (e7f55118386e), TRACEABILITY-MATRIX (821945275506) APPROVED; CHANGES_REQUIRED for SEC-F15.2-B, SHARED-DATA-MODEL, M2, M3, M4, M5, M7, M8, ALGORITHM-RESEARCH -> addressed in Revision 4 (snapshots/rev4/)"
+  },
+  "H3a8": {
+   "title": "Focused Safety Net Correction for Codex H3a7 Blockers (H7-B1, H7-B2, H7-B3 + H7-N1)",
+   "state": "COMPLETED",
+   "spec": "specs/REVISION-4-FINDING-LEDGER.md",
+   "prompt": "reviews/H3a7-R-codex.md",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "H3a7-R"
+   ],
+   "allowed_files": [
+    "app/engines/change_guard.py",
+    "frontend/src/App.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "tests/test_change_guard.py",
+    "tests/test_safety_invariants.py",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/eval-h3a8-corpus-report.json",
+    ".orchestration/runs/fuzz-h3a8-report.json",
+    ".orchestration/runs/after-h3a8-verify.json"
+   ],
+   "acceptance": "H7-B1, H7-B2, H7-B3 (+ H7-N1) fixed with full TDD regressions; DEC-SAFE-20261201 preserved; 1487 backend + 31 frontend + tsc/oxlint/vite + 14/14 compat + 27/27 harness + 68 corpus + 5000+500+1200 fuzz + HTTP E2E; Codex focused delta Gate 6 APPROVED",
+   "implemented_by": "agy",
+   "changed_files": [
+    "app/engines/change_guard.py",
+    "frontend/src/App.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "frontend/src/semanticStage.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "tests/test_change_guard.py",
+    "tests/test_safety_invariants.py",
+    ".orchestration/repro/fuzz_change_guard.py",
+    ".orchestration/runs/eval-h3a8-corpus-report.json",
+    ".orchestration/runs/fuzz-h3a8-report.json",
+    ".orchestration/runs/after-h3a8-verify.json"
+   ],
+   "outside_allowed_files": [],
+   "verification": "1035/1035 targeted safety tests + 1487/1487 full backend pytest (88.39s); 31/31 frontend Vitest + tsc/oxlint/vite build (1.96s); 14/14 Phase A compat vs 4cb6259; 27/27 harness deterministic (0 result_sha256 diffs vs H3a7); 68-case corpus 0 FN/0 FP; fuzz 5000+500+1200 metamorphic (0 exceptions, 0/5000 Mode A, 0/5000 sym Mode B, 0/1200 metamorphic violations); HTTP E2E incl. blank PDFs 200 OK; pilot output untouched",
+   "commit": "2239b82dd6e5ec3ff78a9fd4c3264154cf56dc2c",
+   "demo_fast_forwarded": true,
+   "review": "APPROVED by OpenAI Codex (reviews/H3a8-SEC15A-R-codex.md); H7-B1..B3 & H7-N1 CLOSED; O-H8-1 logged non-blocking; committed 2239b82 and fast-forwarded into phase-a-hardening"
+  },
+  "SEC-F15.2-A": {
+   "title": "Narrow P0 PDF Streaming Hotfix (MAX_TEXT_CHARS + Source-Verified page.close() — Isolated Worktree)",
+   "state": "COMPLETED",
+   "worktree": "C:\\Users\\Admin\\contract-diff-sec15a",
+   "branch": "aedd/sec-f15-2a",
+   "spec": "specs/SEC-F15-2A-hotfix-spec.md",
+   "spec_sha256_12": "c55d2bb3ed8b",
+   "design_status": "APPROVED_LOCKED_REV3",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "REV3-R"
+   ],
+   "allowed_files": [
+    "app/extractors/pdf_extractor.py",
+    "app/core/jobs.py",
+    "app/services/document_service.py",
+    "tests/test_pdf_streaming_limit.py"
+   ],
+   "acceptance": "Streaming MAX_TEXT_CHARS across all 3 PDF routes + source-verified page.close() (get_textmap.cache_info().currsize==0, live retained < 1 MiB at 25 unpadded pages per N-A1); exact 422 TEXT_TOO_LONG boundary; 14/14 compat; full pytest; Codex independent Gate 6 APPROVED; separate commit & Quality Gate from H3a8",
+   "branch_commit": "c78da2c201a9344e6ca23529d181c5e0c176d9dd",
+   "integration_commit": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+   "review": "APPROVED by OpenAI Codex (reviews/H3a8-SEC15A-R-codex.md); committed c78da2c on aedd/sec-f15-2a, cherry-picked cleanly as 07d9d2d on aedd/integration; awaiting combined regression when FreeGB>=8GB before demo FF",
+   "heavy_verification": {
+    "status": "NOT_RUN_RESOURCE_GUARD",
+    "evidence": ".orchestration/runs/resume-20261201T153127Z.json",
+    "free_gib_observed": 7.06,
+    "required_gib": 8,
+    "code_gate6_approved": true
+   },
+   "demo_fast_forwarded": true,
+   "combined_commit": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+   "combined_regression": "1495/1495 pytest passed, 14/14 Phase A compat, 27/27 harness, demo smoke passed, frozen output untouched"
+  },
+  "H3a8-SEC15A-R": {
+   "title": "Bundled Codex Independent Gate 6 Review: Focused Delta Re-Review of H3a8 + Independent Code Review of Isolated SEC-F15.2-A",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CODEX-H3a8-AND-SEC15A-REVIEW-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/H3a8-SEC15A-R-codex.md"
+   ],
+   "write": false,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "H3a8",
+    "SEC-F15.2-A"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/H3a8-SEC15A-R-codex.md"
+   ],
+   "acceptance": "OpenAI Codex issues separate independent Gate 6 verdicts for H3a8 (focused delta on H7-B1/B2/B3/N1) and SEC-F15.2-A (isolated worktree C:\\Users\\Admin\\contract-diff-sec15a) in reviews/H3a8-SEC15A-R-codex.md",
+   "review": "VERDICT_H3A8: APPROVED; VERDICT_SEC15A: APPROVED (reviews/H3a8-SEC15A-R-codex.md)"
+  },
+  "REV4-R": {
+   "title": "Focused Revision 4 Spec Delta Re-Challenge (Claude Code — Excludes Locked Rev 3 Approvals SEC-F15.2-A, M6, M9, TRACEABILITY)",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-REVISION-4-DELTA-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/REV4-delta-challenge-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "REV3-R"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/REV4-delta-challenge-claude.md"
+   ],
+   "acceptance": "Claude Code performs focused delta review ONLY on Rev 4 modified specs (SEC-F15.2-B, SHARED-DATA-MODEL, M2, M3, M4, M5, M7, M8, ALGORITHM-RESEARCH) per DEC-DELTA-REVIEW-20261201 and writes reviews/REV4-delta-challenge-claude.md",
+   "review": "APPROVED & LOCKED (5 more): SEC-F15.2-B (e7c052d74c80, conditions I-SB-1..3), SHARED-DATA-MODEL (7e3308682434), M2 (e25406e79bf5), M4 (d1e8d4406abb), M5 (43bd509c3bbd). CHANGES_REQUIRED (4 surgical micro-deltas): M3 (R4-M3-1), M7 (R4-M7-1..2), M8 (R4-M8-1..4), ALGORITHM-RESEARCH (R4-A-1)."
+  },
+  "REV5-R": {
+   "title": "Focused Revision 5 Micro-Delta Spec Re-Challenge (Claude Code — 4 Specs Only: M3, M7, M8, ALGORITHM-RESEARCH)",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-REVISION-5-MICRO-DELTA-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/REV5-micro-delta-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "REV4-R"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/REV5-micro-delta-claude.md"
+   ],
+   "acceptance": "Claude Code verifies closure of 8 Rev 4 blockers (R4-M3-1, R4-M7-1..2, R4-M8-1..4, R4-A-1) across ONLY the 4 Rev 5 specs (9/9 locked specs verified byte-identical) and writes reviews/REV5-micro-delta-claude.md ending with AEDD-DONE",
+   "review": "APPROVED & LOCKED (2 more, now 11/13 locked): M3 (8308f7398724, N5-1), M7 (cc72d4ecb1ff, mandatory condition I-M7-1 + N5-2/N5-3). CHANGES_REQUIRED (2 files only): M8 (R5-M8-1, R4-M8-4 rem.), ALGORITHM-RESEARCH (R4-A-1 rem.)."
+  },
+  "REV6-R": {
+   "title": "Focused Revision 6 Micro-Delta Spec Re-Challenge (Claude Code — 2 Specs Only: M8, ALGORITHM-RESEARCH)",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/CLAUDE-REVISION-6-MICRO-DELTA-PACKAGE.md",
+   "expected_outputs": [
+    "reviews/REV6-micro-delta-claude.md"
+   ],
+   "write": false,
+   "agents": [
+    "claude"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "REV5-R"
+   ],
+   "allowed_files": [
+    ".orchestration/reviews/REV6-micro-delta-claude.md"
+   ],
+   "acceptance": "Claude Code verifies closure of R5-M8-1, R4-M8-4, and R4-A-1 across ONLY M8 (0b4b4576a13b) and ALGORITHM-RESEARCH (cb9fb190d5fd) with 11/11 locked specs untouched, and writes reviews/REV6-micro-delta-claude.md ending with AEDD-DONE",
+   "last_resume_check": {
+    "at_utc": "2026-12-01T15:33:39+00:00",
+    "result": "expected review file absent; do not promote pending specs; no polling"
+   },
+   "review": "APPROVED & LOCKED (final 2 -> 13/13 DESIGN_APPROVED_AND_LOCKED): M8 (0b4b4576a13b, mandatory condition I-M8-1 copied verbatim into prompts/P6-tables.md + N6-1..6), ALGORITHM-RESEARCH (cb9fb190d5fd, N6-7). R5-M8-1, R4-M8-4, R4-A-1 all CLOSED."
+  },
+  "SEC-F15.2-B": {
+   "title": "Deep PDF Resource-Bomb Hardening (FlateDecode Cap, ToUnicode Expansion Cap, Vector-Op Cap, Calibrated Worker RAM Cap)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/SEC-F15-2B-pdf-dos-hardening.md",
+   "review_package": "prompts/CODEX-SEC15B-R3-MICRO-DELTA-PACKAGE.md",
+   "expected_review_report": "reviews/SEC15B-R3-codex.md",
+   "spec": "specs/SEC-F15-2B-pdf-dos-hardening-spec.md",
+   "worktree": "C:\\Users\\Admin\\contract-diff-aedd",
+   "branch": "aedd/sec-f15-2b",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "SEC-F15.2-A"
+   ],
+   "allowed_files": [
+    "app/core/config.py",
+    "app/core/jobs.py",
+    "app/core/worker.py",
+    "app/extractors/pdf_extractor.py",
+    "app/services/comparison_service.py",
+    "app/services/document_service.py",
+    "app/services/structured_comparison_service.py",
+    "tests/test_pdf_dos_hardening.py"
+   ],
+   "acceptance": "V1-V4 resource bombs (zlib inflation, ToUnicode 200x expansion, 100k rect vector ops, massive stream) rejected with peak RSS <128 MiB & <2s in subprocess; calibrated OS worker RAM cap lets valid 500k PDF pass HTTP 200; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV4",
+   "spec_sha256_12": "e7c052d74c80",
+   "conditions": [
+    "I-SB-1",
+    "I-SB-2",
+    "I-SB-3"
+   ],
+   "local_verification": "R3 (SEC-B2 exact contiguous lexer + delimiter stack + multi-stream guard + self-contained 94p test): 0/15,000 + 0/1,536 differential mismatches vs PDFContentParser; targeted 114/114 pytest 0 skipped (100.50s), 14/14 compat vs 07d9d2d, 27/27 harness (runs/after-sec15b-r3-verify.json); full suite deferred under RAM gate (AvailPhys=4.79 GiB).",
+   "heavy_verification": {
+    "status": "PASSED",
+    "pytest_passed": 1514,
+    "pytest_failed": 0,
+    "calibration_report": ".orchestration/runs/sec-f15-2b-calibration.json",
+    "peak_500k_mib": 111.05,
+    "recommended_mib": 768,
+    "configured_mib": 768,
+    "code_gate6_approved": true,
+    "integrated": true
+   },
+   "r1_review_report": "reviews/SEC15B-M2-R-codex.md",
+   "r2_review_report": "reviews/SEC15B-M2-R2-codex.md",
+   "r2_verdict": "CHANGES_REQUIRED (SEC-B1 CLOSED; SEC-B2 OPEN)",
+   "branch_commit": "46e939b12a46cfc599c33c9fc46990ccf0f1771a",
+   "integration_commit": "979cc8c02476dbaec28e3ef574168f44baca8c3a",
+   "r3_review_report": "reviews/SEC15B-R3-codex.md",
+   "r3_verdict": "APPROVED (SEC-B2 CLOSED; 11/11 hashes MATCH)"
+  },
+  "P2.a": {
+   "title": "Multi-dimensional change evidence, b3-v2 shared schema base (Rev 4), and cross-reference fixes",
+   "state": "COMPLETED",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P2a-change-evidence.md",
+   "review_package": "prompts/CODEX-SEC15B-M2-DELTA-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/SEC15B-M2-R2-codex.md",
+   "spec": "specs/M2-P2a-spec.md",
+   "worktree": "C:\\Users\\Admin\\contract-diff-m2",
+   "branch": "aedd/m2-p2a",
+   "write": true,
+   "agents": [
+    "agy"
+   ],
+   "reviewer": "codex",
+   "depends": [
+    "SEC-F15.2-A"
+   ],
+   "allowed_files": [
+    "app/api/routes/structured.py",
+    "app/core/jobs.py",
+    "app/engines/similarity.py",
+    "app/engines/clause_aligner.py",
+    "app/engines/compact_alignment.py",
+    "app/engines/entity_extractor.py",
+    "app/engines/entity_delta.py",
+    "app/engines/text_diff.py",
+    "app/schemas/alignment.py",
+    "tests/test_change_evidence.py",
+    "tests/test_comparisons_api.py",
+    "tests/test_structured_jobs.py",
+    "tests/fixtures/b3_v2_m2_frozen.json",
+    "frontend/src/evidence.ts",
+    "frontend/src/evidence.test.ts",
+    "frontend/src/types.ts",
+    "frontend/src/api.ts",
+    "frontend/src/components/DiffPane.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "frontend/src/semanticStage.test.tsx",
+    "frontend/src/index.css",
+    "frontend/src/App.tsx"
+   ],
+   "acceptance": "4 LABEL dev cases 1/1; kappa single contract (label_change None on equal kappa, 7-row category/change_types matrix); FORMAT_CHANGED safety-guarded (never strip ()+- near digits, forbidden under change_guard/INCOMPLETE_BUDGET); frozen core b3-v2 + b3-v1 compat + wire-exact serializer matching check_compact_size; 8 SDM-1 relation invariants + SPLIT/MERGED; F-07.1..5; anchor segments; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV4",
+   "spec_sha256_12": "e25406e79bf5",
+   "notes": [
+    "N4-2: parent_status=None when cross_type_match",
+    "DEC-M2-LABEL-SPAN-20261201: LabelChange uses old_span/new_span matching experiments/aedd/harness.py:115"
+   ],
+   "local_verification": "R2 (M2-B1/B2/B3 fixed): 1522/1522 pytest (124.00s), 38/38 Vitest + tsc -b + oxlint (0 warn) + vite build (2.35s), 14/14 compat vs 07d9d2d, 27/27 harness (runs/after-m2-r2-verify.json), binary git apply --check exit 0 on R2 SEC-F15.2-B.",
+   "heavy_verification": {
+    "status": "PASSED",
+    "pytest_passed": 1522,
+    "pytest_failed": 0,
+    "frontend_vitest_passed": 38,
+    "frontend_vite_build": "PASSED",
+    "http_wire_exact_match": true,
+    "code_gate6_approved": true,
+    "integrated": true
+   },
+   "r1_review_report": "reviews/SEC15B-M2-R-codex.md",
+   "review_report": "reviews/SEC15B-M2-R2-codex.md",
+   "r2_review_report": "reviews/SEC15B-M2-R2-codex.md",
+   "r2_verdict": "APPROVED (M2-B1, M2-B2, M2-B3 ALL CLOSED; 35/35 hashes MATCH)",
+   "commit": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+   "integration_commit": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+   "integrated": true,
+   "demo_fast_forwarded": false
+  },
+  "M3-ALIGN": {
+   "title": "Alignment and semantic correctness (Rev 3: Single-Pass alpha_rec=0.25 F-02, Distinctive IDF, F-19 Quantized L2^2, F-22, F-03A/C, F-08 TP./Q., F-10)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/M3-alignment-correctness.md",
+   "spec": "specs/M3-alignment-correctness-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P2.a"
+   ],
+   "allowed_files": [
+    "app/engines/clause_aligner.py",
+    "app/engines/assignment.py",
+    "app/engines/similarity.py",
+    "app/engines/review_priority.py",
+    "app/engines/compact_alignment.py",
+    "app/engines/entity_extractor.py",
+    "experiments/reference_labels.py",
+    "tests/test_alignment_correctness.py",
+    "tests/test_assignment.py",
+    "tests/test_clause_aligner.py",
+    "tests/test_review_priority.py"
+   ],
+   "acceptance": "DEC-F02-20261201 single-pass alpha_rec=0.25 unified recovery + boilerplate-stripped distinctive IDF + severity floor >=HIGH when lex<0.50; F-19 quantized L2^2 (0/370 & 0/194040 crossings); F-22 scorer bound; F-03A/C, F-08 TP./Q., F-10 fixed; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV5",
+   "spec_sha256_12": "8308f7398724",
+   "notes": [
+    "N5-1: §5 S8 test constructs repeated-wording filler clauses and asserts gate admission"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "f1df8bb4df7b5c782247ca95b816c79e50de88dc",
+   "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "implemented_by": "agy",
+   "local_verification": "Full backend pytest 1549/1549 passed; 14/14 Phase A compat; 27/27 harness deterministic (runs/after-m3-staging-verify.json); DEC-M3-F19-SUPERMODULAR-20261202 verified (0/370 & 0/636+ crossings).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1549,
+    "pytest_failed": 0,
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r1": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r1_verdict": "APPROVED (conditional on prereq gate; 0 core files modified in R2)",
+   "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files modified in R3 f85334b..fb440b7)",
+   "integration_commit": "8ca82b682a72edaa9e397a4c1b8e635c5f0c7206"
+  },
+  "P1": {
+   "title": "Phase 1 Unified Document Representation (Rev 3: line_index-gap paragraphs, span-only capped table_grids, 4-rule heading precedence)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P1-unified-doc.md",
+   "spec": "specs/M4-Phase1-unified-doc-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "M3-ALIGN"
+   ],
+   "allowed_files": [
+    "app/parsers/contract_parser.py",
+    "app/parsers/sentence_splitter.py",
+    "app/extractors/layout_cleaner.py",
+    "app/engines/similarity.py",
+    "app/engines/compact_alignment.py",
+    "app/schemas/alignment.py",
+    "app/schemas/structure.py",
+    "tests/test_unified_document.py",
+    "tests/test_contract_parser.py"
+   ],
+   "acceptance": "dev_heading_no_space & dev_numeric_non_headings structure_ok=true; 4-rule heading precedence + has_inline_body; NBSP/BOM heading_span; line_index-gap paragraph_boundaries before blank-line filtering; span-only capped table_grids: list[TableGrid] (MAX_PARSE_TABLE_CELLS=4000); frozen M2 b3-v2 backward compat; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV4",
+   "spec_sha256_12": "d1e8d4406abb",
+   "notes": [
+    "N4-4: capture word x-coords for PDF_GEOMETRY"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "fb440b7739944f5d1cada2a29a5fc1c739bf0941",
+   "review_package": "prompts/CLAUDE-M4-R3-MICRO-DELTA-PACKAGE.md",
+   "expected_review_report": "reviews/M4-R3-claude.md",
+   "implemented_by": "agy",
+   "local_verification": "R3 (fb440b7, F-M4-2 & F-M4-3 fixed): segment-tree page_line_words + (x0, orig_word_idx) sort (0/40,000 raw diffs; overlap_tall 2500L=0.1748s -> 5000L=0.3721s ratio=2.129x; 2x3200L tall-glyph HTTP 200 in 10.361s); 128/128 targeted staging pytest 0 skipped, 14/14 compat vs 07d9d2d, 27/27 harness ok & det dirty=false (runs/after-m4-r3-staging-verify.json); full suite deferred under RAM gate (AvailPhys=4.79 GiB).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1609,
+    "pytest_failed": 0,
+    "code_gate6_approved": true,
+    "integrated": true,
+    "targeted_r3_pytest_passed": 128,
+    "targeted_r3_pytest_skipped": 0
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r2_review_report": "reviews/M4-M9-R2-claude.md",
+   "r2_verdict": "CHANGES_REQUIRED (F-M4-1 CLOSED; F-M4-2 & F-M4-3 OPEN)",
+   "integration_commit": "2950cd7b08e47513955ec9db958dd942b30e8f0f",
+   "r3_review_report": "reviews/M4-R3-claude.md",
+   "r3_verdict": "APPROVED (F-M4-2 & F-M4-3 CLOSED; 6/6 hashes MATCH)"
+  },
+  "P3-ROUTER": {
+   "title": "Phase 3 Two-Stage Adaptive Diff Router (Rev 3: 5-Class Route Taxonomy, Wrap-Invariant PARAGRAPH_MOVE)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P3-router.md",
+   "spec": "specs/M5-Phase3-router-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P1"
+   ],
+   "allowed_files": [
+    "app/engines/diff_router.py",
+    "app/engines/clause_aligner.py",
+    "app/engines/compact_alignment.py",
+    "app/schemas/alignment.py",
+    "tests/test_diff_router.py"
+   ],
+   "acceptance": "5-class route taxonomy (EXACT_FAST_PATH vs CERTIFIED_SHORTCUT documenting alternatives=[] while preserving all warnings/reviews/priorities); wrap-invariant PARAGRAPH_MOVE using ONLY M4 paragraph_boundaries; processing_status COMPLETE/PARTIAL only; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV4",
+   "spec_sha256_12": "43bd509c3bbd",
+   "notes": [
+    "N4-5: delete condition (b) or keep conservative warning documented"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "7779a822d3f4a88ec4479fab2ca5d3898ec2b223",
+   "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "implemented_by": "agy",
+   "local_verification": "Full backend pytest 1562/1562 passed; 14/14 Phase A compat; 27/27 harness deterministic (runs/after-m5-staging-verify.json); DEC-M5-SENTENCE-FALLBACK-20261202 wrap-invariant PARAGRAPH_MOVE verified.",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1562,
+    "pytest_failed": 0,
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r1": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r1_verdict": "APPROVED (conditional on prereq gate; 0 core files modified in R2)",
+   "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files modified in R3 f85334b..fb440b7)",
+   "integration_commit": "b9f90a480e1d17a6489f0724b1ce02e02192deec"
+  },
+  "P4-PRUNING": {
+   "title": "Phase 4 Exact Candidate Pruning, Source-Verified Vectorization & Fenwick LIS (Rev 3)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P4-pruning.md",
+   "spec": "specs/M6-Phase4-pruning-scalability-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P3-ROUTER"
+   ],
+   "allowed_files": [
+    "app/core/config.py",
+    "app/engines/alignment_budget.py",
+    "app/engines/clause_aligner.py",
+    "app/engines/similarity.py",
+    "app/engines/compact_alignment.py",
+    "app/extractors/pdf_extractor.py",
+    "tests/test_pruning_differential.py"
+   ],
+   "acceptance": "dev_over_budget ok 230/230 without raising existing limits; plain-sum char_features + word-bearing boundary bigrams (500-part Counter test); Equal-Key Hash Join; restated 3-condition E5 skip + lazy recover(); Fenwick LIS bit-exact; F-21A/B/F-23.1-2; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV3",
+   "spec_sha256_12": "2024aecc737c",
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "4dbd6c94efd0a2ac18f0f90496a2ddc7af79e87c",
+   "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "implemented_by": "agy",
+   "local_verification": "Full backend pytest 1570/1570 passed (153.40s); 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m6-staging-verify.json; dev_over_budget ok 0.536s, pairs 52900->4003, CONTENT 230/230, 0 raised limits).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1570,
+    "pytest_failed": 0,
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r1": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r1_verdict": "APPROVED (conditional on prereq gate; 0 core files modified in R2)",
+   "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files modified in R3 f85334b..fb440b7)",
+   "integration_commit": "ff7e4ead4f585a4adb26bed2d967706292e72a63"
+  },
+  "P5-RECOVERY": {
+   "title": "Phase 5 Relationship Recovery (Rev 3: Unified IDF, Tail Conflict Gate, Relation-Aware Verbatim-Span Reclassification)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P5-recovery.md",
+   "spec": "specs/M7-Phase5-relationship-recovery-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P4-PRUNING"
+   ],
+   "allowed_files": [
+    "app/core/config.py",
+    "app/engines/alignment_budget.py",
+    "app/engines/relationship_recovery.py",
+    "app/engines/clause_aligner.py",
+    "app/engines/diff_router.py",
+    "app/engines/compact_alignment.py",
+    "app/schemas/alignment.py",
+    "tests/test_relationship_recovery.py"
+   ],
+   "acceptance": "dev_split & dev_merge MOVE 1/1 + LABEL 1/1; SPLIT/MERGED ChangeType + verbatim-span reclassification (SPLIT_MOVED_UNCHANGED vs altered CRITICAL); unified Stage 3 IDF + explicit s_nbr=0.0; boilerplate-stripped distinctive IDF + post-prefix tail conflict gate; 8 SDM-1 invariants; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV5",
+   "spec_sha256_12": "cc72d4ecb1ff",
+   "conditions": [
+    "I-M7-1: member rows obey the same S8 floor as the relation"
+   ],
+   "notes": [
+    "N5-2: explicit closed sentence-punctuation set (. , ; :)",
+    "N5-3: keep pairing_status enum unchanged"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "4cb7ae5eadf418d13feec7433855ac8acf020491",
+   "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "implemented_by": "agy",
+   "local_verification": "Full backend pytest 1584/1584 passed (174.94s, incl. mandatory I-M7-1); 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m7-staging-verify.json).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1584,
+    "pytest_failed": 0,
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r1": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r1_verdict": "APPROVED (conditional on prereq gate; 0 core files modified in R2)",
+   "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files modified in R3 f85334b..fb440b7)",
+   "integration_commit": "269d055f0f1bf1649c2bf411076b4e1f4b547d87"
+  },
+  "P6-TABLES": {
+   "title": "Phase 6 Table Diff (Rev 6: GATED strictly behind P5-RECOVERY; Whole-Line/Cross-Ref Evidence Retention + Unconditional CRITICAL Overflow Floor)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P6-tables.md",
+   "spec": "specs/M8-Phase6-table-diff-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P5-RECOVERY"
+   ],
+   "allowed_files": [
+    "app/core/config.py",
+    "app/engines/alignment_budget.py",
+    "app/engines/entity_extractor.py",
+    "app/engines/table_diff.py",
+    "app/engines/diff_router.py",
+    "app/engines/compact_alignment.py",
+    "app/schemas/alignment.py",
+    "tests/test_table_diff.py",
+    "frontend/src/types.ts",
+    "frontend/src/evidence.ts",
+    "frontend/src/components/DiffPane.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts"
+   ],
+   "acceptance": "Budget-only span exclusion preserving whole-line B3 on changed/added/deleted lines (I-M8-1 Part 1 text-based changed-line detection incl. Case E deleted currency col -> CRITICAL; Cases A-D); I-M8-1 Part 2 catch per-cell/per-line 64-entity/256-candidate limits as INCOMPLETE_BUDGET + CRITICAL floor preserving unrelated 30->90 ngay COMPLETE HIGH; unconditional CRITICAL+CRITICAL_PRIORITY_CHANGE on INCOMPLETE_BUDGET overflow; ordinal+value key exclusion; dev_table_reorder MOVE 1/1; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV6",
+   "spec_sha256_12": "0b4b4576a13b",
+   "conditions": [
+    "I-M8-1: Part 1 text-based changed-line floor (Case E deleted currency col -> CRITICAL); Part 2 catch per-cell/per-line B3 limits (64 entities / 256 pair candidates) inside table_diff as INCOMPLETE_BUDGET + CRITICAL floor preserving unrelated clauses"
+   ],
+   "notes": [
+    "N5-4",
+    "N6-1..6"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "7ded9f629a366952e4bae1858dbedfc575e5e68b",
+   "review_package": "prompts/CODEX-CLAUDE-M3-M9-STAGING-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "implemented_by": "agy",
+   "local_verification": "Full backend pytest 1592/1592 passed (156.69s, incl. mandatory I-M8-1 Parts 1 & 2); frontend 37/37 Vitest + tsc/oxlint/vite build; 14/14 Phase A compat; 27/27 harness ok & deterministic (runs/after-m8-staging-verify.json).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1592,
+    "pytest_failed": 0,
+    "frontend_vitest_passed": 37,
+    "frontend_vite_build": "PASSED",
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r1": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r1_verdict": "APPROVED (conditional on prereq gate; 0 core files modified in R2)",
+   "r2_confirmation": "reviews/M4-M9-R2-claude.md (STANDING APPROVED; 0 files modified in R3 f85334b..fb440b7)",
+   "integration_commit": "7e824b3b9240daca65b8cc255a8fae658b949da0"
+  },
+  "P7-HARDENING": {
+   "title": "Phase 7 Integration, Security & Production Hardening (Rev 3: Fallback-Safe F-16, Remove Product Gate, Complete F-20 DP, Calibrated RAM Cap)",
+   "state": "INTEGRATED_AWAITING_COMBINED_VERIFICATION",
+   "execution_mode": "MODE_B_MANUAL_HANDOFF",
+   "prompt": "prompts/P7-hardening.md",
+   "spec": "specs/M9-Phase7-hardening-spec.md",
+   "write": true,
+   "agents": [
+    "codex"
+   ],
+   "reviewer": "claude",
+   "depends": [
+    "P6-TABLES",
+    "SEC-F15.2-B"
+   ],
+   "allowed_files": [
+    "app/core/config.py",
+    "app/engines/compact_alignment.py",
+    "app/engines/text_diff.py",
+    "app/engines/entity_delta.py",
+    "app/engines/change_guard.py",
+    "app/extractors/layout_cleaner.py",
+    "app/core/jobs.py",
+    "app/core/worker.py",
+    "app/main.py",
+    "app/api/routes/comparisons.py",
+    "app/api/routes/documents.py",
+    "app/services/document_service.py",
+    "app/services/structured_comparison_service.py",
+    "frontend/src/components/StructuralTree.tsx",
+    "frontend/src/components/StructuralTree.test.tsx",
+    "frontend/src/report.ts",
+    "frontend/src/report.test.ts",
+    "tests/test_production_hardening.py",
+    "README.md"
+   ],
+   "acceptance": "F-16 diff_words_with_meta forcing DIFF_SEGMENT_APPROXIMATED+needs_review=True+PARTIAL on fallback & removing compact_alignment.py:101-104 gate (3k structured & 20k Phase A 0% coarse fallback); F-09 raw-span NFC; F-17 owner-marker sweep; complete F-20 symmetric DP; calibrated worker RAM cap; A-N7/F-18/F-13/F-23.3; 12 Quality Gates + §16 Final Report; test_safety_invariants.py passes; independent review APPROVED",
+   "design_status": "APPROVED_LOCKED_REV3",
+   "spec_sha256_12": "e7f55118386e",
+   "notes": [
+    "N4-1: apply SHARED S8 >= HIGH floor on approx diffs; N4-9: align SHARED ref"
+   ],
+   "staging_worktree": "C:\\Users\\Admin\\contract-diff-staging",
+   "staging_branch": "aedd/staging-m3-m9",
+   "staging_commit": "f85334b4c26ee72a7b2144c65f082d847c05fdf0",
+   "review_package": "prompts/CLAUDE-M4-M9-DELTA-REVIEW-PACKAGE.md",
+   "expected_review_report": "reviews/M4-M9-R2-claude.md",
+   "implemented_by": "agy",
+   "local_verification": "R2 (f85334b, F-M9-1 fixed): 3k prose + paired PIPE table HTTP 200 COMPLETE in 1.897s; 1609 passed, 1 skipped (159.85s); 42/42 Vitest + tsc/oxlint/vite; 14/14 compat vs --revision 07d9d2d; 27/27 harness ok & det dirty=false (runs/after-m9-r2-staging-verify.json); Chrome E2E 0px overflow & 0 console errors (runs/m9-responsive-e2e-chrome.json).",
+   "heavy_verification": {
+    "status": "PASSED_IN_STAGING",
+    "pytest_passed": 1609,
+    "pytest_failed": 0,
+    "frontend_vitest_passed": 42,
+    "frontend_vite_build": "PASSED",
+    "phase_a_compat_matched": 14,
+    "harness_ok": 27,
+    "harness_deterministic": 27,
+    "security_audit": ".orchestration/runs/security-audit-m9-r2-staging.json",
+    "benchmarks": ".orchestration/runs/r2-delta-benchmarks.json",
+    "code_gate6_approved": true,
+    "integrated": true,
+    "code_gate6_approved_r2": true
+   },
+   "r1_review_report": "reviews/M3-M9-STAGING-R-independent.md",
+   "r2_review_report": "reviews/M4-M9-R2-claude.md",
+   "r2_verdict": "APPROVED (F-M9-1 CLOSED; conditional on prereq SEC-F15.2-B & M4 R3; 0 M9 files touched in R3)",
+   "integration_commit": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0"
+  }
+ },
+ "resume_checkpoint": {
+  "at_utc": "2026-12-02T10:41:00+00:00",
+  "status": "READY_FOR_COMBINED_POST_INTEGRATION_VERIFICATION_WHEN_RAM_GE_8GIB",
+  "free_gib_observed_at_checkpoint": 7.588,
+  "required_gib": 8,
+  "all_10_milestones_gate6_approved": true,
+  "r3_ingested_reports": [
+   ".orchestration/reviews/SEC15B-R3-codex.md",
+   ".orchestration/reviews/M4-R3-claude.md"
+  ],
+  "integration_worktree": "C:\\Users\\Admin\\contract-diff-int",
+  "integration_head": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0",
+  "integration_commits": {
+   "M2": "5c4f88b90844f1c694f3ea5a88a786df366486f7",
+   "SEC-F15.2-B-branch": "46e939b12a46cfc599c33c9fc46990ccf0f1771a",
+   "SEC-F15.2-B": "979cc8c02476dbaec28e3ef574168f44baca8c3a",
+   "M3": "8ca82b682a72edaa9e397a4c1b8e635c5f0c7206",
+   "M4": "2950cd7b08e47513955ec9db958dd942b30e8f0f",
+   "M5": "b9f90a480e1d17a6489f0724b1ce02e02192deec",
+   "M6": "ff7e4ead4f585a4adb26bed2d967706292e72a63",
+   "M7": "269d055f0f1bf1649c2bf411076b4e1f4b547d87",
+   "M8": "7e824b3b9240daca65b8cc255a8fae658b949da0",
+   "M9": "cfee62a0b6438b382e7d088e325c8ae5fc0046d0"
+  },
+  "static_security_audit": ".orchestration/runs/security-audit-aedd-integration-cfee62a.json",
+  "demo_head": "07d9d2d2d7b6b5b1e3d467c5208dbfc512603553",
+  "demo_fast_forwarded": false,
+  "polling": false
+ }
+}

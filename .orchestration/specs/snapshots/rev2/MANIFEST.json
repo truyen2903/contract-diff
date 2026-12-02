@@ -1,0 +1,91 @@
+{
+  "revision_id": "rev2",
+  "previous_revision": "rev1",
+  "recovered_from": "transcript_full.jsonl (exact write_file payload)",
+  "files": {
+    "ALGORITHM-RESEARCH.md": {
+      "sha256": "d9dc4d83088353752d992c64a266d314a46485e435854464d794559cd5ff721c",
+      "sha256_12": "d9dc4d830883",
+      "bytes": 36900,
+      "lines": 247,
+      "transcript_line": 375
+    },
+    "M2-P2a-spec.md": {
+      "sha256": "ea3438fd26d01e433ad60a337826bda16cf4991ba4ada5b8b503f3ae4574fcb9",
+      "sha256_12": "ea3438fd26d0",
+      "bytes": 12014,
+      "lines": 112,
+      "transcript_line": 364
+    },
+    "M3-alignment-correctness-spec.md": {
+      "sha256": "91e0b7cfaeab67f8ae5e621bdee94b1f7a7816277d81b30dae82cde434cc98d8",
+      "sha256_12": "91e0b7cfaeab",
+      "bytes": 15895,
+      "lines": 145,
+      "transcript_line": 364
+    },
+    "M4-Phase1-unified-doc-spec.md": {
+      "sha256": "917a040345640b7b01297a76203377a95f45a3c70c6aff809d24d4f4d3ff477b",
+      "sha256_12": "917a04034564",
+      "bytes": 11362,
+      "lines": 119,
+      "transcript_line": 367
+    },
+    "M5-Phase3-router-spec.md": {
+      "sha256": "b85b81f558db89476812203aa2c3dec0823b612a4f8d72b023fc75e18fe8d7d0",
+      "sha256_12": "b85b81f558db",
+      "bytes": 9552,
+      "lines": 92,
+      "transcript_line": 367
+    },
+    "M6-Phase4-pruning-scalability-spec.md": {
+      "sha256": "ca7e0cb38f501449d84872a3f0c90c8cdd076f5b721c0d856c4eb8c0ba60f730",
+      "sha256_12": "ca7e0cb38f50",
+      "bytes": 10289,
+      "lines": 87,
+      "transcript_line": 367
+    },
+    "M7-Phase5-relationship-recovery-spec.md": {
+      "sha256": "07e68b3583e1c7c3429a7a62c63c8af17d2f47b553511470704dd61b34baf0b3",
+      "sha256_12": "07e68b3583e1",
+      "bytes": 11183,
+      "lines": 92,
+      "transcript_line": 371
+    },
+    "M8-Phase6-table-diff-spec.md": {
+      "sha256": "8fa67d16aaab67d251e989dfd1a068505bb280d702be292c14f591521ad3c66c",
+      "sha256_12": "8fa67d16aaab",
+      "bytes": 9448,
+      "lines": 111,
+      "transcript_line": 371
+    },
+    "M9-Phase7-hardening-spec.md": {
+      "sha256": "208c3de30ed6545742dd7f85ea70173393545941629990fd32ed36f3d87d0836",
+      "sha256_12": "208c3de30ed6",
+      "bytes": 11393,
+      "lines": 92,
+      "transcript_line": 371
+    },
+    "SEC-F15-2-pdf-hotfix-spec.md": {
+      "sha256": "7b43ce3ca515f485867903a5df01402843034ddd063f416dec7a20b4f7bdd91e",
+      "sha256_12": "7b43ce3ca515",
+      "bytes": 12377,
+      "lines": 139,
+      "transcript_line": 313
+    },
+    "SHARED-DATA-MODEL.md": {
+      "sha256": "2dc06b191370e1203747291487f4d576c1abe5c21e2c843b3dee28d3eff9a5d7",
+      "sha256_12": "2dc06b191370",
+      "bytes": 20913,
+      "lines": 236,
+      "transcript_line": 320
+    },
+    "TRACEABILITY-MATRIX.md": {
+      "sha256": "dc19e652be14541f8402934c6c94a0a54dc831610fc8b0d6015536a4d72ad23e",
+      "sha256_12": "dc19e652be14",
+      "bytes": 16599,
+      "lines": 72,
+      "transcript_line": 375
+    }
+  }
+}
