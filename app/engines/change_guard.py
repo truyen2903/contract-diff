@@ -35,7 +35,10 @@ def _is_hspace(char):
     return char.isspace() and char not in "\r\n"
 
 
-def _adjacent(text, left, right):
+def _adjacent(text, left, right, paragraph_boundaries=()):
+    for boundary in paragraph_boundaries:
+        if left["end"] <= boundary <= right["start"]:
+            return False
     gap = text[left["end"]:right["start"]]
     return gap.replace("\r\n", "\n").replace("\r", "\n").count("\n") < 2 and all(char.isspace() or char in "-_" for char in gap)
 
@@ -156,7 +159,7 @@ def _preceded_by_numeric(tokens, index, adjacent, pair, compounds):
     return True
 
 
-def _tokens(text, body_offset):
+def _tokens(text, body_offset, paragraph_boundaries=()):
     tokens = []
     accounting_closes = set()
     i = body_offset
@@ -224,7 +227,7 @@ def _tokens(text, body_offset):
                        "kind": kind, "is_word": kind == "WORD"})
 
     def adjacent(left, right):
-        return _adjacent(text, tokens[left], tokens[right])
+        return _adjacent(text, tokens[left], tokens[right], paragraph_boundaries)
 
     compounds = set()
     for j in range(len(tokens) - 1):
@@ -296,8 +299,8 @@ def _opcode_lookup(text, changes, side):
     return containing_opcode
 
 
-def _signatures(text, body_offset, changes, side, other_len, entities):
-    tokens = _tokens(text, body_offset)
+def _signatures(text, body_offset, changes, side, other_len, entities, paragraph_boundaries=()):
+    tokens = _tokens(text, body_offset, paragraph_boundaries)
     events = [0] * (len(text) + 1)
     for entity in entities:
         if not _valid_entity(entity, text):
@@ -326,7 +329,7 @@ def _signatures(text, body_offset, changes, side, other_len, entities):
             continue
         following_word = (tokens[index + 1]["value"]
                           if index + 1 < len(tokens) and tokens[index + 1]["is_word"]
-                          and not tokens[index + 1]["masked"] and _adjacent(text, token, tokens[index + 1])
+                          and not tokens[index + 1]["masked"] and _adjacent(text, token, tokens[index + 1], paragraph_boundaries)
                           else None)
         phrase = (token["value"], following_word)
         members = [token]
@@ -336,7 +339,7 @@ def _signatures(text, body_offset, changes, side, other_len, entities):
             if (len(candidates) == len(tail)
                     and tuple(part["value"] for part in candidates) == tail
                     and all(part["is_word"] and not part["masked"] for part in candidates)
-                    and all(_adjacent(text, tokens[index + step], tokens[index + step + 1])
+                    and all(_adjacent(text, tokens[index + step], tokens[index + step + 1], paragraph_boundaries)
                             for step in range(len(tail)))):
                 phrase = (token["value"], *tail)
                 members += candidates
@@ -370,18 +373,18 @@ def _signatures(text, body_offset, changes, side, other_len, entities):
                     elif one_sided and scan > 0 and token["is_word"]:
                         preceding_neg = tokens[scan - 1].get("negation")
                         if (preceding_neg and preceding_neg[0] != last_negation
-                                and _adjacent(text, tokens[scan - 1], token)):
+                                and _adjacent(text, tokens[scan - 1], token, paragraph_boundaries)):
                             last_negation = preceding_neg[0]
                             negations.append(preceding_neg[1])
                     elif scan > 0 and token["is_word"] and token["value"] in _SCOPE_ADVERBS:
                         preceding_neg = tokens[scan - 1].get("negation")
                         if (preceding_neg and preceding_neg[0] != last_negation
-                                and _adjacent(text, tokens[scan - 1], token)):
+                                and _adjacent(text, tokens[scan - 1], token, paragraph_boundaries)):
                             last_negation = preceding_neg[0]
                             negations.append(("after_scope", preceding_neg[1], token["value"]))
                     if (scan + 1 < len(tokens) and token["is_word"] and token["value"] in _SCOPE_ADVERBS
                             and tokens[scan + 1]["kind"] == "NEGATION" and not tokens[scan + 1]["masked"]
-                            and _adjacent(text, token, tokens[scan + 1])):
+                            and _adjacent(text, token, tokens[scan + 1], paragraph_boundaries)):
                         following_neg = tokens[scan + 1].get("negation")
                         if following_neg:
                             negations.append(("pre_scope", token["value"], following_neg[1]))
@@ -392,7 +395,17 @@ def _signatures(text, body_offset, changes, side, other_len, entities):
     return result
 
 
-def unexplained_changes(old_text, old_body_offset, new_text, new_body_offset, word_changes, entity_deltas):
+def unexplained_changes(
+    old_text,
+    old_body_offset,
+    new_text,
+    new_body_offset,
+    word_changes,
+    entity_deltas,
+    *,
+    old_paragraph_boundaries=(),
+    new_paragraph_boundaries=(),
+):
     """Compare each opcode independently, excluding only fully covered explained entity tokens."""
     old_opcode = _opcode_lookup(old_text, word_changes, "old_span")
     new_opcode = _opcode_lookup(new_text, word_changes, "new_span")
@@ -408,8 +421,12 @@ def unexplained_changes(old_text, old_body_offset, new_text, new_body_offset, wo
                 old_entities.append(old)
             if new:
                 new_entities.append(new)
-    before = _signatures(old_text, old_body_offset, word_changes, "old_span", len(new_text), old_entities)
-    after = _signatures(new_text, new_body_offset, word_changes, "new_span", len(old_text), new_entities)
+    before = _signatures(
+        old_text, old_body_offset, word_changes, "old_span", len(new_text), old_entities, old_paragraph_boundaries,
+    )
+    after = _signatures(
+        new_text, new_body_offset, word_changes, "new_span", len(old_text), new_entities, new_paragraph_boundaries,
+    )
     number_changed = negation_changed = False
     for old, new in zip(before, after):
         number_changed |= old[0] != new[0] or (bool(old[2]) and bool(new[2]) and old[2] != new[2])
@@ -418,13 +435,19 @@ def unexplained_changes(old_text, old_body_offset, new_text, new_body_offset, wo
                                        (negation_changed, "UNEXPLAINED_NEGATION_CHANGE")) if changed]
 
 
-def _has_unflagged_candidates(old_text, old_body_offset, new_text, new_body_offset, current_codes):
+def _has_unflagged_candidates(
+    old_text, old_body_offset, new_text, new_body_offset, current_codes,
+    old_paragraph_boundaries=(), new_paragraph_boundaries=(),
+):
     need_num = "UNEXPLAINED_NUMBER_CHANGE" not in current_codes
     need_neg = "UNEXPLAINED_NEGATION_CHANGE" not in current_codes
     if not need_num and not need_neg:
         return False
-    for text, offset in ((old_text, old_body_offset), (new_text, new_body_offset)):
-        for token in _tokens(text, offset):
+    for text, offset, bounds in (
+        (old_text, old_body_offset, old_paragraph_boundaries),
+        (new_text, new_body_offset, new_paragraph_boundaries),
+    ):
+        for token in _tokens(text, offset, bounds):
             if need_num and (token["kind"] in {"NUMBER", "ACCOUNTING_PAREN"} or token.get("ambiguous_number")):
                 return True
             if need_neg and token["kind"] == "NEGATION":
@@ -443,16 +466,32 @@ def symmetric_unexplained_changes(
     diff_fn=diff_words,
     guard_fn=unexplained_changes,
     max_product=_MAX_SYMMETRIC_DIFF_PRODUCT,
+    old_paragraph_boundaries=(),
+    new_paragraph_boundaries=(),
 ):
     """Order-invariant warning-level verification (Invariant S7) over forward & reverse minimal diffs."""
-    fwd = guard_fn(old_text, old_body_offset, new_text, new_body_offset, word_changes, entity_deltas)
+    def _call_guard(t1, off1, t2, off2, changes, deltas, b1, b2):
+        if guard_fn is unexplained_changes:
+            return guard_fn(
+                t1, off1, t2, off2, changes, deltas,
+                old_paragraph_boundaries=b1, new_paragraph_boundaries=b2,
+            )
+        return guard_fn(t1, off1, t2, off2, changes, deltas)
+
+    fwd = _call_guard(
+        old_text, old_body_offset, new_text, new_body_offset, word_changes, entity_deltas,
+        old_paragraph_boundaries, new_paragraph_boundaries,
+    )
     if len(fwd) >= 2:
         return fwd
     old_body = old_text[old_body_offset:]
     new_body = new_text[new_body_offset:]
     if len(old_body.split()) * len(new_body.split()) > max_product:
         return fwd
-    if not _has_unflagged_candidates(old_text, old_body_offset, new_text, new_body_offset, fwd):
+    if not _has_unflagged_candidates(
+        old_text, old_body_offset, new_text, new_body_offset, fwd,
+        old_paragraph_boundaries, new_paragraph_boundaries,
+    ):
         return fwd
     rev_raw = diff_fn(new_body, old_body)
     rev_changes = [
@@ -467,6 +506,9 @@ def symmetric_unexplained_changes(
         {**delta, "old_entity": delta.get("new_entity"), "new_entity": delta.get("old_entity")}
         for delta in entity_deltas
     ]
-    rev = guard_fn(new_text, new_body_offset, old_text, old_body_offset, rev_changes, swapped_deltas)
+    rev = _call_guard(
+        new_text, new_body_offset, old_text, old_body_offset, rev_changes, swapped_deltas,
+        new_paragraph_boundaries, old_paragraph_boundaries,
+    )
     combined = set(fwd) | set(rev)
     return [code for code in ("UNEXPLAINED_NUMBER_CHANGE", "UNEXPLAINED_NEGATION_CHANGE") if code in combined]

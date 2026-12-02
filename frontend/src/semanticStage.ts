@@ -23,6 +23,7 @@ export function reasonLabel(reason: string): string {
     case 'CRITICAL_PRIORITY_CHANGE': return 'Thay đổi mức nghiêm trọng'
     case 'PARENT_CHANGE_REQUIRES_REVIEW': return 'Khoản chuyển sang điều khác'
     case 'TABLE_REQUIRES_MANUAL_REVIEW': return 'Bảng cần kiểm tra thủ công'
+    case 'TABLE_GRID_TOO_LARGE': return 'Bảng quá lớn vượt giới hạn phân tích cấu trúc'
     case 'CROSS_ARTICLE_CLAUSE_MOVE': return 'Khoản di chuyển sang điều khác'
     case 'PARENT_ALIGNMENT_UNKNOWN': return 'Chưa xác định điều cha tương ứng'
     case 'CLAUSE_STRUCTURE_MISMATCH': return 'Cấu trúc điều khoản có sai khác'

@@ -87,10 +87,14 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
         raw = page["text"]
         breaks = list(LINE_BREAK.finditer(raw)) + [None]
         boxes = page.get("line_boxes")
+        line_words = page.get("line_words")
         if boxes is not None and len(boxes) != len(breaks):
             # Số dòng không khớp số tọa độ: không gắn tọa độ nào cho trang này.
             boxes = None
+            line_words = None
             geometry_mismatch.add(page["page_number"])
+        if line_words is not None and len(line_words) != len(breaks):
+            line_words = None
         page_lines = []
         start = 0
         for line_index, match in enumerate(breaks):
@@ -99,7 +103,8 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
             bbox = None
             if boxes is not None and boxes[line_index] is not None:
                 bbox = {"page": page["page_number"], **boxes[line_index]}
-            lines.append({
+            words = line_words[line_index] if line_words is not None else None
+            line_entry = {
                 "page_number": page["page_number"],
                 "line_index": line_index,
                 "text": text,
@@ -111,7 +116,10 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
                 "bbox": bbox,
                 "masked": False,
                 "mask_reason": None,
-            })
+            }
+            if words is not None:
+                line_entry["_words"] = words
+            lines.append(line_entry)
             page_lines.append(text)
             clean_offset += len(text) + 1
             start = match.end() if match else end

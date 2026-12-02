@@ -201,16 +201,26 @@ class CompactNode(CompactModel):
         if self.number_span is not None:
             if not (0 <= self.number_span.start < self.number_span.end <= self.body_offset):
                 raise ValueError("number_span outside [0, body_offset)")
+        if self.label_span is not None:
+            if not (0 <= self.label_span.start < self.label_span.end <= self.body_offset):
+                raise ValueError("label_span outside [0, body_offset)")
+            if self.number_span is not None:
+                if not (self.label_span.start <= self.number_span.start < self.number_span.end <= self.label_span.end):
+                    raise ValueError("number_span outside label_span")
         text_len = len(self.own_text)
-        for sp_name, sp in (("label_span", self.label_span), ("heading_span", self.heading_span), ("body_span", self.body_span)):
+        for sp_name, sp in (("heading_span", self.heading_span), ("body_span", self.body_span)):
             if sp is not None and not (0 <= sp.start <= sp.end <= text_len):
                 raise ValueError(f"{sp_name} outside own_text")
+        prev_b = -1
         for b in self.paragraph_boundaries:
-            if b > text_len:
-                raise ValueError("paragraph boundary outside own_text")
+            if not (self.body_offset <= b < text_len) or b <= prev_b:
+                raise ValueError("paragraph boundaries must be strictly increasing inside [body_offset, len)")
+            prev_b = b
+        prev_grid_end = 0
         for grid in self.table_grids:
-            if not (0 <= grid.span.start < grid.span.end <= text_len):
-                raise ValueError("table_grid span outside own_text")
+            if not (0 <= grid.span.start < grid.span.end <= text_len) or grid.span.start < prev_grid_end:
+                raise ValueError("table_grid span outside own_text or overlapping")
+            prev_grid_end = grid.span.end
             for row in grid.rows:
                 if not (grid.span.start <= row.span.start <= row.span.end <= grid.span.end):
                     raise ValueError("table_grid row span outside grid")

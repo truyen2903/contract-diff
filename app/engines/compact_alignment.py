@@ -87,6 +87,13 @@ def compact_document(tree, side):
                                       "number_label", "title", "own_text", "warnings")}
         item["body_offset"], _ = body_start(node["own_text"], node["number_label"])
         item["number_span"] = extract_number_span(node["own_text"], node["number_label"], item["body_offset"])
+        for opt_key in ("label_span", "heading_span", "body_span", "layout_bbox"):
+            if node.get(opt_key) is not None:
+                item[opt_key] = node[opt_key]
+        if node.get("paragraph_boundaries"):
+            item["paragraph_boundaries"] = list(node["paragraph_boundaries"])
+        if node.get("table_grids"):
+            item["table_grids"] = list(node["table_grids"])
         segments = source_segments(node, lines, starts, claimed)
         item["source_segments"] = segments
         item["raw_offsets_exact"] = all(s["raw_exact"] for s in segments)
@@ -345,7 +352,10 @@ def add_semantic_entities(records, old, new, budget):
                 old_node["own_text"], old_node["body_offset"],
                 new_node["own_text"], new_node["body_offset"],
                 row["word_changes"], row["entity_deltas"],
-                guard_fn=unexplained_changes)
+                guard_fn=unexplained_changes,
+                old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
+                new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
+            )
             row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
             row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
             row["needs_review"] = bool(row["warnings"])

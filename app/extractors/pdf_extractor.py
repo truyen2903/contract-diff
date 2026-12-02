@@ -1,6 +1,9 @@
+from bisect import bisect_left
 from dataclasses import dataclass, field
+import heapq
 from io import BytesIO
 from itertools import islice
+import math
 import re
 import time
 import zlib
@@ -59,6 +62,7 @@ SERVER_ERRORS = (OSError, MemoryError)
 _FLATE_INPUT_CHUNK = 64 * 1024
 _ORIG_PAGE_EXTRACT_TEXT = pdfplumber.page.Page.extract_text
 _ORIG_PAGE_EXTRACT_TEXT_LINES = pdfplumber.page.Page.extract_text_lines
+_ORIG_PAGE_EXTRACT_WORDS = pdfplumber.page.Page.extract_words
 # SEC-B2: Exact contiguous PDF content-stream lexical pre-scanner matching pdfminer PSBaseParser/PSStackParser.
 # Every byte is matched contiguously (zero skipped bytes); any construct outside the verified simple subset
 # (nested parens, inline images BI/ID/EI, mismatched/unclosed delimiters, '#', or unrecognized bytes) immediately
@@ -134,16 +138,23 @@ def _fast_prescan_stream_ops(streams: list[PDFStream], budget: "_PreflightBudget
         )
 
 
-def _extract_page_fast(page, *, need_layout: bool) -> tuple[str, list[dict] | None, list[dict] | None]:
+def _extract_page_fast(
+    page,
+    *,
+    need_layout: bool,
+    need_words: bool = False,
+) -> tuple[str, list[dict] | None, list[dict] | None, list[dict] | None]:
     """Bit-exact fast extraction directly from pdfminer LTChar/LTImage (avoids 35-key pdfplumber char_to_dict overhead).
 
-    Falls back to standard pdfplumber page methods for mocked/non-standard page objects in unit tests.
+    Falls back to standard pdfplumber page methods for mocked/monkeypatched page objects in unit tests.
     """
     if (
         getattr(type(page), "extract_text", None) is not _ORIG_PAGE_EXTRACT_TEXT
         or getattr(type(page), "extract_text_lines", None) is not _ORIG_PAGE_EXTRACT_TEXT_LINES
+        or (need_words and getattr(type(page), "extract_words", None) is not _ORIG_PAGE_EXTRACT_WORDS)
         or "extract_text" in getattr(page, "__dict__", {})
         or "extract_text_lines" in getattr(page, "__dict__", {})
+        or (need_words and "extract_words" in getattr(page, "__dict__", {}))
         or not (
             hasattr(page, "layout")
             and hasattr(page, "mediabox")
@@ -154,8 +165,10 @@ def _extract_page_fast(page, *, need_layout: bool) -> tuple[str, list[dict] | No
     ):
         text = page.extract_text() or ""
         if not need_layout:
-            return text, None, None
-        return text, page.extract_text_lines(strip=False, return_chars=False), page.images
+            return text, None, None, None
+        text_lines = page.extract_text_lines(strip=False, return_chars=False)
+        raw_words = page.extract_words(keep_blank_chars=False, use_text_flow=False) if need_words else None
+        return text, text_lines, raw_words, page.images
 
     mb_x0, mb_top = page.mediabox[:2]
     height = page.height
@@ -209,9 +222,14 @@ def _extract_page_fast(page, *, need_layout: bool) -> tuple[str, list[dict] | No
     )
     text = textmap.as_string or ""
     if not need_layout:
-        return text, None, None
+        return text, None, None, None
     text_lines = textmap.extract_text_lines(strip=False, return_chars=False)
-    return text, text_lines, images
+    raw_words = (
+        pdfplumber_utils.extract_words(chars, keep_blank_chars=False, use_text_flow=False)
+        if need_words
+        else None
+    )
+    return text, text_lines, raw_words, images
 
 
 class InvalidPDFError(ValueError):
@@ -620,7 +638,7 @@ def read_page_texts(
                 remaining = None if max_text_chars is None else (max_text_chars - total_chars - sep_len)
                 try:
                     _preflight_page(page, rsrcmgr, budget, remaining)
-                    text, _, _ = _extract_page_fast(page, need_layout=False)
+                    text, _, _, _ = _extract_page_fast(page, need_layout=False)
                     total_chars += sep_len + len(text)
                     if max_text_chars is not None and total_chars > max_text_chars:
                         raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
@@ -702,6 +720,199 @@ def image_coverage(images, width, height) -> float:
     return min(1.0, float(largest / area))
 
 
+def page_line_words(line_boxes, words):
+    """Assign compact word x-coordinates ONLY on multi-column candidate lines (N4-4, N-A1, F-M4-1/2/3).
+
+    Uses an exact worst-case O((W + L) log(W + L)) vertical sweep-line with:
+      - an active-interval min-heap keyed by end_y for O(L log L) expirations,
+      - an iterative presence segment tree over distinct box center_y values for O(log L)
+        predecessor/successor lookup even when Theta(L) tall boxes overlap every word (F-M4-2),
+      - per-center min-heaps of active line_idx with lazy deletion for exact smallest-idx ties,
+      - (x0, orig_word_idx) sorting for exact raw-order tie-breaking on equal-x0 words (F-M4-3).
+    """
+    if line_boxes is None or not words:
+        return None
+    per_line_indexed: list[list[tuple[float, int, str, float]] | None] = [
+        [] if box is not None else None for box in line_boxes
+    ]
+    has_any_box = False
+    raw_boxes: list[tuple[float, float, float, int]] = []
+    for idx, box in enumerate(line_boxes):
+        if box is None:
+            continue
+        has_any_box = True
+        top = float(box["top"])
+        bottom = float(box["bottom"])
+        if not (math.isfinite(top) and math.isfinite(bottom)):
+            continue
+        start_y = top - 2.0
+        end_y = bottom + 2.0
+        if start_y <= end_y:
+            raw_boxes.append((start_y, end_y, (top + bottom) / 2.0, idx))
+    if not has_any_box:
+        return None
+    if not raw_boxes:
+        return [None] * len(line_boxes)
+
+    sorted_words: list[tuple[float, int, str, float, float]] = []
+    for w_ord, w in enumerate(words):
+        w_text = w.get("text")
+        if not w_text:
+            continue
+        w_top = float(w["top"])
+        w_bottom = float(w["bottom"])
+        if not (math.isfinite(w_top) and math.isfinite(w_bottom)):
+            continue
+        mid_y = (w_top + w_bottom) / 2.0
+        sorted_words.append((mid_y, w_ord, w_text, float(w["x0"]), float(w["x1"])))
+    if not sorted_words:
+        return [None] * len(line_boxes)
+    sorted_words.sort(key=lambda item: item[0])
+
+    # Compress distinct finite center_y values into [0, n_centers)
+    distinct_centers = sorted({b[2] for b in raw_boxes})
+    center_to_rank = {c: r for r, c in enumerate(distinct_centers)}
+    n_centers = len(distinct_centers)
+    seg_size = 1
+    while seg_size < n_centers:
+        seg_size <<= 1
+    seg_tree = [0] * (2 * seg_size)
+    center_counts = [0] * n_centers
+    center_heaps: list[list[int]] = [[] for _ in range(n_centers)]
+    alive = [False] * len(line_boxes)
+
+    sorted_boxes = sorted(
+        ((s, e, center_to_rank[c], idx) for s, e, c, idx in raw_boxes),
+        key=lambda item: (item[0], item[3]),
+    )
+    n_boxes = len(sorted_boxes)
+
+    def _seg_add(rank: int, delta: int) -> None:
+        node = seg_size + rank
+        while node:
+            seg_tree[node] += delta
+            node >>= 1
+
+    def _seg_find_le(max_rank: int) -> int:
+        if max_rank < 0 or seg_tree[1] == 0:
+            return -1
+        if max_rank >= n_centers:
+            max_rank = n_centers - 1
+        node = seg_size + max_rank
+        if seg_tree[node]:
+            return max_rank
+        while node > 1:
+            if (node & 1) and seg_tree[node - 1]:
+                node -= 1
+                while node < seg_size:
+                    right = (node << 1) | 1
+                    node = right if seg_tree[right] else (node << 1)
+                return node - seg_size
+            node >>= 1
+        return -1
+
+    def _seg_find_ge(min_rank: int) -> int:
+        if min_rank >= n_centers or seg_tree[1] == 0:
+            return -1
+        if min_rank < 0:
+            min_rank = 0
+        node = seg_size + min_rank
+        if seg_tree[node]:
+            return min_rank
+        while node > 1:
+            if not (node & 1) and seg_tree[node + 1]:
+                node += 1
+                while node < seg_size:
+                    left = node << 1
+                    node = left if seg_tree[left] else (left | 1)
+                return node - seg_size
+            node >>= 1
+        return -1
+
+    def _min_alive_idx(rank: int) -> int:
+        heap = center_heaps[rank]
+        while not alive[heap[0]]:
+            heapq.heappop(heap)
+        return heap[0]
+
+    # Active min-heap of (end_y, center_rank, line_idx) covering current sweep coordinate mid_y.
+    active_by_end: list[tuple[float, int, int]] = []
+    bi = 0
+    for mid_y, w_ord, w_text, wx0, wx1 in sorted_words:
+        while bi < n_boxes and sorted_boxes[bi][0] <= mid_y:
+            _, end_y, rank, line_idx = sorted_boxes[bi]
+            bi += 1
+            if end_y >= mid_y:
+                alive[line_idx] = True
+                heapq.heappush(active_by_end, (end_y, rank, line_idx))
+                heapq.heappush(center_heaps[rank], line_idx)
+                if center_counts[rank] == 0:
+                    _seg_add(rank, 1)
+                center_counts[rank] += 1
+        while active_by_end and active_by_end[0][0] < mid_y:
+            _, rank, line_idx = heapq.heappop(active_by_end)
+            alive[line_idx] = False
+            center_counts[rank] -= 1
+            if center_counts[rank] == 0:
+                _seg_add(rank, -1)
+        if not active_by_end:
+            continue
+        if len(active_by_end) == 1:
+            best_idx = active_by_end[0][2]
+        else:
+            pos = bisect_left(distinct_centers, mid_y)
+            r_right = _seg_find_ge(pos)
+            r_left = _seg_find_le(pos - 1)
+            if r_left == -1:
+                best_idx = _min_alive_idx(r_right)
+            elif r_right == -1:
+                best_idx = _min_alive_idx(r_left)
+            else:
+                d_left = mid_y - distinct_centers[r_left]
+                d_right = distinct_centers[r_right] - mid_y
+                if d_left < d_right:
+                    best_idx = _min_alive_idx(r_left)
+                elif d_right < d_left:
+                    best_idx = _min_alive_idx(r_right)
+                else:
+                    idx_l = _min_alive_idx(r_left)
+                    idx_r = _min_alive_idx(r_right)
+                    best_idx = idx_l if idx_l < idx_r else idx_r
+        per_line_indexed[best_idx].append((wx0, w_ord, w_text, wx1))
+
+    gaps: list[float] = []
+    per_line: list[list[tuple[str, float, float]] | None] = [None] * len(line_boxes)
+    for line_idx, entry in enumerate(per_line_indexed):
+        if not entry:
+            continue
+        if len(entry) >= 2:
+            # F-M4-3: Sort by (x0, orig_word_idx) to preserve exact raw-word-order tie-breaking.
+            entry.sort(key=lambda item: (item[0], item[1]))
+            ordered = [(item[2], item[0], item[3]) for item in entry]
+            per_line[line_idx] = ordered
+            for a, b in zip(ordered, ordered[1:]):
+                g = b[1] - a[2]
+                if g > 0.2:
+                    gaps.append(g)
+        else:
+            item = entry[0]
+            per_line[line_idx] = [(item[2], item[0], item[3])]
+    if not gaps:
+        return [None] * len(line_boxes)
+    gaps.sort()
+    med_space = gaps[len(gaps) // 4] if len(gaps) >= 4 else gaps[len(gaps) // 2]
+    col_gap_threshold = max(2.0 * med_space, 8.0)
+    # Retain compact (text, x0, x1) tuples ONLY on lines with at least one column-sized gap,
+    # keeping ordinary prose pages near zero retained memory (preserving SEC-F15.2-A N-A1 < 1 MiB).
+    compact: list[list[tuple[str, float, float]] | None] = []
+    for entry in per_line:
+        if entry and len(entry) >= 2 and any((b[1] - a[2]) >= col_gap_threshold for a, b in zip(entry, entry[1:])):
+            compact.append(entry)
+        else:
+            compact.append(None)
+    return compact
+
+
 def read_page_layouts(
     file_stream,
     max_text_chars: int | None = None,
@@ -739,7 +950,9 @@ def read_page_layouts(
             try:
                 try:
                     _preflight_page(page, rsrcmgr, budget, remaining)
-                    text, text_lines, images = _extract_page_fast(page, need_layout=True)
+                    text, text_lines, raw_words, images = _extract_page_fast(
+                        page, need_layout=True, need_words=True,
+                    )
                     total_chars += sep_len + len(text)
                     if max_text_chars is not None and total_chars > max_text_chars:
                         raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
@@ -751,11 +964,13 @@ def read_page_layouts(
                     raise_invalid_pdf(error)
             finally:
                 _close_page(page)
+            boxes = page_line_boxes(text, text_lines)
             layouts.append({
                 "text": text,
                 "width": width,
                 "height": height,
-                "line_boxes": page_line_boxes(text, text_lines),
+                "line_boxes": boxes,
+                "line_words": page_line_words(boxes, raw_words),
                 "image_coverage": image_coverage(images, width, height),
             })
             idx += 1
