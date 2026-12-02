@@ -1,6 +1,7 @@
 """Hierarchical alignment. Node IDs are local to their respective document."""
 
 from collections import Counter, defaultdict
+import math
 
 from app.core.config import MAX_STRUCTURE_NODES
 from app.engines.alignment_budget import AlignmentBudget, AlignmentResultTooLargeError, StructureTooLargeError
@@ -10,17 +11,26 @@ from app.engines.similarity import (
     MAX_TITLE_LEVENSHTEIN_WORK,
     body_start,
     canonical_label_key,
+    char_features,
+    combine_part_char_features,
+    combine_part_word_features,
     combine_scores,
     content_key,
     cosine,
     fit_distinctive_idf,
     fit_lexical,
+    fit_lexical_from_counts,
     lexical_similarity,
     position_similarity,
     title_similarity,
     unique_anchors,
+    word_features_and_edges,
 )
 from app.engines.text_diff import tokenize_with_spans
+
+_ORIG_LEXICAL_SIMILARITY = lexical_similarity
+_ORIG_FIT_LEXICAL = fit_lexical
+_PRUNE_EPS = 1e-12
 
 RECOVERY_ALPHA = 0.25
 RECOVERY_LEX_FLOOR = 0.30
@@ -71,7 +81,8 @@ def prepare(nodes, side):
             children[node["parent_id"]].append(key)
         offset, warning = body_start(node["own_text"], node["number_label"])
         body = node["own_text"][offset:]
-        by_id[key] = {**node, "key": content_key(body), "body_offset": offset, "body_warning": warning,
+        own_key = content_key(body)
+        by_id[key] = {**node, "key": own_key, "own_key": own_key, "body_offset": offset, "body_warning": warning,
                       "tokens": [t["text"] for t in tokenize_with_spans(body)]}
     for key, node in by_id.items():
         if node["children"] != children.get(key, []):
@@ -88,35 +99,223 @@ def prepare(nodes, side):
 
 
 def weighted_lis(edges, m, n):
+    """Exact O(K log K) suffix-max Fenwick Tree weighted LIS bit-identical to O(K^2) DP (M6 §2)."""
+    if not edges:
+        return set()
     edges = sorted(edges)
-    objectives = [None] * len(edges)
-    following = [None] * len(edges)
-    best = None
-    for r in reversed(range(len(edges))):
+    k = len(edges)
+    unique_j = sorted({j for _, j, _ in edges})
+    num_j = len(unique_j)
+    j_to_idx = {j: idx for idx, j in enumerate(unique_j)}
+    bit: list[tuple[tuple[int, int, int], int] | None] = [None] * (num_j + 1)
+    following: list[int | None] = [None] * k
+    best_key = None
+    best_r = None
+    for r in range(k - 1, -1, -1):
         i, j, weight = edges[r]
-        tail = (0, 0, 0)
-        for s in range(r + 1, len(edges)):
-            if edges[s][1] > j and objectives[s] > tail:
-                tail = objectives[s]
-                following[r] = s
-        objectives[r] = (weight + tail[0], 1 + tail[1], tail[2] - abs(i*n - j*m))
-        # Equal objective chooses the earliest old start; successors were scanned in old order.
-        if best is None or objectives[r] >= objectives[best]:
-            best = r
+        rev_pos = num_j - j_to_idx[j]  # 1-based reversed index; strict suffix j' > j maps to [1 .. rev_pos - 1]
+        best_tail = None
+        idx = rev_pos - 1
+        while idx > 0:
+            cand = bit[idx]
+            if cand is not None and (best_tail is None or cand > best_tail):
+                best_tail = cand
+            idx -= idx & -idx
+        if best_tail is not None:
+            tail_obj, neg_s = best_tail
+            following[r] = -neg_s
+        else:
+            tail_obj = (0, 0, 0)
+        obj = (weight + tail_obj[0], 1 + tail_obj[1], tail_obj[2] - abs(i * n - j * m))
+        # -r breaks exact objective ties toward the smallest r (earliest old start), matching O(K^2) DP.
+        entry = (obj, -r)
+        if best_key is None or entry > best_key:
+            best_key = entry
+            best_r = r
+        idx = rev_pos
+        while idx <= num_j:
+            if bit[idx] is None or entry > bit[idx]:
+                bit[idx] = entry
+            idx += idx & -idx
     stable = set()
-    while best is not None:
-        stable.add(edges[best][:2])
-        best = following[best]
+    cur = best_r
+    while cur is not None:
+        stable.add(edges[cur][:2])
+        cur = following[cur]
     return stable
+
+
+def _push_top3(store: dict[str, list[float]], key: str, value: float) -> None:
+    arr = store.setdefault(key, [])
+    arr.append(value)
+    if len(arr) > 3:
+        arr.sort(reverse=True)
+        del arr[3:]
+    elif len(arr) == 3:
+        arr.sort(reverse=True)
+
+
+def prune_candidate_pairs(
+    left_ids: list[str],
+    right_ids: list[str],
+    old_vecs: dict[str, tuple],
+    new_vecs: dict[str, tuple],
+    tau_lex_floor: float,
+    budget: AlignmentBudget,
+    stage: str,
+    *,
+    skip_pairs: set[tuple[str, str]] | None = None,
+) -> list[tuple[str, str]]:
+    """Exact Equal-Key Hash Join + E1/E2 dual-channel Cauchy-Schwarz & U(t) prefix filtering (M6 §2)."""
+    skip = skip_pairs or set()
+    if not left_ids or not right_ids:
+        return []
+    if tau_lex_floor <= 0.0:
+        return [(u, v) for u in left_ids for v in right_ids if (u, v) not in skip]
+
+    # Step 1: Equal-Key Hash Join BEFORE E2 (guarantees key == "", short keys, and exact copies).
+    left_by_key: dict[str, list[str]] = defaultdict(list)
+    right_by_key: dict[str, list[str]] = defaultdict(list)
+    for u in left_ids:
+        left_by_key[old_vecs[u][0]].append(u)
+    for v in right_ids:
+        right_by_key[new_vecs[v][0]].append(v)
+
+    eq_pair_count = 0
+    for k, l_list in left_by_key.items():
+        r_list = right_by_key.get(k)
+        if r_list:
+            eq_pair_count += len(l_list) * len(r_list)
+    if skip:
+        for u, v in skip:
+            if u in old_vecs and v in new_vecs and old_vecs[u][0] == new_vecs[v][0]:
+                eq_pair_count = max(0, eq_pair_count - 1)
+    remaining_pairs = budget.max_pairs - budget.used.get("pairs", 0)
+    if eq_pair_count > remaining_pairs:
+        budget.charge("pairs", eq_pair_count, stage)
+
+    # Step 2: Build inverted indices and per-term max weights U_w(t), U_c(g) over right_ids.
+    postings_w: dict[object, list[str]] = defaultdict(list)
+    max_w: dict[object, float] = {}
+    postings_c: dict[str, list[str]] = defaultdict(list)
+    max_c: dict[str, float] = {}
+    for v in right_ids:
+        _, w_v, c_v = new_vecs[v]
+        for t, val in w_v.items():
+            postings_w[t].append(v)
+            prev = max_w.get(t, 0.0)
+            if val > prev:
+                max_w[t] = val
+        for g, val in c_v.items():
+            postings_c[g].append(v)
+            prev = max_c.get(g, 0.0)
+            if val > prev:
+                max_c[g] = val
+
+    # Step 3: For each query u, greedily maximize skipped postings in suffix (S_w, S_c)
+    # subject to 0.60 * min(||w_u|Sw||_2, sum w_u*U_w) + 0.40 * min(||c_u|Sc||_2, sum c_u*U_c) < tau_lex_floor - eps.
+    limit = tau_lex_floor - _PRUNE_EPS
+    num_right = len(right_ids)
+    survivors: list[tuple[str, str]] = []
+    cand_by_key: dict[str, set[str]] = {}
+    for u in left_ids:
+        key_u, w_u, c_u = old_vecs[u]
+        cached_cand = cand_by_key.get(key_u)
+        if cached_cand is not None:
+            cand_u = cached_cand
+        else:
+            cand_u = set(right_by_key.get(key_u, ()))
+            if len(cand_u) < num_right:
+                w_items = [(len(postings_w[t]), t, wu, max_w[t]) for t, wu in w_u.items() if t in max_w]
+                c_items = [(len(postings_c[g]), g, cu, max_c[g]) for g, cu in c_u.items() if g in max_c]
+                w_items.sort(key=lambda item: item[0], reverse=True)
+                c_items.sort(key=lambda item: item[0], reverse=True)
+
+                sq_w = ub_w = 0.0
+                sq_c = ub_c = 0.0
+                wi = ci = 0
+                nw, nc = len(w_items), len(c_items)
+                while wi < nw or ci < nc:
+                    # Prefer skipping whichever channel currently has the larger posting list.
+                    pick_w = wi < nw and (ci >= nc or w_items[wi][0] >= c_items[ci][0])
+                    if pick_w:
+                        _, _, wu, uw = w_items[wi]
+                        nsq_w = sq_w + wu * wu
+                        nub_w = ub_w + wu * uw
+                        bound = 0.60 * min(math.sqrt(nsq_w), nub_w) + 0.40 * min(math.sqrt(sq_c), ub_c)
+                        if bound < limit:
+                            sq_w, ub_w = nsq_w, nub_w
+                            wi += 1
+                            continue
+                        if ci < nc:
+                            _, _, cu, uc = c_items[ci]
+                            nsq_c = sq_c + cu * cu
+                            nub_c = ub_c + cu * uc
+                            bound_c = 0.60 * min(math.sqrt(sq_w), ub_w) + 0.40 * min(math.sqrt(nsq_c), nub_c)
+                            if bound_c < limit:
+                                sq_c, ub_c = nsq_c, nub_c
+                                ci += 1
+                                continue
+                        break
+                    else:
+                        _, _, cu, uc = c_items[ci]
+                        nsq_c = sq_c + cu * cu
+                        nub_c = ub_c + cu * uc
+                        bound = 0.60 * min(math.sqrt(sq_w), ub_w) + 0.40 * min(math.sqrt(nsq_c), nub_c)
+                        if bound < limit:
+                            sq_c, ub_c = nsq_c, nub_c
+                            ci += 1
+                            continue
+                        if wi < nw:
+                            _, _, wu, uw = w_items[wi]
+                            nsq_w = sq_w + wu * wu
+                            nub_w = ub_w + wu * uw
+                            bound_w = 0.60 * min(math.sqrt(nsq_w), nub_w) + 0.40 * min(math.sqrt(sq_c), ub_c)
+                            if bound_w < limit:
+                                sq_w, ub_w = nsq_w, nub_w
+                                wi += 1
+                                continue
+                        break
+
+                for k_idx in range(wi, nw):
+                    if len(cand_u) == num_right:
+                        break
+                    plist = postings_w[w_items[k_idx][1]]
+                    budget.charge("index_postings", len(plist), stage)
+                    cand_u.update(plist)
+                for k_idx in range(ci, nc):
+                    if len(cand_u) == num_right:
+                        break
+                    plist = postings_c[c_items[k_idx][1]]
+                    budget.charge("index_postings", len(plist), stage)
+                    cand_u.update(plist)
+            cand_by_key[key_u] = cand_u
+
+        if len(cand_u) == num_right:
+            for v in right_ids:
+                if (u, v) not in skip:
+                    survivors.append((u, v))
+        else:
+            for v in right_ids:
+                if v in cand_u and (u, v) not in skip:
+                    survivors.append((u, v))
+    return survivors
 
 
 class MatchingLevel:
     """One shared corpus per node type. Scores retain the scope in which they were computed."""
 
-    def __init__(self, old, new, config, budget, observe=None):
+    def __init__(self, old, new, config, budget, observe=None, *,
+                 leaf_cache=None, all_old=None, all_new=None,
+                 enable_pruning=True, enable_e5=True):
         self.old, self.new = old, new
         self.config, self.budget = config, budget
         self.observe = observe
+        self.leaf_cache = leaf_cache
+        self.all_old = all_old if all_old is not None else old
+        self.all_new = all_new if all_new is not None else new
+        self.enable_pruning = enable_pruning
+        self.enable_e5 = enable_e5
         self.old_keys, self.new_keys = list(old), list(new)
         self.left_counts = Counter(n["key"] for n in old.values())
         self.right_counts = Counter(n["key"] for n in new.values())
@@ -125,6 +324,8 @@ class MatchingLevel:
         self.reverse = defaultdict(dict)
         self.local_scores = defaultdict(dict)
         self.recovery_gate_pairs = set()
+        self.title_pending = set()
+        self._lex_by_key_pair = {}
         self.vectors = None
         self.distinctive_cache = None
         self._entity_cats = {}
@@ -137,72 +338,249 @@ class MatchingLevel:
             if observe:
                 observe("anchor", [u], [v], None)
 
-    def score(self, u, v, position, stage):
-        if self.vectors is None:
-            both = [*self.old.values(), *self.new.values()]
-            self.budget.charge("score_work", sum(4 * len(n["key"]) for n in both), "vectorization")
-            vectors = fit_lexical([node["key"] for node in both])
+    def _get_leaf_features(self, side: str, node_id: str, node: dict):
+        """Compute per-leaf (word_features, first_w, last_w, char_features) once per unique node (M6-1)."""
+        own_key = node.get("own_key", node["key"])
+        cache = self.leaf_cache
+        cache_key = (side, node_id)
+        if cache is not None and cache_key in cache["leaves"]:
+            return cache["leaves"][cache_key]
+        self.budget.charge("score_work", 4 * len(own_key), "vectorization")
+        lowered = content_key(own_key).lower()
+        w_cnt, first_w, last_w = word_features_and_edges(lowered)
+        c_cnt = char_features(lowered)
+        entry = (w_cnt, first_w, last_w, c_cnt)
+        if cache is not None:
+            cache["leaves"][cache_key] = entry
+        return entry
+
+    def _ensure_vectors(self):
+        if self.vectors is not None:
+            return
+        both_items = [("old", u, n) for u, n in self.old.items()] + [("new", v, n) for v, n in self.new.items()]
+        if fit_lexical is not _ORIG_FIT_LEXICAL or self.leaf_cache is None:
+            self.budget.charge("score_work", sum(4 * len(n["key"]) for _, _, n in both_items), "vectorization")
+            vectors = fit_lexical([n["key"] for _, _, n in both_items])
             split = len(self.old)
             self.vectors = (dict(zip(self.old, vectors[:split])), dict(zip(self.new, vectors[split:])))
-        key = u, v
-        if key not in self.similarities:
-            x, y = self.vectors[0][u], self.vectors[1][v]
+            return
+        # M6-1 single-pass bit-exact subtree vectorization: charge each leaf body once!
+        keys: list[str] = []
+        w_counts: list[Counter] = []
+        c_counts: list[Counter] = []
+        for side, nid, node in both_items:
+            keys.append(content_key(node["key"]).lower())
+            children = node.get("children") or []
+            all_side = self.all_old if side == "old" else self.all_new
+            if children and node.get("anchor_key") is not None:
+                part_word_infos = []
+                part_char_cnts = []
+                w_self, fw_self, lw_self, c_self = self._get_leaf_features(side, nid, node)
+                part_word_infos.append((w_self, fw_self, lw_self))
+                part_char_cnts.append(c_self)
+                for cid in children:
+                    cnode = all_side[cid]
+                    wc, fwc, lwc, cc = self._get_leaf_features(side, cid, cnode)
+                    part_word_infos.append((wc, fwc, lwc))
+                    part_char_cnts.append(cc)
+                self.budget.charge("score_work", len(children), "vectorization")
+                w_counts.append(combine_part_word_features(part_word_infos))
+                c_counts.append(combine_part_char_features(part_char_cnts))
+            else:
+                w_cnt, _, _, c_cnt = self._get_leaf_features(side, nid, node)
+                w_counts.append(w_cnt)
+                c_counts.append(c_cnt)
+        vectors = fit_lexical_from_counts(keys, w_counts, c_counts)
+        split = len(self.old)
+        self.vectors = (dict(zip(self.old, vectors[:split])), dict(zip(self.new, vectors[split:])))
+
+    def _compute_lex(self, u: str, v: str, stage: str) -> float:
+        self._ensure_vectors()
+        key = (u, v)
+        if key in self.similarities:
+            return self.similarities[key][0]
+        x, y = self.vectors[0][u], self.vectors[1][v]
+        # E4: Unique-key memoization across repeated clause/article bodies (exact when lexical_similarity unpatched).
+        key_pair = (x[0], y[0])
+        if lexical_similarity is _ORIG_LEXICAL_SIMILARITY and key_pair in self._lex_by_key_pair:
+            lex = self._lex_by_key_pair[key_pair]
+        else:
             work = min(len(x[1]), len(y[1])) + min(len(x[2]), len(y[2]))
             self.budget.charge("score_work", work, stage)
             lex = lexical_similarity(x, y)
+            if lexical_similarity is _ORIG_LEXICAL_SIMILARITY:
+                self._lex_by_key_pair[key_pair] = lex
+        return lex
+
+    def _compute_title(self, u: str, v: str, stage: str):
+        a, b = self.old[u]["title"], self.new[v]["title"]
+        if a and b and a != b:
+            a_norm, b_norm = content_key(a).lower(), content_key(b).lower()
+            prod = len(a_norm) * len(b_norm)
+            title_work = prod if prod <= MAX_TITLE_LEVENSHTEIN_WORK else (len(a_norm) + len(b_norm))
+        else:
+            title_work = 0
+        self.budget.charge("score_work", title_work, stage)
+        return title_similarity(a, b, self.config["one_sided_title"])
+
+    def score(self, u, v, position, stage):
+        self._ensure_vectors()
+        key = u, v
+        if key not in self.similarities or key in self.title_pending:
+            lex = self._compute_lex(u, v, stage)
             title = None
             # Below the lexical floor, neither assignment nor confidence uses this pair.
             if lex >= self.config["tau_lex_floor"]:
-                a, b = self.old[u]["title"], self.new[v]["title"]
-                if a and b and a != b:
-                    a_norm, b_norm = content_key(a).lower(), content_key(b).lower()
-                    prod = len(a_norm) * len(b_norm)
-                    title_work = prod if prod <= MAX_TITLE_LEVENSHTEIN_WORK else (len(a_norm) + len(b_norm))
-                else:
-                    title_work = 0
-                self.budget.charge("score_work", title_work, stage)
-                title = title_similarity(a, b, self.config["one_sided_title"])
+                title = self._compute_title(u, v, stage)
             self.similarities[key] = lex, title
+            self.title_pending.discard(key)
         lex, title = self.similarities[key]
         # Position/threshold scope changes during recovery; cached components do not.
         return combine_scores(lex, title, position), lex
 
+    def _can_prune(self) -> bool:
+        return (
+            self.enable_pruning
+            and self.config["tau_lex_floor"] > 0
+            and lexical_similarity is _ORIG_LEXICAL_SIMILARITY
+            and "score" not in self.__dict__
+        )
+
     def assign(self, left, right, stage):
         if not left or not right:
             return
-        # Reuse same-parent scores in recovery. Count before building the dense matrix.
-        right_ids = set(right)
-        cached = sum(
-            sum(1 for v in right_ids.intersection(self.scores[u])
-                if self.scores[u][v][3] == stage)
-            for u in left
-        )
         fixed_new = {v for v, _, _ in self.matches.values()}
         free_left = [u for u in left if u not in self.matches]
         free_right = [v for v in right if v not in fixed_new]
         if self.observe:
             self.observe("structure", free_left, free_right, None)
-        self.budget.charge("pairs", len(left) * len(right) - cached, stage)
+        cfg = self.config
         old_pos = {u: i for i, u in enumerate(left)}
         new_pos = {v: j for j, v in enumerate(right)}
-        cfg = self.config
-        for i, u in enumerate(left):
-            for j, v in enumerate(right):
-                if v in self.scores[u] and (stage != ORPHAN or self.scores[u][v][3] == ORPHAN):
+        threshold = cfg["tau_orphan"] if stage == ORPHAN else cfg["tau_min"]
+
+        use_pruning = self._can_prune()
+        if use_pruning:
+            # Preflight dense equal-key check before vectorization only when huge duplicate sets exist
+            left_by_raw = Counter(self.old[u]["key"].lower() for u in left)
+            right_by_raw = Counter(self.new[v]["key"].lower() for v in right)
+            raw_eq = sum(c * right_by_raw[k] for k, c in left_by_raw.items() if k in right_by_raw)
+            if raw_eq > self.budget.max_pairs - self.budget.used.get("pairs", 0):
+                self.budget.charge("pairs", raw_eq, stage)
+            self._ensure_vectors()
+            # E3: skip self-matched exact anchor diagonal (alternatives() excludes partner anyway).
+            skip_self = {(u, self.matches[u][0]) for u in left if u in self.matches and self.matches[u][2] == ANCHOR}
+            candidate_pairs = prune_candidate_pairs(
+                left, right, self.vectors[0], self.vectors[1],
+                cfg["tau_lex_floor"], self.budget, stage, skip_pairs=skip_self,
+            )
+            uncached = [
+                (u, v) for u, v in candidate_pairs
+                if not (v in self.scores[u] and (stage != ORPHAN or self.scores[u][v][3] == ORPHAN))
+            ]
+            self.budget.charge("pairs", len(uncached), stage)
+        else:
+            right_ids = set(right)
+            cached = sum(
+                sum(1 for v in right_ids.intersection(self.scores[u])
+                    if self.scores[u][v][3] == stage)
+                for u in left
+            )
+            self.budget.charge("pairs", len(left) * len(right) - cached, stage)
+            uncached = [
+                (u, v) for u in left for v in right
+                if not (v in self.scores[u] and (stage != ORPHAN or self.scores[u][v][3] == ORPHAN))
+            ]
+
+        if use_pruning and self.enable_e5 and uncached:
+            # E5 restated 3-condition exact title skip (M6-2): evaluate in descending UB order.
+            anchor_left = {u for u in left if u in self.matches and self.matches[u][2] == ANCHOR}
+            anchor_right = {self.matches[u][0] for u in anchor_left}
+            pending_scored = []
+            for u, v in uncached:
+                i, j = old_pos[u], new_pos[v]
+                pos = None if stage == ORPHAN else position_similarity(i, len(left), j, len(right))
+                lex = self._compute_lex(u, v, stage)
+                if lex < cfg["tau_lex_floor"]:
+                    self.similarities.setdefault((u, v), (lex, None))
+                    score = combine_scores(lex, None, pos)
+                    entry = (score, False, threshold, stage)
+                    self.scores[u][v] = self.reverse[v][u] = entry
+                    if stage == LOCAL:
+                        self.local_scores[u][v] = (score, lex)
                     continue
+                a, b = self.old[u]["title"], self.new[v]["title"]
+                needs_heavy_title = bool(a and b and a != b) and (u, v) not in self.similarities
+                if needs_heavy_title:
+                    ub = combine_scores(lex, 1.0, pos)
+                else:
+                    t_val = (
+                        self.similarities[(u, v)][1]
+                        if (u, v) in self.similarities and (u, v) not in self.title_pending
+                        else title_similarity(a, b, cfg["one_sided_title"])
+                    )
+                    ub = combine_scores(lex, t_val, pos)
+                pending_scored.append((ub, u, v, pos, lex, needs_heavy_title))
+            pending_scored.sort(key=lambda item: (-item[0], item[1], item[2]))
+            top3_u: dict[str, list[float]] = {}
+            top3_v: dict[str, list[float]] = {}
+            for u in left:
+                for v_existing, (sc, elig, _, _) in self.scores[u].items():
+                    if elig:
+                        sim = self.similarities.get((u, v_existing))
+                        sc_min = min(sc, combine_scores(sim[0], sim[1], None)) if sim is not None else sc
+                        _push_top3(top3_u, u, sc_min)
+                        _push_top3(top3_v, v_existing, sc_min)
+            for ub, u, v, pos, lex, needs_heavy_title in pending_scored:
+                tu = top3_u.get(u, ())
+                tv = top3_v.get(v, ())
+                cannot_match = (ub < threshold) or (u in anchor_left) or (v in anchor_right)
+                need_u = 2 if u in anchor_left else 3
+                need_v = 2 if v in anchor_right else 3
+                if (
+                    needs_heavy_title
+                    and cannot_match
+                    and len(tu) >= need_u and tu[need_u - 1] > ub
+                    and len(tv) >= need_v and tv[need_v - 1] > ub
+                ):
+                    self.title_pending.add((u, v))
+                    self.similarities[(u, v)] = (lex, None)
+                    continue
+                if (u, v) not in self.similarities or (u, v) in self.title_pending:
+                    title = self._compute_title(u, v, stage)
+                    self.similarities[(u, v)] = (lex, title)
+                    self.title_pending.discard((u, v))
+                else:
+                    title = self.similarities[(u, v)][1]
+                score = combine_scores(lex, title, pos)
+                entry = (score, True, threshold, stage)
+                self.scores[u][v] = self.reverse[v][u] = entry
+                if stage == LOCAL:
+                    self.local_scores[u][v] = (score, lex)
+                sc_min = min(score, combine_scores(lex, title, None)) if stage == LOCAL else score
+                _push_top3(top3_u, u, sc_min)
+                _push_top3(top3_v, v, sc_min)
+        else:
+            for u, v in uncached:
+                i, j = old_pos[u], new_pos[v]
                 position = None if stage == ORPHAN else position_similarity(i, len(left), j, len(right))
                 score, lex = self.score(u, v, position, stage)
-                threshold = cfg["tau_orphan"] if stage == ORPHAN else cfg["tau_min"]
                 entry = (score, lex >= cfg["tau_lex_floor"], threshold, stage)
                 self.scores[u][v] = self.reverse[v][u] = entry
                 if stage == LOCAL:
                     self.local_scores[u][v] = (score, lex)
+
         matrix = []
         for u in free_left:
             row = []
+            u_scores = self.scores[u]
             for v in free_right:
-                score, eligible, threshold, _ = self.scores[u][v]
-                row.append(score if eligible and score >= threshold else None)
+                entry = u_scores.get(v)
+                if entry is None:
+                    row.append(None)
+                else:
+                    score, eligible, thr, _ = entry
+                    row.append(score if eligible and score >= thr else None)
             matrix.append(row)
         if stage == ORPHAN:
             old_pos = {u: i for i, u in enumerate(self.old_keys)}
@@ -291,23 +669,37 @@ class MatchingLevel:
     def _score_retained_competition(self, left_ids: list[str], right_ids: list[str]) -> None:
         if not left_ids or not right_ids:
             return
-        right_set = set(right_ids)
-        cached = sum(
-            sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
-            for u in left_ids
-        )
-        self.budget.charge("pairs", len(left_ids) * len(right_ids) - cached, ORPHAN)
         cfg = self.config
-        for u in left_ids:
-            for v in right_ids:
-                if v in self.scores[u] and self.scores[u][v][3] == ORPHAN:
-                    continue
-                score, lex = self.score(u, v, None, ORPHAN)
-                entry = (score, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
-                self.scores[u][v] = self.reverse[v][u] = entry
+        use_pruning = self._can_prune()
+        if use_pruning:
+            self._ensure_vectors()
+            candidates = prune_candidate_pairs(
+                left_ids, right_ids, self.vectors[0], self.vectors[1],
+                cfg["tau_lex_floor"], self.budget, ORPHAN,
+            )
+            uncached = [
+                (u, v) for u, v in candidates
+                if not (v in self.scores[u] and self.scores[u][v][3] == ORPHAN)
+            ]
+            self.budget.charge("pairs", len(uncached), ORPHAN)
+        else:
+            right_set = set(right_ids)
+            cached = sum(
+                sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
+                for u in left_ids
+            )
+            self.budget.charge("pairs", len(left_ids) * len(right_ids) - cached, ORPHAN)
+            uncached = [
+                (u, v) for u in left_ids for v in right_ids
+                if not (v in self.scores[u] and self.scores[u][v][3] == ORPHAN)
+            ]
+        for u, v in uncached:
+            score, lex = self.score(u, v, None, ORPHAN)
+            entry = (score, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
+            self.scores[u][v] = self.reverse[v][u] = entry
 
     def recover(self, parents=None):
-        """M3 §1.1 Single-pass unified recovery over (left, right) with alpha_rec = 0.25."""
+        """M3 §1.1 Single-pass unified recovery over (left, right) with alpha_rec = 0.25 and M6 pruning."""
         for u, (v, score, stage) in list(self.matches.items()):
             if stage != LOCAL:
                 continue
@@ -323,32 +715,52 @@ class MatchingLevel:
         if left and right:
             if self.observe:
                 self.observe("structure", left, right, None)
-            right_set = set(right)
-            cached = sum(
-                sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
-                for u in left
-            )
-            self.budget.charge("pairs", len(left) * len(right) - cached, ORPHAN)
+            use_pruning = self._can_prune()
+            if use_pruning:
+                self._ensure_vectors()
+                pruned_list = prune_candidate_pairs(
+                    left, right, self.vectors[0], self.vectors[1],
+                    cfg["tau_lex_floor"], self.budget, ORPHAN,
+                )
+                candidate_set = set(pruned_list)
+                # Always retain same-parent local pairs so F-02 recovery gate evaluates every local pair.
+                right_set = set(right)
+                for u in left:
+                    for v in right_set.intersection(self.local_scores.get(u, ())):
+                        candidate_set.add((u, v))
+                uncached_count = sum(
+                    1 for u, v in candidate_set
+                    if not (v in self.scores[u] and self.scores[u][v][3] == ORPHAN)
+                )
+                self.budget.charge("pairs", uncached_count, ORPHAN)
+            else:
+                right_set = set(right)
+                cached = sum(
+                    sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
+                    for u in left
+                )
+                self.budget.charge("pairs", len(left) * len(right) - cached, ORPHAN)
+                candidate_set = None
+
             matrix = []
             meta = {}
             for u in left:
                 row = []
                 for v in right:
+                    if candidate_set is not None and (u, v) not in candidate_set:
+                        row.append(None)
+                        continue
                     score_orphan, lex = self.score(u, v, None, ORPHAN)
                     same_parent = self._is_same_parent(u, v, parents)
                     if same_parent:
                         s_local, _ = self.local_scores[u][v]
                         if lex >= cfg["tau_orphan"]:
-                            # Use position-free score_orphan (not convex max(lex, s_local)) so shifted
-                            # duplicate clauses preserve supermodularity and let L2^2 eliminate crossings.
                             s_val = score_orphan
                             entry = (s_val, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], LOCAL)
                             self.scores[u][v] = self.reverse[v][u] = entry
                             row.append(s_val if lex >= cfg["tau_lex_floor"] and s_val >= cfg["tau_orphan"] else None)
                             meta[(u, v)] = (s_val, LOCAL, False)
                         elif self._passes_recovery_gate(u, v, s_local, lex):
-                            # Concave increasing cap min(s_local, tau_orphan) preserves monotonicity across
-                            # lex = tau_orphan and Karamata supermodularity on duplicate blocks.
                             s_val = min(s_local, cfg["tau_orphan"])
                             entry = (s_val, True, cfg["tau_min"], LOCAL)
                             self.scores[u][v] = self.reverse[v][u] = entry
@@ -404,7 +816,7 @@ class MatchingLevel:
                 if v in target:
                     weight = len(self.old[u]["tokens"]) + len(self.new[v]["tokens"])
                     edges.append((i, target[v], max(1, weight)))
-        self.budget.charge("lis", len(edges) ** 2, "weighted LIS")
+        self.budget.charge("lis", max(1, len(edges) * max(1, len(edges).bit_length())), "weighted LIS")
         stable = weighted_lis(edges, len(left), len(right))
         return {left[i] for i, j, _ in edges if (i, j) not in stable}
 
@@ -464,15 +876,22 @@ class MatchingLevel:
         return rec
 
 
-def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None):
+def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None,
+                    enable_pruning=True, enable_e5=True):
     config = {**ALIGNMENT_CONFIG, **(config or {})}
     validate_config(config)
     budget = budget or AlignmentBudget()
     old, new = prepare(old_nodes, "old"), prepare(new_nodes, "new")
+    leaf_cache = {"leaves": {}}
     levels = {}
     for kind in ("ARTICLE", "CLAUSE", *BLOCK_TYPES):
-        levels[kind] = MatchingLevel({u: n for u, n in old.items() if n["node_type"] == kind},
-                                     {v: n for v, n in new.items() if n["node_type"] == kind}, config, budget, observe)
+        levels[kind] = MatchingLevel(
+            {u: n for u, n in old.items() if n["node_type"] == kind},
+            {v: n for v, n in new.items() if n["node_type"] == kind},
+            config, budget, observe,
+            leaf_cache=leaf_cache, all_old=old, all_new=new,
+            enable_pruning=enable_pruning, enable_e5=enable_e5,
+        )
     articles, clauses = levels["ARTICLE"], levels["CLAUSE"]
     articles.assign(articles.old_keys, articles.new_keys, ARTICLE)
     parents = {u: v for u, (v, _, _) in articles.matches.items()}

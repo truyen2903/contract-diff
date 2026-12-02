@@ -181,19 +181,84 @@ def char_features(text):
     return counts
 
 
-def tfidf(texts, features):
-    counts = [features(text) for text in texts]
-    frequencies = Counter()
+def word_features_and_edges(text: str) -> tuple[Counter, str | None, str | None]:
+    """Return (word_features Counter, first_word, last_word) for exact subtree summation (M6-1)."""
+    words = re.findall(r"\w+", text)
+    counts = Counter(words)
+    counts.update(zip(words, words[1:]))
+    return counts, (words[0] if words else None), (words[-1] if words else None)
+
+
+def combine_part_word_features(part_infos: list[tuple[Counter, str | None, str | None]]) -> Counter:
+    """Bit-exact word_features(joined) from parts, adding boundary bigrams across word-bearing parts ONLY (M6-1)."""
+    total: Counter = Counter()
+    prev_last: str | None = None
+    for counts, first_w, last_w in part_infos:
+        total.update(counts)
+        if first_w is not None:
+            if prev_last is not None:
+                total[(prev_last, first_w)] += 1
+            prev_last = last_w
+    return total
+
+
+def combine_part_char_features(part_counters: list[Counter]) -> Counter:
+    """Bit-exact char_features(joined) as exact plain sum of part char_features (M6-1)."""
+    total: Counter = Counter()
+    for counts in part_counters:
+        total.update(counts)
+    return total
+
+
+def _tfidf_from_counts(counts: list[Counter]) -> tuple[list[dict], dict]:
+    frequencies: Counter = Counter()
     for row in counts:
         frequencies.update(row.keys())
-    idf = {term: 1 + math.log((1 + len(texts)) / (1 + count))
+    n_docs = len(counts)
+    idf = {term: 1 + math.log((1 + n_docs) / (1 + count))
            for term, count in frequencies.items()}
     vectors = []
     for row in counts:
         weights = {term: count * idf[term] for term, count in row.items()}
         norm = math.sqrt(math.fsum(value * value for value in weights.values()))
-        vectors.append({term: value / norm for term, value in weights.items()})
+        vectors.append({term: value / norm for term, value in weights.items()} if norm > 0 else {})
+    return vectors, idf
+
+
+def tfidf(texts, features):
+    counts = [features(text) for text in texts]
+    vectors, _ = _tfidf_from_counts(counts)
     return vectors
+
+
+def fit_lexical_with_idf(texts):
+    """Fit lexical vectors returning (vectors, word_idf, char_idf) for M6 pruning & M7 unified corpus."""
+    keys = [content_key(text).lower() for text in texts]
+    w_vecs, w_idf = _tfidf_from_counts([word_features(k) for k in keys])
+    c_vecs, c_idf = _tfidf_from_counts([char_features(k) for k in keys])
+    return list(zip(keys, w_vecs, c_vecs)), w_idf, c_idf
+
+
+def project_lexical(text: str, word_idf: dict, char_idf: dict):
+    """Project a single text onto pre-fitted (word_idf, char_idf) without refitting (M7 Stage 3)."""
+    key = content_key(text).lower()
+    w_counts = word_features(key)
+    w_weights = {t: c * word_idf[t] for t, c in w_counts.items() if t in word_idf}
+    w_norm = math.sqrt(math.fsum(v * v for v in w_weights.values()))
+    w_vec = {t: v / w_norm for t, v in w_weights.items()} if w_norm > 0 else {}
+
+    c_counts = char_features(key)
+    c_weights = {g: c * char_idf[g] for g, c in c_counts.items() if g in char_idf}
+    c_norm = math.sqrt(math.fsum(v * v for v in c_weights.values()))
+    c_vec = {g: v / c_norm for g, v in c_weights.items()} if c_norm > 0 else {}
+    return key, w_vec, c_vec
+
+
+def fit_lexical_from_counts(keys: list[str], w_counts: list[Counter], c_counts: list[Counter]):
+    """Build exact fit_lexical tuples from precomputed/summed Counters (M6-1)."""
+    w_vecs, _ = _tfidf_from_counts(w_counts)
+    c_vecs, _ = _tfidf_from_counts(c_counts)
+    return list(zip(keys, w_vecs, c_vecs))
 
 
 def fit_lexical(texts):

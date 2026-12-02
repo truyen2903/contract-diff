@@ -22,6 +22,7 @@ class AlignmentResultTooLargeError(ValueError):
 @dataclass
 class AlignmentBudget:
     max_pairs: int = config.MAX_ALIGNMENT_PAIRS
+    max_index_postings: int = config.MAX_INDEX_POSTINGS
     max_score_work: int = config.MAX_SCORE_WORK
     max_dimension: int = config.MAX_ASSIGNMENT_DIMENSION
     max_cubic: int = config.MAX_ASSIGNMENT_CUBIC

@@ -10,8 +10,9 @@ from app.engines.change_guard import symmetric_unexplained_changes, unexplained_
 from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import extract_direct_modalities, extract_entities
-from app.engines.legal_tokens import tokenize_legal_spans
+from app.engines.legal_tokens import _TOKEN_RE, tokenize_legal_spans
 from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
+import unicodedata
 from app.engines.similarity import (
     BENIGN_FORMAT_PUNCT as _BENIGN_SENTENCE_PUNCT,
     body_start,
@@ -313,12 +314,15 @@ def add_semantic_entities(records, old, new, budget):
         old_parent = old.get(old_node.get("parent_id")) if old_node and old_node.get("parent_id") else None
         new_parent = new.get(new_node.get("parent_id")) if new_node and new_node.get("parent_id") else None
         if old_node:
-            budget.charge("b3_token_ops", len(tokenize_legal_spans(old_node["own_text"])), "B3 tokenization")
+            # F-23.2: zero-allocation exact legal token count matching len(tokenize_legal_spans(text)).
+            norm_old = unicodedata.normalize("NFC", old_node["own_text"]).replace("\u00a0", " ").replace("\ufeff", " ")
+            budget.charge("b3_token_ops", sum(1 for _ in _TOKEN_RE.finditer(norm_old)), "B3 tokenization")
             row["old_entities"] = extract_entities(
                 old_node, old_parent, parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
             )
         if new_node:
-            budget.charge("b3_token_ops", len(tokenize_legal_spans(new_node["own_text"])), "B3 tokenization")
+            norm_new = unicodedata.normalize("NFC", new_node["own_text"]).replace("\u00a0", " ").replace("\ufeff", " ")
+            budget.charge("b3_token_ops", sum(1 for _ in _TOKEN_RE.finditer(norm_new)), "B3 tokenization")
             row["new_entities"] = extract_entities(
                 new_node, new_parent, parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
             )
