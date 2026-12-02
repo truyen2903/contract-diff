@@ -11,8 +11,16 @@ from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import extract_entities
 from app.engines.legal_tokens import tokenize_legal_spans
 from app.engines.review_priority import classify_pair
-from app.engines.similarity import body_start
-from app.engines.text_diff import diff_words, tokenize_with_spans
+from app.engines.similarity import (
+    BENIGN_FORMAT_PUNCT as _BENIGN_SENTENCE_PUNCT,
+    body_start,
+    canonical_label_key,
+    extract_number_span,
+    is_polarity_safe_format_only as _is_polarity_safe_format_only,
+)
+from app.engines.text_diff import diff_words, diff_words_with_anchors, tokenize_with_spans
+
+_ORIG_DIFF_WORDS = diff_words
 
 
 def source_segments(node, lines, starts, claimed):
@@ -78,6 +86,7 @@ def compact_document(tree, side):
         item = {k: node[k] for k in ("node_id", "node_type", "parent_id", "section_context",
                                       "number_label", "title", "own_text", "warnings")}
         item["body_offset"], _ = body_start(node["own_text"], node["number_label"])
+        item["number_span"] = extract_number_span(node["own_text"], node["number_label"], item["body_offset"])
         segments = source_segments(node, lines, starts, claimed)
         item["source_segments"] = segments
         item["raw_offsets_exact"] = all(s["raw_exact"] for s in segments)
@@ -96,13 +105,15 @@ def add_local_changes(records, old, new, budget):
         if row["category"] not in ("MODIFIED", "MOVED_AND_MODIFIED", "ADDED", "DELETED"):
             continue
         pair = (old.get(row["old_node_id"]), new.get(row["new_node_id"]))
+        paired = pair[0] is not None and pair[1] is not None
         offsets = [n["body_offset"] if n else 0 for n in pair]
         bodies = [n["own_text"][offset:] if n else "" for n, offset in zip(pair, offsets)]
         product = len(tokenize_with_spans(bodies[0])) * len(tokenize_with_spans(bodies[1]))
         if product > config.MAX_DIFF_PAIR_WORK:
             raise AlignmentBudgetError(f"local diff: {product} > {config.MAX_DIFF_PAIR_WORK}")
         budget.charge("diff_total", product, "local diff")
-        for change in diff_words(*bodies):
+        diff_items = diff_words_with_anchors(*bodies) if diff_words is _ORIG_DIFF_WORDS else diff_words(*bodies)
+        for change in diff_items:
             total_opcodes += 1
             if total_opcodes > config.MAX_CHANGE_OPCODES:
                 raise AlignmentResultTooLargeError("too many change opcodes")
@@ -110,26 +121,161 @@ def add_local_changes(records, old, new, budget):
             for side, offset in zip(("old_span", "new_span"), offsets):
                 span = change[side]
                 item[side] = {k: value + offset for k, value in span.items()} if span else None
+            if paired:
+                if change.get("old_anchor") is not None:
+                    item["old_anchor"] = change["old_anchor"] + offsets[0]
+                if change.get("new_anchor") is not None:
+                    item["new_anchor"] = change["new_anchor"] + offsets[1]
             changes.append(item)
+
+
+def _label_predicates(old_node, new_node):
+    ko = canonical_label_key(old_node.get("number_label")) if old_node else None
+    kn = canonical_label_key(new_node.get("number_label")) if new_node else None
+    paired = old_node is not None and new_node is not None
+    renumbered = paired and ko is not None and kn is not None and ko != kn
+    label_one_sided = paired and ((ko is None) != (kn is None))
+    label_format_only = (
+        paired and ko == kn and old_node.get("number_label") != new_node.get("number_label")
+    )
+    label_change = None
+    if paired and ko != kn:
+        label_change = {
+            "old_label": old_node.get("number_label"),
+            "new_label": new_node.get("number_label"),
+            "old_canonical": ko,
+            "new_canonical": kn,
+            "old_span": old_node.get("number_span"),
+            "new_span": new_node.get("number_span"),
+            "kind": "RENUMBERED" if renumbered else ("ADDED" if ko is None else "DELETED"),
+        }
+    return ko, kn, renumbered, label_one_sided, label_format_only, label_change
+
+
+def _compute_change_types(row, old_node, new_node, *, body_format_only: bool) -> tuple[list[str], dict | None]:
+    _, _, renumbered, label_one_sided, label_format_only, label_change = _label_predicates(old_node, new_node)
+    cat = row["category"]
+    types: set[str] = set()
+    if cat == "ADDED":
+        types.add("ADDED")
+    elif cat == "DELETED":
+        types.add("DELETED")
+    elif cat == "UNCHANGED":
+        if label_one_sided:
+            types.add("LABEL_CHANGED")
+        elif label_format_only:
+            types.add("FORMAT_CHANGED")
+    elif cat == "RENUMBERED":
+        types.add("RENUMBERED")
+    elif cat == "MODIFIED":
+        types.add("FORMAT_CHANGED" if body_format_only else "CONTENT_MODIFIED")
+        if renumbered:
+            types.add("RENUMBERED")
+        if label_one_sided:
+            types.add("LABEL_CHANGED")
+    elif cat == "MOVED":
+        types.add("MOVED")
+        if row.get("parent_status") == "CHANGED":
+            types.add("PARENT_CHANGED")
+        if renumbered:
+            types.add("RENUMBERED")
+        if label_one_sided:
+            types.add("LABEL_CHANGED")
+        elif label_format_only:
+            types.add("FORMAT_CHANGED")
+    elif cat == "MOVED_AND_MODIFIED":
+        types.add("MOVED")
+        types.add("FORMAT_CHANGED" if body_format_only else "CONTENT_MODIFIED")
+        if row.get("parent_status") == "CHANGED":
+            types.add("PARENT_CHANGED")
+        if renumbered:
+            types.add("RENUMBERED")
+        if label_one_sided:
+            types.add("LABEL_CHANGED")
+    return sorted(types), label_change
+
+
+def _build_renumbered_targets(records, old, new) -> dict[str, str]:
+    """F-07.3, F-07.4, F-07.5: Canonical target map across ALL renumbered rows (no self-maps, no double prefix)."""
+    renumbered_targets: dict[str, str] = {}
+    for item in records:
+        if "RENUMBERED" not in item.get("change_types", ()):
+            continue
+        old_id, new_id = item.get("old_node_id"), item.get("new_node_id")
+        if not old_id or not new_id:
+            continue
+        before, after = old.get(old_id), new.get(new_id)
+        if not before or not after:
+            continue
+        ko = canonical_label_key(before.get("number_label"))
+        kn = canonical_label_key(after.get("number_label"))
+        if not ko or not kn:
+            continue
+        if item["node_type"] == "ARTICLE":
+            old_t = f"ĐIỀU {ko}".upper()
+            new_t = f"ĐIỀU {kn}".upper()
+            if old_t != new_t:
+                renumbered_targets[old_t] = new_t
+        elif item["node_type"] == "CLAUSE":
+            before_art = old.get(before.get("parent_id"))
+            after_art = new.get(after.get("parent_id"))
+            ko_art = canonical_label_key(before_art.get("number_label")) if before_art else None
+            kn_art = canonical_label_key(after_art.get("number_label")) if after_art else None
+            if ko_art and kn_art:
+                old_t = f"KHOẢN {ko} ĐIỀU {ko_art}".upper()
+                new_t = f"KHOẢN {kn} ĐIỀU {kn_art}".upper()
+                if old_t != new_t:
+                    renumbered_targets[old_t] = new_t
+    return renumbered_targets
+
+
+def _populate_structural_evidence(records, old, new, *, semantic_complete: bool) -> None:
+    """Attach label_change & change_types cleanly even on INCOMPLETE_BUDGET fallback."""
+    for row in records:
+        old_node = old.get(row.get("old_node_id"))
+        new_node = new.get(row.get("new_node_id"))
+        body_format = False
+        if semantic_complete and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
+            body_format = row.pop("_body_format_only", False)
+        else:
+            row.pop("_body_format_only", None)
+        change_types, label_change = _compute_change_types(row, old_node, new_node, body_format_only=body_format)
+        row["change_types"] = change_types
+        row["label_change"] = label_change
 
 
 def add_semantic_entities(records, old, new, budget):
     """Run the bounded B3 stage after B2 local diff and before result aggregation."""
-    renumbered_targets = {}
-    for item in records:
-        if item["category"] != "RENUMBERED" or not item.get("old_node_id") or not item.get("new_node_id"):
-            continue
-        before = old.get(item["old_node_id"])
-        after = new.get(item["new_node_id"])
-        if before and after and item["node_type"] == "ARTICLE" and before.get("number_label") and after.get("number_label"):
-            renumbered_targets[before["number_label"].strip().upper()] = after["number_label"].strip().upper()
-        if before and after and item["node_type"] == "CLAUSE" and before.get("number_label") and after.get("number_label"):
-            before_article = old.get(before.get("parent_id"))
-            after_article = new.get(after.get("parent_id"))
-            if before_article and after_article and before_article.get("number_label") and after_article.get("number_label"):
-                old_target = f"KHOẢN {before['number_label']} {before_article['number_label']}".upper()
-                new_target = f"KHOẢN {after['number_label']} {after_article['number_label']}".upper()
-                renumbered_targets[old_target] = new_target
+    # Pre-populate structural change_types so F-07.3 sees ALL renumbered rows (incl. MODIFIED/MOVED!).
+    for row in records:
+        old_node = old.get(row.get("old_node_id"))
+        new_node = new.get(row.get("new_node_id"))
+        ct, lc = _compute_change_types(row, old_node, new_node, body_format_only=False)
+        row["change_types"] = ct
+        row["label_change"] = lc
+    renumbered_targets = _build_renumbered_targets(records, old, new)
+
+    def target_article(target: str) -> str | None:
+        match = re.search(r"\bĐIỀU\s+\d+(?:\.\d+)?", target.upper())
+        return match.group(0) if match else None
+
+    def target_clause_article(target: str) -> str | None:
+        match = re.search(r"\bKHOẢN\s+\d+(?:\.\d+)?\s+ĐIỀU\s+\d+(?:\.\d+)?", target.upper())
+        return " ".join(match.group(0).split()) if match else None
+
+    def target_was_renumbered(entity) -> bool:
+        target = entity.get("cross_ref_target")
+        if not target:
+            return False
+        normalized = " ".join(target.upper().split())
+        if normalized in renumbered_targets:
+            return True
+        clause_art = target_clause_article(normalized)
+        if clause_art and clause_art in renumbered_targets:
+            return True
+        article = target_article(normalized)
+        return bool(article and article in renumbered_targets)
+
     for row in records:
         row.setdefault("old_entities", [])
         row.setdefault("new_entities", [])
@@ -152,13 +298,14 @@ def add_semantic_entities(records, old, new, budget):
             deltas = []
         else:
             deltas = pair_entities(row["old_entities"], row["new_entities"], row["word_changes"],
-                                    max_candidates=budget.max_b3_pair_candidates)
+                                   max_candidates=budget.max_b3_pair_candidates)
         budget.charge("b3_pair_candidates_total", len(row["old_entities"]) * len(row["new_entities"]), "B3 pairing")
         row["entity_deltas"] = deltas
         classification = classify_pair(row["category"], row["node_type"], row.get("parent_changed"),
                                        row["warnings"], deltas, row["old_entities"], row["new_entities"],
                                        parent_status=row.get("parent_status"))
         row.update(classification)
+        guard_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
             guard_codes = symmetric_unexplained_changes(
                 old_node["own_text"], old_node["body_offset"],
@@ -168,6 +315,9 @@ def add_semantic_entities(records, old, new, budget):
             row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
             row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
             row["needs_review"] = bool(row["warnings"])
+        row["_body_format_only"] = _is_polarity_safe_format_only(
+            old_node, new_node, row["word_changes"], row["entity_deltas"], guard_codes,
+        )
         cross_refs = [entity for entity in row["old_entities"] + row["new_entities"]
                       if entity.get("signal_type") == "CROSS_REF"]
         if any(entity.get("evidence_scope") == "UNRESOLVED" for entity in cross_refs):
@@ -176,21 +326,6 @@ def add_semantic_entities(records, old, new, budget):
             row["needs_review"] = True
             if row["review_priority"] == "LOW":
                 row["review_priority"] = "HIGH"
-        def target_article(entity):
-            target = entity.get("cross_ref_target")
-            if not target:
-                return None
-            match = re.search(r"\bĐIỀU\s+\d+(?:\.\d+)?", target.upper())
-            return match.group(0) if match else None
-        def target_was_renumbered(entity):
-            target = entity.get("cross_ref_target")
-            if not target:
-                return False
-            normalized = target.upper()
-            if normalized in renumbered_targets:
-                return True
-            article = target_article(entity)
-            return article in renumbered_targets
         if any(target_was_renumbered(entity) for entity in cross_refs):
             row["warnings"] = sorted(set(row["warnings"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
             row["review_reasons"] = sorted(set(row["review_reasons"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
@@ -216,12 +351,15 @@ def build_result(old, new, *, alignment_config=None, budget=None):
             row.update(old_entities=[], new_entities=[], entity_deltas=[], semantic_signals=[],
                        review_priority="UNASSESSED", review_reasons=["SEMANTIC_ANALYSIS_INCOMPLETE"],
                        warnings=sorted(set(row["warnings"]) | {"SEMANTIC_ANALYSIS_INCOMPLETE"}), needs_review=True)
+        _populate_structural_evidence(records, old_nodes, new_nodes, semantic_complete=False)
     else:
+        _populate_structural_evidence(semantic_records, old_nodes, new_nodes, semantic_complete=True)
         records = semantic_records
     warnings = sorted({w for row in records for w in row["warnings"]} | set(a["warnings"]) | set(b["warnings"]))
     if semantic_stage["status"] != "COMPLETE":
         warnings = sorted(set(warnings) | {"SEMANTIC_ANALYSIS_INCOMPLETE"})
     return {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
             "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
-            "b3_schema_version": "b3-v1", "entity_rules_version": "b3-rules-v1",
-            "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage}
+            "b3_schema_version": "b3-v2", "entity_rules_version": "b3-rules-v1",
+            "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage,
+            "relations": []}

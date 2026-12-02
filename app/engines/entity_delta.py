@@ -1,11 +1,19 @@
 """Bounded, deterministic pairing of semantic entities across one alignment edge."""
 
+import unicodedata
+
 from app.core import config
 from app.engines.alignment_budget import AlignmentResultTooLargeError
 
 
 _SIGNAL = {"MONEY": "MONEY_CHANGE", "DATE": "DATE_DURATION_CHANGE", "DURATION": "DATE_DURATION_CHANGE",
            "PERCENTAGE": "PERCENTAGE_CHANGE", "MODALITY": "MODALITY_SIGNAL_CHANGE", "CROSS_REF": "CROSS_REF_CHANGE"}
+
+
+def _norm_ref_text(value: str | None) -> str:
+    if not value:
+        return ""
+    return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 
 
 def _key(entity):
@@ -32,7 +40,11 @@ def _key(entity):
         return kind, entity.get("percentage_rate"), entity.get("percentage_period"), entity.get("percentage_base"), entity.get("percentage_cap"), entity.get("percentage_trigger"), raw_number
     if kind == "MODALITY":
         return kind, entity.get("modality_group")
-    return kind, entity.get("cross_ref_target"), entity.get("is_ambiguous")
+    # F-07.2: normalize unresolved cross-references with NFC + casefold + collapsed whitespace
+    # so identical relative references differing only in line wrap or case pair as unchanged.
+    if entity.get("evidence_scope") == "UNRESOLVED" or entity.get("cross_ref_target") is None:
+        return kind, "UNRESOLVED", _norm_ref_text(entity.get("raw_text"))
+    return kind, "EXPLICIT", _norm_ref_text(entity.get("cross_ref_target")), entity.get("is_ambiguous")
 
 
 def _intersects(entity, span):

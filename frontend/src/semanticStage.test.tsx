@@ -111,7 +111,7 @@ describe('incomplete semantic analysis', () => {
     const html = buildHtmlReport(result)
     expect(html).toContain('Phân tích tín hiệu chưa hoàn tất')
     expect(html).toContain('Chưa đánh giá')
-    expect(html).toContain('Giá trị là 10.')
+    expect(html).toContain('<mark class="diff-mark modified">Giá tr</mark>ị là 10.')
     result.alignments[0].category = 'UNCHANGED'
     expect(buildHtmlReport(result)).toContain('Phân tích tín hiệu chưa hoàn tất')
   })

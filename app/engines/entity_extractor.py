@@ -32,7 +32,7 @@ _DURATION = re.compile(
     re.I,
 )
 _CROSS_REF = re.compile(
-    r"\b(?:điểm\s+[a-z]\s+)?(?:khoản\s+\d+\s+)?điều\s+\d+(?:\.\d+)?|"
+    r"\b(?:điểm\s+[a-zđ]\s+)?(?:khoản\s+\d+(?:\.\d+)?\s+)?điều\s+\d+(?:\.\d+)?|"
     r"\b(?:khoản|điểm|điều)\s+(?:nêu\s+trên|nói\s+trên|này|trên\s+đây)\b",
     re.I,
 )

@@ -6,8 +6,66 @@ import unicodedata
 from collections import Counter
 
 
+_LABEL_PREFIX = re.compile(r"^(?:điều|khoản|mục|phần|chương|phụ\s+lục)\s+", re.I)
+_LABEL_TRAIL_PUNCT = re.compile(r"[.):–—\-]+$")
+
+
 def content_key(text):
     return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def canonical_label_key(label: str | None) -> str | None:
+    """Canonical label equivalence key kappa(l) (M2-1, SHARED-DATA-MODEL §1.3)."""
+    if label is None:
+        return None
+    cleaned = " ".join(unicodedata.normalize("NFC", label).split()).strip()
+    if not cleaned:
+        return None
+    cleaned = _LABEL_TRAIL_PUNCT.sub("", cleaned).strip()
+    token = _LABEL_PREFIX.sub("", cleaned).strip()
+    token = _LABEL_TRAIL_PUNCT.sub("", token).strip()
+    if not token:
+        return None
+    return unicodedata.normalize("NFC", token).casefold()
+
+
+def extract_number_span(own_text: str, number_label: str | None, body_offset: int) -> dict | None:
+    """Locate the exact number token nu(label) strictly inside own_text[0:body_offset]."""
+    if not number_label or body_offset <= 0:
+        return None
+    cleaned = " ".join(unicodedata.normalize("NFC", number_label).split()).strip()
+    cleaned = _LABEL_TRAIL_PUNCT.sub("", cleaned).strip()
+    number_token = _LABEL_PREFIX.sub("", cleaned).strip()
+    number_token = _LABEL_TRAIL_PUNCT.sub("", number_token).strip()
+    if not number_token:
+        return None
+    prefix_raw = own_text[:body_offset]
+    indices = [i for i, ch in enumerate(prefix_raw) if ch != "\ufeff"]
+    if not indices:
+        return None
+    visible = "".join(prefix_raw[i] for i in indices)
+    # Match the full label first so we pick the number token belonging to the label, not a stray char.
+    label_words = number_label.split()
+    if len(label_words) >= 2:
+        label_pat = r"^\s*" + r"\s+".join(re.escape(w) for w in label_words[:-1]) + r"\s+(" + re.escape(number_token) + r")(?![\w]|\.\d)"
+        m = re.match(label_pat, visible, re.I)
+        if m:
+            s_vis, e_vis = m.span(1)
+            start = indices[s_vis]
+            end = indices[e_vis - 1] + 1
+            if 0 <= start < end <= body_offset:
+                return {"start": start, "end": end}
+    # Fallback: match number token directly inside visible prefix.
+    tok_pat = r"(?<!\w)(" + re.escape(number_token) + r")(?![\w]|\.\d)"
+    m = re.search(tok_pat, visible, re.I)
+    if not m:
+        return None
+    s_vis, e_vis = m.span(1)
+    start = indices[s_vis]
+    end = indices[e_vis - 1] + 1
+    if 0 <= start < end <= body_offset:
+        return {"start": start, "end": end}
+    return None
 
 
 def body_start(text, label):
@@ -118,3 +176,58 @@ def combine_scores(lexical, title, position):
     if position is not None:
         terms.append((.10, position))
     return math.fsum(w * score for w, score in terms) / math.fsum(w for w, _ in terms)
+
+
+# Benign sentence punctuation ONLY — NEVER strip () [] or sign/polarity chars +-−–± (M2-3 / M2-B1).
+BENIGN_FORMAT_PUNCT = frozenset(".,;:!?“”‘’\"'")
+CHANGE_GUARD_WARNING_CODES = frozenset({
+    "UNEXPLAINED_NUMBER_CHANGE",
+    "UNEXPLAINED_NEGATION_CHANGE",
+})
+
+
+def _get_field(obj, key, default=None):
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+def is_polarity_safe_format_only(old_node, new_node, word_changes, deltas, guard_codes) -> bool:
+    """Canonical M2-3 / M2-B1 predicate shared verbatim by producer and b3-v2 schema validator.
+
+    Body edit is FORMAT_CHANGED iff:
+      1. Paired old/new nodes and non-empty word_changes exist,
+      2. Non-empty entity_deltas exist and ALL have is_value_changed == False,
+      3. Zero change-guard warnings exist,
+      4. Every char inside every word_changes span is covered by a non-INHERITED delta entity span,
+         whitespace, or BENIGN_FORMAT_PUNCT (never stripping parens/brackets/signs).
+    """
+    if not old_node or not new_node or not word_changes:
+        return False
+    if not deltas or not all(not _get_field(d, "is_value_changed") for d in deltas):
+        return False
+    if guard_codes:
+        return False
+    covered: dict[str, list[tuple[int, int]]] = {"old": [], "new": []}
+    for d in deltas:
+        for side, key in (("old", "old_entity"), ("new", "new_entity")):
+            ent = _get_field(d, key)
+            if ent is not None and _get_field(ent, "evidence_scope") != "INHERITED":
+                covered[side].append((_get_field(ent, "char_start"), _get_field(ent, "char_end")))
+    for side, node, span_key in (("old", old_node, "old_span"), ("new", new_node, "new_span")):
+        text = _get_field(node, "own_text", "")
+        spans = covered[side]
+        for wc in word_changes:
+            sp = _get_field(wc, span_key)
+            if sp is None:
+                continue
+            start = _get_field(sp, "start")
+            end = _get_field(sp, "end")
+            for idx in range(start, end):
+                if any(s <= idx < e for s, e in spans):
+                    continue
+                ch = text[idx]
+                if ch.isspace() or ch in BENIGN_FORMAT_PUNCT:
+                    continue
+                return False
+    return True

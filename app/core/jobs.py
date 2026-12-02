@@ -41,8 +41,12 @@ def check_compact_size(result):
     # Include the same envelope and default pickle protocol used by the multiprocessing pipe.
     if len(pickle.dumps(("ok", result))) > config.MAX_COMPACT_BYTES:
         raise AlignmentResultTooLargeError("compact pickle exceeds 8 MiB")
-    encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    if len(encoded.encode("utf-8")) > config.MAX_COMPACT_BYTES:
+    if isinstance(result, dict) and "b3_schema_version" in result:
+        from app.schemas.alignment import serialize_structured_response
+        encoded_bytes = serialize_structured_response(result)
+    else:
+        encoded_bytes = json.dumps(result, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(encoded_bytes) > config.MAX_COMPACT_BYTES:
         raise AlignmentResultTooLargeError("compact JSON exceeds 8 MiB")
 
 

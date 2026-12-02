@@ -31,7 +31,7 @@ def test_b3_semantic_fields_are_worker_deterministic_and_strictly_validated():
     row = next(row for row in checked.alignments if row.category == "MODIFIED")
     assert row.review_priority == "CRITICAL"
     assert row.entity_deltas[0].signal_type == "MONEY_CHANGE"
-    assert checked.b3_schema_version == "b3-v1"
+    assert checked.b3_schema_version == "b3-v2"
 
 
 def test_relative_reference_result_validates_in_worker():

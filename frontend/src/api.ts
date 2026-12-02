@@ -1,6 +1,7 @@
 import type { StructuredResult } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const SUPPORTED_SCHEMA_VERSIONS = new Set(['b3-v1', 'b3-v2'])
 
 export class ApiError extends Error {
   readonly code: string
@@ -37,6 +38,22 @@ function isStructuredResult(value: unknown): value is StructuredResult {
   return Boolean(result.old_document && result.new_document)
     && typeof result.needs_review === 'boolean'
     && typeof result.b3_schema_version === 'string'
+    && SUPPORTED_SCHEMA_VERSIONS.has(result.b3_schema_version)
+}
+
+function normalizeStructuredResult(result: StructuredResult): StructuredResult {
+  return {
+    ...result,
+    relations: Array.isArray(result.relations) ? result.relations : [],
+    routing_metadata: result.routing_metadata ?? null,
+    alignments: result.alignments.map((row) => ({
+      ...row,
+      change_types: Array.isArray(row.change_types) ? row.change_types : [],
+      label_change: row.label_change ?? null,
+      relation_ids: Array.isArray(row.relation_ids) ? row.relation_ids : [],
+      table_diffs: Array.isArray(row.table_diffs) ? row.table_diffs : [],
+    })),
+  }
 }
 
 async function parseResponse(response: Response): Promise<StructuredResult> {
@@ -49,7 +66,7 @@ async function parseResponse(response: Response): Promise<StructuredResult> {
     throw new ApiError(String(detail), response.status, body?.error_code ?? 'REQUEST_FAILED')
   }
   if (!isStructuredResult(data)) throw new ApiError('Phản hồi structured không hợp lệ.', 502, 'INVALID_RESPONSE')
-  return data
+  return normalizeStructuredResult(data)
 }
 
 export async function compareText(oldText: string, newText: string, signal?: AbortSignal): Promise<StructuredResult> {

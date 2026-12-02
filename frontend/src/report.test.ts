@@ -12,7 +12,7 @@ describe('HTML report', () => {
     expect(html).not.toContain('<img src=x')
     expect(html).toContain("default-src 'none'")
     expect(html).toContain('không phải tư vấn pháp lý')
-    expect(html).toContain('Giá trị là 10.')
+    expect(html).toContain('<mark class="diff-mark modified">Giá tr</mark>ị là 10.')
     expect(html).toContain('Trang')
   })
 
@@ -109,5 +109,60 @@ describe('HTML report', () => {
     expect(html).toContain('Trang trống hoặc PDF scan không có text đọc được')
     expect(html).toContain('Tài liệu không có nội dung văn bản')
     expect(html).not.toContain('không có mục cần xem lại')
+  })
+
+  it('M2-B2: exports and highlights equal-kappa label-format change (Điều 2 -> ĐIỀU 2) as visible change', () => {
+    const base = makeResult()
+    const html = buildHtmlReport({
+      ...base,
+      needs_review: false,
+      old_document: {
+        ...base.old_document,
+        nodes: [{
+          ...base.old_document.nodes[0],
+          node_id: 'n1',
+          node_type: 'ARTICLE',
+          number_label: 'Điều 2',
+          number_span: { start: 0, end: 6 },
+          title: 'Thanh toán',
+          own_text: 'Điều 2: Thanh toán',
+        }],
+      },
+      new_document: {
+        ...base.new_document,
+        nodes: [{
+          ...base.new_document.nodes[0],
+          node_id: 'n1',
+          node_type: 'ARTICLE',
+          number_label: 'ĐIỀU 2',
+          number_span: { start: 0, end: 6 },
+          title: 'Thanh toán',
+          own_text: 'ĐIỀU 2: Thanh toán',
+        }],
+      },
+      alignments: [{
+        ...base.alignments[0],
+        old_node_id: 'n1',
+        new_node_id: 'n1',
+        node_type: 'ARTICLE',
+        category: 'UNCHANGED',
+        change_types: ['FORMAT_CHANGED'],
+        label_change: null,
+        word_changes: [],
+        entity_deltas: [],
+        semantic_signals: [],
+        warnings: [],
+        needs_review: false,
+        review_priority: 'LOW',
+        review_reasons: [],
+      }],
+    })
+    expect(html).toContain('1 thay đổi')
+    expect(html).toContain('<article>')
+    expect(html).toContain('FORMAT_CHANGED')
+    expect(html).toContain('<mark class="diff-mark format"')
+    expect(html).toContain('Điều 2')
+    expect(html).toContain('ĐIỀU 2')
+    expect(html).not.toContain('Hai phiên bản không có thay đổi')
   })
 })

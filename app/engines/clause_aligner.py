@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from app.core.config import MAX_STRUCTURE_NODES
 from app.engines.alignment_budget import AlignmentBudget, StructureTooLargeError
 from app.engines.assignment import solve_assignment
-from app.engines.similarity import (body_start, combine_scores, content_key, fit_lexical,
+from app.engines.similarity import (body_start, canonical_label_key, combine_scores, content_key, fit_lexical,
                                     lexical_similarity, position_similarity, title_similarity, unique_anchors)
 from app.engines.text_diff import tokenize_with_spans
 
@@ -249,14 +249,17 @@ class MatchingLevel:
             confidence = 1.0 if stage == ANCHOR else (score + gap) / 2
             ambiguous = stage != ANCHOR and (score < self.config["tau_high"] or gap < self.config["delta_margin"])
             modified = old["tokens"] != new["tokens"]
-            if not old["key"] and not new["key"] and old["number_label"] != new["number_label"]:
+            ko = canonical_label_key(old["number_label"])
+            kn = canonical_label_key(new["number_label"])
+            renumbered = ko is not None and kn is not None and ko != kn
+            if not old["key"] and not new["key"] and ko != kn:
                 ambiguous = True
             if moved or parent == "CHANGED":
                 category = "MOVED_AND_MODIFIED" if modified else "MOVED"
             elif modified:
                 category = "MODIFIED"
             else:
-                category = "UNCHANGED" if old["number_label"] == new["number_label"] else "RENUMBERED"
+                category = "RENUMBERED" if renumbered else "UNCHANGED"
             if bool(old["title"]) != bool(new["title"]):
                 warnings.append("TITLE_ONE_SIDED")
             if old["section_context"] != new["section_context"]:

@@ -6,6 +6,7 @@ import { DiffPane } from './components/DiffPane'
 import { StructuralTree } from './components/StructuralTree'
 import { Alert, Badge, Button, Card, EmptyState } from './components/ui'
 import { downloadHtmlReport } from './report'
+import { rowHasVisibleChange } from './evidence'
 import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, reasonLabel } from './semanticStage'
 import type { StructuredResult } from './types'
 
@@ -60,4 +61,4 @@ function SummaryBar({ result, counts, pageWarningCount, docWarningCount }: { res
   return <div className="summary-bar"><div className="summary-main"><span className="summary-icon"><FileDiff size={18} /></span><div><strong>{needsReview ? 'Có nội dung cần xem lại' : 'Không có cảnh báo review'}</strong><span>{statusDetail}</span></div></div><div className="summary-stats"><SummaryStat label="Thay đổi" value={counts.changed} /><SummaryStat label={isSemanticIncomplete(result) ? 'Semantic chưa đánh giá' : 'Semantic'} value={isSemanticIncomplete(result) ? '—' : counts.semantic} /><SummaryStat label="Cần review" value={counts.review} tone={counts.review ? 'critical' : undefined} /></div></div>
 }
 function SummaryStat({ label, value, tone }: { label: string; value: number | string; tone?: string }) { return <div className="summary-stat"><span>{label}</span><strong className={tone}>{value}</strong></div> }
-function summarize(result: StructuredResult) { return result.alignments.reduce((summary, row) => { if (row.category !== 'UNCHANGED') summary.changed += 1; summary.semantic += row.entity_deltas.length; if (row.needs_review) summary.review += 1; return summary }, { changed: 0, semantic: 0, review: 0 }) }
+function summarize(result: StructuredResult) { return result.alignments.reduce((summary, row) => { if (rowHasVisibleChange(row)) summary.changed += 1; summary.semantic += row.entity_deltas.length; if (row.needs_review) summary.review += 1; return summary }, { changed: 0, semantic: 0, review: 0 }) }
