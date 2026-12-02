@@ -8,6 +8,75 @@ from collections import Counter
 
 _LABEL_PREFIX = re.compile(r"^(?:điều|khoản|mục|phần|chương|phụ\s+lục)\s+", re.I)
 _LABEL_TRAIL_PUNCT = re.compile(r"[.):–—\-]+$")
+MAX_TITLE_LEVENSHTEIN_WORK = 65_536
+
+# Closed enumerated stopword & scaffold sets shared identically between M3 (F-02) and M7 (Stage 3).
+_VI_LEGAL_STOPWORDS = frozenset({
+    "bên", "hợp", "đồng", "của", "và", "các", "theo", "quy", "định", "trong",
+    "tại", "với", "cho", "về", "là", "có", "này", "đó", "được", "phải", "sẽ",
+    "nếu", "khi", "hoặc", "hay", "từ", "đến", "kể", "ngày", "như", "sau",
+    "trên", "dưới", "để", "do", "bởi", "một", "những", "mọi", "toàn", "bộ",
+    "nội", "dung", "điều", "khoản", "việc", "thực",
+})
+_VI_LEGAL_SCAFFOLD_PHRASES = (
+    "bên a", "bên b", "bên mua", "bên bán", "các bên",
+    "chịu trách nhiệm", "có trách nhiệm", "có nghĩa vụ", "có quyền và nghĩa vụ",
+    "có quyền", "thực hiện", "cam kết", "bảo đảm", "đảm bảo", "tuân thủ",
+    "thỏa thuận", "thống nhất", "liên quan đến", "trong trường hợp",
+    "theo quy định", "của hợp đồng", "nội dung hợp đồng",
+)
+_VI_SCAFFOLD_TOKEN_SEQS = tuple(
+    sorted((tuple(phrase.split()) for phrase in _VI_LEGAL_SCAFFOLD_PHRASES), key=len, reverse=True)
+)
+
+
+def distinctive_tokens(text: str) -> list[str]:
+    """Strip enumerated legal scaffold phrases on token boundaries and legal stopwords."""
+    words = re.findall(r"\w+", content_key(text).lower())
+    stripped: list[str] = []
+    i = 0
+    n = len(words)
+    while i < n:
+        matched_len = 0
+        for seq in _VI_SCAFFOLD_TOKEN_SEQS:
+            seq_len = len(seq)
+            if i + seq_len <= n and tuple(words[i:i + seq_len]) == seq:
+                matched_len = seq_len
+                break
+        if matched_len:
+            i += matched_len
+            continue
+        if words[i] not in _VI_LEGAL_STOPWORDS:
+            stripped.append(words[i])
+        i += 1
+    return stripped
+
+
+def fit_distinctive_idf(texts: list[str]) -> tuple[list[dict[str, float]], dict[str, float], float]:
+    """Fit distinctive-word TF-IDF vectors, per-word IDF table, and corpus median IDF."""
+    token_lists = [distinctive_tokens(t) for t in texts]
+    counts = [Counter(toks) for toks in token_lists]
+    frequencies: Counter[str] = Counter()
+    for row in counts:
+        frequencies.update(row.keys())
+    n_docs = len(texts)
+    idf = {term: 1.0 + math.log((1 + n_docs) / (1 + count)) for term, count in frequencies.items()}
+    if idf:
+        sorted_idfs = sorted(idf.values())
+        mid = len(sorted_idfs) // 2
+        median_idf = (
+            sorted_idfs[mid]
+            if len(sorted_idfs) % 2 == 1
+            else (sorted_idfs[mid - 1] + sorted_idfs[mid]) / 2.0
+        )
+    else:
+        median_idf = 0.0
+    vectors: list[dict[str, float]] = []
+    for row in counts:
+        weights = {term: count * idf[term] for term, count in row.items()}
+        norm = math.sqrt(math.fsum(value * value for value in weights.values()))
+        vectors.append({term: value / norm for term, value in weights.items()} if norm > 0 else {})
+    return vectors, idf, median_idf
 
 
 def content_key(text):
@@ -152,6 +221,8 @@ def title_similarity(left, right, one_sided="omit"):
         return 1.0
     words, others = set(left.split()), set(right.split())
     jaccard = len(words & others) / len(words | others)
+    if len(left) * len(right) > MAX_TITLE_LEVENSHTEIN_WORK:
+        return jaccard
     if len(left) > len(right):
         left, right = right, left
     previous = list(range(len(left) + 1))
@@ -164,7 +235,8 @@ def title_similarity(left, right, one_sided="omit"):
 
 
 def position_similarity(i, m, j, n):
-    return 1 - abs(i / max(m - 1, 1) - j / max(n - 1, 1))
+    a, b = max(m - 1, 1), max(n - 1, 1)
+    return 1.0 - abs(i * b - j * a) / (a * b)
 
 
 def combine_scores(lexical, title, position):
@@ -193,13 +265,14 @@ def _get_field(obj, key, default=None):
 
 
 def is_polarity_safe_format_only(old_node, new_node, word_changes, deltas, guard_codes) -> bool:
-    """Canonical M2-3 / M2-B1 predicate shared verbatim by producer and b3-v2 schema validator.
+    """Canonical M2-3 / M2-B1 / F-03C predicate shared verbatim by producer and b3-v2 schema validator.
 
     Body edit is FORMAT_CHANGED iff:
       1. Paired old/new nodes and non-empty word_changes exist,
       2. Non-empty entity_deltas exist and ALL have is_value_changed == False,
       3. Zero change-guard warnings exist,
-      4. Every char inside every word_changes span is covered by a non-INHERITED delta entity span,
+      4. Every char inside every word_changes span is covered by a non-INHERITED delta entity span
+         (including bounded unambiguous money_spelled_raw immediately following char_end per F-03C),
          whitespace, or BENIGN_FORMAT_PUNCT (never stripping parens/brackets/signs).
     """
     if not old_node or not new_node or not word_changes:
@@ -210,10 +283,18 @@ def is_polarity_safe_format_only(old_node, new_node, word_changes, deltas, guard
         return False
     covered: dict[str, list[tuple[int, int]]] = {"old": [], "new": []}
     for d in deltas:
-        for side, key in (("old", "old_entity"), ("new", "new_entity")):
+        for side, node, key in (("old", old_node, "old_entity"), ("new", new_node, "new_entity")):
             ent = _get_field(d, key)
             if ent is not None and _get_field(ent, "evidence_scope") != "INHERITED":
-                covered[side].append((_get_field(ent, "char_start"), _get_field(ent, "char_end")))
+                c_start = _get_field(ent, "char_start")
+                c_end = _get_field(ent, "char_end")
+                covered[side].append((c_start, c_end))
+                spelled = _get_field(ent, "money_spelled_raw")
+                if spelled and len(spelled) <= 32 and not _get_field(ent, "is_ambiguous"):
+                    node_text = _get_field(node, "own_text", "")
+                    idx = node_text.find(spelled, c_end, c_end + 32)
+                    if idx >= 0:
+                        covered[side].append((idx, idx + len(spelled)))
     for side, node, span_key in (("old", old_node, "old_span"), ("new", new_node, "new_span")):
         text = _get_field(node, "own_text", "")
         spans = covered[side]

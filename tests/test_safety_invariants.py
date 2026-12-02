@@ -192,3 +192,28 @@ def test_invariant_s7_order_invariance_of_safety_warnings(old_s, new_s):
     fwd_direct = symmetric_unexplained_changes(old_s, 0, new_s, 0, diff_words(old_s, new_s), ())
     rev_direct = symmetric_unexplained_changes(new_s, 0, old_s, 0, diff_words(new_s, old_s), ())
     assert fwd_direct == rev_direct
+
+
+def test_invariant_s8_heuristic_risk_preservation_m3_f02_recovery():
+    """S8 (DEC-RISK-PRESERVATION-20261201): F-02 recovery NEVER lowers priority below unpaired baseline."""
+    from app.engines.review_priority import PRIORITY_RANK, max_priority
+
+    fillers = "\n".join(
+        f"{i}. Các bên thực hiện giao nhận hàng hóa đúng chất lượng quy cách tại kho giao hàng đợt {i}."
+        for i in range(1, 8)
+    )
+    old_line = "8. Công ty Minh Long chịu trách nhiệm bảo mật tuyệt đối dữ liệu khách hàng dự án."
+    new_line = "8. Công ty Minh Long chịu trách nhiệm sửa chữa mái tôn nhà xưởng sản xuất."
+    del_res = compare_structured_texts(f"Điều 1: Chung\n{fillers}\n{old_line}", f"Điều 1: Chung\n{fillers}")
+    add_res = compare_structured_texts(f"Điều 1: Chung\n{fillers}", f"Điều 1: Chung\n{fillers}\n{new_line}")
+    p_del = next(r for r in del_res["alignments"] if r["category"] == "DELETED")["review_priority"]
+    p_add = next(r for r in add_res["alignments"] if r["category"] == "ADDED")["review_priority"]
+    paired_res = compare_structured_texts(
+        f"Điều 1: Chung\n{fillers}\n{old_line}", f"Điều 1: Chung\n{fillers}\n{new_line}",
+    )
+    StructuredComparisonResponse.model_validate(paired_res)
+    row = next(r for r in paired_res["alignments"] if r["node_type"] == "CLAUSE" and r["category"] == "MODIFIED")
+    assert PRIORITY_RANK[row["review_priority"]] >= PRIORITY_RANK[max_priority(p_del, p_add)]
+    assert row["review_priority"] == "CRITICAL"
+    assert row["needs_review"] is True
+    assert "AMBIGUOUS_CLAUSE_ALIGNMENT" in row["warnings"]

@@ -1,8 +1,15 @@
 """Single, auditable B3 review-priority decision table."""
 
 
+PRIORITY_RANK = {"UNASSESSED": -1, "LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
+
+
+def max_priority(*priorities: str) -> str:
+    return max(priorities, key=lambda p: PRIORITY_RANK.get(p, -1))
+
+
 def classify_pair(category, node_type, parent_changed, warnings, deltas, old_entities, new_entities,
-                  *, parent_status=None):
+                  *, parent_status=None, body_format_only=None):
     signals = {delta["signal_type"] for delta in deltas}
     if any(not delta["is_value_changed"] for delta in deltas):
         signals.add("FORMATTING_ONLY")
@@ -56,7 +63,7 @@ def classify_pair(category, node_type, parent_changed, warnings, deltas, old_ent
         reasons.append("CRITICAL_PRIORITY_CHANGE")
     elif high:
         priority = "HIGH"
-    elif deltas and all(not delta["is_value_changed"] for delta in deltas):
+    elif deltas and all(not delta["is_value_changed"] for delta in deltas) and body_format_only is not False:
         priority = "LOW"
     elif category in ("MODIFIED", "MOVED_AND_MODIFIED", "MOVED") and deltas:
         priority = "MEDIUM"
@@ -68,8 +75,9 @@ def classify_pair(category, node_type, parent_changed, warnings, deltas, old_ent
         priority = "LOW"
 
     if category == "MOVED" and not deltas:
-        priority = "MEDIUM"
-        signals.add("TEXT_EDIT")
+        if not critical and not high:
+            priority = "MEDIUM"
+            signals.add("TEXT_EDIT")
         reasons.append("VERBATIM_MOVE")
     if category in ("MODIFIED", "MOVED_AND_MODIFIED") and not deltas:
         signals.add("TEXT_EDIT")

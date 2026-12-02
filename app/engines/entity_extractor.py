@@ -48,6 +48,80 @@ _UNIT = {"giờ": "HOUR", "ngày": "DAY", "tuần": "WEEK", "tháng": "MONTH", "
 _SCALE = {"nghìn": 3, "ngàn": 3, "triệu": 6, "tỷ": 9}
 _NUMBER_WORD = re.compile(r"\b(?:một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|nghìn|triệu|tỷ)\b", re.I)
 _SPELLED = re.compile(r"\bbằng\s++chữ\b[^.;\n]*+", re.I)
+_VI_ABBREVIATIONS = frozenset({
+    "tp.", "q.", "p.", "tnhh.", "cp.", "v.v.", "stt.", "số.",
+    "mr.", "ms.", "mrs.", "dr.", "qđ.", "nđ.", "tt.", "blds.",
+})
+_BASE_KW = re.compile(r"\btrên\s+", re.I)
+_CAP_KW = re.compile(r"\b(?:tối\s+đa|không\s+quá)\s+", re.I)
+_TRIGGER_KW = re.compile(r"\b(?:khi|sau\s+khi|trễ\s+hạn|quá\s+hạn)\s+", re.I)
+
+
+def _normalize_wraps(text: str) -> str:
+    return text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def _is_sentence_period(text: str, dot_idx: int) -> bool:
+    if dot_idx > 0 and dot_idx + 1 < len(text) and text[dot_idx - 1].isdigit() and text[dot_idx + 1].isdigit():
+        return False
+    if dot_idx >= 1 and text[dot_idx - 1:dot_idx + 3].lower() == "v.v.":
+        return False
+    if dot_idx >= 3 and text[dot_idx - 3:dot_idx + 1].lower() == "v.v.":
+        return False
+    start = dot_idx
+    while start > 0 and text[start - 1].isalpha():
+        start -= 1
+    if start < dot_idx and text[start:dot_idx + 1].lower() in _VI_ABBREVIATIONS:
+        return False
+    return True
+
+
+def _sentence_window_after(text: str, pos: int, width: int = 70) -> str:
+    norm = _normalize_wraps(text[pos:min(len(text), pos + width)])
+    for i, ch in enumerate(norm):
+        if ch in "!?" or (ch == "." and _is_sentence_period(norm, i)):
+            return norm[:i]
+    return norm
+
+
+def _sentence_window_before(text: str, pos: int, width: int = 70) -> str:
+    norm = _normalize_wraps(text[max(0, pos - width):pos])
+    for i in range(len(norm) - 1, -1, -1):
+        ch = norm[i]
+        if ch in "!?" or (ch == "." and _is_sentence_period(norm, i)):
+            return norm[i + 1:]
+    return norm
+
+
+def _extract_clause_phrase(window_text: str, keyword_pattern: re.Pattern[str]) -> str | None:
+    match = keyword_pattern.search(window_text)
+    if not match:
+        return None
+    end = len(window_text)
+    for i in range(match.end(), len(window_text)):
+        ch = window_text[i]
+        if ch in ",;!?" or (ch == "." and _is_sentence_period(window_text, i)):
+            end = i
+            break
+    phrase = window_text[match.end():end].strip()
+    return phrase or None
+
+
+def extract_direct_modalities(node: dict) -> list[tuple[str, str, tuple[int, int]]]:
+    """Extract direct modality spans on a node, preserving the 'bên phải' party-noun guard (F-10)."""
+    text = node.get("own_text", "")
+    found: list[tuple[str, str, tuple[int, int]]] = []
+    spans: list[tuple[int, int]] = []
+    for group, matcher in _MODALITY:
+        for match in matcher.finditer(text):
+            s, e = match.span()
+            if any(s < ce and cs < e for cs, ce in spans):
+                continue
+            if group == "OBLIGATION" and text[max(0, s - 5):s].lower().endswith("bên "):
+                continue
+            spans.append((s, e))
+            found.append((group, match.group(0), (s, e)))
+    return found
 
 
 def _number_parts(text, left, right):
@@ -269,7 +343,7 @@ def _date_entity(node, match, claimed):
     return item
 
 
-def extract_entities(node, parent=None, *, max_entities=config.MAX_B3_ENTITIES_PER_NODE):
+def extract_entities(node, parent=None, *, max_entities=config.MAX_B3_ENTITIES_PER_NODE, parent_modalities=None):
     """Extract explicit entities and optional inherited modality evidence.
 
     Returned values are plain dictionaries so the worker can serialize them before
@@ -354,17 +428,15 @@ def extract_entities(node, parent=None, *, max_entities=config.MAX_B3_ENTITIES_P
         rate_text = canonical_decimal(rate) if rate is not None else None
         period = {"ngày": "DAY", "tháng": "MONTH", "năm": "YEAR"}.get(
             (match.group("slash") or match.group("each") or "").lower(), "NONE")
-        before = text[max(0, start - 70):start]
-        after = text[match.end():min(len(text), match.end() + 70)]
-        base_match = re.search(r"\btrên\s+([^,.;]+)", after, re.I)
-        cap_match = re.search(r"\b(?:tối đa|không quá)\s+([^,.;]+)", after, re.I) or re.search(
-            r"\b(?:tối đa|không quá)\s+([^,.;]+)", before, re.I)
-        trigger_match = re.search(r"\b(?:khi|sau khi|trễ hạn|quá hạn)\s+([^,.;]+)", after, re.I) or re.search(
-            r"\b(?:khi|sau khi|trễ hạn|quá hạn)\s+([^,.;]+)", before, re.I)
+        before = _sentence_window_before(text, start, 70)
+        after = _sentence_window_after(text, match.end(), 70)
+        pct_base = _extract_clause_phrase(after, _BASE_KW)
+        pct_cap = _extract_clause_phrase(after, _CAP_KW) or _extract_clause_phrase(before, _CAP_KW)
+        pct_trigger = _extract_clause_phrase(after, _TRIGGER_KW) or _extract_clause_phrase(before, _TRIGGER_KW)
         add(_entity_at(node, "PERCENTAGE", start, match.end(), percentage_rate=rate_text,
-                    percentage_period=period, percentage_base=base_match.group(1).strip() if base_match else None,
-                    percentage_cap=cap_match.group(1).strip() if cap_match else None,
-                    percentage_trigger=trigger_match.group(1).strip() if trigger_match else None,
+                    percentage_period=period, percentage_base=pct_base,
+                    percentage_cap=pct_cap,
+                    percentage_trigger=pct_trigger,
                     normalized_value=f"{rate_text} {period}" if rate_text is not None else None,
                     is_ambiguous=bool(ambiguity), ambiguity_reason=ambiguity))
 
@@ -392,13 +464,12 @@ def extract_entities(node, parent=None, *, max_entities=config.MAX_B3_ENTITIES_P
             add(_entity(node, "MODALITY", match, modality_group=group, normalized_value=group))
 
     if not any(item["signal_type"] == "MODALITY" for item in entities) and parent:
-        for group, matcher in _MODALITY:
-            match = matcher.search(parent.get("own_text", ""))
-            if match:
-                entities.append({"entity_id": f"inherited-{group.lower()}-{node.get('node_id', 'node')}",
-                                 "signal_type": "MODALITY", "raw_text": match.group(0), "char_start": 0,
-                                 "char_end": 0, "normalized_value": group, "modality_group": group,
-                                 "evidence_scope": "INHERITED", "context_source_node_id": parent.get("node_id"),
-                                 "source_evidence": _evidence(parent, *match.span())})
-                break
+        inherited_pool = parent_modalities if parent_modalities is not None else extract_direct_modalities(parent)
+        if inherited_pool:
+            group, raw_text, span = inherited_pool[0]
+            entities.append({"entity_id": f"inherited-{group.lower()}-{node.get('node_id', 'node')}",
+                             "signal_type": "MODALITY", "raw_text": raw_text, "char_start": 0,
+                             "char_end": 0, "normalized_value": group, "modality_group": group,
+                             "evidence_scope": "INHERITED", "context_source_node_id": parent.get("node_id"),
+                             "source_evidence": _evidence(parent, *span)})
     return sorted(entities, key=lambda item: (item["char_start"], item["char_end"], item["entity_id"]))

@@ -8,9 +8,9 @@ from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, 
 from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.entity_delta import pair_entities
-from app.engines.entity_extractor import extract_entities
+from app.engines.entity_extractor import extract_direct_modalities, extract_entities
 from app.engines.legal_tokens import tokenize_legal_spans
-from app.engines.review_priority import classify_pair
+from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
 from app.engines.similarity import (
     BENIGN_FORMAT_PUNCT as _BENIGN_SENTENCE_PUNCT,
     body_start,
@@ -152,6 +152,11 @@ def _label_predicates(old_node, new_node):
     return ko, kn, renumbered, label_one_sided, label_format_only, label_change
 
 
+def _has_only_formatting_residue(old_node, new_node, word_changes, deltas) -> bool:
+    """F-03C / M2-3 / M2-B1: Delegates verbatim to canonical similarity.is_polarity_safe_format_only."""
+    return _is_polarity_safe_format_only(old_node, new_node, word_changes, deltas, ())
+
+
 def _compute_change_types(row, old_node, new_node, *, body_format_only: bool) -> tuple[list[str], dict | None]:
     _, _, renumbered, label_one_sided, label_format_only, label_change = _label_predicates(old_node, new_node)
     cat = row["category"]
@@ -232,6 +237,7 @@ def _build_renumbered_targets(records, old, new) -> dict[str, str]:
 def _populate_structural_evidence(records, old, new, *, semantic_complete: bool) -> None:
     """Attach label_change & change_types cleanly even on INCOMPLETE_BUDGET fallback."""
     for row in records:
+        row.pop("_via_recovery_gate", None)
         old_node = old.get(row.get("old_node_id"))
         new_node = new.get(row.get("new_node_id"))
         body_format = False
@@ -276,6 +282,17 @@ def add_semantic_entities(records, old, new, budget):
         article = target_article(normalized)
         return bool(article and article in renumbered_targets)
 
+    old_parent_modalities: dict[str, list] = {}
+    new_parent_modalities: dict[str, list] = {}
+
+    def _cached_parent_modalities(cache: dict[str, list], parent_node: dict | None):
+        if not parent_node:
+            return None
+        pid = parent_node["node_id"]
+        if pid not in cache:
+            cache[pid] = extract_direct_modalities(parent_node)
+        return cache[pid]
+
     for row in records:
         row.setdefault("old_entities", [])
         row.setdefault("new_entities", [])
@@ -289,10 +306,14 @@ def add_semantic_entities(records, old, new, budget):
         new_parent = new.get(new_node.get("parent_id")) if new_node and new_node.get("parent_id") else None
         if old_node:
             budget.charge("b3_token_ops", len(tokenize_legal_spans(old_node["own_text"])), "B3 tokenization")
-            row["old_entities"] = extract_entities(old_node, old_parent)
+            row["old_entities"] = extract_entities(
+                old_node, old_parent, parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
+            )
         if new_node:
             budget.charge("b3_token_ops", len(tokenize_legal_spans(new_node["own_text"])), "B3 tokenization")
-            row["new_entities"] = extract_entities(new_node, new_parent)
+            row["new_entities"] = extract_entities(
+                new_node, new_parent, parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
+            )
         budget.charge("b3_entities", len(row["old_entities"]) + len(row["new_entities"]), "B3 extraction")
         if row["category"] in ("UNCHANGED", "RENUMBERED"):
             deltas = []
@@ -301,9 +322,22 @@ def add_semantic_entities(records, old, new, budget):
                                    max_candidates=budget.max_b3_pair_candidates)
         budget.charge("b3_pair_candidates_total", len(row["old_entities"]) * len(row["new_entities"]), "B3 pairing")
         row["entity_deltas"] = deltas
-        classification = classify_pair(row["category"], row["node_type"], row.get("parent_changed"),
-                                       row["warnings"], deltas, row["old_entities"], row["new_entities"],
-                                       parent_status=row.get("parent_status"))
+        residue_format_only = (
+            _has_only_formatting_residue(old_node, new_node, row["word_changes"], deltas)
+            if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED")
+            else False
+        )
+        classification = classify_pair(
+            row["category"],
+            row["node_type"],
+            row.get("parent_changed"),
+            row["warnings"],
+            deltas,
+            row["old_entities"],
+            row["new_entities"],
+            parent_status=row.get("parent_status"),
+            body_format_only=residue_format_only if row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") else None,
+        )
         row.update(classification)
         guard_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
@@ -315,8 +349,37 @@ def add_semantic_entities(records, old, new, budget):
             row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
             row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
             row["needs_review"] = bool(row["warnings"])
-        row["_body_format_only"] = _is_polarity_safe_format_only(
-            old_node, new_node, row["word_changes"], row["entity_deltas"], guard_codes,
+        # M3 §1.3 Invariant S8 (R4-M3-1): Production unpaired baseline priority floor on F-02 recovery pairs.
+        if row.get("_via_recovery_gate") and old_node and new_node:
+            del_op = (
+                [{"type": "delete", "old_span": {"start": 0, "end": len(old_node["own_text"])}, "new_span": None}]
+                if old_node["own_text"]
+                else []
+            )
+            add_op = (
+                [{"type": "insert", "old_span": None, "new_span": {"start": 0, "end": len(new_node["own_text"])}}]
+                if new_node["own_text"]
+                else []
+            )
+            del_deltas = pair_entities(row["old_entities"], [], del_op, max_candidates=budget.max_b3_pair_candidates)
+            add_deltas = pair_entities([], row["new_entities"], add_op, max_candidates=budget.max_b3_pair_candidates)
+            p_del = classify_pair(
+                "DELETED", old_node["node_type"], False, [], del_deltas, row["old_entities"], [],
+            )["review_priority"]
+            p_add = classify_pair(
+                "ADDED", new_node["node_type"], False, [], add_deltas, [], row["new_entities"],
+            )["review_priority"]
+            p_base = max_priority(p_del, p_add)
+            if PRIORITY_RANK[p_base] > PRIORITY_RANK[row["review_priority"]]:
+                row["review_priority"] = p_base
+                if p_base == "CRITICAL":
+                    row["warnings"] = sorted(set(row["warnings"]) | {"CRITICAL_PRIORITY_CHANGE"})
+                    row["review_reasons"] = sorted(set(row["review_reasons"]) | {"CRITICAL_PRIORITY_CHANGE"})
+            row["warnings"] = sorted(set(row["warnings"]) | {"AMBIGUOUS_CLAUSE_ALIGNMENT"})
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | {"AMBIGUOUS_CLAUSE_ALIGNMENT"})
+            row["needs_review"] = True
+        row["_body_format_only"] = (
+            residue_format_only and (not guard_codes) and (not row.get("_via_recovery_gate"))
         )
         cross_refs = [entity for entity in row["old_entities"] + row["new_entities"]
                       if entity.get("signal_type") == "CROSS_REF"]

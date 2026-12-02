@@ -3,11 +3,29 @@
 from collections import Counter, defaultdict
 
 from app.core.config import MAX_STRUCTURE_NODES
-from app.engines.alignment_budget import AlignmentBudget, StructureTooLargeError
+from app.engines.alignment_budget import AlignmentBudget, AlignmentResultTooLargeError, StructureTooLargeError
 from app.engines.assignment import solve_assignment
-from app.engines.similarity import (body_start, canonical_label_key, combine_scores, content_key, fit_lexical,
-                                    lexical_similarity, position_similarity, title_similarity, unique_anchors)
+from app.engines.entity_extractor import extract_entities
+from app.engines.similarity import (
+    MAX_TITLE_LEVENSHTEIN_WORK,
+    body_start,
+    canonical_label_key,
+    combine_scores,
+    content_key,
+    cosine,
+    fit_distinctive_idf,
+    fit_lexical,
+    lexical_similarity,
+    position_similarity,
+    title_similarity,
+    unique_anchors,
+)
 from app.engines.text_diff import tokenize_with_spans
+
+RECOVERY_ALPHA = 0.25
+RECOVERY_LEX_FLOOR = 0.30
+RECOVERY_DIST_COSINE_MIN = 0.25
+_RECOVERY_ENTITY_TYPES = frozenset({"MONEY", "DURATION", "DATE", "PERCENTAGE"})
 
 
 ALIGNMENT_CONFIG = {
@@ -53,7 +71,7 @@ def prepare(nodes, side):
             children[node["parent_id"]].append(key)
         offset, warning = body_start(node["own_text"], node["number_label"])
         body = node["own_text"][offset:]
-        by_id[key] = {**node, "key": content_key(body), "body_warning": warning,
+        by_id[key] = {**node, "key": content_key(body), "body_offset": offset, "body_warning": warning,
                       "tokens": [t["text"] for t in tokenize_with_spans(body)]}
     for key, node in by_id.items():
         if node["children"] != children.get(key, []):
@@ -105,7 +123,11 @@ class MatchingLevel:
         self.matches = {}
         self.scores = defaultdict(dict)
         self.reverse = defaultdict(dict)
+        self.local_scores = defaultdict(dict)
+        self.recovery_gate_pairs = set()
         self.vectors = None
+        self.distinctive_cache = None
+        self._entity_cats = {}
         self.similarities = {}
         anchors = unique_anchors([n.get("anchor_key", n["key"]) for n in old.values()],
                                  [n.get("anchor_key", n["key"]) for n in new.values()])
@@ -132,7 +154,12 @@ class MatchingLevel:
             # Below the lexical floor, neither assignment nor confidence uses this pair.
             if lex >= self.config["tau_lex_floor"]:
                 a, b = self.old[u]["title"], self.new[v]["title"]
-                title_work = len(a) * len(b) if a and b and a != b else 0
+                if a and b and a != b:
+                    a_norm, b_norm = content_key(a).lower(), content_key(b).lower()
+                    prod = len(a_norm) * len(b_norm)
+                    title_work = prod if prod <= MAX_TITLE_LEVENSHTEIN_WORK else (len(a_norm) + len(b_norm))
+                else:
+                    title_work = 0
                 self.budget.charge("score_work", title_work, stage)
                 title = title_similarity(a, b, self.config["one_sided_title"])
             self.similarities[key] = lex, title
@@ -168,6 +195,8 @@ class MatchingLevel:
                 threshold = cfg["tau_orphan"] if stage == ORPHAN else cfg["tau_min"]
                 entry = (score, lex >= cfg["tau_lex_floor"], threshold, stage)
                 self.scores[u][v] = self.reverse[v][u] = entry
+                if stage == LOCAL:
+                    self.local_scores[u][v] = (score, lex)
         matrix = []
         for u in free_left:
             row = []
@@ -201,7 +230,84 @@ class MatchingLevel:
                 candidates.append({"candidate_side": side, "node_id": other, "score": score})
         return sorted(candidates, key=lambda c: (-c["score"], c["candidate_side"], c["node_id"]))[:2]
 
-    def recover(self):
+    def _distinctive_data(self):
+        if self.distinctive_cache is None:
+            both = [*self.old.values(), *self.new.values()]
+            vectors, idf, median_idf = fit_distinctive_idf([n["key"] for n in both])
+            split = len(self.old)
+            self.distinctive_cache = (
+                dict(zip(self.old, vectors[:split])),
+                dict(zip(self.new, vectors[split:])),
+                idf,
+                median_idf,
+            )
+        return self.distinctive_cache
+
+    def _node_entity_categories(self, side: str, node_id: str) -> set[str]:
+        cache_key = (side, node_id)
+        if cache_key not in self._entity_cats:
+            node = self.old[node_id] if side == "old" else self.new[node_id]
+            text = node.get("own_text")
+            if text is None:
+                text = node["key"]
+            stub = {
+                "node_id": node_id,
+                "own_text": text,
+                "body_offset": node.get("body_offset", 0),
+                "source_segments": [],
+            }
+            try:
+                ents = extract_entities(stub, None)
+            except AlignmentResultTooLargeError:
+                ents = []
+            self._entity_cats[cache_key] = {
+                e["signal_type"] for e in ents if e.get("signal_type") in _RECOVERY_ENTITY_TYPES
+            }
+        return self._entity_cats[cache_key]
+
+    def _passes_recovery_gate(self, u: str, v: str, s_local: float, lex: float) -> bool:
+        """M3 §1.2 Discriminative Multi-Evidence Gate for same-parent pairs with lex < tau_orphan."""
+        if s_local < self.config["tau_min"] or lex < RECOVERY_LEX_FLOOR:
+            return False
+        old_vecs, new_vecs, idf, median_idf = self._distinctive_data()
+        vec_u = old_vecs[u]
+        vec_v = new_vecs[v]
+        shared = set(vec_u.keys()) & set(vec_v.keys())
+        if len(shared) < 2:
+            return False
+        if cosine(vec_u, vec_v) < RECOVERY_DIST_COSINE_MIN:
+            return False
+        if any(idf[w] >= median_idf for w in shared):
+            return True
+        return bool(self._node_entity_categories("old", u) & self._node_entity_categories("new", v))
+
+    def _is_same_parent(self, u: str, v: str, parents: dict[str, str] | None) -> bool:
+        if parents is not None:
+            pu = self.old[u].get("parent_id")
+            pv = self.new[v].get("parent_id")
+            return pu is not None and parents.get(pu) == pv and v in self.local_scores.get(u, {})
+        return v in self.local_scores.get(u, {})
+
+    def _score_retained_competition(self, left_ids: list[str], right_ids: list[str]) -> None:
+        if not left_ids or not right_ids:
+            return
+        right_set = set(right_ids)
+        cached = sum(
+            sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
+            for u in left_ids
+        )
+        self.budget.charge("pairs", len(left_ids) * len(right_ids) - cached, ORPHAN)
+        cfg = self.config
+        for u in left_ids:
+            for v in right_ids:
+                if v in self.scores[u] and self.scores[u][v][3] == ORPHAN:
+                    continue
+                score, lex = self.score(u, v, None, ORPHAN)
+                entry = (score, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
+                self.scores[u][v] = self.reverse[v][u] = entry
+
+    def recover(self, parents=None):
+        """M3 §1.1 Single-pass unified recovery over (left, right) with alpha_rec = 0.25."""
         for u, (v, score, stage) in list(self.matches.items()):
             if stage != LOCAL:
                 continue
@@ -213,10 +319,81 @@ class MatchingLevel:
         left = [u for u in self.old if u not in self.matches]
         right = [v for v in self.new if v not in fixed_new]
         fixed_old = list(self.matches)
-        self.assign(left, right, ORPHAN)
-        # Retained matches compete for confidence but cannot be reassigned.
-        self.assign(left, [v for v in self.new if v in fixed_new], ORPHAN)
-        self.assign(fixed_old, right, ORPHAN)
+        cfg = self.config
+        if left and right:
+            if self.observe:
+                self.observe("structure", left, right, None)
+            right_set = set(right)
+            cached = sum(
+                sum(1 for v in right_set.intersection(self.scores[u]) if self.scores[u][v][3] == ORPHAN)
+                for u in left
+            )
+            self.budget.charge("pairs", len(left) * len(right) - cached, ORPHAN)
+            matrix = []
+            meta = {}
+            for u in left:
+                row = []
+                for v in right:
+                    score_orphan, lex = self.score(u, v, None, ORPHAN)
+                    same_parent = self._is_same_parent(u, v, parents)
+                    if same_parent:
+                        s_local, _ = self.local_scores[u][v]
+                        if lex >= cfg["tau_orphan"]:
+                            # Use position-free score_orphan (not convex max(lex, s_local)) so shifted
+                            # duplicate clauses preserve supermodularity and let L2^2 eliminate crossings.
+                            s_val = score_orphan
+                            entry = (s_val, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], LOCAL)
+                            self.scores[u][v] = self.reverse[v][u] = entry
+                            row.append(s_val if lex >= cfg["tau_lex_floor"] and s_val >= cfg["tau_orphan"] else None)
+                            meta[(u, v)] = (s_val, LOCAL, False)
+                        elif self._passes_recovery_gate(u, v, s_local, lex):
+                            # Concave increasing cap min(s_local, tau_orphan) preserves monotonicity across
+                            # lex = tau_orphan and Karamata supermodularity on duplicate blocks.
+                            s_val = min(s_local, cfg["tau_orphan"])
+                            entry = (s_val, True, cfg["tau_min"], LOCAL)
+                            self.scores[u][v] = self.reverse[v][u] = entry
+                            row.append(s_val)
+                            meta[(u, v)] = (s_val, LOCAL, True)
+                        else:
+                            entry = (score_orphan, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
+                            self.scores[u][v] = self.reverse[v][u] = entry
+                            row.append(None)
+                    else:
+                        entry = (score_orphan, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
+                        self.scores[u][v] = self.reverse[v][u] = entry
+                        if lex >= cfg["tau_lex_floor"] and score_orphan >= cfg["tau_orphan"]:
+                            row.append(score_orphan)
+                            meta[(u, v)] = (score_orphan, ORPHAN, False)
+                        else:
+                            row.append(None)
+                matrix.append(row)
+            old_pos = {u: i for i, u in enumerate(self.old_keys)}
+            new_pos = {v: j for j, v in enumerate(self.new_keys)}
+            threshold = min(cfg["tau_min"], cfg["tau_orphan"])
+            alpha_rec = max(cfg["edge_penalty_alpha"], RECOVERY_ALPHA) if threshold > RECOVERY_ALPHA else cfg["edge_penalty_alpha"]
+            pairs = solve_assignment(
+                matrix,
+                threshold,
+                alpha_rec,
+                old_pos=[old_pos[u] for u in left],
+                new_pos=[new_pos[v] for v in right],
+                scope=(len(old_pos), len(new_pos)),
+                old_keys=[self.old[u]["key"] for u in left],
+                new_keys=[self.new[v]["key"] for v in right],
+                budget=self.budget,
+                stage=ORPHAN,
+            )
+            if self.observe:
+                self.observe("scored", left, right, self.scores)
+            for i, j in pairs:
+                u, v = left[i], right[j]
+                s_val, selected_stage, via_gate = meta[(u, v)]
+                self.matches[u] = (v, s_val, selected_stage)
+                if via_gate:
+                    self.recovery_gate_pairs.add((u, v))
+        # Retained matches compete for confidence on the unified recovery scale without reassignment.
+        self._score_retained_competition(left, [v for v in self.new if v in fixed_new])
+        self._score_retained_competition(fixed_old, right)
 
     def moved(self, left, right):
         target = {v: j for j, v in enumerate(right)}
@@ -243,11 +420,13 @@ class MatchingLevel:
         score = gap = confidence = 0.0
         stage = "UNMATCHED"
         ambiguous = bool(candidates)
+        via_gate = False
         if old and new:
             _, score, stage = self.matches[u]
+            via_gate = (u, v) in self.recovery_gate_pairs
             gap = max(0., score - runner_up)
             confidence = 1.0 if stage == ANCHOR else (score + gap) / 2
-            ambiguous = stage != ANCHOR and (score < self.config["tau_high"] or gap < self.config["delta_margin"])
+            ambiguous = via_gate or (stage != ANCHOR and (score < self.config["tau_high"] or gap < self.config["delta_margin"]))
             modified = old["tokens"] != new["tokens"]
             ko = canonical_label_key(old["number_label"])
             kn = canonical_label_key(new["number_label"])
@@ -275,11 +454,14 @@ class MatchingLevel:
             warnings.append("PARENT_ALIGNMENT_UNKNOWN")
         if parent == "CHANGED":
             warnings.append("CROSS_ARTICLE_CLAUSE_MOVE")
-        return {"old_node_id": u, "new_node_id": v, "node_type": kind, "alignment_stage": stage,
-                "category": category, "parent_status": parent,
-                "parent_changed": {"SAME": False, "CHANGED": True}.get(parent),
-                "similarity_score": score, "alignment_confidence": confidence, "second_best_gap": gap,
-                "alternative_candidates": candidates, "warnings": warnings, "needs_review": bool(warnings)}
+        rec = {"old_node_id": u, "new_node_id": v, "node_type": kind, "alignment_stage": stage,
+               "category": category, "parent_status": parent,
+               "parent_changed": {"SAME": False, "CHANGED": True}.get(parent),
+               "similarity_score": score, "alignment_confidence": confidence, "second_best_gap": gap,
+               "alternative_candidates": candidates, "warnings": warnings, "needs_review": bool(warnings)}
+        if via_gate:
+            rec["_via_recovery_gate"] = True
+        return rec
 
 
 def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None):
@@ -297,7 +479,7 @@ def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=N
     paired_parents = set(parents.values())
     for u, v in parents.items():
         clauses.assign(old[u]["children"], new[v]["children"], LOCAL)
-    clauses.recover()
+    clauses.recover(parents=parents)
     for kind in BLOCK_TYPES:
         level = levels[kind]
         level.assign(level.old_keys, level.new_keys, BLOCK)
