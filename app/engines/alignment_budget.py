@@ -28,6 +28,7 @@ class AlignmentBudget:
     max_cubic: int = config.MAX_ASSIGNMENT_CUBIC
     max_lis: int = config.MAX_LIS_WORK
     max_diff_total: int = config.MAX_DIFF_TOTAL_WORK
+    max_recovery_work: int = config.MAX_RECOVERY_WORK
     max_b3_entities: int = config.MAX_B3_ENTITIES_TOTAL
     max_b3_pair_candidates: int = config.MAX_B3_PAIR_CANDIDATES
     max_b3_pair_candidates_total: int = config.MAX_B3_PAIR_CANDIDATES_TOTAL

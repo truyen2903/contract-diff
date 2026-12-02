@@ -11,6 +11,7 @@ from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
 from app.engines.entity_extractor import extract_direct_modalities, extract_entities
 from app.engines.legal_tokens import _TOKEN_RE, tokenize_legal_spans
+from app.engines.relationship_recovery import recover_relationships
 from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
 import unicodedata
 from app.engines.similarity import (
@@ -466,6 +467,23 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
         )
         relations.extend(pm_relations)
         routing_decisions.extend(pm_decisions)
+
+        # Stage 3: Evidence-validated relationship recovery (M7 Rev 5 + I-M7-1)
+        old_order = [n["node_id"] for n in a["nodes"]]
+        new_order = [n["node_id"] for n in b["nodes"]]
+        records, s3_relations, s3_decisions, s3_limitations = recover_relationships(
+            records,
+            old_nodes,
+            new_nodes,
+            old_order,
+            new_order,
+            budget,
+            semantic_complete=(semantic_stage["status"] == "COMPLETE"),
+            existing_relations=relations,
+        )
+        relations.extend(s3_relations)
+        routing_decisions.extend(s3_decisions)
+        limitations.extend(s3_limitations)
 
     warnings = sorted(
         {w for row in records for w in row["warnings"]}

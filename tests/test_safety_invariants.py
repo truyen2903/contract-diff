@@ -235,3 +235,25 @@ def test_invariant_s8_heuristic_risk_preservation_m5_paragraph_move():
     assert row["review_priority"] == "CRITICAL"
     assert row["needs_review"] is True
     assert "CRITICAL_PRIORITY_CHANGE" in row["warnings"]
+
+
+def test_s8_m7_non_verbatim_split_preserves_critical_on_all_members():
+    """Invariant S8 + I-M7-1: Non-verbatim split with added exception MUST keep BOTH member rows CRITICAL."""
+    old_doc = (
+        "Điều 1. Bồi thường\n"
+        "1. Bên B bồi thường toàn bộ thiệt hại hàng hóa tại kho lạnh trung tâm. "
+        "Phí bồi thường tối đa là 5 triệu đồng."
+    )
+    new_doc = (
+        "Điều 1. Bồi thường\n"
+        "1. Bên B bồi thường toàn bộ thiệt hại hàng hóa tại kho lạnh trung tâm, trừ lỗi bên thuê.\n"
+        "2. Phí bồi thường tối đa là 5 triệu đồng."
+    )
+    res = compare_structured_texts(old_doc, new_doc)
+    StructuredComparisonResponse.model_validate(res)
+    split_rels = [r for r in res["relations"] if r["relation_type"] == "ONE_TO_MANY_SPLIT"]
+    assert len(split_rels) == 1
+    assert split_rels[0]["review_priority"] == "CRITICAL"
+    member_rows = [r for r in res["alignments"] if split_rels[0]["relation_id"] in r.get("relation_ids", [])]
+    assert len(member_rows) == 2
+    assert all(r["review_priority"] == "CRITICAL" and r["needs_review"] for r in member_rows)
