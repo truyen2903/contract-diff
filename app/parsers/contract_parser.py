@@ -76,6 +76,10 @@ _GROUP_HEADING_RE = re.compile(
     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
 )
 _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
+_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
+_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
+_TABLE_CODE_HEADERS = {"mã", "mã hàng", "mã số", "code", "id", "sku"}
+_TABLE_CODE_RE = re.compile(r"^[^\W_][\w./-]*$")
 _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
 _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
 
@@ -746,11 +750,12 @@ def _detect_pdf_geometry_runs(
 
     # Merge staggered baselines for geometry only. The clusters retain their
     # original text offsets even when the physical column order interleaves.
+    # Require cell evidence on both lines before column anchors are established.
     def staggered_parts(idx):
         a, b = node_lines[idx], node_lines[idx + 1]
         left, right = a["bbox"], b["bbox"]
         first, second = clusters.get(idx), clusters.get(idx + 1)
-        if not first or not second or max(len(first), len(second)) < 2:
+        if not first or not second or min(len(first), len(second)) < 2:
             return None
         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
             return None
@@ -882,26 +887,34 @@ def _detect_pdf_geometry_runs(
         for (col, span), part in zip(projected.items(), parts):
             if col not in prev_cells:
                 return None
+            cand_text = own_text[span["start"]:span["end"]].strip()
+            prev_span = prev_cells[col]
+            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
+            # A second numeric value or a new row key starts its own row,
+            # even when the baseline is close enough for a description wrap.
+            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                return None
+            if col == 0:
+                anchor_span = anchors[0][2]
+                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
+                if (_TABLE_ORDINAL_RE.fullmatch(cand_text)
+                        and (label in _TABLE_ORDINAL_HEADERS or _TABLE_ORDINAL_RE.fullmatch(prev_text))):
+                    return None
+                if label in _TABLE_CODE_HEADERS and _TABLE_CODE_RE.fullmatch(cand_text):
+                    return None
+                if len(parts) == 1 and _GROUP_HEADING_RE.match(cand_text):
+                    return None
+                if (len(parts) == 1 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+                        and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+                    return None
             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
                 allow_summary_colspan = (
                     (col + 1) not in prev_cells
-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
+                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
                 )
                 if not allow_summary_colspan:
                     return None
-        if len(parts) == 1:
-            col, span = next(iter(projected.items()))
-            cand_text = own_text[span["start"]:span["end"]].strip()
-            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
-                return None
-            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
-                return None
-            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
-                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
-                return None
         return projected
 
     def make_anchor_edges(anchors):
@@ -1235,6 +1248,12 @@ _CONTINUATION_LINE = re.compile(
     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
     re.I,
 )
+_TABLE_PANEL_TITLE_RE = re.compile(
+    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
+    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
+    re.I,
+)
+_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
 
 
 def _join_pdf_table_panels(
@@ -1295,6 +1314,15 @@ def _join_pdf_table_panels(
         except ValueError:
             return False
 
+    def is_panel_caption(line):
+        caption = line["text"].strip()
+        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
+            return False
+        _, paren, suffix = caption.rpartition("(")
+        if paren and _CONTINUATION_LINE.fullmatch(paren + suffix):
+            return False
+        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
+
     def append_panel(previous, grid, depth, mapping=None):
         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
@@ -1346,13 +1374,22 @@ def _join_pdf_table_panels(
                     and start_box["top"] - end_box["bottom"]
                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
                 )
+                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
                 numbering_restarts = (
-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
+                    key_label in _TABLE_ORDINAL_HEADERS
                     and next_ord == "1" and prev_ord.isdigit()
                     and (mapping is None or mapping[0] == 0)
                 )
-                if not numbering_restarts:
+                # Ordinal values can repeat across numbered subsections.
+                # Business identifiers repeating at a panel boundary signal a restart.
+                next_key = next_ord.casefold()
+                key_restarts = (
+                    repeated and key_label in _TABLE_CODE_HEADERS and next_key and not sequential
+                    and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
+                )
+                if not numbering_restarts and not key_restarts:
                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
+                            and not any(is_panel_caption(line) for line in gap)
                             and append_panel(previous, grid, depth)):
                         continue
                     # Consecutive text lines can still sit far apart on the page.
