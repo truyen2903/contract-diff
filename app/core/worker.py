@@ -251,52 +251,85 @@ class _ProcessCloseGuard:
         self._lock = threading.Lock()
         self._active_ops = 0
         self._close_requested = False
+        self._closing = False
         self._closed = False
+        self._close_error: BaseException | None = None
 
     def try_enter(self) -> bool:
         with self._lock:
-            if self._close_requested or self._closed:
+            if self._close_requested or self._closing or self._closed or self._close_error is not None:
                 return False
             self._active_ops += 1
             return True
+
+    def is_close_error(self, error: BaseException) -> bool:
+        with self._lock:
+            return self._close_error is error
 
     def exit(self) -> None:
         should_close = False
         with self._lock:
             self._active_ops -= 1
-            if self._close_requested and not self._closed and self._active_ops == 0:
-                self._closed = True
+            if (
+                self._close_requested
+                and not self._closed
+                and not self._closing
+                and self._close_error is None
+                and self._active_ops == 0
+            ):
+                self._closing = True
                 should_close = True
         if should_close:
             self._close_process()
 
     def request_close(self) -> None:
         should_close = False
+        previous_error: BaseException | None = None
         with self._lock:
             self._close_requested = True
-            if not self._closed and self._active_ops == 0:
-                self._closed = True
+            if self._close_error is not None:
+                previous_error = self._close_error
+            elif not self._closed and not self._closing and self._active_ops == 0:
+                self._closing = True
                 should_close = True
+        if previous_error is not None:
+            raise previous_error
         if should_close:
             self._close_process()
 
     def _close_process(self) -> None:
         process = self._process
         try:
-            if process is not None:
+            if process is not None and not (
+                getattr(process, "_closed", False) or getattr(process, "closed", False)
+            ):
                 try:
                     pid = process.pid
-                except (OSError, ValueError, AttributeError):
-                    pid = None
+                except ValueError:
+                    if getattr(process, "_closed", False) or getattr(process, "closed", False):
+                        pid = None
+                    else:
+                        raise
                 if pid is not None:
-                    process.close()
-        except (OSError, ValueError, AttributeError):
-            pass
-        finally:
-            with _PROCESS_CLOSE_GUARDS_LOCK:
-                if _PROCESS_CLOSE_GUARDS.get(self._proc_id) is self:
-                    _PROCESS_CLOSE_GUARDS.pop(self._proc_id, None)
-            self._process = None
+                    try:
+                        process.close()
+                    except ValueError:
+                        if not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
+                            raise
+        except BaseException as err:
+            with self._lock:
+                self._closing = False
+                self._closed = False
+                self._close_error = err
+            raise
+        with self._lock:
+            self._closing = False
+            self._closed = True
+            self._close_error = None
+        with _PROCESS_CLOSE_GUARDS_LOCK:
+            if _PROCESS_CLOSE_GUARDS.get(self._proc_id) is self:
+                _PROCESS_CLOSE_GUARDS.pop(self._proc_id, None)
+        self._process = None
 
 
 _PROCESS_CLOSE_GUARDS_LOCK = threading.Lock()
@@ -448,14 +481,19 @@ def _start_posix_rss_watchdog(
                     return
                 if stop_event.is_set():
                     return
-        except Exception:
+        except Exception as exc:
+            guard = _get_process_close_guard(process)
+            if guard is not None and guard.is_close_error(exc):
+                raise
             if require_linux_telemetry and not abort_signal.is_set():
                 if telemetry_failed is not None:
                     telemetry_failed.set()
                 try:
                     kill_worker(process)
-                except Exception:
-                    pass
+                except Exception as kill_exc:
+                    guard = _get_process_close_guard(process)
+                    if guard is not None and guard.is_close_error(kill_exc):
+                        raise
         finally:
             initial_done.set()
 
@@ -809,21 +847,27 @@ def sweep_stale_worker_temp_dirs(base_dir: str | None = None) -> dict[str, int]:
 def release_worker(process, connection, temp_dir, slots, job_handle=None):
     # Chỉ gọi khi worker đã chết (hoặc chưa từng chạy).
     try:
-        if job_handle is not None:
-            _close_windows_job(job_handle)
-        if temp_dir is not None:
-            # Windows khóa file tới khi worker thoát nên chỉ xóa sau join.
-            # Xóa trước tiên: file tạm chứa nội dung hợp đồng (F-17 3x retry safe cleanup).
-            if not _remove_worker_temp_dir_safe(temp_dir):
-                shutil.rmtree(temp_dir, ignore_errors=True)
-        if connection is not None:
-            connection.close()
-        if process is not None:
-            guard = _get_process_close_guard(process)
-            if guard is not None:
-                guard.request_close()
-            elif process.pid is not None:
-                process.close()
+        try:
+            if job_handle is not None:
+                _close_windows_job(job_handle)
+        finally:
+            try:
+                if temp_dir is not None:
+                    # Windows khóa file tới khi worker thoát nên chỉ xóa sau join.
+                    # Xóa trước tiên: file tạm chứa nội dung hợp đồng (F-17 3x retry safe cleanup).
+                    if not _remove_worker_temp_dir_safe(temp_dir):
+                        shutil.rmtree(temp_dir, ignore_errors=True)
+            finally:
+                try:
+                    if connection is not None:
+                        connection.close()
+                finally:
+                    if process is not None:
+                        guard = _get_process_close_guard(process)
+                        if guard is not None:
+                            guard.request_close()
+                        elif process.pid is not None:
+                            process.close()
     finally:
         slots.release()
 
@@ -834,7 +878,11 @@ def reap_worker(process, connection, temp_dir, slots, job_handle=None):
 
 
 def stop_worker(process, connection, temp_dir, slots, job_handle=None):
-    if process is not None and process.pid is not None:
+    if (
+        process is not None
+        and not (getattr(process, "_closed", False) or getattr(process, "closed", False))
+        and process.pid is not None
+    ):
         kill_worker(process)
         process.join(JOIN_TIMEOUT_SECONDS)
         if process.exitcode is None:

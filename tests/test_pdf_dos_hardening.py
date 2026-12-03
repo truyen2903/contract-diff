@@ -1931,3 +1931,599 @@ def test_non_linux_posix_watchdog_shutdown_preserves_r2_behavior(monkeypatch, tm
     assert fake_proc_2.closed is True
     assert worker.worker_slots._value == before_slots
     assert list(work_dir_2.iterdir()) == []
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux real-spawn process cleanup test")
+def test_r4_1_connection_close_failure_still_closes_process_and_clears_guard(monkeypatch, tmp_path):
+    """R5 / R4-1 Part 1: Cleanup failures before process close (connection.close(), job handle, temp dir)
+    must still request process close (sync or deferred) so guards and sentinel FDs are never stranded."""
+    import errno
+    import gc
+    import multiprocessing
+    import os
+    import threading
+
+    class _FailingCloseConnection:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def fileno(self):
+            return self._inner.fileno()
+
+        def close(self):
+            self._inner.close()
+            raise OSError(errno.EIO, "injected result connection close failure")
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    # Subcase A: Synchronous path (active_ops == 0) with real spawned process.
+    work_dir_sync = tmp_path / "work_r4_1_conn_sync"
+    work_dir_sync.mkdir()
+    spawned_sync = []
+    sentinels_sync = []
+    decoded_sync = []
+    orig_pipe = worker.spawn_context.Pipe
+    orig_process = worker.spawn_context.Process
+    orig_wait = worker.wait_for_result
+    pipe_call_index = 0
+
+    def _wrapped_pipe(duplex=False):
+        nonlocal pipe_call_index
+        pipe_call_index += 1
+        parent_conn, child_conn = orig_pipe(duplex=duplex)
+        if pipe_call_index == 1:
+            return _FailingCloseConnection(parent_conn), child_conn
+        return parent_conn, child_conn
+
+    def _capture_sync_process(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned_sync.append(proc)
+        return proc
+
+    def _record_sync_wait(process, conn, deadline):
+        sentinels_sync.append(process.sentinel)
+        res = orig_wait(process, conn, deadline)
+        decoded_sync.append(res)
+        return res
+
+    before_slots = worker.worker_slots._value
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir_sync))
+        mp.setattr(worker.spawn_context, "Pipe", _wrapped_pipe)
+        mp.setattr(worker.spawn_context, "Process", _capture_sync_process)
+        mp.setattr(worker, "wait_for_result", _record_sync_wait)
+
+        with pytest.raises(OSError) as exc_info:
+            run_in_worker(
+                _fast_ok_job,
+                "ok",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=256 * 1024 * 1024,
+            )
+
+    assert exc_info.value.errno == errno.EIO
+    assert decoded_sync == [("ok", "ok")]
+    assert len(spawned_sync) == 1
+    assert len(sentinels_sync) == 1
+    proc_sync = spawned_sync[0]
+    sentinel_sync = sentinels_sync[0]
+    gc.collect()
+    assert proc_sync._closed is True
+    assert id(proc_sync) not in worker._PROCESS_CLOSE_GUARDS
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir_sync.iterdir()) == []
+    with pytest.raises(OSError) as fstat_exc:
+        os.fstat(sentinel_sync)
+    assert fstat_exc.value.errno == errno.EBADF
+    assert multiprocessing.active_children() == []
+
+    # Subcase B: Deferred path (active_ops > 0) when connection.close() fails while watchdog kill is paused.
+    work_dir_def = tmp_path / "work_r4_1_conn_deferred"
+    work_dir_def.mkdir()
+    spawned_def = []
+    sentinels_def = []
+    watchdog_threads = set()
+    thread_errors = []
+    poll2_entered = threading.Event()
+    release_poll2 = threading.Event()
+    kill_entered = threading.Event()
+    release_kill = threading.Event()
+    orig_read_peak = worker._read_posix_peak_rss_bytes
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+    read_count = 0
+    pipe_call_index_def = 0
+
+    def _wrapped_pipe_def(duplex=False):
+        nonlocal pipe_call_index_def
+        pipe_call_index_def += 1
+        parent_conn, child_conn = orig_pipe(duplex=duplex)
+        if pipe_call_index_def == 1:
+            return _FailingCloseConnection(parent_conn), child_conn
+        return parent_conn, child_conn
+
+    def _capture_def_process(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned_def.append(proc)
+        return proc
+
+    def _sync_read_peak(pid, **kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return orig_read_peak(pid, **kwargs)
+        watchdog_threads.add(threading.current_thread())
+        poll2_entered.set()
+        assert release_poll2.wait(timeout=5.0), "Timed out waiting for rss_stop.set()"
+        raise RuntimeError("injected watchdog procfs failure during deferred connection close")
+
+    def _hooked_start_watchdog(process, mem_limit, stop_event, oom_killed, telemetry_failed=None, abort_event=None):
+        sentinels_def.append(process.sentinel)
+        orig_kill = process.kill
+
+        def _guarded_kill():
+            if threading.current_thread() in watchdog_threads:
+                kill_entered.set()
+                assert release_kill.wait(timeout=5.0), "Timed out releasing paused watchdog kill"
+            return orig_kill()
+
+        process.kill = _guarded_kill
+        orig_set = stop_event.set
+
+        def _set_and_release():
+            orig_set()
+            release_poll2.set()
+            if poll2_entered.is_set():
+                kill_entered.wait(timeout=2.0)
+
+        stop_event.set = _set_and_release
+        t = orig_start_watchdog(
+            process, mem_limit, stop_event, oom_killed, telemetry_failed, abort_event=abort_event
+        )
+        if t is not None:
+            watchdog_threads.add(t)
+        return t
+
+    def _wait_after_poll2(process, conn, deadline):
+        assert poll2_entered.wait(timeout=5.0), "Watchdog did not reach poll #2"
+        return orig_wait(process, conn, deadline)
+
+    orig_excepthook = threading.excepthook
+
+    def _capture_excepthook(args):
+        thread_errors.append(args.exc_value)
+
+    threading.excepthook = _capture_excepthook
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(tempfile, "tempdir", str(work_dir_def))
+            mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+            mp.setattr(worker, "RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS", 0.15)
+            mp.setattr(worker.spawn_context, "Pipe", _wrapped_pipe_def)
+            mp.setattr(worker.spawn_context, "Process", _capture_def_process)
+            mp.setattr(worker, "_read_posix_peak_rss_bytes", _sync_read_peak)
+            mp.setattr(worker, "_start_posix_rss_watchdog", _hooked_start_watchdog)
+            mp.setattr(worker, "wait_for_result", _wait_after_poll2)
+
+            with pytest.raises(OSError) as def_exc:
+                run_in_worker(
+                    _fast_ok_job,
+                    "unused",
+                    expected_errors=(PDFResourceLimitError,),
+                    memory_limit_bytes=256 * 1024 * 1024,
+                )
+
+        assert def_exc.value.errno == errno.EIO
+        assert len(spawned_def) == 1
+        assert len(sentinels_def) == 1
+        proc_def = spawned_def[0]
+        sentinel_def = sentinels_def[0]
+        assert kill_entered.is_set()
+        guard_def = worker._get_process_close_guard(proc_def)
+        assert guard_def is not None
+        assert guard_def._close_requested is True
+        assert proc_def._closed is False
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir_def.iterdir()) == []
+
+        release_kill.set()
+        for t in list(watchdog_threads):
+            t.join(timeout=5.0)
+            assert not t.is_alive()
+
+        assert proc_def._closed is True
+        assert id(proc_def) not in worker._PROCESS_CLOSE_GUARDS
+        with pytest.raises(OSError) as fstat_def_exc:
+            os.fstat(sentinel_def)
+        assert fstat_def_exc.value.errno == errno.EBADF
+        assert thread_errors == []
+        assert multiprocessing.active_children() == []
+    finally:
+        release_poll2.set()
+        release_kill.set()
+        for t in list(watchdog_threads):
+            t.join(timeout=2.0)
+        threading.excepthook = orig_excepthook
+
+    # Subcase C: Earlier _close_windows_job failure still removes temp dir, closes connection, closes process, releases slot.
+    stub_temp = tmp_path / "work_r4_1_job_handle_fail"
+    stub_temp.mkdir()
+    worker._write_worker_marker(str(stub_temp))
+    conn_closed = []
+    proc_closed = []
+
+    class _StubConn:
+        def close(self):
+            conn_closed.append(True)
+
+    class _StubProc:
+        pid = 424242
+        _closed = False
+
+        def close(self):
+            self._closed = True
+            proc_closed.append(True)
+
+    stub_proc = _StubProc()
+    worker._register_process_close_guard(stub_proc)
+    stub_slots = threading.BoundedSemaphore(1)
+    assert stub_slots.acquire(blocking=False)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            worker,
+            "_close_windows_job",
+            lambda _handle: (_ for _ in ()).throw(OSError(errno.EIO, "injected job handle close failure")),
+        )
+        with pytest.raises(OSError) as job_exc:
+            worker.release_worker(stub_proc, _StubConn(), str(stub_temp), stub_slots, job_handle=object())
+
+    assert job_exc.value.errno == errno.EIO
+    assert not stub_temp.exists()
+    assert conn_closed == [True]
+    assert proc_closed == [True]
+    assert id(stub_proc) not in worker._PROCESS_CLOSE_GUARDS
+    assert stub_slots._value == 1
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux Python spawn finalizer partial-close test")
+def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates(monkeypatch, tmp_path):
+    """R5 / R4-1 Part 2: Partial failure inside multiprocessing.util.close_fds() must NOT be swallowed,
+    must NOT return benign 'ok', must NOT falsely mark the guard closed or remove it from _PROCESS_CLOSE_GUARDS,
+    and must surface on both synchronous and deferred watchdog-exit paths."""
+    import errno
+    import gc
+    import multiprocessing
+    import multiprocessing.util as mp_util
+    import os
+    import threading
+
+    # Subcase A: Synchronous partial close_fds() OSError(EIO) after FD #1 before FD #2.
+    work_dir_sync = tmp_path / "work_r4_1_partial_sync"
+    work_dir_sync.mkdir()
+    spawned_sync = []
+    captured_fds_sync = []
+    decoded_sync = []
+    orig_process = worker.spawn_context.Process
+    orig_wait = worker.wait_for_result
+    orig_os_close = os.close
+    injected_sync = False
+
+    def _capture_sync_proc(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned_sync.append(proc)
+        return proc
+
+    def _record_sync_wait(process, conn, deadline):
+        finalizer_args = list(process._popen.finalizer._args)
+        assert len(finalizer_args) >= 2, f"Expected >=2 spawn finalizer FDs, got {finalizer_args!r}"
+        captured_fds_sync.extend(finalizer_args)
+        res = orig_wait(process, conn, deadline)
+        decoded_sync.append(res)
+        return res
+
+    def _faulting_close_sync(fd):
+        nonlocal injected_sync
+        if captured_fds_sync and fd == captured_fds_sync[0] and not injected_sync:
+            injected_sync = True
+            orig_os_close(fd)
+            raise OSError(errno.EIO, "injected partial close_fds EIO after FD 1")
+        return orig_os_close(fd)
+
+    before_slots = worker.worker_slots._value
+    proc_sync = None
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(tempfile, "tempdir", str(work_dir_sync))
+            mp.setattr(worker.spawn_context, "Process", _capture_sync_proc)
+            mp.setattr(worker, "wait_for_result", _record_sync_wait)
+            mp.setattr(mp_util.os, "close", _faulting_close_sync)
+
+            with pytest.raises(OSError) as sync_exc:
+                run_in_worker(
+                    _fast_ok_job,
+                    "ok",
+                    expected_errors=(PDFResourceLimitError,),
+                    memory_limit_bytes=256 * 1024 * 1024,
+                )
+
+        assert sync_exc.value.errno == errno.EIO
+        assert decoded_sync == [("ok", "ok")]
+        assert injected_sync is True
+        assert len(spawned_sync) == 1
+        proc_sync = spawned_sync[0]
+        fd1, fd2 = captured_fds_sync[0], captured_fds_sync[1]
+
+        gc.collect()
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir_sync.iterdir()) == []
+        assert proc_sync._closed is False
+        assert id(proc_sync) in worker._PROCESS_CLOSE_GUARDS
+        guard_sync = worker._get_process_close_guard(proc_sync)
+        assert guard_sync is not None
+        assert guard_sync._closed is False
+        assert guard_sync._close_requested is True
+        assert guard_sync.is_close_error(sync_exc.value) is True
+        assert guard_sync.try_enter() is False
+
+        # Confirm FD #1 closed and FD #2 remained open after partial failure.
+        with pytest.raises(OSError) as fd1_stat_exc:
+            os.fstat(fd1)
+        assert fd1_stat_exc.value.errno == errno.EBADF
+        assert os.fstat(fd2) is not None
+
+        # Repeated request_close() re-raises recorded error instead of tripping Python Finalize no-op.
+        with pytest.raises(OSError) as repeat_exc:
+            guard_sync.request_close()
+        assert repeat_exc.value is sync_exc.value
+        assert proc_sync._closed is False
+        assert id(proc_sync) in worker._PROCESS_CLOSE_GUARDS
+    finally:
+        for fd in captured_fds_sync[1:]:
+            try:
+                orig_os_close(fd)
+            except OSError:
+                pass
+        if proc_sync is None and spawned_sync:
+            proc_sync = spawned_sync[0]
+        if proc_sync is not None:
+            with worker._PROCESS_CLOSE_GUARDS_LOCK:
+                worker._PROCESS_CLOSE_GUARDS.pop(id(proc_sync), None)
+            try:
+                if proc_sync._popen is not None:
+                    proc_sync._popen.finalizer = None
+                proc_sync.close()
+            except Exception:
+                pass
+
+    assert multiprocessing.active_children() == []
+
+    # Subcase B: Deferred watchdog guard.exit() partial close_fds() OSError(EIO).
+    work_dir_def = tmp_path / "work_r4_1_partial_deferred"
+    work_dir_def.mkdir()
+    spawned_def = []
+    captured_fds_def = []
+    watchdog_threads = set()
+    thread_errors = []
+    poll2_entered = threading.Event()
+    release_poll2 = threading.Event()
+    kill_entered = threading.Event()
+    release_kill = threading.Event()
+    orig_read_peak = worker._read_posix_peak_rss_bytes
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+    orig_wait = worker.wait_for_result
+    read_count = 0
+    injected_def = False
+
+    def _capture_def_proc(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned_def.append(proc)
+        return proc
+
+    def _faulting_close_def(fd):
+        nonlocal injected_def
+        if captured_fds_def and fd == captured_fds_def[0] and not injected_def:
+            injected_def = True
+            orig_os_close(fd)
+            raise OSError(errno.EIO, "injected deferred partial close_fds EIO after FD 1")
+        return orig_os_close(fd)
+
+    def _sync_read_peak(pid, **kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return orig_read_peak(pid, **kwargs)
+        watchdog_threads.add(threading.current_thread())
+        poll2_entered.set()
+        assert release_poll2.wait(timeout=5.0)
+        raise RuntimeError("injected procfs failure to defer close")
+
+    def _hooked_start_watchdog(process, mem_limit, stop_event, oom_killed, telemetry_failed=None, abort_event=None):
+        finalizer_args = list(process._popen.finalizer._args)
+        assert len(finalizer_args) >= 2
+        captured_fds_def.extend(finalizer_args)
+        orig_kill = process.kill
+
+        def _guarded_kill():
+            if threading.current_thread() in watchdog_threads:
+                kill_entered.set()
+                assert release_kill.wait(timeout=5.0), "Timed out releasing paused watchdog kill"
+            return orig_kill()
+
+        process.kill = _guarded_kill
+        orig_set = stop_event.set
+
+        def _set_and_release():
+            orig_set()
+            release_poll2.set()
+            if poll2_entered.is_set():
+                kill_entered.wait(timeout=2.0)
+
+        stop_event.set = _set_and_release
+        t = orig_start_watchdog(
+            process, mem_limit, stop_event, oom_killed, telemetry_failed, abort_event=abort_event
+        )
+        if t is not None:
+            watchdog_threads.add(t)
+        return t
+
+    def _wait_after_poll2(process, conn, deadline):
+        assert poll2_entered.wait(timeout=5.0)
+        return orig_wait(process, conn, deadline)
+
+    orig_excepthook = threading.excepthook
+
+    def _capture_excepthook(args):
+        thread_errors.append(args.exc_value)
+
+    threading.excepthook = _capture_excepthook
+    proc_def = None
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(tempfile, "tempdir", str(work_dir_def))
+            mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+            mp.setattr(worker, "RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS", 0.15)
+            mp.setattr(worker.spawn_context, "Process", _capture_def_proc)
+            mp.setattr(worker, "_read_posix_peak_rss_bytes", _sync_read_peak)
+            mp.setattr(worker, "_start_posix_rss_watchdog", _hooked_start_watchdog)
+            mp.setattr(worker, "wait_for_result", _wait_after_poll2)
+            mp.setattr(mp_util.os, "close", _faulting_close_def)
+
+            with pytest.raises(WorkerCrashedError):
+                run_in_worker(
+                    _fast_ok_job,
+                    "unused",
+                    expected_errors=(PDFResourceLimitError,),
+                    memory_limit_bytes=256 * 1024 * 1024,
+                )
+
+            assert len(spawned_def) == 1
+            proc_def = spawned_def[0]
+            assert kill_entered.is_set()
+            assert proc_def._closed is False
+
+            release_kill.set()
+            for t in list(watchdog_threads):
+                t.join(timeout=5.0)
+                assert not t.is_alive()
+
+        assert injected_def is True
+        assert proc_def._closed is False
+        assert id(proc_def) in worker._PROCESS_CLOSE_GUARDS
+        guard_def = worker._get_process_close_guard(proc_def)
+        assert guard_def is not None
+        assert guard_def._closed is False
+        assert isinstance(guard_def._close_error, OSError)
+        assert guard_def._close_error.errno == errno.EIO
+        assert len(thread_errors) == 1
+        assert thread_errors[0] is guard_def._close_error
+        assert os.fstat(captured_fds_def[1]) is not None
+        assert worker.worker_slots._value == before_slots
+    finally:
+        release_poll2.set()
+        release_kill.set()
+        for t in list(watchdog_threads):
+            t.join(timeout=2.0)
+        threading.excepthook = orig_excepthook
+        for fd in captured_fds_def[1:]:
+            try:
+                orig_os_close(fd)
+            except OSError:
+                pass
+        if proc_def is None and spawned_def:
+            proc_def = spawned_def[0]
+        if proc_def is not None:
+            with worker._PROCESS_CLOSE_GUARDS_LOCK:
+                worker._PROCESS_CLOSE_GUARDS.pop(id(proc_def), None)
+            try:
+                if proc_def._popen is not None:
+                    proc_def._popen.finalizer = None
+                proc_def.close()
+            except Exception:
+                pass
+
+    assert multiprocessing.active_children() == []
+
+
+def test_r4_1_dual_cleanup_failure_chaining_and_close_value_error_distinction():
+    """R5 / R4-1: Verify dual cleanup error chaining in release_worker() and exact ValueError distinction
+    between running-process close failure vs benign already-closed process."""
+    import errno
+    import threading
+
+    # Case 1: Both connection.close() and process.close() raise -> error chains, slot releases, guard retained.
+    conn_err = OSError(errno.EIO, "connection close failed")
+    proc_err = OSError(errno.EIO, "process close failed")
+
+    class _BadConn:
+        def close(self):
+            raise conn_err
+
+    class _BadProc:
+        pid = 999001
+        _closed = False
+
+        def close(self):
+            raise proc_err
+
+    bad_proc = _BadProc()
+    guard_dual = worker._register_process_close_guard(bad_proc)
+    slots_dual = threading.BoundedSemaphore(1)
+    assert slots_dual.acquire(blocking=False)
+    try:
+        with pytest.raises(OSError) as dual_exc:
+            worker.release_worker(bad_proc, _BadConn(), None, slots_dual)
+        assert dual_exc.value is proc_err
+        assert dual_exc.value.__context__ is conn_err
+        assert slots_dual._value == 1
+        assert guard_dual._closed is False
+        assert guard_dual.is_close_error(proc_err) is True
+        assert id(bad_proc) in worker._PROCESS_CLOSE_GUARDS
+    finally:
+        with worker._PROCESS_CLOSE_GUARDS_LOCK:
+            worker._PROCESS_CLOSE_GUARDS.pop(id(bad_proc), None)
+
+    # Case 2: Running-process ValueError (_closed is False) must NOT be swallowed.
+    running_err = ValueError("Cannot close a process while it is still running.")
+
+    class _RunningProc:
+        pid = 999002
+        _closed = False
+
+        def close(self):
+            raise running_err
+
+    running_proc = _RunningProc()
+    guard_run = worker._register_process_close_guard(running_proc)
+    try:
+        with pytest.raises(ValueError) as run_exc:
+            guard_run.request_close()
+        assert run_exc.value is running_err
+        assert guard_run._closed is False
+        assert guard_run.is_close_error(running_err) is True
+        assert guard_run.try_enter() is False
+        assert id(running_proc) in worker._PROCESS_CLOSE_GUARDS
+        with pytest.raises(ValueError) as repeat_run_exc:
+            guard_run.request_close()
+        assert repeat_run_exc.value is running_err
+    finally:
+        with worker._PROCESS_CLOSE_GUARDS_LOCK:
+            worker._PROCESS_CLOSE_GUARDS.pop(id(running_proc), None)
+
+    # Case 3: Already-closed process (_closed is True) completes benignly and unregisters.
+    class _AlreadyClosedProc:
+        _closed = True
+
+        @property
+        def pid(self):
+            raise ValueError("process object is closed")
+
+        def close(self):
+            raise AssertionError("close() should not be called on already-closed process")
+
+    closed_proc = _AlreadyClosedProc()
+    guard_closed = worker._register_process_close_guard(closed_proc)
+    guard_closed.request_close()
+    assert guard_closed._closed is True
+    assert guard_closed._close_error is None
+    assert id(closed_proc) not in worker._PROCESS_CLOSE_GUARDS
