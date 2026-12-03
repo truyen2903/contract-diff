@@ -941,6 +941,20 @@ def _detect_pdf_geometry_runs(
                         return {}
                     if col == 0 and cand_text.endswith((".", ";")) and any(ch.isalpha() for ch in cand_text):
                         return {}
+                # A sparse line that only leads (through other sparse lines) into a new
+                # header row is the caption of the next table, not a body row of this one.
+                nxt, steps = idx + 1, 0
+                while nxt < len(node_lines) and adjacent(nxt - 1, nxt) and steps < 24:
+                    parts_n = clusters.get(nxt, ())
+                    if len(parts_n) >= 2:
+                        labels = [own_text[p[2]["start"]:p[2]["end"]].strip() for p in parts_n]
+                        if (sum(_matches_geometry_header(lbl) for lbl in labels) >= 2
+                                and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in labels if lbl)):
+                            return {}
+                        if len(project(nxt, anchor_edges, anchors)) >= min_cells:
+                            break
+                    nxt += 1
+                    steps += 1
                 return cells
             return {}
 
@@ -948,7 +962,7 @@ def _detect_pdf_geometry_runs(
         pitch_samples = []
         probe = s
         while probe + 1 < len(node_lines) and len(pitch_samples) < 6 and adjacent(probe, probe + 1):
-            if body_cells(probe, probe - 1 if probe > s else None) and body_cells(probe + 1, probe):
+            if body_cells(probe) and body_cells(probe + 1):
                 b0, b1 = node_lines[probe]["bbox"], node_lines[probe + 1]["bbox"]
                 if b0 and b1 and b1["top"] > b0["top"]:
                     pitch_samples.append(b1["top"] - b0["top"])
@@ -989,6 +1003,7 @@ def _detect_pdf_geometry_runs(
                 break
             current = row(idx, cells, width)
             prev_line_idx = idx
+            col_last_line = {c: idx for c in cells}
             while idx + 1 < len(node_lines) and adjacent(idx, idx + 1):
                 nxt_box, prev_box = node_lines[idx + 1]["bbox"], node_lines[prev_line_idx]["bbox"]
                 prev_h = (prev_box["bottom"] - prev_box["top"]) if prev_box else 0.0
@@ -999,13 +1014,24 @@ def _detect_pdf_geometry_runs(
                     and row_pitch > 1.35 * prev_h
                     and 0 < dy <= 0.80 * row_pitch
                 )
-                if not tight_wrap and body_cells(idx + 1, prev_line_idx):
+                # Only a fully evidenced body row pre-empts a wrapped continuation; sparse
+                # rows are admitted by the outer loop after the wrap test fails.
+                if not tight_wrap and body_cells(idx + 1):
                     break
                 continuation = wrap_parts(idx + 1, prev_line_idx, anchors, anchor_edges, cells, row_pitch)
                 if not continuation:
                     break
+                # A wrapped fragment must sit directly under that column's previous
+                # fragment; a line one row pitch below it starts a new physical row.
+                if nxt_box and any(
+                    (last_box := node_lines[col_last_line.get(c, prev_line_idx)]["bbox"]) is not None
+                    and nxt_box["top"] - last_box["top"] > 1.25 * max(last_box["bottom"] - last_box["top"], 1e-6)
+                    for c in continuation
+                ):
+                    break
                 for c, span in continuation.items():
                     current["cells"][c].setdefault("continuation_spans", []).append(span)
+                    col_last_line[c] = idx + 1
                 current["span"]["end"] = max(current["span"]["end"], *(sp["end"] for sp in continuation.values()))
                 idx += 1
                 prev_line_idx = idx

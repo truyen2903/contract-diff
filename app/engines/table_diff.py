@@ -567,6 +567,7 @@ def _business_key_pairs(
     is_identifier: bool = False,
     variable_cols: set[int] | None = None,
     identifying_cols: set[int] | None = None,
+    label_key: bool = False,
 ):
     variable_cols = variable_cols or set()
     identifying_cols = identifying_cols or set()
@@ -591,8 +592,9 @@ def _business_key_pairs(
             if not is_identifier and _identifying_cols_conflict_completely(old[oi0], new[ni0], id_evidence_cols):
                 continue
             # Non-identifier singleton key groups require at least one agreeing
-            # non-key evidence cell when evidence columns exist.
-            if (is_identifier or not evidence_cols
+            # non-key evidence cell when evidence columns exist. A unique, exactly equal
+            # value in a header-labelled item/description column is itself row evidence.
+            if (is_identifier or label_key or not evidence_cols
                     or any(old[oi0][c] and old[oi0][c] == new[ni0][c] for c in evidence_cols)):
                 pairs.append((oi0, ni0))
             continue
@@ -727,6 +729,11 @@ def _select_business_key(
         if len(old_frequency[k].keys() - {""}) > 1 or len(new_frequency[k].keys() - {""}) > 1
     }
     variable = variable_all & set(eligible)
+    header_labelled = {
+        k for k in identifying_cols
+        if any(h and (_IDENTIFIER_HEADER_RE.match(_norm_cell(h)) or _LABEL_HEADER_RE.match(_norm_cell(h)))
+               for h in (aligned_cols[k]["old_header"], aligned_cols[k]["new_header"]))
+    }
     best_score = None
     selected, selected_pairs = (), []
     capped = eligible[:6]
@@ -742,6 +749,7 @@ def _select_business_key(
         pairs = _business_key_pairs(
             old, new, key, evidence, old_frequency, new_frequency,
             is_identifier=is_id, variable_cols=variable_all, identifying_cols=identifying_cols,
+            label_key=len(key) == 1 and key[0] in header_labelled,
         )
         if not pairs:
             continue
@@ -1013,6 +1021,32 @@ def _align_rows(
                 matched.extend(_align_subset(old_subs[oi_anc], new_subs[nj_anc], [], check_id_conflict=False))
     else:
         matched = _align_subset(list(range(len(old_data))), list(range(len(new_data))), key_pairs, check_id_conflict=True)
+
+    # Step 3c: Summary/total rows ("Tổng cộng ...") pair by an identical, side-unique label even when
+    # every amount changed (the label is the row identity; the amounts are reported as cell edits).
+    used_old_s = {i for i, _ in matched}
+    used_new_s = {j for _, j in matched}
+
+    def _summary_label(data: list[list[str]], idx: int, side: str) -> str | None:
+        first = next((data[idx][cm[f"{side}_col"]].strip() for cm in aligned_cols
+                      if data[idx][cm[f"{side}_col"]].strip()), "")
+        return _norm_cell(first) if first and _SUMMARY_ROW_RE.match(first) else None
+
+    old_sum: dict[str, list[int]] = defaultdict(list)
+    new_sum: dict[str, list[int]] = defaultdict(list)
+    for i in range(len(old_data)):
+        lbl = _summary_label(old_data, i, "old")
+        if lbl:
+            old_sum[lbl].append(i)
+    for j in range(len(new_data)):
+        lbl = _summary_label(new_data, j, "new")
+        if lbl:
+            new_sum[lbl].append(j)
+    for lbl, o_list in old_sum.items():
+        n_list = new_sum.get(lbl, [])
+        if (len(o_list) == len(n_list) == 1 and o_list[0] not in used_old_s
+                and n_list[0] not in used_new_s):
+            matched.append((o_list[0], n_list[0]))
 
     # Step 4: Section-scoped ordinal slot pairing for blank bid-form template rows
     # (one side has a clean ordinal and ALL non-ordinal cells blank, matched within LIS section bounds).
