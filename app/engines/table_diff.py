@@ -52,10 +52,12 @@ _NON_IDENTIFYING_HEADER_RE = re.compile(
     r"tiền\s*tệ|loại\s*tiền|đồng\s*tiền|currency|"
     r"tình\s*trạng|trạng\s*thái|status|"
     r"xuất\s*xứ|hãng(?:\s*sản\s*xuất)?|nhà\s*sản\s*xuất|origin|brand|"
+    r"thông\s*số\s*kỹ\s*thuật|(?:technical\s+)?specifications?|"
     r"ghi\s*chú|notes?|remarks?)(?:\b|\s|\(|:|$)",
     re.I,
 )
 _SUMMARY_ROW_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+_STEP_PREFIX_RE = re.compile(r"^([0-9]{1,6})[.)]\s+")
 _GROUP_HEADING_LINE_RE = re.compile(
     r"^(?:[A-ZĐ][.)]\s+\S|[IVXLCDM]+[.)]\s+\S|\d+[.)]\s+[A-ZÀ-Ỹ]|"
     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Hạng\s+mục|HẠNG\s+MỤC|"
@@ -79,6 +81,11 @@ def _norm_cell(text: str) -> str:
 def _cell_text(text: str, cell: dict) -> str:
     spans = [cell["span"], *cell.get("continuation_spans", ())]
     return " ".join(text[span["start"]:span["end"]].strip() for span in spans)
+
+
+def _has_overlapping_rows(grid: dict) -> bool:
+    rows = grid["rows"]
+    return any(left["span"]["end"] > right["span"]["start"] for left, right in zip(rows, rows[1:]))
 
 
 def _cell_diff_input(text: str, cell: dict) -> str:
@@ -160,15 +167,17 @@ def _header_core(label: str) -> str:
     return " ".join(cleaned.split())
 
 
+def _has_header_labels(row: list[str]) -> bool:
+    return sum(_cell_matches_header_lexeme(cell) for cell in row) >= 2
+
+
 def _detect_header(old_rows: list[list[str]], new_rows: list[list[str]]) -> bool:
     """M8 §2.1(1): Deterministic 3-rule header detection."""
     if not old_rows or not new_rows:
         return False
     r0_o, r0_n = old_rows[0], new_rows[0]
     # Rule (c): >= 2 cells in Row 0 match the closed contract-header lexeme set on either side.
-    if sum(1 for c in r0_o if _cell_matches_header_lexeme(c)) >= 2:
-        return True
-    if sum(1 for c in r0_n if _cell_matches_header_lexeme(c)) >= 2:
+    if _has_header_labels(r0_o) or _has_header_labels(r0_n):
         return True
     # Rule (a): Old Row 0 and new Row 0 share >= 50% normalized cell labels AND Row 0 differs from Row 1 on >= 1 col
     # (guarded against pure-numeric data rows).
@@ -209,6 +218,13 @@ def _multi_row_header(rows: list[list[str]]) -> bool:
     return (has_groups and sum(_cell_matches_header_lexeme(cell) for cell in leaf) >= 2
             and _row_numeric_ratio(leaf) == 0.0
             and all(a.strip() or b.strip() for a, b in zip(top, leaf)))
+
+
+def _geometry_header_depth(rows: list[list[str]]) -> int:
+    if _multi_row_header(rows):
+        return 2
+    return int(bool(rows) and _has_header_labels(rows[0])
+               and not any(_is_pure_numeric_for_header(cell) for cell in rows[0]))
 
 
 def _column_headers(rows: list[list[str]], depth: int) -> list[str | None]:
@@ -541,6 +557,18 @@ def _classify_identifying_cols(
             label_cols.add(k)
 
     identifying_cols = identifier_cols | label_cols
+    if not identifier_cols and len(label_cols) > 1:
+        # A sparse label can anchor physical subrows even when it also
+        # appears on standalone section banners.
+        def nested_labels(rows):
+            values = {col: {i for i, row in enumerate(rows) if row[col]} for col in label_cols}
+            banners = {i for i, row in enumerate(rows) if sum(bool(value) for value in row) == 1}
+            return {(label, detail) for label in label_cols for detail in label_cols
+                    if len(values[label]) < len(values[detail])
+                    and values[label] & values[detail]
+                    and values[label] - values[detail] <= banners}
+
+        identifying_cols -= {detail for _, detail in nested_labels(old) & nested_labels(new)}
     if not identifying_cols:
         candidates = [k for k in eligible if k not in non_id_cols]
         if candidates:
@@ -958,6 +986,7 @@ def _align_rows(
                         row_scores.append(None)
                         continue
                     shared = 0.0
+                    step_similarity = 0.0
                     text_sim_ok = not require_text_sim
                     vo_scored = 0
                     vn_scored = 0
@@ -970,10 +999,21 @@ def _align_rows(
                         if ov and nv:
                             sim = _cell_token_similarity(ov, nv) if ov != nv else 1.0
                             shared += sim
+                            if not check_id_conflict and sim:
+                                old_step, new_step = _STEP_PREFIX_RE.match(ov), _STEP_PREFIX_RE.match(nv)
+                                if old_step and new_step and old_step[1] == new_step[1]:
+                                    step_similarity = _cell_token_similarity(
+                                        ov[old_step.end():], nv[new_step.end():],
+                                    )
                             if require_text_sim and c in text_sim_cols and sim >= 0.50:
                                 text_sim_ok = True
                     denom = vo_scored + vn_scored - shared
                     jacc = (shared / denom) if denom > 0 else 0.0
+                    # Within a confirmed merged-cell group, a unique numbered
+                    # step with matching text need not clear a second Jaccard
+                    # threshold over the same single populated cell.
+                    if vo_scored == vn_scored == 1:
+                        jacc = max(jacc, step_similarity)
                     row_scores.append(jacc if text_sim_ok and jacc >= threshold else None)
                 matrix.append(row_scores)
             _keep_mutual_best(matrix)
@@ -1056,10 +1096,9 @@ def _align_rows(
         ord_sorted = sorted(ordinal_idxs)
 
         def _ord_key(data: list[list[str]], idx: int, side: str) -> tuple[str, ...] | None:
-            vals = tuple(_norm_cell(data[idx][aligned_cols[c][f"{side}_col"]]).rstrip(".)") for c in ord_sorted)
-            if not any(vals) or not all(not v or any(ch.isalnum() for ch in v) for v in vals):
-                return None
-            return vals if any(any(ch.isalnum() for ch in v) for v in vals) else None
+            raw = (_norm_cell(data[idx][aligned_cols[c][f"{side}_col"]]) for c in ord_sorted)
+            vals = tuple(value.rstrip(".)") or value for value in raw)
+            return vals if any(vals) else None
 
         def _is_blank_ord_slot(data: list[list[str]], idx: int, side: str) -> bool:
             return _ord_key(data, idx, side) is not None and all(
@@ -1092,7 +1131,12 @@ def _align_rows(
                     n_list = n_by_ord.get(ok, ())
                     if len(o_list) == len(n_list) == 1:
                         oi0, nj0 = o_list[0], n_list[0]
-                        if _is_blank_ord_slot(old_data, oi0, "old") or _is_blank_ord_slot(new_data, nj0, "new"):
+                        old_blank = _is_blank_ord_slot(old_data, oi0, "old")
+                        new_blank = _is_blank_ord_slot(new_data, nj0, "new")
+                        # Punctuation placeholders only identify another
+                        # blank slot with the same marker in this section.
+                        clean_ordinal = all(not value or any(ch.isalnum() for ch in value) for value in ok)
+                        if (old_blank and new_blank) or (clean_ordinal and (old_blank or new_blank)):
                             matched.append((oi0, nj0))
                             used_old.add(oi0)
                             used_new.add(nj0)
@@ -1191,6 +1235,14 @@ def _diff_single_grid(
     """
     old_text = old_node["own_text"]
     new_text = new_node["own_text"]
+
+    # Row intervals can overlap when a merged cell wraps past the next
+    # physical row. Evaluate each row using only the text it owns.
+    def row_texts(text, grid, cells):
+        if _has_overlapping_rows(grid):
+            return [" ".join(value for value in row if value) for row in cells]
+        return [text[row["span"]["start"]:row["span"]["end"]] for row in grid["rows"]]
+
     old_cell_texts = [
         [_cell_text(old_text, c) for c in r["cells"]]
         for r in old_grid["rows"]
@@ -1254,10 +1306,26 @@ def _diff_single_grid(
         }
         return overflow_res, [], summary, stable_fallback
 
+    old_row_texts = row_texts(old_text, old_grid, old_cell_texts)
+    new_row_texts = row_texts(new_text, new_grid, new_cell_texts)
+
     # Step 3: Header detection, column alignment, business key selection, row alignment + Fenwick LIS
-    has_header = old_multi or new_multi or _detect_header(old_cell_texts, new_cell_texts)
-    old_start = 2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts) if new_multi else has_header)
-    new_start = 2 if new_multi else int(_detect_header(new_cell_texts, new_cell_texts) if old_multi else has_header)
+    old_geometry = old_grid["delimiter"] == "PDF_GEOMETRY"
+    new_geometry = new_grid["delimiter"] == "PDF_GEOMETRY"
+    if old_geometry or new_geometry:
+        # PDF fragments can start mid-table. Infer each side independently
+        # from labels, without treating a numeric row below as header evidence.
+        old_start = _geometry_header_depth(old_cell_texts) if old_geometry else (
+            2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts))
+        )
+        new_start = _geometry_header_depth(new_cell_texts) if new_geometry else (
+            2 if new_multi else int(_detect_header(new_cell_texts, new_cell_texts))
+        )
+    else:
+        has_header = old_multi or new_multi or _detect_header(old_cell_texts, new_cell_texts)
+        old_start = 2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts) if new_multi else has_header)
+        new_start = 2 if new_multi else int(_detect_header(new_cell_texts, new_cell_texts) if old_multi else has_header)
+    has_header = bool(old_start or new_start)
     old_data = old_cell_texts[old_start:]
     new_data = new_cell_texts[new_start:]
     columns = _align_columns(old_data, new_data, _column_headers(old_cell_texts, old_start),
@@ -1486,12 +1554,12 @@ def _diff_single_grid(
         for i in range(len(old_data)):
             og_idx = i + old_start
             og_row = old_grid["rows"][og_idx]
-            old_line = old_text[og_row["span"]["start"] : og_row["span"]["end"]]
+            old_line = old_row_texts[og_idx]
             if i in matched_by_old:
                 j = matched_by_old[i]
                 ng_idx = j + new_start
                 ng_row = new_grid["rows"][ng_idx]
-                new_line = new_text[ng_row["span"]["start"] : ng_row["span"]["end"]]
+                new_line = new_row_texts[ng_idx]
                 moved = (i, j) not in stable_data
                 row_key = (
                     " | ".join(old_data[i][aligned_cols[k]["old_col"]] for k in key_idxs)
@@ -1682,7 +1750,7 @@ def _diff_single_grid(
                 continue
             ng_idx = j + new_start
             ng_row = new_grid["rows"][ng_idx]
-            new_line = new_text[ng_row["span"]["start"] : ng_row["span"]["end"]]
+            new_line = new_row_texts[ng_idx]
             table_base_prio = max_priority(table_base_prio, "HIGH")
             row_prio = "HIGH"
             row_warns = {"TABLE_REQUIRES_MANUAL_REVIEW"}
@@ -1883,13 +1951,14 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
             previous_end = heading_span["end"]
         for grid in node.get("table_grids", ()):
             raw_rows = [[_cell_text(text, cell) for cell in row["cells"]] for row in grid["rows"]]
-            depth = 2 if _multi_row_header(raw_rows) else 1
+            depth = (_geometry_header_depth(raw_rows) if grid["delimiter"] == "PDF_GEOMETRY"
+                     else 2 if _multi_row_header(raw_rows) else 1)
             col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []
             rows = [[_norm_cell(c) for c in row] for row in raw_rows]
             body_rows = rows[depth:] if len(rows) > depth else rows[1:]
             values = set().union(*body_rows) - {""} if body_rows else (set().union(*rows) - {""})
             first = ({_norm_cell(h) for h in col_hdrs if h} | {_header_core(h) for h in col_hdrs if h}) - {""}
-            if not first and rows:
+            if depth and not first and rows:
                 first = set(rows[0]) - {""}
             hdr_toks = {tok for h in first for tok in re.findall(r"\w+", h)}
             features = {
@@ -2087,7 +2156,8 @@ def evaluate_table_diffs(
                 }
                 exclude_old.extend(_panel_exclude_spans(og, changed_rh))
                 exclude_new.extend(_panel_exclude_spans(ng, changed_rh))
-                if not og.get("panel_spans") and not ng.get("panel_spans"):
+                if not (og.get("panel_spans") or ng.get("panel_spans")
+                        or _has_overlapping_rows(og) or _has_overlapping_rows(ng)):
                     projections.append((og, ng, stable_rows))
             agg_prio = max_priority(agg_prio, summary["priority"])
             agg_warns |= summary["warnings"]

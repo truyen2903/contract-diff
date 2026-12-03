@@ -29,3 +29,15 @@ In pair 11 (`shifts`), two rows with identical non-ordinal content swap identity
 ## Whole-node deleted/added tables (DEV pair 12)
 
 In pair 12 (`12-doi-soat`), the missed `trial` table (`120 -> 150` edit) is now detected and diffed (`2/4` tables, `7/0/21` cells). The remaining 21 missed cells belong to `retired` (9 deleted cells) and `introduced` (12 added cells), which reside in unpaired `DELETED`/`ADDED` article nodes and have no paired structured table diff under the current scorer (`experiments/blitz/README.md`).
+
+# T7 blockers
+
+## Row identity exists only in the edit lineage (DEV pairs 20 and 23)
+
+Pair 20 has one fully rewritten and reordered row whose old outcome column was removed. Pair 23 has two populated quotes replacing blank template lines with no shared business key or row text. Exact keys, matched row content and surrounding order supply no unique link in these cases. The engine reports the affected rows as `DELETED` and `ADDED` with `needs_review`, preserving the numeric values. The oracle still expects the generator's in-place mappings. The page evidence is in [T7 findings](results/t7-findings.md).
+
+## Empty physical rows in a bid form (DEV pair 18)
+
+Page 1 has ruled rows with no text in any column. The job's text geometry cannot represent those rows, and they contain no expected cell edits. Cell scoring can be exact while the strict row-mapping verdict still fails.
+
+The whole-node gap for pairs 12 and 16 is resolved in scorer v2. Each pair gains 21 correctly scored cells on the archived pre-T7 engine as well as on the T7 candidate.

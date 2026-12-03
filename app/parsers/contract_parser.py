@@ -76,6 +76,7 @@ _GROUP_HEADING_RE = re.compile(
     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
 )
 _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
+_TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
 _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
 
 
@@ -1038,6 +1039,47 @@ def _detect_pdf_geometry_runs(
             rows.append(current)
             prev_accepted_idx = prev_line_idx
             idx += 1
+
+        # A numbered column can have its own row baselines beside a vertically
+        # merged label. Attach tightly spaced label fragments to their owner
+        # even when the next numbered row has already started in another column.
+        physical_rows = []
+        owner = step_col = step = None
+        for current in rows:
+            occupied = {cell["col_index"]: cell for cell in current["cells"]
+                        if cell["span"]["start"] < cell["span"]["end"]}
+            steps = []
+            for col, cell in occupied.items():
+                span = cell["span"]
+                match = _TABLE_STEP_RE.match(own_text[span["start"]:span["end"]])
+                if match:
+                    steps.append((col, int(match[1])))
+            if len(steps) == 1 and steps[0][1] == 1 and any(c < steps[0][0] for c in occupied):
+                step_col, step = steps[0]
+                owner = current
+            elif owner is not None and steps == [(step_col, step + 1)] and not any(c < step_col for c in occupied):
+                step += 1
+            elif owner is not None and step > 1 and not steps and len(occupied) == 1:
+                col, cell = next(iter(occupied.items()))
+                owner_cell = owner["cells"][col]
+                original = owner_cell["span"]
+                if col < step_col and original["start"] < original["end"]:
+                    parts = owner_cell.get("continuation_spans") or [original]
+                    prev_line = bisect_right(line_starts, parts[-1]["start"]) - 1
+                    curr_line = bisect_right(line_starts, cell["span"]["start"]) - 1
+                    continuation = wrap_parts(curr_line, prev_line, anchors, anchor_edges, {col: original})
+                    if continuation:
+                        owner_cell.setdefault("continuation_spans", []).extend(
+                            [cell["span"], *cell.get("continuation_spans", ())]
+                        )
+                        owner["span"]["end"] = current["span"]["end"]
+                        continue
+                owner = None
+            else:
+                owner = None
+            physical_rows.append(current)
+        rows = physical_rows
+
         header_depth = 1
         if hdr_anchored and len(rows) >= 2 and _is_col_index_row_spans(rows[1], own_text):
             header_depth = 2
@@ -1092,7 +1134,7 @@ def _detect_pdf_geometry_runs(
             current["row_index"] = i
         found.append((list(range(first, idx)), {
             "delimiter": "PDF_GEOMETRY",
-            "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
+            "span": {"start": rows[0]["span"]["start"], "end": max(r["span"]["end"] for r in rows)},
             "col_count": width,
             "rows": rows,
             "_header_depth": header_depth,
@@ -1144,12 +1186,13 @@ def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=N
     for grid in grids:
         depth = grid.pop("_header_depth", 0)
         col_anchors = grid.pop("_col_anchors", None)
-        signature = header(grid, depth) if depth else ()
+        label_depth = depth - 1 if depth == 2 and _is_col_index_row_spans(grid["rows"][1], own_text) else depth
+        signature = header(grid, label_depth) if label_depth else ()
         if signature and not looks_like_header(signature):
             signature = ()
         if merged and grid["col_count"] == merged[-1]["col_count"]:
             previous = merged[-1]
-            end_line = bisect_left(line_starts, previous["rows"][-1]["span"]["end"]) - 1
+            end_line = bisect_left(line_starts, previous["span"]["end"]) - 1
             start_line = bisect_left(line_starts, grid["span"]["start"])
             gap = node_lines[end_line + 1:start_line]
             end_page = node_lines[end_line]["page_number"]

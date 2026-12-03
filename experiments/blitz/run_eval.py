@@ -82,10 +82,11 @@ def in_box(box, x, y):
 class SourceIndex:
     """Resolve compact own-text spans to fixture locations using parsed line coordinates."""
 
-    def __init__(self, parsed, pages, panels):
+    def __init__(self, parsed, pages, panels, *, scorer_version=1):
         self.lines = parsed["lines"]
         self.words = {page["page_number"]: page.get("line_words") for page in pages}
         self.starts = [line["clean_start"] for line in self.lines]
+        self.scorer_version = scorer_version
         self.panels = defaultdict(list)
         for panel in panels:
             self.panels[panel["page"]].append(panel)
@@ -120,6 +121,14 @@ class SourceIndex:
         right_offset = left_offset + span["end"] - span["start"]
         words = self.words.get(line["page_number"])
         if not words or not words[line["line_index"]]:
+            # Extraction omits word boxes for single-cell lines. A full-line
+            # cell still has direct geometric evidence if its box fits one column.
+            box = line.get("bbox")
+            if (self.scorer_version >= 2 and box and left_offset == 0
+                    and right_offset == len(line["text"])):
+                hits = [column for column, (left, right) in panel["columns"].items()
+                        if left <= box["x0"] < box["x1"] <= right]
+                return hits[0] if len(hits) == 1 else None
             return None
         cols = set()
         cursor = 0
@@ -201,9 +210,35 @@ class Grid:
         return self.node["own_text"][span["start"]:span["end"]]
 
 
-def collect(truth, result, parsed, pages):
-    sources = {side: SourceIndex(parsed[side], pages[side], truth["layout"][side]) for side in SIDES}
+def _collect_unmatched_node(grid, side, tables, rows, columns, changes):
+    def directional(value):
+        return (value, None) if side == "old" else (None, value)
+
+    tables.add(directional(grid.table_id()))
+    for col in range(grid.grid["col_count"]):
+        columns.add(directional(grid.column_id(col)))
+    for row in grid.grid["rows"]:
+        span = row["span"]
+        panel, key = grid.source_index.row(grid.node, span)
+        if key is None and panel and "header_bottom" in panel:
+            line, _ = grid.source_index.locate(grid.node, span)
+            box = line["bbox"]
+            if (box["top"] + box["bottom"]) / 2 < panel["header_bottom"]:
+                continue
+        rows.add(directional(grid.row_id(span)))
+        for cell in row["cells"]:
+            col, cell_span = cell["col_index"], cell["span"]
+            value = grid.cell_value(span, col, cell_span)
+            if canonical(value):
+                address = grid.address(span, col, cell_span)
+                changes.add(cell_signature(*directional(address), *directional(value)))
+
+
+def collect(truth, result, parsed, pages, *, scorer_version=1):
+    sources = {side: SourceIndex(parsed[side], pages[side], truth["layout"][side],
+                                 scorer_version=scorer_version) for side in SIDES}
     grids = {side: {} for side in SIDES}
+    grids_by_node = {side: defaultdict(list) for side in SIDES}
     parsed_counts = {}
     for side in SIDES:
         side_grids = grids[side]
@@ -211,6 +246,7 @@ def collect(truth, result, parsed, pages):
             for i, grid in enumerate(node.get("table_grids", ())):
                 key = node["node_id"], i
                 side_grids[key] = Grid(sources[side], node, grid, f"{side}:{key[0]}:{key[1]}")
+                grids_by_node[side][key[0]].append(side_grids[key])
         mapped = Counter(grid.table for grid in side_grids.values() if grid.table)
         parsed_counts[side] = {"grids": len(side_grids), "grounded_by_table": dict(mapped),
                                "unresolved_grids": len(side_grids) - sum(mapped.values())}
@@ -218,6 +254,11 @@ def collect(truth, result, parsed, pages):
     tables, rows, columns, changes = set(), set(), set(), set()
     reports = []
     for alignment in result["alignments"]:
+        if scorer_version >= 2:
+            for side, other, category in (("old", "new", "DELETED"), ("new", "old", "ADDED")):
+                if alignment.get("category") == category and alignment.get(f"{other}_node_id") is None:
+                    for grid in grids_by_node[side].get(alignment.get(f"{side}_node_id"), ()):
+                        _collect_unmatched_node(grid, side, tables, rows, columns, changes)
         for diff in alignment.get("table_diffs", ()):
             i = diff["table_index"]
             node_ids = {side: alignment.get(f"{side}_node_id") for side in SIDES}
@@ -281,7 +322,7 @@ def score(truth, predicted):
                                    for key, value in (("tables", tables), ("rows", rows), ("columns", cols))}}
 
 
-def run_job(truth, tree):
+def run_job(truth, tree, *, scorer_version=1):
     from app.core import config, jobs
     from app.engines.alignment_budget import AlignmentBudget
     from app.extractors.pdf_extractor import extract_pdf
@@ -313,7 +354,9 @@ def run_job(truth, tree):
         start = time.perf_counter()
         result = jobs.compare_structured_pdf_files(*(paths[side] for side in SIDES))
         wall = time.perf_counter() - start
-    tables, rows, columns, changes, grid_counts, reports = collect(truth, result, parsed, layout_pages)
+    tables, rows, columns, changes, grid_counts, reports = collect(
+        truth, result, parsed, layout_pages, scorer_version=scorer_version,
+    )
     counts = Counter()
     for budget_usage in usage.values():
         counts.update(budget_usage)
@@ -332,11 +375,11 @@ def run_job(truth, tree):
             "engine_table_diffs": reports, **score(truth, (tables, rows, columns, changes))}
 
 
-def worker(truth_path, tree):
+def worker(truth_path, tree, scorer_version):
     resource.setrlimit(resource.RLIMIT_AS, (LIMIT_BYTES, LIMIT_BYTES))
     truth = load_truth(truth_path)
     try:
-        report = run_job(truth, tree)
+        report = run_job(truth, tree, scorer_version=scorer_version)
     except Exception:
         report = {"success": False, "error": traceback.format_exc(),
                   **score(truth, (set(), set(), set(), set()))}
@@ -344,14 +387,15 @@ def worker(truth_path, tree):
     print(json.dumps(report, ensure_ascii=False))
 
 
-def run_pair(path, tree, timeout):
+def run_pair(path, tree, timeout, scorer_version=1):
     truth = load_truth(path)
     hashes = {side: hashlib.sha256((ROOT / "pairs" / truth["pair"] / f"{side}.pdf").read_bytes()).hexdigest()
               for side in SIDES}
     start = time.perf_counter()
     env = {**os.environ, "PYTHONPATH": str(tree), "PYTHONUTF8": "1", "TMPDIR": str(ROOT)}
     try:
-        child = subprocess.run([sys.executable, "-B", "-P", __file__, "--tree", str(tree), "--worker", str(path)],
+        child = subprocess.run([sys.executable, "-B", "-P", __file__, "--tree", str(tree), "--worker", str(path),
+                                "--scorer-version", str(scorer_version)],
                                cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout, check=True)
         report = json.loads(child.stdout)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError) as error:
@@ -396,13 +440,14 @@ def main():
     parser.add_argument("--dev-only", action="store_true", help="run only pairs with holdout: false")
     parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
     parser.add_argument("--timeout", type=float, default=90)
+    parser.add_argument("--scorer-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     tree = args.tree.resolve()
     if not (tree / "app" / "core" / "jobs.py").is_file():
         parser.error(f"missing app/core/jobs.py in {tree}")
     if args.worker:
-        worker(args.worker, tree)
+        worker(args.worker, tree, args.scorer_version)
         return
     if not args.label or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.label):
         parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
@@ -411,10 +456,10 @@ def main():
         paths = [path for path in paths if not load_truth(path)["holdout"]]
     if not paths:
         parser.error("no ground truth files found; run gen_pairs.py first")
-    pairs = [run_pair(path, tree, args.timeout) for path in paths]
+    pairs = [run_pair(path, tree, args.timeout, args.scorer_version) for path in paths]
     revision = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], cwd=ROOT,
                               text=True, capture_output=True)
-    result = {"schema_version": 1, "label": args.label, "tree": str(tree),
+    result = {"schema_version": 1, "scorer_version": args.scorer_version, "label": args.label, "tree": str(tree),
               "git_head": revision.stdout.strip() if revision.returncode == 0 else None,
               "aggregate": {split: aggregate(subset) for split, subset in (
                   ("all", pairs), ("dev", [p for p in pairs if not p["holdout"]]),
