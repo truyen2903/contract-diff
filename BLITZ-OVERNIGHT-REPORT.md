@@ -7,21 +7,20 @@ formal Independent Gate 6 and the SEC15B Linux blocker are untouched. Real-world
 
 ## 1. Headline (read this first)
 
-| Measurement | Baseline `cfee62a` | Candidate `676ad89` | Notes |
+| Measurement | Baseline `cfee62a` | Candidate `c6c2ab0` | Notes |
 |---|---:|---:|---|
-| Synthetic + real-derived DEV pairs 01–24, cell F1 (scorer v2) | 0.308 | **0.970** | Used to find and fix bugs → NOT evidence of generalization |
-| **Holdout3 pairs 25–32, cell F1 (scorer v2)** | 0.000 | **0.397** (P 0.336, R 0.484) | 8 NEW public tables, never seen before final run |
-| Holdout3, scorer v1 | 0.000 | 0.391 (P 0.331, R 0.478) | Reported both scorers so the choice was not made after seeing holdout |
-| Full test suite | 1630 pass / 2 flaky fail | **1677 pass / 1 known-flaky fail** / 5 skipped | Flaky: `test_layer_a_os_memory_limit_enforced_before_job_execution` (timing race, see 6) |
+| DEV pairs 01–32, cell F1 (scorer v2) | 0.308 | **0.970 (01–24) / 0.876 (25–32)** | Used to find and fix bugs → NOT evidence of generalization |
+| **Holdout4 pairs 33–40, cell F1, scorer v2** | 0.000 | **0.773** (P 0.812, R 0.737; TP 403 / FP 93 / FN 144, gold 547) | 8 NEW public tables, built by a non-implementing agent, evaluated ONCE on the final candidate, aggregate only |
+| Holdout4, scorer v1 | 0.000 | **0.592** (P 0.801, R 0.470; TP 257 / FP 64 / FN 290) | Both scorers reported; v2 was introduced and independently reviewed before holdout4 existed |
+| Full test suite | 1630 pass / 2 flaky fail | **1708 pass / 1 known-flaky fail** / 5 skipped | Flaky: `test_layer_a_os_memory_limit_enforced_before_job_execution` (timing race, see 6) |
 | Frontend (typecheck, lint, vitest) | n/a | pass, 49 tests | New table grid view + HTML export |
 
-**Real-world target (F1 ≥ 0.80 on a representative new holdout) was NOT reached.** On unseen real tables the candidate is
-~0.40. Fixes generalized well to the failure classes already seen (DEV 0.97) but not to new ones. Holdout3 has now been used for
-diagnosis and is being converted to DEV; a fresh holdout4 source set was collected (`real_contracts_h4/`) but not yet built or evaluated.
-Do not quote 0.97 as accuracy.
-
-Progression of the real-table score (pairs 17–24, built from public tender tables): 0.153 (candidate at `99c73d3`) → 0.766 → 0.919
-(these were development sets after being used for diagnosis).
+**Real-world target (F1 ≥ 0.80 on a representative new holdout) was NOT reached: 0.773 (v2) / 0.592 (v1).** Progression of the
+score on genuinely unseen real-table sets: holdout2 0.153 → holdout3 0.397 → holdout4 0.773 (each set was unseen when measured, then used for
+diagnosis and turned into DEV; the candidate was improved between measurements, so these are different candidates on different sets, not one stable number).
+Holdout3/4 were measured in aggregate (pairs 25–32 were separated out of the combined harness aggregate by subtraction; both numbers are reproducible from
+`results/candidate-h4-v{1,2}.json` minus the 25–32 per-pair results). The v1/v2 gap (0.59 vs 0.77) is real: v1 fails to credit cells of wholly added/deleted
+nodes and uses a stricter column grounding; neither was tuned on holdout4. Do not quote 0.97 as accuracy. Eight tables is a small sample: no overall accuracy claim.
 
 ## 2. What was built
 
@@ -41,12 +40,12 @@ Progression of the real-table score (pairs 17–24, built from public tender tab
 * **Regression tests added:** `tests/test_table_diff_blitz.py`, `test_table_diff_review.py`, `test_table_diff_real.py`, `test_table_diff_t9.py`,
   new cases in `tests/test_layout_cleaner.py`, and frontend vitest cases. No existing test expectation was edited (checked at each commit).
 
-## 3. Accuracy detail (all numbers are raw harness output in `experiments/blitz/results/`)
+## 3. Accuracy detail (all numbers are raw harness output in `experiments/blitz/results/`; rows below are the earlier `676ad89` state, final numbers are in section 1)
 
 | Run (scorer v2 unless noted) | Pairs | P | R | F1 | Files |
 |---|---|---:|---:|---:|---|
 | baseline `cfee62a` | 01–24 | 0.227 | 0.476 | 0.308 | `baseline-int-final-v2.json` |
-| candidate `676ad89` | 01–24 | 0.959 | 0.982 | 0.970 | `candidate-final-v2.json` |
+| candidate `676ad89` | 01–24 | 0.959 | 0.982 | 0.970 | `candidate-final-v2.json` (state at `676ad89`) |
 | baseline | holdout3 25–32 | 0.000 | 0.000 | 0.000 | same files (aggregate only) |
 | candidate | holdout3 25–32 | 0.336 | 0.484 | 0.397 | same files (aggregate only; TP 228 / FP 451 / FN 243) |
 
@@ -112,11 +111,13 @@ Screenshots and an exported report: `experiments/blitz/results/ui/` (synthetic a
 ## 8. Commits (local, in order)
 
 `8ceff57` harness+baseline · `4a6b83d` T2 table fixes · `a7d854f` diverse pairs · `99c73d3` T4 (agy) · `3b336f3` holdout2 · `b5bebc9` layer attribution ·
-`940b980`,`ef57a17` T6 WIP (agy carbon/opus) · `05f671b` T7 + scorer v2 · `184d26b` holdout3 · `d3a691a` frontend table view · `676ad89` T9 · `5795dd0` final measurements.
+`940b980`,`ef57a17` T6 WIP (agy carbon/opus) · `05f671b` T7 + scorer v2 · `184d26b` holdout3 · `d3a691a` frontend table view · `676ad89` T9 · `5795dd0` measurements · `756a825` report · `2b1bb6b` attribution 25-32 · `cd11bf8` holdout4 (unevaluated until final) · `1b63fca` T10 (same-page joins, wrap pitch, anchors, staggered baselines) · `c6c2ab0` T11 (guards from review R1–R3).
 
 ## 9. Next steps (checkpoint)
 
-1. Layer attribution of holdout3 25–32 (in progress, `results/layer_attribution_25-32.md`), then fix the top general causes; holdout3 becomes DEV.
-2. Build holdout4 from `real_contracts_h4/` (collected, unbuilt) with a non-implementing agent; evaluate once, aggregate only.
-3. A synthetic holdout (≥0.85 target) does not exist yet: the earlier synthetic holdout became DEV when it was used.
-4. Decide on the two flaky tests; then run the mandatory gates and the independent Gate 6 review; resolve SEC15B separately.
+1. Holdout4 33–40 has now been measured; per the owner's rule it becomes DEV. Next: layer attribution on 33–40 (`diagnose_layers.py`), fix general causes
+   (expected remaining classes: recall 0.74, FN 144), then a fresh holdout5 from new sources (`real_contracts_h4/` is exhausted; more public documents must be collected).
+2. Known open engine items: 26 (61 of the remaining 93 FP on 25–32: group heading + note before a repeated header keeps fragments apart), 28/31 row alignment when the key is the edited
+   free-text column, 27 two cell misses, borderless rowspan label (2 FP per pair on 01–08), two same-header tables ≲160 pt apart on one page collapsing into one diff (pre-existing).
+3. A synthetic holdout (≥0.85 target) does not exist: the earlier synthetic holdout was consumed as DEV. Build a new one with a non-implementing agent if needed.
+4. Decide on the two flaky tests; then run the mandatory gates and the independent Gate 6 review; resolve SEC15B separately. Do not merge this candidate before that.
