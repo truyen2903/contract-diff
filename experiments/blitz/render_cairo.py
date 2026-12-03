@@ -78,7 +78,7 @@ def draw_table(ctx, table, y, page):
     classes = table.get("class", "").split()
     for i, h, x0, x1, layout, heading, italic in cells:
         rect = (x0, tops[i], x1 - x0, tops[i + h] - tops[i])
-        if heading:
+        if heading and "plain" not in classes:
             bg = (.91, .94, .90) if "revised" in classes else (.91, .93, .95)
             ctx.set_source_rgb(*bg)
             ctx.rectangle(*rect)

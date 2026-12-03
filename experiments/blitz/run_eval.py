@@ -22,6 +22,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_pairs import KINDS, ROOT, SIDES, canonical, change_kind
 
 LIMIT_BYTES = 8 * 1024**3
+SPLIT_OVERRIDES = ROOT / "ground_truth" / "splits" / "dev2.json"
+
+
+def load_truth(path):
+    truth = json.loads(path.read_text(encoding="utf-8"))
+    overrides = json.loads(SPLIT_OVERRIDES.read_text(encoding="utf-8"))
+    if truth["pair"] in overrides:
+        truth["holdout"] = overrides[truth["pair"]]["holdout"]
+    return truth
 
 
 def metrics(tp, fp, fn):
@@ -324,7 +333,7 @@ def run_job(truth, tree):
 
 def worker(truth_path, tree):
     resource.setrlimit(resource.RLIMIT_AS, (LIMIT_BYTES, LIMIT_BYTES))
-    truth = json.loads(truth_path.read_text(encoding="utf-8"))
+    truth = load_truth(truth_path)
     try:
         report = run_job(truth, tree)
     except Exception:
@@ -335,7 +344,7 @@ def worker(truth_path, tree):
 
 
 def run_pair(path, tree, timeout):
-    truth = json.loads(path.read_text(encoding="utf-8"))
+    truth = load_truth(path)
     hashes = {side: hashlib.sha256((ROOT / "pairs" / truth["pair"] / f"{side}.pdf").read_bytes()).hexdigest()
               for side in SIDES}
     start = time.perf_counter()
@@ -383,7 +392,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--label")
-    parser.add_argument("--dev-only", action="store_true", help="run only DEV pairs 01–05")
+    parser.add_argument("--dev-only", action="store_true", help="run only pairs with holdout: false")
     parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
     parser.add_argument("--timeout", type=float, default=90)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
@@ -398,7 +407,7 @@ def main():
         parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
     paths = sorted((ROOT / "ground_truth").glob("*.json"))
     if args.dev_only:
-        paths = [path for path in paths if re.match(r"0[1-5]-", path.name)]
+        paths = [path for path in paths if not load_truth(path)["holdout"]]
     if not paths:
         parser.error("no ground truth files found; run gen_pairs.py first")
     pairs = [run_pair(path, tree, args.timeout) for path in paths]
