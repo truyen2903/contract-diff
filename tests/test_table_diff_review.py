@@ -400,4 +400,109 @@ def test_generalization_three_page_top_table_header_not_masked_by_layout_cleaner
     assert not any(line["masked"] for line in doc["lines"])
 
 
+# --- T6 Review Finding F2 ---
+def test_t6_f2_replaced_item_not_paired_via_unit_key_or_step3b_and_numeric_edits_kept():
+    """Replaced item (Sand -> Brick) sharing Unit and Price must stay DELETED+ADDED, while numeric edits pair."""
+    # 1. Exact reviewer repro: Item | Unit | Price
+    old = _text(
+        "Điều 1. Bảng giá\n"
+        "Item | Unit | Price\n"
+        "Cement | bag | 10\n"
+        "Sand | m3 | 20\n"
+        "Gravel | m3 | 30"
+    )
+    new = _text(
+        "Điều 1. Bảng giá\n"
+        "Item | Unit | Price\n"
+        "Cement | bag | 10\n"
+        "Brick | m3 | 20\n"
+        "Gravel | m3 | 30"
+    )
+    diff, = _compare(old, new)
+    assert diff["key_columns"] == [0]
+    assert diff["review_priority"] == "HIGH"
+    assert diff["needs_review"] is True
+    by_status = {(r["status"], r["row_key"]) for r in diff["rows"]}
+    assert ("DELETED", "Sand") in by_status
+    assert ("ADDED", "Brick") in by_status
+    assert all(r["status"] != "MODIFIED" for r in diff["rows"])
+
+    # 2. Step 3b & duplicate-category leftover: 4+ non-identifying columns agree while item label differs completely
+    old_4col = _text(
+        "Điều 1. Bảng vật tư\n"
+        "Nhóm | Hạng mục | ĐVT | SL | Đơn giá\n"
+        "Phần thô | Xi măng | bao | 1 | 10\n"
+        "Phần thô | Cát xây | m3 | 1 | 20\n"
+        "Hoàn thiện | Sơn lót | thùng | 2 | 50"
+    )
+    new_4col = _text(
+        "Điều 1. Bảng vật tư\n"
+        "Nhóm | Hạng mục | ĐVT | SL | Đơn giá\n"
+        "Phần thô | Xi măng | bao | 1 | 10\n"
+        "Phần thô | Gạch ống | m3 | 1 | 20\n"
+        "Hoàn thiện | Sơn lót | thùng | 2 | 50"
+    )
+    diff4, = _compare(old_4col, new_4col)
+    statuses4 = [r["status"] for r in diff4["rows"]]
+    assert statuses4.count("DELETED") == 1
+    assert statuses4.count("ADDED") == 1
+    assert "MODIFIED" not in statuses4
+
+    # 3. Numeric change detection preserved (both exact item and edited item with token overlap)
+    old_num = _text(
+        "Điều 1. Bảng giá\n"
+        "Item | Unit | Price\n"
+        "Cement | bag | 10\n"
+        "Sand grade A | m3 | 20\n"
+        "Gravel | m3 | 30"
+    )
+    new_num = _text(
+        "Điều 1. Bảng giá\n"
+        "Item | Unit | Price\n"
+        "Cement | bag | 10\n"
+        "Sand grade B | m3 | 25\n"
+        "Gravel | m3 | 35"
+    )
+    diff_num, = _compare(old_num, new_num)
+    mod_rows = [r for r in diff_num["rows"] if r["status"] == "MODIFIED"]
+    assert len(mod_rows) == 2
+    changed_cols = [sorted(c["col_index_old"] for c in r["cell_diffs"]) for r in mod_rows]
+    assert changed_cols == [[0, 2], [2]]
+
+
+# --- T6 Review Finding F3 ---
+def test_t6_f3_renamed_group_heading_between_rows_restores_high_priority_and_review():
+    """Renaming an intra-table group heading ('B. Hardware' -> 'C. Software') restores HIGH/needs_review
+    without fusing the group heading into any cell."""
+    def make_pdf(heading):
+        lines = [
+            (100, [(50, "Điều 1. Bảng giá")]),
+            (120, [(50, "Mã"), (180, "Mô tả"), (340, "Đơn giá")]),
+            (132, [(50, "A1"), (180, "Khay tre"), (340, "100")]),
+            (144, [(50, "A2"), (180, "Cốc sứ"), (340, "200")]),
+            (155, [(50, heading)]),
+            (167, [(50, "B1"), (180, "Ốc vít"), (340, "300")]),
+            (179, [(50, "B2"), (180, "Đai ốc"), (340, "400")]),
+        ]
+        return parse_contract_pages([_pdf_page(1, lines)], "PDF_DIGITAL")
+
+    old_doc = make_pdf("B. Hardware")
+    new_doc = make_pdf("C. Software")
+    for doc, banned in ((old_doc, "Hardware"), (new_doc, "Software")):
+        own = doc["nodes"][0]["own_text"]
+        for grid in doc["nodes"][0]["table_grids"]:
+            for row in grid["rows"]:
+                for cell in row["cells"]:
+                    spans = [cell["span"], *cell.get("continuation_spans", ())]
+                    assert banned not in " ".join(own[s["start"]:s["end"]] for s in spans)
+
+    res = _compare_full(old_doc, new_doc)
+    aln = res["alignments"][0]
+    assert aln["review_priority"] == "HIGH"
+    assert aln["needs_review"] is True
+    assert "TABLE_REQUIRES_MANUAL_REVIEW" in aln["warnings"]
+
+
+
+
 

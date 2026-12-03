@@ -1,0 +1,10 @@
+{
+  "17-lai-chau-ha-tang": {"holdout": false},
+  "18-lai-chau-vat-lieu": {"holdout": false},
+  "19-lang-son-hoa-canh": {"holdout": false},
+  "20-lang-son-tieu-chi": {"holdout": false},
+  "21-nghe-an-bao-gia-kiosk": {"holdout": false},
+  "22-nghe-an-chuc-nang-kiosk": {"holdout": false},
+  "23-khanh-hoa-chao-gia": {"holdout": false},
+  "24-khanh-hoa-may-tinh": {"holdout": false}
+}

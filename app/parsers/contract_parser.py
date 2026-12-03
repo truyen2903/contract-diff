@@ -58,7 +58,16 @@ _TABLE_HEADER_LEXEMES = frozenset({
     "item", "code", "description", "unit", "qty", "quantity", "price", "amount", "total", "notes",
 })
 
-_GEOMETRY_HEADER_LEXEMES = _TABLE_HEADER_LEXEMES | {"vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao"}
+_GEOMETRY_HEADER_LEXEMES = _TABLE_HEADER_LEXEMES | {
+    "tt", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
+    "nội dung", "danh mục", "thông số", "tiêu chí", "mức độ", "tài liệu",
+    "minh chứng", "bảo hành", "chiết khấu", "thuế", "xuất xứ", "địa điểm",
+    "ngày", "tổng mức",
+}
+_COL_INDEX_CELL_RE = re.compile(r"^\(?\s*0*(?P<num>\d+)\s*\)?(?:\s*=\s*\S+)?$")
+_SINGLE_COL_HEADING_BREAK_RE = re.compile(
+    r"^(?:[A-Z][.)]\s+\S|[IVX]+[.)]\s+\S|(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM)\b)"
+)
 _GEOM_NUM_CELL_RE = re.compile(
     r"^(?:[+\-−–]?\s*\d+(?:[.,\s]\d+)*(?:\s*[%‰])?|\(\s*\d+(?:[.,\s]\d+)*(?:\s*[%‰])?\s*\))$"
 )
@@ -77,9 +86,28 @@ def _matches_geometry_header(text: str) -> bool:
     if s in _GEOMETRY_HEADER_LEXEMES:
         return True
     for lex in _GEOMETRY_HEADER_LEXEMES:
-        if s.startswith(lex + " ") or s.startswith(lex + "(") or s.startswith(lex + "."):
+        if (
+            s.startswith(lex + " ")
+            or s.startswith(lex + "(")
+            or s.startswith(lex + ".")
+            or s.startswith(lex + "[")
+            or s.startswith(lex + ":")
+        ):
             return True
     return False
+
+
+def _is_col_index_row_spans(row_obj: dict, own_text: str) -> bool:
+    cells = row_obj.get("cells") or ()
+    if len(cells) < 3:
+        return False
+    for idx, cell in enumerate(cells, start=1):
+        spans = [cell["span"], *cell.get("continuation_spans", ())]
+        txt = " ".join(own_text[sp["start"]:sp["end"]].strip() for sp in spans).strip()
+        m = _COL_INDEX_CELL_RE.fullmatch(txt)
+        if not m or int(m.group("num")) != idx:
+            return False
+    return True
 
 
 def is_all_caps(text):
@@ -389,6 +417,21 @@ def build_nodes(content):
         opens_section = is_strict_heading(section_heading) if after_signature else is_heading(section_heading)
 
         if opens_article:
+            if (
+                article is not None
+                and not article["children"]
+                and article.get("title")
+                and article_heading.get("title")
+                and line["page_number"] > article["_lines"][-1]["page_number"]
+                and _CONTINUATION_LINE.search(article_heading["title"].strip())
+            ):
+                base_new = _CONTINUATION_LINE.sub("", article_heading["title"].strip()).strip(" -–—:.")
+                base_cur = _CONTINUATION_LINE.sub("", article["title"].strip()).strip(" -–—:.")
+                if base_new and " ".join(base_new.casefold().split()) == " ".join(base_cur.casefold().split()):
+                    owner = article
+                    owner["_lines"].append(line)
+                    previous = {"kind": "TEXT", "text": text, "line": line}
+                    continue
             article = owner = new_node(
                 nodes, "ARTICLE", number_label=article_heading["label"],
                 title=article_heading["title"], section_context=section_context,
@@ -762,7 +805,14 @@ def _detect_pdf_geometry_runs(
             if col not in prev_cells:
                 return None
             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
-                return None
+                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                allow_summary_colspan = (
+                    (col + 1) not in prev_cells
+                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
+                    and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                )
+                if not allow_summary_colspan:
+                    return None
         if len(parts) == 1:
             col, span = next(iter(projected.items()))
             cand_text = own_text[span["start"]:span["end"]].strip()
@@ -795,6 +845,12 @@ def _detect_pdf_geometry_runs(
             continue
         anchor_edges = make_anchor_edges(anchors)
         seed_cells = {c: part[2] for c, part in enumerate(anchors)}
+
+        seed_labels = [own_text[part[2]["start"]:part[2]["end"]].strip() for part in anchors]
+        hdr_anchored = (
+            sum(_matches_geometry_header(lbl) for lbl in seed_labels) >= 2
+            and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
+        )
 
         # Look ahead past any tight wrapped continuation lines of row s to find
         # the next body row on the same page.
@@ -831,13 +887,21 @@ def _detect_pdf_geometry_runs(
                 anchors = rev_anchors
                 width = rev_width
                 anchor_edges = rev_edges
+                hdr_anchored = False
+                seed_ok = True
+        if not seed_ok and hdr_anchored and following and len(nxt_cells) == len(following):
+            nxt_is_grouped_leaf_hdr = (
+                0 not in nxt_cells
+                and sum(_matches_geometry_header(own_text[p[2]["start"]:p[2]["end"]]) for p in following) >= 2
+            )
+            if not nxt_is_grouped_leaf_hdr:
                 seed_ok = True
         if not seed_ok:
             continue
 
         min_cells = min_body_cells(width)
 
-        def body_cells(idx):
+        def body_cells(idx, prev_idx=None):
             cells = project(idx, anchor_edges, anchors)
             if not cells:
                 return {}
@@ -848,10 +912,35 @@ def _detect_pdf_geometry_runs(
                     own_text[cells[0]["start"]:cells[0]["end"]].strip()
                 ):
                     return cells
-                return {}
-            # Allow a body row with a blank first column (e.g. col-0 rowspan)
-            # when all remaining columns are occupied.
-            if len(cells) >= max(2, width - 1):
+            elif len(cells) >= max(2, width - 1):
+                # Allow a body row with a blank first column (e.g. col-0 rowspan)
+                # when all remaining columns are occupied.
+                return cells
+            if hdr_anchored and prev_idx is not None:
+                parts = clusters.get(idx, ())
+                if not parts or len(cells) != len(parts):
+                    return {}
+                b_cur, b_prev = node_lines[idx]["bbox"], node_lines[prev_idx]["bbox"]
+                if not b_cur or not b_prev or (b_cur["top"] - b_prev["bottom"]) > max(80.0, 8.0 * typical_height):
+                    return {}
+                line_txt = recognition_text(node_lines[idx]["text"])
+                if (
+                    is_heading(read_heading(ARTICLE, line_txt))
+                    or is_heading(read_heading(SECTION, line_txt))
+                    or is_heading(read_heading(EXPLICIT_CLAUSE, line_txt))
+                    or _CONTINUATION_LINE.search(line_txt)
+                    or SIGNATURE.match(line_txt)
+                ):
+                    return {}
+                if len(parts) == 1:
+                    col, span = next(iter(cells.items()))
+                    cand_text = own_text[span["start"]:span["end"]].strip()
+                    if col == 0 and _SINGLE_COL_HEADING_BREAK_RE.match(cand_text):
+                        return {}
+                    if col > 0 and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                        return {}
+                    if col == 0 and cand_text.endswith((".", ";")) and any(ch.isalpha() for ch in cand_text):
+                        return {}
                 return cells
             return {}
 
@@ -859,7 +948,7 @@ def _detect_pdf_geometry_runs(
         pitch_samples = []
         probe = s
         while probe + 1 < len(node_lines) and len(pitch_samples) < 6 and adjacent(probe, probe + 1):
-            if body_cells(probe) and body_cells(probe + 1):
+            if body_cells(probe, probe - 1 if probe > s else None) and body_cells(probe + 1, probe):
                 b0, b1 = node_lines[probe]["bbox"], node_lines[probe + 1]["bbox"]
                 if b0 and b1 and b1["top"] > b0["top"]:
                     pitch_samples.append(b1["top"] - b0["top"])
@@ -867,7 +956,7 @@ def _detect_pdf_geometry_runs(
         row_pitch = median(pitch_samples) if pitch_samples else None
 
         first = s
-        while first > floor and adjacent(first - 1, first):
+        while not hdr_anchored and first > floor and adjacent(first - 1, first):
             if body_cells(first - 1):
                 first -= 1
                 continue
@@ -893,8 +982,9 @@ def _detect_pdf_geometry_runs(
 
         rows = []
         idx = first
+        prev_accepted_idx = None
         while idx < len(node_lines) and (idx == first or adjacent(idx - 1, idx)):
-            cells = body_cells(idx)
+            cells = seed_cells if (hdr_anchored and idx == first) else body_cells(idx, prev_accepted_idx)
             if not cells:
                 break
             current = row(idx, cells, width)
@@ -909,7 +999,7 @@ def _detect_pdf_geometry_runs(
                     and row_pitch > 1.35 * prev_h
                     and 0 < dy <= 0.80 * row_pitch
                 )
-                if not tight_wrap and body_cells(idx + 1):
+                if not tight_wrap and body_cells(idx + 1, prev_line_idx):
                     break
                 continuation = wrap_parts(idx + 1, prev_line_idx, anchors, anchor_edges, cells, row_pitch)
                 if not continuation:
@@ -920,12 +1010,13 @@ def _detect_pdf_geometry_runs(
                 idx += 1
                 prev_line_idx = idx
             rows.append(current)
+            prev_accepted_idx = prev_line_idx
             idx += 1
-        if len(rows) < 2:
-            continue
-        # A grouped header can have a different number of occupied columns on
-        # each line. Admit it when two complementary label rows cover the grid.
         header_depth = 1
+        if hdr_anchored and len(rows) >= 2 and _is_col_index_row_spans(rows[1], own_text):
+            header_depth = 2
+        if len(rows) < (header_depth + 1 if hdr_anchored else 2):
+            continue
         lower = first - 1
         while (lower > floor and adjacent(lower, lower + 1)
                and len(clusters.get(lower, ())) < width and first - lower <= 4):
@@ -993,8 +1084,9 @@ _CONTINUATION_LINE = re.compile(
 )
 
 
-def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=None):
+def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=None, continuation_pages=None):
     """Keep one logical row sequence for evidenced continuations in the same node."""
+    continuation_pages = continuation_pages or set()
 
     def header(grid, depth):
         return tuple(
@@ -1037,9 +1129,10 @@ def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=N
             end_page = node_lines[end_line]["page_number"]
             start_page = node_lines[start_line]["page_number"]
             if start_page == end_page + 1:
-                has_explicit_marker = bool(gap) and all(
-                    line["page_number"] == start_page and _CONTINUATION_LINE.search(line["text"].strip())
-                    for line in gap
+                gap_on_start_page = all(line["page_number"] == start_page for line in gap)
+                has_explicit_marker = gap_on_start_page and len(gap) <= 2 and (
+                    (bool(gap) and any(_CONTINUATION_LINE.search(line["text"].strip()) for line in gap))
+                    or start_page in continuation_pages
                 )
                 has_page_overflow = False
                 if not gap:
@@ -1094,6 +1187,7 @@ def _detect_table_grids(
     source_type: str,
     cell_budget: dict,
     page_dims: dict[int, float] | None = None,
+    continuation_pages: set[int] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """Conservative PIPE / TAB / PDF_GEOMETRY grid detection with MAX_PARSE_TABLE_CELLS cap (M4 §3)."""
     if node["node_type"] not in ("TABLE", "ARTICLE", "CLAUSE", "PARAGRAPH") or len(node_lines) < 2:
@@ -1210,10 +1304,16 @@ def _detect_table_grids(
         cell_budget["used"] += grid_cells
         accepted.append(grid)
         prev_end = grid["span"]["end"]
-    return _join_pdf_table_panels(accepted, node_lines, line_starts, own_text, page_dims=page_dims), extra_warnings
+    return _join_pdf_table_panels(
+        accepted, node_lines, line_starts, own_text,
+        page_dims=page_dims, continuation_pages=continuation_pages,
+    ), extra_warnings
 
 
-def finalize_node(node, nodes_by_id, source_type, page_warnings, page_median_heights=None, cell_budget=None, page_dims=None):
+def finalize_node(
+    node, nodes_by_id, source_type, page_warnings,
+    page_median_heights=None, cell_budget=None, page_dims=None, continuation_pages=None,
+):
     spans = []
     for run in line_runs(node["_lines"]):
         spans.append({
@@ -1260,6 +1360,7 @@ def finalize_node(node, nodes_by_id, source_type, page_warnings, page_median_hei
         node, own_lines, line_starts, own_text, source_type,
         cell_budget if cell_budget is not None else {"used": 0},
         page_dims=page_dims,
+        continuation_pages=continuation_pages,
     )
 
     warnings = list(node["warnings"])
@@ -1295,6 +1396,11 @@ def finalize_node(node, nodes_by_id, source_type, page_warnings, page_median_hei
 
 def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
     content = [line for line in layout["lines"] if not line["masked"] and line["text"].strip()]
+    continuation_pages = {
+        line["page_number"]
+        for line in layout["lines"]
+        if line["text"].strip() and _CONTINUATION_LINE.search(line["text"].strip())
+    }
     warnings = []
     if any(is_heading(read_heading(ARTICLE, recognition_text(line["text"]))) for line in content):
         nodes = build_nodes(content)
@@ -1323,6 +1429,7 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
         finalize_node(
             node, nodes_by_id, layout["source_type"], page_warnings,
             page_median_heights, cell_budget, page_dims=page_dims,
+            continuation_pages=continuation_pages,
         )
         for node in nodes
     ]

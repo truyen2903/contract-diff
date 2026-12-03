@@ -102,17 +102,16 @@ def _is_multi_col_table_header(line) -> bool:
         else:
             groups[-1].append(tok)
         prev_x1 = x1
+    groups = [grp for grp in groups if any(tok.strip() for tok in grp)]
     if len(groups) < 2:
         return False
-    hits = 0
-    for grp in groups:
-        label = " ".join(grp).casefold()
-        if label in _TABLE_HEADER_LEXEMES or any(
-            label.startswith(lex + " ") or label.startswith(lex + "(") or label.startswith(lex + ".")
-            for lex in _TABLE_HEADER_LEXEMES
-        ):
-            hits += 1
-    return hits >= 2
+    labels = [" ".join(" ".join(grp).split()).casefold() for grp in groups]
+    if not all(label in _TABLE_HEADER_LEXEMES for label in labels):
+        return False
+    raw_norm = " ".join(recognition_text(line.get("text", "")).split()).casefold()
+    if raw_norm and raw_norm != " ".join(labels):
+        return False
+    return True
 GARBLED = re.compile(r"\x00|\ufffd|[\ue000-\uf8ff]|\(cid:[0-9]+\)")
 CID = re.compile(r"\(cid:[0-9]+\)")
 LEGACY_ENCODING = re.compile(r"(?<=[A-Za-z])[\u00b5\u00b8\u00b9\u00ae\u00ac](?=[A-Za-z])")
