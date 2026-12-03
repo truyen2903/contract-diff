@@ -31,6 +31,25 @@ export interface SourceSegment {
 
 export interface Span { start: number; end: number }
 
+export interface TableGridCell {
+  col_index: number
+  span: Span
+  continuation_spans?: Span[]
+}
+
+export interface TableGridRow {
+  row_index: number
+  span: Span
+  cells: TableGridCell[]
+}
+
+export interface TableGrid {
+  delimiter: 'PIPE' | 'TAB' | 'PDF_GEOMETRY'
+  span: Span
+  col_count: number
+  rows: TableGridRow[]
+}
+
 export interface CompactNode {
   node_id: string
   node_type: NodeType
@@ -47,6 +66,7 @@ export interface CompactNode {
   label_span?: Span | null
   heading_span?: Span | null
   body_span?: Span | null
+  table_grids?: TableGrid[]
 }
 
 export interface CompactDocument {
@@ -182,6 +202,8 @@ export interface TableCellDiff {
   column_header: string | null
   old_span: Span | null
   new_span: Span | null
+  old_continuation_spans?: Span[]
+  new_continuation_spans?: Span[]
   word_changes: WordChange[]
   entity_deltas: EntityDelta[]
   review_priority: ReviewPriority
@@ -204,6 +226,7 @@ export interface TableRowDiff {
 
 export interface TableDiffResult {
   table_index: number
+  new_table_index?: number | null
   table_status: TableStatus
   has_header: boolean
   key_columns: number[]

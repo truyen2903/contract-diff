@@ -222,6 +222,50 @@ describe('HTML report', () => {
     expect(html).not.toContain('<img src=x')
   })
 
+  it('exports semantic table markup, row text and warnings, including on an unchanged alignment', () => {
+    const base = makeResult()
+    const html = buildHtmlReport({
+      ...base,
+      alignments: [{
+        ...base.alignments[0],
+        category: 'UNCHANGED',
+        needs_review: false,
+        table_diffs: [{
+          table_index: 0,
+          table_status: 'INCOMPLETE_BUDGET',
+          has_header: false,
+          key_columns: [],
+          columns: [],
+          rows: [{
+            row_key: 'Mục cũ',
+            old_row_index: 4,
+            new_row_index: null,
+            old_row_span: { start: 0, end: 13 },
+            new_row_span: null,
+            status: 'DELETED',
+            review_priority: 'HIGH',
+            cell_diffs: [],
+            warnings: ['UNEXPLAINED_NUMBER_CHANGE'],
+            needs_review: true,
+          }],
+          review_priority: 'HIGH',
+          warnings: [],
+          needs_review: true,
+        }],
+      }],
+    })
+    const report = new DOMParser().parseFromString(html, 'text/html')
+    const table = report.querySelector('table[aria-label="Bảng #1"]')
+    expect(report.querySelector('.table-diff [role="status"]')?.textContent).toContain('chưa hoàn tất do giới hạn xử lý')
+    expect(table?.querySelector('thead th[scope="col"]')?.textContent).toBe('Hàng')
+    expect(table?.querySelector('tbody th[scope="row"]')?.textContent).toContain('Hàng cũ 5 → mới —')
+    expect(table?.querySelector('[data-status="UNEXPLAINED_NUMBER_CHANGE"]')?.textContent).toContain('Số liệu thay đổi')
+    expect(table?.querySelector('del')?.textContent).toBe('Giá trị là 10')
+    expect(report.querySelector('link[rel="stylesheet"], script')).toBeNull()
+    expect(report.querySelector('style')?.textContent).toContain('display: table-header-group')
+    expect(html).not.toContain('Hai phiên bản không có thay đổi')
+  })
+
   it('caps exported HTML report size at MAX_B3_HTML_BYTES with explicit truncation notice', () => {
     const base = makeResult()
     const bigText = 'Điều khoản dài lặp lại nội dung hợp đồng. '.repeat(2500)
