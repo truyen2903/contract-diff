@@ -1659,3 +1659,275 @@ def test_sec_b1_linux_watchdog_join_timeout_fails_closed(monkeypatch, tmp_path):
         threading.excepthook = orig_excepthook
 
     assert thread_errors == [], f"Late-exiting watchdog raised unhandled thread exception: {thread_errors!r}"
+
+
+def test_sec_b1_linux_watchdog_in_progress_kill_vs_process_close_race(monkeypatch, tmp_path):
+    """SEC-B1 / R4 R3-1: An in-progress watchdog BaseProcess.kill() paused between _check_closed()
+    and _popen.kill() MUST NOT deadlock run_in_worker() and MUST NOT raise AttributeError when
+    parent cleanup runs process.close(); deferred close completes deterministically after kill exits."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux-only real spawned process cleanup race test")
+    import multiprocessing.process as mp_process
+    import threading
+
+    work_dir = tmp_path / "work_r3_1_kill_race"
+    work_dir.mkdir()
+
+    poll2_entered = threading.Event()
+    release_poll2 = threading.Event()
+    kill_paused = threading.Event()
+    release_kill = threading.Event()
+    watchdog_threads: set[threading.Thread] = set()
+    spawned_procs: list = []
+    thread_errors: list = []
+    read_count = 0
+
+    orig_process_cls = worker.spawn_context.Process
+    orig_read_rss = worker._read_posix_peak_rss_bytes
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+    orig_wait_for_result = worker.wait_for_result
+    orig_base_kill = mp_process.BaseProcess.kill
+    orig_excepthook = threading.excepthook
+
+    def _capture_process(*args, **kwargs):
+        proc = orig_process_cls(*args, **kwargs)
+        spawned_procs.append(proc)
+        return proc
+
+    def _faulting_read_rss(pid, **kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return orig_read_rss(pid, **kwargs)
+        watchdog_threads.add(threading.current_thread())
+        poll2_entered.set()
+        assert release_poll2.wait(timeout=5.0), "Timed out waiting for rss_stop.set()"
+        raise RuntimeError("simulated procfs fault during shutdown")
+
+    def _hooked_start_watchdog(process, limit, stop_event, oom_killed, telemetry_failed=None, abort_event=None):
+        orig_set = stop_event.set
+
+        def _set_and_release():
+            orig_set()
+            release_poll2.set()
+            if poll2_entered.is_set():
+                kill_paused.wait(timeout=2.0)
+
+        stop_event.set = _set_and_release
+        t = orig_start_watchdog(
+            process, limit, stop_event, oom_killed, telemetry_failed, abort_event=abort_event
+        )
+        if t is not None:
+            watchdog_threads.add(t)
+        return t
+
+    def _sync_wait_for_result(process, connection, deadline):
+        assert poll2_entered.wait(timeout=5.0), "Watchdog did not enter poll #2"
+        return orig_wait_for_result(process, connection, deadline)
+
+    def _paused_base_kill(self):
+        if threading.current_thread() in watchdog_threads:
+            self._check_closed()
+            kill_paused.set()
+            assert release_kill.wait(timeout=5.0), "Timed out waiting to resume watchdog BaseProcess.kill()"
+            return self._popen.kill()
+        return orig_base_kill(self)
+
+    def _record_excepthook(args):
+        thread_errors.append(args)
+
+    before_slots = worker.worker_slots._value
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(tempfile, "tempdir", str(work_dir))
+            mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+            mp.setattr(worker, "RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS", 0.05)
+            mp.setattr(threading, "excepthook", _record_excepthook)
+            mp.setattr(worker.spawn_context, "Process", _capture_process)
+            mp.setattr(worker, "_read_posix_peak_rss_bytes", _faulting_read_rss)
+            mp.setattr(worker, "_start_posix_rss_watchdog", _hooked_start_watchdog)
+            mp.setattr(worker, "wait_for_result", _sync_wait_for_result)
+            mp.setattr(mp_process.BaseProcess, "kill", _paused_base_kill)
+
+            with pytest.raises(WorkerCrashedError) as exc_info:
+                run_in_worker(_fast_ok_job, "benign-ok", expected_errors=(PDFResourceLimitError,))
+
+            assert "RSS telemetry unavailable" in str(exc_info.value)
+            assert kill_paused.is_set(), "Watchdog did not pause inside BaseProcess.kill() before parent returned"
+            assert len(spawned_procs) == 1
+            spawned_proc = spawned_procs[0]
+            assert spawned_proc._closed is False, "process.close() must defer while watchdog kill is in progress"
+            assert worker.worker_slots._value == before_slots
+            assert list(work_dir.iterdir()) == []
+
+            release_kill.set()
+            for t in list(watchdog_threads):
+                t.join(timeout=5.0)
+                assert not t.is_alive()
+
+            assert spawned_proc._closed is True, "Deferred process.close() did not execute after watchdog kill exited"
+            assert id(spawned_proc) not in worker._PROCESS_CLOSE_GUARDS
+    finally:
+        release_poll2.set()
+        release_kill.set()
+        for t in list(watchdog_threads):
+            t.join(timeout=2.0)
+        threading.excepthook = orig_excepthook
+
+    assert thread_errors == [], f"Watchdog raised unhandled exception during process close race: {thread_errors!r}"
+    assert multiprocessing.active_children() == []
+
+    # Defense-in-depth: direct unguarded calls absorb AttributeError cleanly.
+    class _AttrErrProcess:
+        @property
+        def pid(self):
+            raise AttributeError("'NoneType' object has no attribute 'pid'")
+
+        def is_alive(self):
+            raise AttributeError("'NoneType' object has no attribute 'poll'")
+
+        def kill(self):
+            raise AttributeError("'NoneType' object has no attribute 'kill'")
+
+    stub = _AttrErrProcess()
+    assert worker._safe_process_pid(stub) is None
+    assert worker._safe_process_is_alive(stub) is False
+    worker.kill_worker(stub)
+
+
+def test_non_linux_posix_watchdog_shutdown_preserves_r2_behavior(monkeypatch, tmp_path):
+    """I-SB-4 / R4 R3-2: Non-Linux POSIX (e.g. freebsd14) preserves R2 shutdown semantics:
+    an in-flight over-limit sample released after rss_stop.set() does NOT set oom_killed or kill
+    the worker, whereas an active mid-run over-limit sample before rss_stop.set() still triggers OOM."""
+    import threading
+
+    limit = 128 * 1024 * 1024
+
+    # Part 1: In-flight over-limit sample released strictly AFTER rss_stop.set() on freebsd14 -> returns OK.
+    work_dir_1 = tmp_path / "work_freebsd_shutdown"
+    work_dir_1.mkdir()
+    fake_proc_1 = _FakeWatchdogProcess()
+    in_flight_entered = threading.Event()
+    release_in_flight = threading.Event()
+    watchdog_threads_1: set[threading.Thread] = set()
+    captured_oom_events: list[threading.Event] = []
+    killed_by_watchdog = False
+    read_count = 0
+
+    orig_fake_kill_1 = fake_proc_1.kill
+
+    def _track_kill_1():
+        nonlocal killed_by_watchdog
+        if threading.current_thread() in watchdog_threads_1:
+            killed_by_watchdog = True
+        return orig_fake_kill_1()
+
+    fake_proc_1.kill = _track_kill_1
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+
+    def _fake_read_rss_1(_pid, **_kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return 16 * 1024 * 1024
+        watchdog_threads_1.add(threading.current_thread())
+        in_flight_entered.set()
+        assert release_in_flight.wait(timeout=2.0), "Timed out waiting for rss_stop.set()"
+        return limit + 4096
+
+    def _hooked_start_1(process, mem_limit, stop_event, oom_killed, telemetry_failed=None, abort_event=None):
+        captured_oom_events.append(oom_killed)
+        orig_set = stop_event.set
+
+        def _set_and_release():
+            orig_set()
+            release_in_flight.set()
+
+        stop_event.set = _set_and_release
+        t = orig_start_watchdog(
+            process, mem_limit, stop_event, oom_killed, telemetry_failed, abort_event=abort_event
+        )
+        if t is not None:
+            watchdog_threads_1.add(t)
+        return t
+
+    def _fake_wait_1(_process, _conn, _deadline):
+        assert in_flight_entered.wait(timeout=2.0), "Watchdog did not enter poll #2"
+        return ("ok", "result-freebsd14")
+
+    before_slots = worker.worker_slots._value
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir_1))
+        mp.setattr(worker.sys, "platform", "freebsd14")
+        mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+        mp.setattr(worker.spawn_context, "Process", lambda **_kwargs: fake_proc_1)
+        mp.setattr(worker, "_read_posix_peak_rss_bytes", _fake_read_rss_1)
+        mp.setattr(worker, "_start_posix_rss_watchdog", _hooked_start_1)
+        mp.setattr(worker, "wait_for_result", _fake_wait_1)
+
+        value = run_in_worker(
+            _fast_ok_job,
+            "unused",
+            expected_errors=(PDFResourceLimitError,),
+            memory_limit_bytes=limit,
+        )
+
+    assert value == "result-freebsd14"
+    assert len(captured_oom_events) == 1 and not captured_oom_events[0].is_set()
+    assert killed_by_watchdog is False
+    assert fake_proc_1.closed is True
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir_1.iterdir()) == []
+
+    # Part 2: Active mid-run over-limit sample BEFORE rss_stop.set() on freebsd14 -> still raises PDFResourceLimitError.
+    work_dir_2 = tmp_path / "work_freebsd_active_oom"
+    work_dir_2.mkdir()
+    fake_proc_2 = _FakeWatchdogProcess()
+    oom_killed_fired = threading.Event()
+    watchdog_threads_2: set[threading.Thread] = set()
+    killed_by_watchdog_2 = False
+    read_count_2 = 0
+
+    orig_fake_kill_2 = fake_proc_2.kill
+
+    def _track_kill_2():
+        nonlocal killed_by_watchdog_2
+        if threading.current_thread() in watchdog_threads_2:
+            killed_by_watchdog_2 = True
+            oom_killed_fired.set()
+        return orig_fake_kill_2()
+
+    fake_proc_2.kill = _track_kill_2
+
+    def _fake_read_rss_2(_pid, **_kwargs):
+        nonlocal read_count_2
+        read_count_2 += 1
+        if read_count_2 == 1:
+            return 16 * 1024 * 1024
+        watchdog_threads_2.add(threading.current_thread())
+        return limit + 4096
+
+    def _fake_wait_2(_process, _conn, _deadline):
+        assert oom_killed_fired.wait(timeout=2.0), "Active non-Linux POSIX watchdog did not kill over-limit worker"
+        return ("failed", None)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir_2))
+        mp.setattr(worker.sys, "platform", "freebsd14")
+        mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+        mp.setattr(worker.spawn_context, "Process", lambda **_kwargs: fake_proc_2)
+        mp.setattr(worker, "_read_posix_peak_rss_bytes", _fake_read_rss_2)
+        mp.setattr(worker, "wait_for_result", _fake_wait_2)
+
+        with pytest.raises(PDFResourceLimitError):
+            run_in_worker(
+                _fast_ok_job,
+                "unused",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=limit,
+            )
+
+    assert killed_by_watchdog_2 is True
+    assert fake_proc_2.closed is True
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir_2.iterdir()) == []

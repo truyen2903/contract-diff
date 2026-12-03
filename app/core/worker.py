@@ -242,17 +242,112 @@ def _read_posix_peak_rss_bytes(pid: int | str, *, require_hwm: bool = False) -> 
     return None
 
 
+class _ProcessCloseGuard:
+    """Non-blocking operation-refcount gate coordinating process.close() with concurrent watchdog ops."""
+
+    def __init__(self, process):
+        self._process = process
+        self._proc_id = id(process)
+        self._lock = threading.Lock()
+        self._active_ops = 0
+        self._close_requested = False
+        self._closed = False
+
+    def try_enter(self) -> bool:
+        with self._lock:
+            if self._close_requested or self._closed:
+                return False
+            self._active_ops += 1
+            return True
+
+    def exit(self) -> None:
+        should_close = False
+        with self._lock:
+            self._active_ops -= 1
+            if self._close_requested and not self._closed and self._active_ops == 0:
+                self._closed = True
+                should_close = True
+        if should_close:
+            self._close_process()
+
+    def request_close(self) -> None:
+        should_close = False
+        with self._lock:
+            self._close_requested = True
+            if not self._closed and self._active_ops == 0:
+                self._closed = True
+                should_close = True
+        if should_close:
+            self._close_process()
+
+    def _close_process(self) -> None:
+        process = self._process
+        try:
+            if process is not None:
+                try:
+                    pid = process.pid
+                except (OSError, ValueError, AttributeError):
+                    pid = None
+                if pid is not None:
+                    process.close()
+        except (OSError, ValueError, AttributeError):
+            pass
+        finally:
+            with _PROCESS_CLOSE_GUARDS_LOCK:
+                if _PROCESS_CLOSE_GUARDS.get(self._proc_id) is self:
+                    _PROCESS_CLOSE_GUARDS.pop(self._proc_id, None)
+            self._process = None
+
+
+_PROCESS_CLOSE_GUARDS_LOCK = threading.Lock()
+_PROCESS_CLOSE_GUARDS: dict[int, _ProcessCloseGuard] = {}
+
+
+def _register_process_close_guard(process) -> _ProcessCloseGuard:
+    guard = _ProcessCloseGuard(process)
+    with _PROCESS_CLOSE_GUARDS_LOCK:
+        _PROCESS_CLOSE_GUARDS[id(process)] = guard
+    return guard
+
+
+def _get_process_close_guard(process) -> _ProcessCloseGuard | None:
+    if process is None:
+        return None
+    with _PROCESS_CLOSE_GUARDS_LOCK:
+        return _PROCESS_CLOSE_GUARDS.get(id(process))
+
+
 def _safe_process_pid(process):
+    guard = _get_process_close_guard(process)
+    if guard is not None:
+        if not guard.try_enter():
+            return None
+        try:
+            return process.pid
+        except (OSError, ValueError, AttributeError):
+            return None
+        finally:
+            guard.exit()
     try:
         return process.pid
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         return None
 
 
 def _safe_process_is_alive(process) -> bool:
+    guard = _get_process_close_guard(process)
+    if guard is not None:
+        if not guard.try_enter():
+            return False
+        try:
+            return bool(process.is_alive())
+        except (OSError, ValueError, AttributeError):
+            return False
+        finally:
+            guard.exit()
     try:
         return bool(process.is_alive())
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         return False
 
 
@@ -318,16 +413,17 @@ def _start_posix_rss_watchdog(
             initial_ok = True
             initial_done.set()
 
-            # Step 2: Mid-run polling loop. Finish classifying any in-flight sample even if
-            # stop_event is set during shutdown; abort immediately only on abort_signal.
+            # Step 2: Mid-run polling loop. On Linux, finish classifying any in-flight sample even if
+            # stop_event is set during shutdown (abort immediately only on abort_signal).
+            # Non-Linux POSIX preserves R2 shutdown behavior (exit promptly once stop_event is set).
             while not stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
-                if abort_signal.is_set():
+                if abort_signal.is_set() or (not require_linux_telemetry and stop_event.is_set()):
                     return
                 pid = _safe_process_pid(process)
                 if not pid or not _safe_process_is_alive(process):
                     return
                 rss = _read_posix_peak_rss_bytes(pid)
-                if abort_signal.is_set():
+                if abort_signal.is_set() or (not require_linux_telemetry and stop_event.is_set()):
                     return
                 if require_linux_telemetry and rss == 0:
                     rss, done = _retry_zero_rss(pid, rss, stop_on_stop_event=False)
@@ -345,7 +441,7 @@ def _start_posix_rss_watchdog(
                         return
                     continue
                 if rss > memory_limit_bytes:
-                    if abort_signal.is_set():
+                    if abort_signal.is_set() or (not require_linux_telemetry and stop_event.is_set()):
                         return
                     oom_killed.set()
                     kill_worker(process)
@@ -356,7 +452,10 @@ def _start_posix_rss_watchdog(
             if require_linux_telemetry and not abort_signal.is_set():
                 if telemetry_failed is not None:
                     telemetry_failed.set()
-                kill_worker(process)
+                try:
+                    kill_worker(process)
+                except Exception:
+                    pass
         finally:
             initial_done.set()
 
@@ -526,10 +625,22 @@ def copy_to_temp(file_stream, directory, index):
 
 
 def kill_worker(process):
-    # kill() có thể ném lỗi (vd. process vừa thoát hoặc đã đóng); join phía sau mới quyết định worker đã chết chưa.
+    # kill() có thể ném lỗi (vd. process vừa thoát, đã đóng hoặc _popen đã bị xóa);
+    # join phía sau mới quyết định worker đã chết chưa.
+    guard = _get_process_close_guard(process)
+    if guard is not None:
+        if not guard.try_enter():
+            return
+        try:
+            process.kill()
+        except (OSError, ValueError, AttributeError):
+            pass
+        finally:
+            guard.exit()
+        return
     try:
         process.kill()
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         pass
 
 
@@ -707,8 +818,12 @@ def release_worker(process, connection, temp_dir, slots, job_handle=None):
                 shutil.rmtree(temp_dir, ignore_errors=True)
         if connection is not None:
             connection.close()
-        if process is not None and process.pid is not None:
-            process.close()
+        if process is not None:
+            guard = _get_process_close_guard(process)
+            if guard is not None:
+                guard.request_close()
+            elif process.pid is not None:
+                process.close()
     finally:
         slots.release()
 
@@ -800,6 +915,7 @@ def run_in_worker(
                     ),
                     daemon=True,
                 )
+                _register_process_close_guard(process)
                 try:
                     process.start()
                 finally:
