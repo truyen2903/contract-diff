@@ -158,6 +158,7 @@ class LayoutBBox(CompactModel):
 class TableGridCell(CompactModel):
     col_index: Offset
     span: Span
+    continuation_spans: list[Span] = Field(default_factory=list)
 
 
 class TableGridRow(CompactModel):
@@ -171,6 +172,7 @@ class TableGrid(CompactModel):
     span: Span
     col_count: int = Field(ge=2)
     rows: list[TableGridRow] = Field(min_length=2)
+    panel_spans: list[Span] = Field(default_factory=list)
 
 
 class CompactNode(CompactModel):
@@ -221,12 +223,22 @@ class CompactNode(CompactModel):
             if not (0 <= grid.span.start < grid.span.end <= text_len) or grid.span.start < prev_grid_end:
                 raise ValueError("table_grid span outside own_text or overlapping")
             prev_grid_end = grid.span.end
+            panel_end = grid.span.start
+            for panel in grid.panel_spans:
+                if not (panel_end <= panel.start < panel.end <= grid.span.end):
+                    raise ValueError("table_grid panel span outside grid or out of order")
+                panel_end = panel.end
             for row in grid.rows:
                 if not (grid.span.start <= row.span.start <= row.span.end <= grid.span.end):
                     raise ValueError("table_grid row span outside grid")
                 for cell in row.cells:
                     if not (row.span.start <= cell.span.start <= cell.span.end <= row.span.end):
                         raise ValueError("table_grid cell span outside row")
+                    end = cell.span.end
+                    for part in cell.continuation_spans:
+                        if not (end < part.start < part.end <= row.span.end):
+                            raise ValueError("table_grid continuation span outside row or out of order")
+                        end = part.end
         end = 0
         previous = None
         for s in self.source_segments:
@@ -437,6 +449,8 @@ class TableCellDiff(CompactModel):
     column_header: str | None = None
     old_span: Span | None = None
     new_span: Span | None = None
+    old_continuation_spans: list[Span] = Field(default_factory=list)
+    new_continuation_spans: list[Span] = Field(default_factory=list)
     word_changes: list[WordChange] = Field(default_factory=list)
     entity_deltas: list[EntityDelta] = Field(default_factory=list)
     review_priority: ReviewPriority = "LOW"
@@ -459,6 +473,7 @@ class TableRowDiff(CompactModel):
 
 class TableDiffResult(CompactModel):
     table_index: Offset = 0
+    new_table_index: Offset | None = None
     table_status: TableStatus
     has_header: bool = False
     key_columns: list[Offset] = Field(default_factory=list)
@@ -1017,6 +1032,11 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "layout_bbox",
     "paragraph_boundaries",
     "table_grids",
+    "continuation_spans",
+    "panel_spans",
+    "new_table_index",
+    "old_continuation_spans",
+    "new_continuation_spans",
     "relation_ids",
     "relations",
     "table_diffs",

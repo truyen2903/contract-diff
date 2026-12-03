@@ -5,6 +5,7 @@ khi không chắc một dòng là đầu mục, giữ nó trong node đang mở 
 Quy tắc: docs/implementation/reviews/phase-b1/round3-consensus.md.
 """
 
+from bisect import bisect_left, bisect_right
 import re
 from statistics import median
 
@@ -56,6 +57,8 @@ _TABLE_HEADER_LEXEMES = frozenset({
     "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
     "item", "code", "description", "unit", "qty", "quantity", "price", "amount", "total", "notes",
 })
+
+_GEOMETRY_HEADER_LEXEMES = _TABLE_HEADER_LEXEMES | {"vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao"}
 
 
 def is_all_caps(text):
@@ -617,115 +620,234 @@ def _detect_pdf_geometry_runs(
     claimed: set[int],
 ) -> list[tuple[list[int], dict]]:
     """Detect column-aligned PDF_GEOMETRY grids from per-line word x-coordinates (N4-4, M4 §3.1)."""
-    # Compute median positive word gap across candidate lines on this node.
-    gaps: list[float] = []
-    norm_words: dict[int, list[tuple[str, float, float]]] = {}
-    for idx, line in enumerate(node_lines):
-        if idx in claimed:
-            continue
-        raw_words = line.get("_words") or []
-        if len(raw_words) < 2:
-            continue
-        words = [_word_tuple(w) for w in raw_words]
-        norm_words[idx] = words
-        for a, b in zip(words, words[1:]):
-            g = b[1] - a[2]
-            if g > 0.2:
-                gaps.append(g)
+    words_by_line = {
+        idx: [_word_tuple(word) for word in line["_words"]]
+        for idx, line in enumerate(node_lines)
+        if idx not in claimed and line.get("_words")
+    }
+    gaps = sorted(b[1] - a[2] for words in words_by_line.values()
+                  for a, b in zip(words, words[1:]) if b[1] - a[2] > 0.2)
     if not gaps:
         return []
-    # Use lower quartile / median of small inter-word spaces to separate spaces from column gaps.
-    sorted_gaps = sorted(gaps)
-    med_space = sorted_gaps[len(sorted_gaps) // 4] if len(sorted_gaps) >= 4 else median(sorted_gaps)
-    col_gap_threshold = max(2.0 * med_space, 8.0)
+    heights = [box["bottom"] - box["top"] for idx in words_by_line
+               if (box := node_lines[idx]["bbox"]) and box["bottom"] > box["top"]]
+    # In tables of short values, even the lower quartile can contain mostly
+    # inter-column gaps. Bound the word-gap estimate by the local line height.
+    typical_height = median(heights) if heights else 8.0
+    gap_threshold = max(8.0, min(2.0 * gaps[len(gaps) // 4], 1.5 * typical_height))
 
-    clusters_by_line: dict[int, list[tuple[float, float, str]]] = {}
-    for idx, words in norm_words.items():
-        clusters: list[list[tuple[str, float, float]]] = [[words[0]]]
-        for w in words[1:]:
-            if w[1] - clusters[-1][-1][2] >= col_gap_threshold:
-                clusters.append([w])
+    clusters = {}
+    for idx, words in words_by_line.items():
+        groups = [[words[0]]]
+        for word in words[1:]:
+            if word[1] - groups[-1][-1][2] >= gap_threshold:
+                groups.append([])
+            groups[-1].append(word)
+        cursor = 0
+        line = node_lines[idx]["text"]
+        parts = []
+        for group in groups:
+            start = None
+            for word, _, _ in group:
+                pos = line.find(word, cursor)
+                if pos < 0:
+                    break
+                if start is None:
+                    start = pos
+                cursor = pos + len(word)
             else:
-                clusters[-1].append(w)
-        if len(clusters) >= 2:
-            clusters_by_line[idx] = [
-                (cl[0][1], cl[-1][2], " ".join(w[0] for w in cl))
-                for cl in clusters
-            ]
+                offset = line_starts[idx]
+                parts.append((group[0][1], group[-1][2], {"start": offset + start, "end": offset + cursor}))
+                continue
+            break
+        else:
+            clusters[idx] = parts
 
-    found: list[tuple[list[int], dict]] = []
-    idx = 0
-    n = len(node_lines)
-    while idx < n:
-        if idx not in clusters_by_line:
-            idx += 1
+    # The extractor supplies line boxes for single-column lines even when it
+    # omits word boxes. These lines can extend a cell but cannot seed a table.
+    for idx, line in enumerate(node_lines):
+        box = line["bbox"]
+        if box and idx not in claimed and idx not in words_by_line:
+            start = line_starts[idx]
+            clusters[idx] = [(box["x0"], box["x1"], {"start": start, "end": start + len(line["text"])})]
+
+    def adjacent(left, right):
+        a, b = node_lines[left], node_lines[right]
+        return a["page_number"] == b["page_number"] and b["line_index"] == a["line_index"] + 1
+
+    def matches(part, anchor):
+        return abs(part[0] - anchor[0]) <= 6.0 or abs(part[1] - anchor[1]) <= 6.0
+
+    def project(idx, anchor_edges):
+        cells = {}
+        for part in clusters.get(idx, ()):
+            for x, (edges, columns) in zip(part, anchor_edges):
+                left = bisect_left(edges, x - 6)
+                right = bisect_right(edges, x + 6)
+                if right - left > 1:
+                    return {}
+                if right > left:
+                    col = columns[left]
+                    break
+            else:
+                return {}
+            if cells and col <= next(reversed(cells)):
+                return {}
+            cells[col] = part[2]
+        return cells
+
+    def row(idx, cells, width):
+        start = line_starts[idx]
+        return {
+            "span": {"start": start, "end": start + len(node_lines[idx]["text"])},
+            "cells": [{"col_index": c, "span": cells.get(c, {"start": start, "end": start})}
+                      for c in range(width)],
+        }
+
+    def wrap_cell(idx, prev, anchors, anchor_edges, cells):
+        parts = clusters.get(idx, ())
+        if len(parts) != 1:
+            return None
+        box, prev_box = node_lines[idx]["bbox"], node_lines[prev]["bbox"]
+        if (not box or not prev_box
+                or not 0 < box["top"] - prev_box["top"] <= 1.2 * (prev_box["bottom"] - prev_box["top"])):
+            return None
+        projected = project(idx, anchor_edges)
+        if projected:
+            col, span = next(iter(projected.items()))
+            if col in cells and (col + 1 == len(anchors) or parts[0][1] < anchors[col + 1][0] - 6):
+                return col, span
+        return None
+
+    found = []
+    floor = 0
+    seed = 0
+    while seed + 1 < len(node_lines):
+        anchors = clusters.get(seed, ())
+        following = clusters.get(seed + 1, ())
+        seed += 1
+        width = len(anchors)
+        if width < 2 or not adjacent(seed - 1, seed) or len(following) != width:
             continue
-        col_count = len(clusters_by_line[idx])
-        run_idxs = [idx]
-        j = idx + 1
-        while (
-            j < n
-            and j in clusters_by_line
-            and len(clusters_by_line[j]) == col_count
-            and node_lines[j]["page_number"] == node_lines[idx]["page_number"]
-            and node_lines[j]["line_index"] == node_lines[j - 1]["line_index"] + 1
-        ):
-            run_idxs.append(j)
-            j += 1
-        idx = j
-        if len(run_idxs) < 2:
+        if not all(matches(a, b) for a, b in zip(anchors, following)):
             continue
-        # Verify column horizontal alignment within +/- 6.0 pt (either left x0 or right x1 aligned).
-        aligned = True
-        for c in range(col_count):
-            x0s = [clusters_by_line[r][c][0] for r in run_idxs]
-            x1s = [clusters_by_line[r][c][1] for r in run_idxs]
-            if (max(x0s) - min(x0s) > 6.0) and (max(x1s) - min(x1s) > 6.0):
-                aligned = False
+
+        anchor_edges = [tuple(zip(*sorted((part[edge], col) for col, part in enumerate(anchors))))
+                        for edge in (0, 1)]
+
+        def body_cells(idx):
+            cells = project(idx, anchor_edges)
+            return cells if len(cells) >= max(2, width - 1) and 0 in cells else {}
+
+        first = seed - 1
+        while first > floor and adjacent(first - 1, first):
+            if body_cells(first - 1):
+                first -= 1
+            elif first - 2 >= floor and adjacent(first - 2, first - 1):
+                previous = body_cells(first - 2)
+                if not previous or not wrap_cell(first - 1, first - 2, anchors, anchor_edges, previous):
+                    break
+                first -= 2
+            else:
                 break
-        if not aligned:
-            continue
-        # Map cluster texts sequentially to exact spans inside each line.
+
         rows = []
-        mapping_ok = True
-        for row_idx, r in enumerate(run_idxs):
-            l_text = node_lines[r]["text"]
-            l_start = line_starts[r]
-            cursor = 0
-            cells = []
-            for c_idx, (_, _, c_text) in enumerate(clusters_by_line[r]):
-                tokens = c_text.split()
-                first_pos = l_text.find(tokens[0], cursor) if tokens else -1
-                if first_pos == -1:
-                    mapping_ok = False
-                    break
-                cur = first_pos + len(tokens[0])
-                for tok in tokens[1:]:
-                    nxt = l_text.find(tok, cur)
-                    if nxt == -1:
-                        mapping_ok = False
-                        break
-                    cur = nxt + len(tok)
-                if not mapping_ok:
-                    break
-                cells.append({"col_index": c_idx, "span": {"start": l_start + first_pos, "end": l_start + cur}})
-                cursor = cur
-            if not mapping_ok:
+        idx = first
+        while idx < len(node_lines) and (idx == first or adjacent(idx - 1, idx)):
+            cells = body_cells(idx)
+            if not cells:
                 break
-            rows.append({
-                "row_index": row_idx,
-                "span": {"start": l_start, "end": l_start + len(l_text)},
-                "cells": cells,
-            })
-        if mapping_ok and len(rows) >= 2:
-            grid = {
-                "delimiter": "PDF_GEOMETRY",
-                "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
-                "col_count": col_count,
-                "rows": rows,
-            }
-            found.append((run_idxs, grid))
+            current = row(idx, cells, width)
+            if idx + 1 < len(node_lines) and adjacent(idx, idx + 1):
+                continuation = wrap_cell(idx + 1, idx, anchors, anchor_edges, cells)
+                if continuation:
+                    c, span = continuation
+                    current["cells"][c]["continuation_spans"] = [span]
+                    current["span"]["end"] = span["end"]
+                    idx += 1
+            rows.append(current)
+            idx += 1
+        if len(rows) < 2:
+            continue
+        # A grouped header can have a different number of occupied columns on
+        # each line. Admit it when two complementary label rows cover the grid.
+        header_depth = 1
+        lower = first - 1
+        if lower >= floor and adjacent(lower, first) and len(clusters.get(lower, ())) == 1:
+            lower -= 1
+        upper = lower - 1
+        if upper >= floor and adjacent(upper, lower) and adjacent(lower, lower + 1):
+            top = project(upper, anchor_edges)
+            bottom = project(lower, anchor_edges)
+            top_labels = sum(own_text[sp["start"]:sp["end"]].casefold() in _GEOMETRY_HEADER_LEXEMES
+                             for sp in top.values())
+            bottom_labels = sum(own_text[sp["start"]:sp["end"]].casefold() in _GEOMETRY_HEADER_LEXEMES
+                                for sp in bottom.values())
+            if (0 in top and 0 not in bottom and top_labels >= 2 and bottom_labels >= 2
+                    and len(top.keys() | bottom.keys()) == width):
+                header = row(lower, bottom, width)
+                if lower + 1 < first:
+                    continuation = wrap_cell(lower + 1, lower, anchors, anchor_edges, bottom)
+                    if continuation:
+                        col, span = continuation
+                        header["cells"][col]["continuation_spans"] = [span]
+                        header["span"]["end"] = span["end"]
+                if header["span"]["end"] >= line_starts[first - 1]:
+                    rows[:0] = [row(upper, top, width), header]
+                    first = upper
+                    header_depth = 2
+        for i, current in enumerate(rows):
+            current["row_index"] = i
+        found.append((list(range(first, idx)), {
+            "delimiter": "PDF_GEOMETRY",
+            "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
+            "col_count": width,
+            "rows": rows,
+            "_header_depth": header_depth,
+        }))
+        floor = seed = idx
     return found
+
+
+_CONTINUATION_LINE = re.compile(r"^(?:tiếp theo|tiếp tục|continued|continuation)\b", re.I)
+
+
+def _join_pdf_table_panels(grids, node_lines, line_starts, own_text):
+    """Keep one logical row sequence for evidenced continuations in the same node."""
+
+    def header(grid, depth):
+        return tuple(
+            tuple(" ".join(" ".join(own_text[sp["start"]:sp["end"]]
+                                    for sp in [cell["span"], *cell.get("continuation_spans", ())]).casefold().split())
+                  for cell in row["cells"])
+            for row in grid["rows"][:depth]
+        )
+
+    merged = []
+    previous_header = None
+    for grid in grids:
+        depth = grid.pop("_header_depth", 0)
+        signature = header(grid, depth) if depth else ()
+        if signature and sum(label in _GEOMETRY_HEADER_LEXEMES for row in signature for label in row) < 2:
+            signature = ()
+        if signature and signature == previous_header:
+            previous = merged[-1]
+            end_line = bisect_left(line_starts, previous["rows"][-1]["span"]["end"]) - 1
+            start_line = bisect_left(line_starts, grid["span"]["start"])
+            gap = node_lines[end_line + 1:start_line]
+            start_page = node_lines[start_line]["page_number"]
+            if (start_page == node_lines[end_line]["page_number"] + 1
+                    and all(line["page_number"] == start_page and _CONTINUATION_LINE.match(line["text"])
+                            for line in gap)):
+                previous.setdefault("panel_spans", [dict(previous["span"])]).append(grid["span"])
+                previous["span"]["end"] = grid["span"]["end"]
+                for row in grid["rows"][depth:]:
+                    row["row_index"] = len(previous["rows"])
+                    previous["rows"].append(row)
+                continue
+        merged.append(grid)
+        previous_header = signature
+    return merged
 
 
 def _detect_table_grids(
@@ -851,7 +973,7 @@ def _detect_table_grids(
         cell_budget["used"] += grid_cells
         accepted.append(grid)
         prev_end = grid["span"]["end"]
-    return accepted, extra_warnings
+    return _join_pdf_table_panels(accepted, node_lines, line_starts, own_text), extra_warnings
 
 
 def finalize_node(node, nodes_by_id, source_type, page_warnings, page_median_heights=None, cell_budget=None):

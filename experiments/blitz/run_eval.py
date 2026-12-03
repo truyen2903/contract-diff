@@ -170,13 +170,21 @@ class Grid:
     def address(self, row, col, span):
         table, key = self.row_id(row)
         panel, _ = self.source_index.row(self.node, row)
-        column = self.source_index.column(self.node, span, panel)
+        column = (self.columns.get(col) if span["start"] == span["end"]
+                  else self.source_index.column(self.node, span, panel))
         return table, key, column or f"@{self.coords}:{col}"
+
+    def cell_value(self, row, col, span):
+        if span is None:
+            return None
+        cell = self.row_cells(row)[col]
+        parts = [span, *cell.get("continuation_spans", ())]
+        return " ".join(self.value(part) for part in parts)
 
     def row_cells(self, span):
         if not self.grid:
             return {}
-        return next(({cell["col_index"]: cell["span"] for cell in row["cells"]}
+        return next(({cell["col_index"]: cell for cell in row["cells"]}
                      for row in self.grid["rows"] if row["span"] == span), {})
 
     def value(self, span):
@@ -203,7 +211,9 @@ def collect(truth, result, parsed, pages):
         for diff in alignment.get("table_diffs", ()):
             i = diff["table_index"]
             node_ids = {side: alignment.get(f"{side}_node_id") for side in SIDES}
-            old, new = (grids[side].get((node_ids[side], i)) for side in SIDES)
+            new_index = diff.get("new_table_index")
+            old = grids["old"].get((node_ids["old"], i))
+            new = grids["new"].get((node_ids["new"], i if new_index is None else new_index))
             reports.append({"node_ids": node_ids,
                             "grounding": [g.table if g else None for g in (old, new)],
                             "diff": diff})
@@ -222,17 +232,19 @@ def collect(truth, result, parsed, pages):
                     old_span, new_span = cell["old_span"], cell["new_span"]
                     changes.add(cell_signature(old.address(old_row, cell["col_index_old"], old_span),
                                                new.address(new_row, cell["col_index_new"], new_span),
-                                               old.value(old_span), new.value(new_span)))
+                                               old.cell_value(old_row, cell["col_index_old"], old_span),
+                                               new.cell_value(new_row, cell["col_index_new"], new_span)))
                 for grid, row_span, partner_span, side in ((old, old_row, new_row, "old"),
                                                            (new, new_row, old_row, "new")):
                     if row_span is None:
                         continue
                     unpaired_cols = {col[f"{side}_col"] for col in diff["columns"]
                                      if col[f"{'new' if side == 'old' else 'old'}_col"] is None}
-                    for col_idx, span in grid.row_cells(row_span).items():
+                    for col_idx, cell in grid.row_cells(row_span).items():
                         if partner_span is not None and col_idx not in unpaired_cols:
                             continue
-                        value = grid.value(span)
+                        span = cell["span"]
+                        value = grid.cell_value(row_span, col_idx, span)
                         if canonical(value):
                             address = grid.address(row_span, col_idx, span)
                             args = (address, None, value, None) if side == "old" else (None, address, None, value)
@@ -371,6 +383,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--label")
+    parser.add_argument("--dev-only", action="store_true", help="run only DEV pairs 01–05")
+    parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
     parser.add_argument("--timeout", type=float, default=90)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -383,6 +397,8 @@ def main():
     if not args.label or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.label):
         parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
     paths = sorted((ROOT / "ground_truth").glob("*.json"))
+    if args.dev_only:
+        paths = [path for path in paths if re.match(r"0[1-5]-", path.name)]
     if not paths:
         parser.error("no ground truth files found; run gen_pairs.py first")
     pairs = [run_pair(path, tree, args.timeout) for path in paths]
@@ -393,10 +409,17 @@ def main():
               "aggregate": {split: aggregate(subset) for split, subset in (
                   ("all", pairs), ("dev", [p for p in pairs if not p["holdout"]]),
                   ("holdout", [p for p in pairs if p["holdout"]]))}, "pairs": pairs}
+    visible_pairs = [p for p in pairs if not p["holdout"]] if args.aggregate_holdout else pairs
+    result["pairs"] = visible_pairs
     output = ROOT / "results"
     output.mkdir(exist_ok=True)
     (output / f"{args.label}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    summary = render_summary(args.label, pairs)
+    summary = render_summary(args.label, visible_pairs)
+    if args.aggregate_holdout:
+        summary += "\n| Split | Precision | Recall | F1 |\n| --- | ---: | ---: | ---: |\n"
+        for split in ("dev", "holdout"):
+            m = result["aggregate"][split]["micro"]
+            summary += f"| {split} | {m['precision']:.6f} | {m['recall']:.6f} | {m['f1']:.6f} |\n"
     (output / f"{args.label}.md").write_text(summary, encoding="utf-8")
     print(summary, end="")
 

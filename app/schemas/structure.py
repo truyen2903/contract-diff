@@ -39,6 +39,7 @@ class TextSpan(BaseModel):
 class TableGridCell(BaseModel):
     col_index: int = Field(ge=0)
     span: TextSpan
+    continuation_spans: list[TextSpan] = Field(default_factory=list)
 
 
 class TableGridRow(BaseModel):
@@ -52,6 +53,7 @@ class TableGrid(BaseModel):
     span: TextSpan
     col_count: int = Field(ge=2)
     rows: list[TableGridRow] = Field(min_length=2)
+    panel_spans: list[TextSpan] = Field(default_factory=list)
 
 
 class StructuralNode(BaseModel):

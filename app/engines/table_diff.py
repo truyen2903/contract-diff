@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict, deque
 import re
 import unicodedata
 
@@ -26,7 +27,7 @@ _HEADER_LEXEMES = frozenset({
     "stt", "mã", "tên", "hạng mục", "mô tả", "đơn vị", "đvt", "số lượng", "sl",
     "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
     "item", "code", "description", "unit", "qty", "quantity", "price", "amount",
-    "total", "notes",
+    "total", "notes", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
 })
 _ORDINAL_HEADER_RE = re.compile(r"^(?:stt|tt|no\.?|#|số\s*thứ\s*tự)$", re.I)
 _IDENTIFIER_HEADER_RE = re.compile(
@@ -45,6 +46,23 @@ _CROSS_REF_HINT_RE = re.compile(r"\b(?:điều|khoản|điểm)\b", re.I)
 
 def _norm_cell(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def _cell_text(text: str, cell: dict) -> str:
+    spans = [cell["span"], *cell.get("continuation_spans", ())]
+    return " ".join(text[span["start"]:span["end"]].strip() for span in spans)
+
+
+def _cell_diff_input(text: str, cell: dict) -> str:
+    """Keep source offsets while excluding other columns between wrapped fragments."""
+    span = cell["span"]
+    parts = [text[span["start"]:span["end"]]]
+    end = span["end"]
+    for part in cell.get("continuation_spans", ()):
+        parts.append(" " * (part["start"] - end))
+        parts.append(text[part["start"]:part["end"]])
+        end = part["end"]
+    return "".join(parts)
 
 
 def _is_numeric_or_value_cell(text: str) -> bool:
@@ -121,7 +139,32 @@ def _detect_header(old_rows: list[list[str]], new_rows: list[list[str]]) -> bool
     return False
 
 
-def _is_irregular_grid(grid: dict, cell_texts: list[list[str]]) -> bool:
+def _multi_row_header(rows: list[list[str]]) -> bool:
+    if len(rows) < 3 or len(rows[0]) != len(rows[1]):
+        return False
+    top, leaf = rows[:2]
+    group_labels = [_norm_cell(cell) for cell in top if cell.strip()]
+    has_groups = (len(group_labels) < len(top) or len(set(group_labels)) < len(group_labels)
+                  or any(not cell.strip() for cell in leaf))
+    return (has_groups and sum(_cell_matches_header_lexeme(cell) for cell in leaf) >= 2
+            and _row_numeric_ratio(leaf) == 0.0
+            and all(a.strip() or b.strip() for a, b in zip(top, leaf)))
+
+
+def _column_headers(rows: list[list[str]], depth: int) -> list[str | None]:
+    if not depth:
+        return [None] * len(rows[0])
+    leaves = [next((label for label in reversed(levels) if label.strip()), "")
+              for levels in zip(*rows[:depth])]
+    if depth == 1:
+        return leaves
+    labels = [_norm_cell(label) for label in leaves]
+    repeated = {label for label, count in Counter(labels).items() if count > 1}
+    return [f"{parent} / {label}" if normalized in repeated and parent and parent != label else label
+            for parent, label, normalized in zip(rows[0], leaves, labels)]
+
+
+def _is_irregular_grid(grid: dict, cell_texts: list[list[str]], header_depth: int) -> bool:
     """M8 §1: Conservative refusal rules (never guess merged/sparse/non-uniform grids)."""
     rows = grid.get("rows") or []
     col_count = grid.get("col_count", 0)
@@ -132,7 +175,7 @@ def _is_irregular_grid(grid: dict, cell_texts: list[list[str]]) -> bool:
     # Merged-cell / sparse interior row heuristic (> 40% empty in any interior row,
     # excluding row 0 and a single final summary row starting with Tổng/Cộng/Total).
     last_idx = len(cell_texts) - 1
-    for r_idx in range(1, len(cell_texts)):
+    for r_idx in range(max(1, header_depth), len(cell_texts)):
         row_vals = cell_texts[r_idx]
         if r_idx == last_idx:
             first_non_empty = next((c.strip() for c in row_vals if c.strip()), "")
@@ -144,45 +187,52 @@ def _is_irregular_grid(grid: dict, cell_texts: list[list[str]]) -> bool:
     return False
 
 
+def _keep_mutual_best(matrix: list[list[float | None]]) -> None:
+    def unique_best(scores):
+        best_score, best_index = 0.0, None
+        for i, score in enumerate(scores):
+            if score is None:
+                continue
+            if score > best_score:
+                best_score, best_index = score, i
+            elif score == best_score:
+                best_index = None
+        return best_index
+
+    old_best = [unique_best(scores) for scores in matrix]
+    new_best = [unique_best(scores) for scores in zip(*matrix)]
+    for i, scores in enumerate(matrix):
+        for j in range(len(scores)):
+            if old_best[i] != j or new_best[j] != i:
+                scores[j] = None
+
+
 def _align_columns(
-    old_rows: list[list[str]],
-    new_rows: list[list[str]],
-    has_header: bool,
+    old_data: list[list[str]],
+    new_data: list[list[str]],
+    old_headers: list[str | None],
+    new_headers: list[str | None],
     budget: AlignmentBudget,
 ) -> list[dict]:
-    """M8 §2.1(2): Duplicate-safe 3-pass column alignment."""
-    n_old_cols = len(old_rows[0])
-    n_new_cols = len(new_rows[0])
-    old_headers = old_rows[0] if has_header else [None] * n_old_cols
-    new_headers = new_rows[0] if has_header else [None] * n_new_cols
-    old_data = old_rows[1:] if has_header else old_rows
-    new_data = new_rows[1:] if has_header else new_rows
+    """Align columns by labels, cell values, or anchored positions."""
+    n_old_cols = len(old_headers)
+    n_new_cols = len(new_headers)
 
     matched_pairs: list[tuple[int, int]] = []
     used_old: set[int] = set()
     used_new: set[int] = set()
 
-    # Pass 1: Disambiguated exact (norm_header, occurrence_index)
-    if has_header:
-        occ_o: dict[str, int] = {}
-        old_keyed: dict[tuple[str, int], int] = {}
-        for c, h in enumerate(old_headers):
-            nh = _norm_cell(h or "")
-            if nh:
-                idx = occ_o.get(nh, 0)
-                occ_o[nh] = idx + 1
-                old_keyed[(nh, idx)] = c
-        occ_n: dict[str, int] = {}
-        for c, h in enumerate(new_headers):
-            nh = _norm_cell(h or "")
-            if nh:
-                idx = occ_n.get(nh, 0)
-                occ_n[nh] = idx + 1
-                oc = old_keyed.get((nh, idx))
-                if oc is not None and oc not in used_old:
-                    matched_pairs.append((oc, c))
-                    used_old.add(oc)
-                    used_new.add(c)
+    # Pass 1: Unique exact labels. Repeated labels need body evidence.
+    old_labels = [_norm_cell(header or "") for header in old_headers]
+    new_labels = [_norm_cell(header or "") for header in new_headers]
+    old_count, new_count = Counter(old_labels), Counter(new_labels)
+    old_by_label = {label: i for i, label in enumerate(old_labels) if label and old_count[label] == 1}
+    for nc, label in enumerate(new_labels):
+        oc = old_by_label.get(label)
+        if oc is not None and new_count[label] == 1:
+            matched_pairs.append((oc, nc))
+            used_old.add(oc)
+            used_new.add(nc)
 
     # Pass 2: Remaining unmatched columns by data-row cell-value Jaccard >= 0.50 via quantized L2^2 assignment
     rem_old = [c for c in range(n_old_cols) if c not in used_old]
@@ -191,13 +241,16 @@ def _align_columns(
         old_col_sets = [{_norm_cell(r[c]) for r in old_data if r[c].strip()} for c in rem_old]
         new_col_sets = [{_norm_cell(r[c]) for r in new_data if r[c].strip()} for c in rem_new]
         matrix: list[list[float | None]] = []
-        for s_o in old_col_sets:
+        for oc, s_o in zip(rem_old, old_col_sets):
             row_scores: list[float | None] = []
-            for s_n in new_col_sets:
-                union = s_o | s_n
-                jacc = (len(s_o & s_n) / len(union)) if union else 0.0
-                row_scores.append(jacc if jacc >= 0.50 else None)
+            for nc, s_n in zip(rem_new, new_col_sets):
+                shared = len(s_o & s_n)
+                union = len(s_o) + len(s_n) - shared
+                jacc = shared / union if union else 0.0
+                labels_disagree = old_labels[oc] and new_labels[nc] and old_labels[oc] != new_labels[nc]
+                row_scores.append(jacc if jacc >= 0.50 and (not labels_disagree or shared >= 2) else None)
             matrix.append(row_scores)
+        _keep_mutual_best(matrix)
         pairs = solve_assignment(
             matrix,
             0.50,
@@ -216,14 +269,11 @@ def _align_columns(
             used_old.add(oc)
             used_new.add(nc)
 
-    # Pass 3: Positional fallback ONLY when unmatched columns share exact index AND zero columns were reordered in Pass 1/2.
-    reordered = False
-    if len(matched_pairs) >= 2:
-        by_old = sorted(matched_pairs)
-        reordered = any(by_old[i][1] > by_old[i + 1][1] for i in range(len(by_old) - 1))
-    if not reordered:
-        for c in range(min(n_old_cols, n_new_cols)):
-            if c not in used_old and c not in used_new:
+    # Pass 3: Same-width, positionally anchored grids may have unlabeled
+    # columns. A label conflict or unresolved duplicate is left unpaired.
+    if matched_pairs and n_old_cols == n_new_cols and all(oc == nc for oc, nc in matched_pairs):
+        for c in range(n_old_cols):
+            if c not in used_old and c not in used_new and not (old_labels[c] and new_labels[c]):
                 matched_pairs.append((c, c))
                 used_old.add(c)
                 used_new.add(c)
@@ -312,15 +362,103 @@ def _is_value_col(col_map: dict, old_data: list[list[str]], new_data: list[list[
     return False
 
 
+def _negative_number(value: str) -> bool:
+    return value.startswith(("-", "−", "–")) and bool(_PURE_NUM_RE.fullmatch(value))
+
+
+def _business_key_pairs(old, new, key_idxs, evidence_cols, old_frequency, new_frequency):
+    def groups(rows):
+        result = defaultdict(list)
+        for i, row in enumerate(rows):
+            key = tuple(row[k] for k in key_idxs)
+            if all(key):
+                result[key].append(i)
+        return result
+
+    old_groups, new_groups = groups(old), groups(new)
+    pairs = []
+    for key, old_group in old_groups.items():
+        new_group = new_groups.get(key)
+        if not new_group:
+            continue
+        if len(old_group) == len(new_group) == 1:
+            pairs.append((old_group[0], new_group[0]))
+            continue
+
+        def occurrences(rows, group):
+            buckets = defaultdict(deque)
+            for i in group:
+                fingerprint = tuple(rows[i][k] for k in evidence_cols)
+                if any(fingerprint):
+                    buckets[fingerprint].append(i)
+            return buckets
+
+        # Equal evidence fingerprints can pair by occurrence. An insertion or
+        # deletion among indistinguishable occurrences leaves the bucket unresolved.
+        old_buckets, new_buckets = occurrences(old, old_group), occurrences(new, new_group)
+        used_old, used_new = set(), set()
+        for fingerprint, old_occ in old_buckets.items():
+            new_occ = new_buckets.get(fingerprint, ())
+            if len(old_occ) == len(new_occ):
+                pairs.extend(zip(old_occ, new_occ))
+                used_old.update(old_occ)
+                used_new.update(new_occ)
+
+        def distinguish(rows, group):
+            evidence = defaultdict(list)
+            for i in group:
+                for col in evidence_cols:
+                    value = rows[i][col]
+                    if value:
+                        evidence[(col, value)].append(i)
+                    # A uniquely signed numeric field can distinguish a credit
+                    # from charges when the amount itself is edited.
+                    if _negative_number(value):
+                        evidence[(col, None)].append(i)
+            return evidence
+
+        old_evidence = distinguish(old, old_group)
+        new_evidence = distinguish(new, new_group)
+        support = Counter()
+        distinctive = set()
+        textual_identity = set()
+        for (col, value), oi in old_evidence.items():
+            ni = new_evidence.get((col, value), ())
+            if len(oi) == len(ni) == 1 and oi[0] not in used_old and ni[0] not in used_new:
+                pair = oi[0], ni[0]
+                support[pair] += 1
+                if value is None or old_frequency[col][value] == new_frequency[col][value] == 1:
+                    distinctive.add(pair)
+                    if value is not None and not _PURE_NUM_RE.fullmatch(value):
+                        textual_identity.add(pair)
+        old_best, new_best = defaultdict(set), defaultdict(set)
+        for (i, j), count in support.items():
+            if count < 2 and (i, j) not in distinctive:
+                continue
+            # A shared quantity or unit alone cannot identify an edited credit
+            # as a charge in a duplicate-key bucket.
+            if (i, j) not in textual_identity and any(
+                _PURE_NUM_RE.fullmatch(old[i][col]) and _PURE_NUM_RE.fullmatch(new[j][col])
+                and _negative_number(old[i][col]) != _negative_number(new[j][col])
+                for col in evidence_cols
+            ):
+                continue
+            old_best[i].add(j)
+            new_best[j].add(i)
+        for i, candidates in old_best.items():
+            if len(candidates) == 1:
+                j = next(iter(candidates))
+                if new_best[j] == {i}:
+                    pairs.append((i, j))
+    return pairs
+
+
 def _select_business_key(
     aligned_cols: list[dict],
     old_data: list[list[str]],
     new_data: list[list[str]],
-) -> tuple[list[int], set[int], set[int]]:
-    """M8 §2.2: Select single or 2-col composite business key; refuse agree == 0 ties (M8-2).
-
-    Returns (key_col_indices_into_aligned_cols, ordinal_col_indices, value_col_indices).
-    """
+) -> tuple[list[int], set[int], set[int], list[tuple[int, int]]]:
+    """Select a supported one- or two-column business key and its evidenced row pairs."""
     ordinal_idxs: set[int] = set()
     value_idxs: set[int] = set()
     eligible: list[int] = []
@@ -334,102 +472,72 @@ def _select_business_key(
         eligible.append(idx)
 
     if not eligible or not old_data or not new_data:
-        return [], ordinal_idxs, value_idxs
+        return [], ordinal_idxs, value_idxs, []
 
-    def evaluate_key(key_idxs: tuple[int, ...]) -> tuple[int, int, int, tuple[int, ...]] | None:
-        old_map: dict[tuple[str, ...], int] = {}
-        for r_i, row in enumerate(old_data):
-            kv = tuple(_norm_cell(row[aligned_cols[k]["old_col"]]) for k in key_idxs)
-            if any(not part for part in kv) or kv in old_map:
-                return None
-            old_map[kv] = r_i
-        new_map: dict[tuple[str, ...], int] = {}
-        for r_j, row in enumerate(new_data):
-            kv = tuple(_norm_cell(row[aligned_cols[k]["new_col"]]) for k in key_idxs)
-            if any(not part for part in kv) or kv in new_map:
-                return None
-            new_map[kv] = r_j
-        shared_keys = [kv for kv in old_map if kv in new_map]
-        if not shared_keys:
-            return None
-        non_key = [i for i in range(len(aligned_cols)) if i not in key_idxs and i not in ordinal_idxs]
-        if not non_key:
-            # All other aligned columns are ordinal -> accept by shared key size
-            return (len(shared_keys) * 10**6, len(shared_keys), -len(key_idxs), tuple(-k for k in key_idxs))
-        agree = 0.0
-        for kv in shared_keys:
-            ro = old_data[old_map[kv]]
-            rn = new_data[new_map[kv]]
-            matches = sum(
-                1 for k in non_key
-                if _norm_cell(ro[aligned_cols[k]["old_col"]]) == _norm_cell(rn[aligned_cols[k]["new_col"]])
-            )
-            agree += matches / len(non_key)
-        # M8-2: Refuse agree == 0 ties!
-        if agree <= 0.0:
-            return None
-        return (round(agree * 10**6), len(shared_keys), -len(key_idxs), tuple(-k for k in key_idxs))
+    def normalized(data, side):
+        return [tuple(_norm_cell(row[cm[f"{side}_col"]]) for cm in aligned_cols) for row in data]
 
-    candidates: list[tuple[tuple[int, int, int, tuple[int, ...]], list[int]]] = []
-    for k in eligible:
-        sc = evaluate_key((k,))
-        if sc is not None:
-            candidates.append((sc, [k]))
-    if not candidates:
-        capped = eligible[:6]
-        for i in range(len(capped)):
-            for j in range(i + 1, len(capped)):
-                sc = evaluate_key((capped[i], capped[j]))
-                if sc is not None:
-                    candidates.append((sc, [capped[i], capped[j]]))
-    if not candidates:
-        return [], ordinal_idxs, value_idxs
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    return candidates[0][1], ordinal_idxs, value_idxs
+    old, new = normalized(old_data, "old"), normalized(new_data, "new")
+    old_frequency = [Counter(values) for values in zip(*old)]
+    new_frequency = [Counter(values) for values in zip(*new)]
+    identifier_cols = {
+        k for k in eligible
+        if any(header and _IDENTIFIER_HEADER_RE.match(_norm_cell(header))
+               for header in (aligned_cols[k]["old_header"], aligned_cols[k]["new_header"]))
+    }
+    variable = {k for k in eligible if len(old_frequency[k].keys() - {""}) > 1
+                or len(new_frequency[k].keys() - {""}) > 1}
+    best_score = None
+    selected, selected_pairs = (), []
+    capped = eligible[:6]
+    keys = [(k,) for k in eligible]
+    keys.extend((k, j) for i, k in enumerate(capped) for j in capped[i + 1:])
+    for key in keys:
+        evidence = [i for i in range(len(aligned_cols)) if i not in key and i not in ordinal_idxs]
+        if any(k not in variable for k in key) and len(old) > 1 and len(new) > 1:
+            continue
+        pairs = _business_key_pairs(old, new, key, evidence, old_frequency, new_frequency)
+        if not pairs:
+            continue
+        agree = sum(bool(old[i][k] and old[i][k] == new[j][k]) for i, j in pairs for k in evidence)
+        if evidence and not agree:
+            continue
+        score = (len(key) == 1 and key[0] in identifier_cols,
+                 agree / len(evidence) if evidence else len(pairs), len(pairs), -len(key))
+        if best_score is None or score > best_score:
+            best_score, selected, selected_pairs = score, key, pairs
+    return list(selected), ordinal_idxs, value_idxs, selected_pairs
 
 
 def _align_rows(
     aligned_cols: list[dict],
-    key_idxs: list[int],
+    key_pairs: list[tuple[int, int]],
     ordinal_idxs: set[int],
     value_idxs: set[int],
     old_data: list[list[str]],
     new_data: list[list[str]],
     budget: AlignmentBudget,
 ) -> tuple[list[tuple[int, int]], set[tuple[int, int]]]:
-    """M8 §2.3(1)-(2): Key-join O(R) + exact tuple hash + non-ordinal/non-value Jaccard fallback + Fenwick LIS."""
-    matched: list[tuple[int, int]] = []
-    used_old: set[int] = set()
-    used_new: set[int] = set()
-
-    # Step 1: O(R) join on selected business key K*
-    if key_idxs:
-        new_by_key: dict[tuple[str, ...], int] = {}
-        for r_j, row in enumerate(new_data):
-            kv = tuple(_norm_cell(row[aligned_cols[k]["new_col"]]) for k in key_idxs)
-            new_by_key[kv] = r_j
-        for r_i, row in enumerate(old_data):
-            kv = tuple(_norm_cell(row[aligned_cols[k]["old_col"]]) for k in key_idxs)
-            r_j = new_by_key.get(kv)
-            if r_j is not None and r_j not in used_new:
-                matched.append((r_i, r_j))
-                used_old.add(r_i)
-                used_new.add(r_j)
+    """Align by business key, exact row content, then unambiguous content overlap."""
+    matched = list(key_pairs)
+    used_old = {i for i, _ in matched}
+    used_new = {j for _, j in matched}
 
     # Step 2: Exact non-ordinal row-tuple hash for remaining rows
     non_ord_cols = [i for i in range(len(aligned_cols)) if i not in ordinal_idxs]
     rem_old = [i for i in range(len(old_data)) if i not in used_old]
     rem_new = [j for j in range(len(new_data)) if j not in used_new]
     if rem_old and rem_new and non_ord_cols:
-        new_buckets: dict[tuple[str, ...], list[int]] = {}
+        new_buckets: dict[tuple[str, ...], deque[int]] = {}
         for j in rem_new:
             tup = tuple(_norm_cell(new_data[j][aligned_cols[c]["new_col"]]) for c in non_ord_cols)
-            new_buckets.setdefault(tup, []).append(j)
+            if any(tup):
+                new_buckets.setdefault(tup, deque()).append(j)
         for i in rem_old:
             tup = tuple(_norm_cell(old_data[i][aligned_cols[c]["old_col"]]) for c in non_ord_cols)
             bucket = new_buckets.get(tup)
             if bucket:
-                j = bucket.pop(0)
+                j = bucket.popleft()
                 matched.append((i, j))
                 used_old.add(i)
                 used_new.add(j)
@@ -457,18 +565,8 @@ def _align_rows(
                 jacc = (len(s_o & s_n) / len(union)) if union else 0.0
                 row_scores.append(jacc if jacc >= 0.50 else None)
             matrix.append(row_scores)
-        pairs = solve_assignment(
-            matrix,
-            0.50,
-            0.05,
-            old_pos=rem_old,
-            new_pos=rem_new,
-            scope=(len(old_data), len(new_data)),
-            old_keys=["|".join(_norm_cell(old_data[i][aligned_cols[c]["old_col"]]) for c in content_cols) for i in rem_old],
-            new_keys=["|".join(_norm_cell(new_data[j][aligned_cols[c]["new_col"]]) for c in content_cols) for j in rem_new],
-            budget=budget,
-            stage="TABLE_ROW_ALIGN",
-        )
+        _keep_mutual_best(matrix)
+        pairs = solve_assignment(matrix, 0.50, 0.05, budget=budget, stage="TABLE_ROW_ALIGN")
         for ii, jj in pairs:
             matched.append((rem_old[ii], rem_new[jj]))
             used_old.add(rem_old[ii])
@@ -569,16 +667,20 @@ def _diff_single_grid(
     old_text = old_node["own_text"]
     new_text = new_node["own_text"]
     old_cell_texts = [
-        [old_text[c["span"]["start"] : c["span"]["end"]].strip() for c in r["cells"]]
+        [_cell_text(old_text, c) for c in r["cells"]]
         for r in old_grid["rows"]
     ]
     new_cell_texts = [
-        [new_text[c["span"]["start"] : c["span"]["end"]].strip() for c in r["cells"]]
+        [_cell_text(new_text, c) for c in r["cells"]]
         for r in new_grid["rows"]
     ]
 
+    old_multi = _multi_row_header(old_cell_texts)
+    new_multi = _multi_row_header(new_cell_texts)
+
     # Step 1: Conservative refusal check (NEVER excluded from row B3!)
-    if _is_irregular_grid(old_grid, old_cell_texts) or _is_irregular_grid(new_grid, new_cell_texts):
+    if (_is_irregular_grid(old_grid, old_cell_texts, 2 if old_multi else 1)
+            or _is_irregular_grid(new_grid, new_cell_texts, 2 if new_multi else 1)):
         refused = {
             "table_index": table_index,
             "table_status": "REFUSED_IRREGULAR",
@@ -628,22 +730,23 @@ def _diff_single_grid(
         return overflow_res, [], summary, stable_fallback
 
     # Step 3: Header detection, column alignment, business key selection, row alignment + Fenwick LIS
-    has_header = _detect_header(old_cell_texts, new_cell_texts)
-    columns = _align_columns(old_cell_texts, new_cell_texts, has_header, budget)
+    has_header = old_multi or new_multi or _detect_header(old_cell_texts, new_cell_texts)
+    old_start = 2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts) if new_multi else has_header)
+    new_start = 2 if new_multi else int(_detect_header(new_cell_texts, new_cell_texts) if old_multi else has_header)
+    old_data = old_cell_texts[old_start:]
+    new_data = new_cell_texts[new_start:]
+    columns = _align_columns(old_data, new_data, _column_headers(old_cell_texts, old_start),
+                             _column_headers(new_cell_texts, new_start), budget)
     aligned_cols = [c for c in columns if c["old_col"] is not None and c["new_col"] is not None]
-    data_start = 1 if has_header else 0
-    old_data = old_cell_texts[data_start:]
-    new_data = new_cell_texts[data_start:]
-    key_idxs, ordinal_idxs, value_idxs = _select_business_key(aligned_cols, old_data, new_data)
+    key_idxs, ordinal_idxs, value_idxs, key_pairs = _select_business_key(aligned_cols, old_data, new_data)
     key_old_cols = [aligned_cols[k]["old_col"] for k in key_idxs]
-    matched_data, stable_data = _align_rows(aligned_cols, key_idxs, ordinal_idxs, value_idxs, old_data, new_data, budget)
+    matched_data, stable_data = _align_rows(aligned_cols, key_pairs, ordinal_idxs, value_idxs, old_data, new_data, budget)
 
     # Full grid stable row index pairs for whitespace-safe word_changes projection
     stable_grid_rows: list[tuple[int, int]] = []
-    if has_header:
-        stable_grid_rows.append((0, 0))
+    stable_grid_rows.extend((i, i) for i in range(min(old_start, new_start)))
     for or_d, nr_d in sorted(stable_data):
-        stable_grid_rows.append((or_d + data_start, nr_d + data_start))
+        stable_grid_rows.append((or_d + old_start, nr_d + new_start))
 
     # Isolated per-table entity quota helper (R4-M8-4 + I-M8-1 Part 2)
     table_ents_used = 0
@@ -759,8 +862,14 @@ def _diff_single_grid(
                     header_warns |= w
                     header_reasons |= r
                     header_signals |= s
-            old_hline = old_text[old_grid["rows"][0]["span"]["start"] : old_grid["rows"][0]["span"]["end"]]
-            new_hline = new_text[new_grid["rows"][0]["span"]["start"] : new_grid["rows"][0]["span"]["end"]]
+            def header_text(text, grid, depth):
+                if not depth:
+                    return ""
+                rows = grid["rows"]
+                return text[rows[0]["span"]["start"]:rows[depth - 1]["span"]["end"]]
+
+            old_hline = header_text(old_text, old_grid, old_start)
+            new_hline = header_text(new_text, new_grid, new_start)
             if old_hline != new_hline:
                 p, w, r, s, _, _ = eval_changed_segment(old_hline, new_hline)
                 header_prio = max_priority(header_prio, p)
@@ -813,12 +922,12 @@ def _diff_single_grid(
 
         # Process matched data rows (steps c, e [I-M8-1 Part 1], f) and deleted data rows (steps d, e, f)
         for i in range(len(old_data)):
-            og_idx = i + data_start
+            og_idx = i + old_start
             og_row = old_grid["rows"][og_idx]
             old_line = old_text[og_row["span"]["start"] : og_row["span"]["end"]]
             if i in matched_by_old:
                 j = matched_by_old[i]
-                ng_idx = j + data_start
+                ng_idx = j + new_start
                 ng_row = new_grid["rows"][ng_idx]
                 new_line = new_text[ng_row["span"]["start"] : ng_row["span"]["end"]]
                 moved = (i, j) not in stable_data
@@ -839,12 +948,12 @@ def _diff_single_grid(
                     oc, nc = cm["old_col"], cm["new_col"]
                     o_cell_span = og_row["cells"][oc]["span"]
                     n_cell_span = ng_row["cells"][nc]["span"]
-                    o_val = old_text[o_cell_span["start"] : o_cell_span["end"]].strip()
-                    n_val = new_text[n_cell_span["start"] : n_cell_span["end"]].strip()
-                    if o_val != n_val:
+                    o_val = old_data[i][oc]
+                    n_val = new_data[j][nc]
+                    if o_val.split() != n_val.split():
                         any_cell_modified = True
-                        o_raw = old_text[o_cell_span["start"] : o_cell_span["end"]]
-                        n_raw = new_text[n_cell_span["start"] : n_cell_span["end"]]
+                        o_raw = _cell_diff_input(old_text, og_row["cells"][oc])
+                        n_raw = _cell_diff_input(new_text, ng_row["cells"][nc])
                         cp, cw, cr, cs, cdeltas, cops = eval_changed_segment(o_raw, n_raw)
                         shifted_ops = [
                             {
@@ -870,6 +979,10 @@ def _diff_single_grid(
                             "column_header": cm["old_header"] or cm["new_header"],
                             "old_span": dict(o_cell_span),
                             "new_span": dict(n_cell_span),
+                            **({"old_continuation_spans": og_row["cells"][oc]["continuation_spans"]}
+                               if og_row["cells"][oc].get("continuation_spans") else {}),
+                            **({"new_continuation_spans": ng_row["cells"][nc]["continuation_spans"]}
+                               if ng_row["cells"][nc].get("continuation_spans") else {}),
                             "word_changes": shifted_ops,
                             "entity_deltas": shifted_deltas,
                             "review_priority": cp,
@@ -1005,7 +1118,7 @@ def _diff_single_grid(
         for j in range(len(new_data)):
             if j in matched_new_set:
                 continue
-            ng_idx = j + data_start
+            ng_idx = j + new_start
             ng_row = new_grid["rows"][ng_idx]
             new_line = new_text[ng_row["span"]["start"] : ng_row["span"]["end"]]
             table_base_prio = max_priority(table_base_prio, "HIGH")
@@ -1132,6 +1245,58 @@ def _diff_single_grid(
     return t_result, row_move_rels, summary, stable_grid_rows
 
 
+def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
+    """Require a clear, mutual best match by grid content and nearby captions."""
+
+    def profiles(node):
+        text = node["own_text"]
+        previous_end = 0
+        for grid in node.get("table_grids", ()):
+            rows = [[_norm_cell(_cell_text(text, cell)) for cell in row["cells"]] for row in grid["rows"]]
+            values = set().union(*rows) - {""}
+            first = set(rows[0]) - {""}
+            caption = [_norm_cell(line) for line in text[previous_end:grid["span"]["start"]].splitlines()
+                       if line.strip()]
+            yield values, first, caption[-1] if caption else ""
+            previous_end = grid["span"]["end"]
+
+    def overlap(left, right):
+        if not left or not right:
+            return 0.0
+        shared = len(left & right)
+        return shared / (len(left) + len(right) - shared)
+
+    old, new = list(profiles(old_node)), list(profiles(new_node))
+    old_choices: list[list[tuple[float, int]]] = [[] for _ in old]
+    new_choices: list[list[tuple[float, int]]] = [[] for _ in new]
+    for oi, (ov, oh, oc) in enumerate(old):
+        for ni, (nv, nh, nc) in enumerate(new):
+            try:
+                budget.charge("score_work", min(len(ov), len(nv)) + min(len(oh), len(nh)) + 1, "TABLE_GRID_ALIGN")
+            except AlignmentBudgetError:
+                return []
+            body = overlap(ov, nv)
+            headers = overlap(oh, nh)
+            shared_labels = sum(_cell_matches_header_lexeme(label) for label in oh & nh)
+            if body < 0.35 and shared_labels < 2:
+                continue
+            score = 0.7 * body + 0.3 * headers + (0.15 if oc and oc == nc else 0)
+            if score >= 0.35:
+                for choices, candidate in ((old_choices[oi], ni), (new_choices[ni], oi)):
+                    choices.append((score, candidate))
+                    choices.sort(reverse=True)
+                    del choices[2:]
+
+    def unambiguous(choices):
+        if choices and (len(choices) == 1 or choices[0][0] - choices[1][0] >= 0.05):
+            return choices[0][1]
+        return None
+
+    old_best = [unambiguous(choices) for choices in old_choices]
+    new_best = [unambiguous(choices) for choices in new_choices]
+    return [(oi, ni) for oi, ni in enumerate(old_best) if ni is not None and new_best[ni] == oi]
+
+
 def evaluate_table_diffs(
     records: list[dict],
     old_nodes: dict[str, dict],
@@ -1206,18 +1371,21 @@ def evaluate_table_diffs(
         agg_signals: set[str] = set()
         row_rel_ids: list[str] = []
 
-        paired_count = min(len(old_grids), len(new_grids))
-        for t_idx in range(paired_count):
+        grid_pairs = _pair_grids(old_node, new_node, budget)
+        for t_idx, new_idx in grid_pairs:
             og = old_grids[t_idx]
-            ng = new_grids[t_idx]
+            ng = new_grids[new_idx]
             t_res, t_rels, summary, stable_rows = _diff_single_grid(
                 t_idx, og, ng, old_node, new_node, renumbered_targets, budget, per_table_entity_cap, next_rel_id,
             )
+            if new_idx != t_idx:
+                t_res["new_table_index"] = new_idx
             table_diffs.append(t_res)
             if summary["exclude_from_b3"]:
-                exclude_old.append((og["span"]["start"], og["span"]["end"]))
-                exclude_new.append((ng["span"]["start"], ng["span"]["end"]))
-                projections.append((og, ng, stable_rows))
+                exclude_old.extend((span["start"], span["end"]) for span in og.get("panel_spans", [og["span"]]))
+                exclude_new.extend((span["start"], span["end"]) for span in ng.get("panel_spans", [ng["span"]]))
+                if not og.get("panel_spans") and not ng.get("panel_spans"):
+                    projections.append((og, ng, stable_rows))
             agg_prio = max_priority(agg_prio, summary["priority"])
             agg_warns |= summary["warnings"]
             agg_reasons |= summary["reasons"]
@@ -1239,7 +1407,13 @@ def evaluate_table_diffs(
             })
 
         # Unpaired extra grids on either side -> REFUSED_IRREGULAR, NEVER excluded from row B3!
-        for extra_idx in range(paired_count, max(len(old_grids), len(new_grids))):
+        paired_old = {oi for oi, _ in grid_pairs}
+        paired_new = {ni for _, ni in grid_pairs}
+        unpaired = [i for i in range(len(old_grids)) if i not in paired_old]
+        extra_new = len(new_grids) - len(paired_new)
+        # A refused grid on each side can share one review record.
+        unpaired.extend(range(len(old_grids), len(old_grids) + max(0, extra_new - len(unpaired))))
+        for extra_idx in unpaired:
             table_diffs.append({
                 "table_index": extra_idx,
                 "table_status": "REFUSED_IRREGULAR",
@@ -1255,8 +1429,12 @@ def evaluate_table_diffs(
             agg_warns |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
             agg_reasons |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
 
+        # Crossing table matches cannot be projected onto a monotone edit
+        # stream. The enclosing node's regular word diff covers those spans.
+        if any(left[1] > right[1] for left, right in zip(grid_pairs, grid_pairs[1:])):
+            projections = []
         row_table_info[row_idx] = {
-            "table_diffs": table_diffs,
+            "table_diffs": sorted(table_diffs, key=lambda diff: diff["table_index"]),
             "exclude_old": exclude_old,
             "exclude_new": exclude_new,
             "projections": projections,
