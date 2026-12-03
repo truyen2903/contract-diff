@@ -1,0 +1,3919 @@
+{
+  "schema_version": 1,
+  "pair": "08-holdout-tien-do-xuong",
+  "seed": 20261211,
+  "holdout": true,
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "scope",
+      "table_mapping": {
+        "old": {
+          "id": "scope",
+          "index": 0
+        },
+        "new": {
+          "id": "scope",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 1
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 0
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 18
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 5
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 14
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": null
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 12
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 16
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 17
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 6
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": 10
+        },
+        {
+          "row": "r12",
+          "old_index": 12,
+          "new_index": 9
+        },
+        {
+          "row": "r13",
+          "old_index": 13,
+          "new_index": 19
+        },
+        {
+          "row": "r14",
+          "old_index": 14,
+          "new_index": 13
+        },
+        {
+          "row": "r15",
+          "old_index": 15,
+          "new_index": 20
+        },
+        {
+          "row": "r16",
+          "old_index": 16,
+          "new_index": 15
+        },
+        {
+          "row": "r17",
+          "old_index": 17,
+          "new_index": 8
+        },
+        {
+          "row": "r18",
+          "old_index": 18,
+          "new_index": 3
+        },
+        {
+          "row": "r19",
+          "old_index": 19,
+          "new_index": 11
+        },
+        {
+          "row": "r20",
+          "old_index": 20,
+          "new_index": 4
+        },
+        {
+          "row": "r21",
+          "old_index": null,
+          "new_index": 7
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "qty",
+          "old_index": 2,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 3,
+          "new_index": 4
+        },
+        {
+          "column": "amount",
+          "old_index": 4,
+          "new_index": 2
+        },
+        {
+          "column": "pct",
+          "old_index": 5,
+          "new_index": 6
+        },
+        {
+          "column": "currency",
+          "old_index": 6,
+          "new_index": 7
+        },
+        {
+          "column": "unit",
+          "old_index": 7,
+          "new_index": 5
+        },
+        {
+          "column": "note",
+          "old_index": 8,
+          "new_index": null
+        },
+        {
+          "column": "term",
+          "old_index": null,
+          "new_index": 8
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "qty",
+          "old": "1",
+          "new": "10",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "price",
+          "old": "-250.000",
+          "new": "-282.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "amount",
+          "old": "-250.000",
+          "new": "-2.820.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "pct",
+          "old": "5%",
+          "new": "10%",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "unit",
+          "old": "đợt",
+          "new": "lô",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "price",
+          "old": "94.000.000",
+          "new": "1.250",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "amount",
+          "old": "94.000.000",
+          "new": "1.250",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "currency",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "kind": "text"
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công đã kiểm định",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "kind": "text"
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "unit",
+          "old": "",
+          "new": "ca",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "kind": "text"
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "area",
+          "old": "Khu C",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "qty",
+          "old": "1",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "price",
+          "old": "125.000.000",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "amount",
+          "old": "125.000.000",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "pct",
+          "old": "5%",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "currency",
+          "old": "VND",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "unit",
+          "old": "đợt",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r06",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "note",
+          "old": "Theo biên bản nghiệm thu",
+          "new": null,
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "kind": "deleted"
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "item",
+          "old": null,
+          "new": "Hồ sơ hoàn công",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "area",
+          "old": null,
+          "new": "Khu H",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "qty",
+          "old": null,
+          "new": "1",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "price",
+          "old": null,
+          "new": "450.000",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "amount",
+          "old": null,
+          "new": "450.000",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "pct",
+          "old": null,
+          "new": "5%",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "currency",
+          "old": null,
+          "new": "VND",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "unit",
+          "old": null,
+          "new": "bộ",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "scope",
+          "row": "r21",
+          "column": "term",
+          "old": null,
+          "new": "22 ngày",
+          "old_row_index": null,
+          "new_row_index": 7,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "area",
+          "old": "Khu A",
+          "new": "Khu A",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r00",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "area",
+          "old": "Khu A",
+          "new": "Khu A",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "price",
+          "old": "57.000.000",
+          "new": "57.000.000",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "amount",
+          "old": "57.000.000",
+          "new": "57.000.000",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r01",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "area",
+          "old": "Khu A",
+          "new": "Khu A",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "price",
+          "old": "46.000.000",
+          "new": "46.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "amount",
+          "old": "46.000.000",
+          "new": "46.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r02",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "area",
+          "old": "Khu B",
+          "new": "Khu B",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r03",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 3,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "area",
+          "old": "Khu B",
+          "new": "Khu B",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "price",
+          "old": "94.000.000",
+          "new": "94.000.000",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "amount",
+          "old": "94.000.000",
+          "new": "94.000.000",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r04",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "area",
+          "old": "Khu B",
+          "new": "Khu B",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "price",
+          "old": "122.000.000",
+          "new": "122.000.000",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "amount",
+          "old": "122.000.000",
+          "new": "122.000.000",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r05",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 5,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": true
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "area",
+          "old": "Khu C",
+          "new": "Khu C",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "price",
+          "old": "52.000.000",
+          "new": "52.000.000",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "amount",
+          "old": "52.000.000",
+          "new": "52.000.000",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r07",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 7,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "area",
+          "old": "Khu C",
+          "new": "Khu C",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "price",
+          "old": "74.000.000",
+          "new": "74.000.000",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "amount",
+          "old": "74.000.000",
+          "new": "74.000.000",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r08",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 8,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "area",
+          "old": "Khu D",
+          "new": "Khu D",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "price",
+          "old": "130.000.000",
+          "new": "130.000.000",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "amount",
+          "old": "130.000.000",
+          "new": "130.000.000",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r09",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 9,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "area",
+          "old": "Khu D",
+          "new": "Khu D",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "price",
+          "old": "72.000.000",
+          "new": "72.000.000",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "amount",
+          "old": "72.000.000",
+          "new": "72.000.000",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r10",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 10,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "area",
+          "old": "Khu D",
+          "new": "Khu D",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "price",
+          "old": "143.000.000",
+          "new": "143.000.000",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "amount",
+          "old": "143.000.000",
+          "new": "143.000.000",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r11",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "area",
+          "old": "Khu E",
+          "new": "Khu E",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "price",
+          "old": "75.000.000",
+          "new": "75.000.000",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "amount",
+          "old": "75.000.000",
+          "new": "75.000.000",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r12",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 12,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "area",
+          "old": "Khu E",
+          "new": "Khu E",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "price",
+          "old": "106.000.000",
+          "new": "106.000.000",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "amount",
+          "old": "106.000.000",
+          "new": "106.000.000",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r13",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 13,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "area",
+          "old": "Khu E",
+          "new": "Khu E",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "price",
+          "old": "56.000.000",
+          "new": "56.000.000",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "amount",
+          "old": "56.000.000",
+          "new": "56.000.000",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r14",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "area",
+          "old": "Khu F",
+          "new": "Khu F",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "price",
+          "old": "146.000.000",
+          "new": "146.000.000",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "amount",
+          "old": "146.000.000",
+          "new": "146.000.000",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r15",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 15,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "area",
+          "old": "Khu F",
+          "new": "Khu F",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "price",
+          "old": "111.000.000",
+          "new": "111.000.000",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "amount",
+          "old": "111.000.000",
+          "new": "111.000.000",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r16",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 16,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "area",
+          "old": "Khu F",
+          "new": "Khu F",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "price",
+          "old": "56.000.000",
+          "new": "56.000.000",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "amount",
+          "old": "56.000.000",
+          "new": "56.000.000",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r17",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 17,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "item",
+          "old": "Nghiệm thu giai đoạn",
+          "new": "Nghiệm thu giai đoạn",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "area",
+          "old": "Khu G",
+          "new": "Khu G",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "price",
+          "old": "39.000.000",
+          "new": "39.000.000",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "amount",
+          "old": "39.000.000",
+          "new": "39.000.000",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r18",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 18,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "item",
+          "old": "Tạm ứng thi công",
+          "new": "Tạm ứng thi công",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "area",
+          "old": "Khu G",
+          "new": "Khu G",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "price",
+          "old": "97.000.000",
+          "new": "97.000.000",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "amount",
+          "old": "97.000.000",
+          "new": "97.000.000",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r19",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 19,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "item",
+          "old": "Quyết toán đợt cuối",
+          "new": "Quyết toán đợt cuối",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "area",
+          "old": "Khu G",
+          "new": "Khu G",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "price",
+          "old": "87.000.000",
+          "new": "87.000.000",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "amount",
+          "old": "87.000.000",
+          "new": "87.000.000",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "pct",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "scope",
+          "row": "r20",
+          "column": "unit",
+          "old": "đợt",
+          "new": "đợt",
+          "old_row_index": 20,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "stage_a",
+      "table_mapping": {
+        "old": {
+          "id": "stage_a",
+          "index": 1
+        },
+        "new": {
+          "id": "stage_a",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "p0",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "p1",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "p2",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "p3",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "p4",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "amount",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "pct",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "currency",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "stage_a",
+          "row": "p2",
+          "column": "amount",
+          "old": "1.500.000",
+          "new": "1.582.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "stage_a",
+          "row": "p2",
+          "column": "pct",
+          "old": "25%",
+          "new": "28%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "stage_a",
+          "row": "p0",
+          "column": "item",
+          "old": "Thi công phần móng",
+          "new": "Thi công phần móng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p0",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p0",
+          "column": "amount",
+          "old": "500.000",
+          "new": "500.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p0",
+          "column": "pct",
+          "old": "15%",
+          "new": "15%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p0",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p1",
+          "column": "item",
+          "old": "Lắp đặt thiết bị",
+          "new": "Lắp đặt thiết bị",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "stage_a",
+          "row": "p1",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p1",
+          "column": "amount",
+          "old": "1.000.000",
+          "new": "1.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p1",
+          "column": "pct",
+          "old": "20%",
+          "new": "20%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p1",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p2",
+          "column": "item",
+          "old": "Chạy thử liên động",
+          "new": "Chạy thử liên động",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p2",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p2",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p3",
+          "column": "item",
+          "old": "Bàn giao công trình",
+          "new": "Bàn giao công trình",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p3",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p3",
+          "column": "amount",
+          "old": "2.000.000",
+          "new": "2.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p3",
+          "column": "pct",
+          "old": "30%",
+          "new": "30%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p3",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p4",
+          "column": "item",
+          "old": "Giữ lại bảo hành",
+          "new": "Giữ lại bảo hành",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p4",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p4",
+          "column": "amount",
+          "old": "2.500.000",
+          "new": "2.500.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p4",
+          "column": "pct",
+          "old": "35%",
+          "new": "35%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_a",
+          "row": "p4",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "stage_b",
+      "table_mapping": {
+        "old": {
+          "id": "stage_b",
+          "index": 2
+        },
+        "new": {
+          "id": "stage_b",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "p0",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "p1",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "p2",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "p3",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "p4",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "amount",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "pct",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "currency",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "stage_b",
+          "row": "p0",
+          "column": "item",
+          "old": "Thi công phần móng",
+          "new": "Thi công phần móng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p0",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p0",
+          "column": "amount",
+          "old": "590.000",
+          "new": "590.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p0",
+          "column": "pct",
+          "old": "15%",
+          "new": "15%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p0",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p1",
+          "column": "item",
+          "old": "Lắp đặt thiết bị",
+          "new": "Lắp đặt thiết bị",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "stage_b",
+          "row": "p1",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p1",
+          "column": "amount",
+          "old": "1.090.000",
+          "new": "1.090.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p1",
+          "column": "pct",
+          "old": "20%",
+          "new": "20%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p1",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p2",
+          "column": "item",
+          "old": "Chạy thử liên động",
+          "new": "Chạy thử liên động",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p2",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p2",
+          "column": "amount",
+          "old": "1.590.000",
+          "new": "1.590.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p2",
+          "column": "pct",
+          "old": "25%",
+          "new": "25%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p2",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p3",
+          "column": "item",
+          "old": "Bàn giao công trình",
+          "new": "Bàn giao công trình",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p3",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p3",
+          "column": "amount",
+          "old": "2.090.000",
+          "new": "2.090.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p3",
+          "column": "pct",
+          "old": "30%",
+          "new": "30%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p3",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p4",
+          "column": "item",
+          "old": "Giữ lại bảo hành",
+          "new": "Giữ lại bảo hành",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p4",
+          "column": "area",
+          "old": "Theo hồ sơ",
+          "new": "Theo hồ sơ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p4",
+          "column": "amount",
+          "old": "2.590.000",
+          "new": "2.590.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p4",
+          "column": "pct",
+          "old": "35%",
+          "new": "35%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "stage_b",
+          "row": "p4",
+          "column": "currency",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "scope",
+        "page": 1,
+        "box": [
+          41.25,
+          121,
+          798.75,
+          357
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              167,
+              798.75,
+              185
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              185,
+              798.75,
+              203
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              203,
+              798.75,
+              221
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              221,
+              798.75,
+              239
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              239,
+              798.75,
+              267
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              41.25,
+              267,
+              798.75,
+              285
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              41.25,
+              285,
+              798.75,
+              303
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              41.25,
+              303,
+              798.75,
+              321
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              41.25,
+              321,
+              798.75,
+              339
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              41.25,
+              339,
+              798.75,
+              357
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            162.45
+          ],
+          "area": [
+            162.45,
+            245.77499999999998
+          ],
+          "currency": [
+            548.775,
+            601.8
+          ],
+          "unit": [
+            601.8,
+            654.8249999999999
+          ],
+          "note": [
+            654.8249999999999,
+            798.75
+          ],
+          "qty": [
+            245.77499999999998,
+            306.375
+          ],
+          "price": [
+            306.375,
+            397.275
+          ],
+          "amount": [
+            397.275,
+            495.75
+          ],
+          "pct": [
+            495.75,
+            548.775
+          ]
+        },
+        "header_bottom": 167
+      },
+      {
+        "table": "scope",
+        "page": 2,
+        "box": [
+          41.25,
+          50,
+          798.75,
+          294
+        ],
+        "rows": [
+          {
+            "row": "r10",
+            "box": [
+              41.25,
+              96,
+              798.75,
+              114
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              41.25,
+              114,
+              798.75,
+              132
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              41.25,
+              132,
+              798.75,
+              150
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              41.25,
+              150,
+              798.75,
+              168
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              41.25,
+              168,
+              798.75,
+              186
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              41.25,
+              186,
+              798.75,
+              204
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              41.25,
+              204,
+              798.75,
+              222
+            ]
+          },
+          {
+            "row": "r17",
+            "box": [
+              41.25,
+              222,
+              798.75,
+              240
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              41.25,
+              240,
+              798.75,
+              258
+            ]
+          },
+          {
+            "row": "r19",
+            "box": [
+              41.25,
+              258,
+              798.75,
+              276
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              41.25,
+              276,
+              798.75,
+              294
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            162.45
+          ],
+          "area": [
+            162.45,
+            245.77499999999998
+          ],
+          "currency": [
+            548.775,
+            601.8
+          ],
+          "unit": [
+            601.8,
+            654.8249999999999
+          ],
+          "note": [
+            654.8249999999999,
+            798.75
+          ],
+          "qty": [
+            245.77499999999998,
+            306.375
+          ],
+          "price": [
+            306.375,
+            397.275
+          ],
+          "amount": [
+            397.275,
+            495.75
+          ],
+          "pct": [
+            495.75,
+            548.775
+          ]
+        },
+        "header_bottom": 96
+      },
+      {
+        "table": "stage_a",
+        "page": 3,
+        "box": [
+          41.25,
+          114,
+          798.75,
+          222
+        ],
+        "rows": [
+          {
+            "row": "p0",
+            "box": [
+              41.25,
+              132,
+              798.75,
+              150
+            ]
+          },
+          {
+            "row": "p1",
+            "box": [
+              41.25,
+              150,
+              798.75,
+              168
+            ]
+          },
+          {
+            "row": "p2",
+            "box": [
+              41.25,
+              168,
+              798.75,
+              186
+            ]
+          },
+          {
+            "row": "p3",
+            "box": [
+              41.25,
+              186,
+              798.75,
+              204
+            ]
+          },
+          {
+            "row": "p4",
+            "box": [
+              41.25,
+              204,
+              798.75,
+              222
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "amount": [
+            420.000000037875,
+            602.3611111363612
+          ],
+          "pct": [
+            602.3611111363612,
+            700.5555555681806
+          ],
+          "currency": [
+            700.5555555681806,
+            798.75
+          ]
+        },
+        "header_bottom": 132
+      },
+      {
+        "table": "stage_b",
+        "page": 3,
+        "box": [
+          41.25,
+          271,
+          798.75,
+          379
+        ],
+        "rows": [
+          {
+            "row": "p0",
+            "box": [
+              41.25,
+              289,
+              798.75,
+              307
+            ]
+          },
+          {
+            "row": "p1",
+            "box": [
+              41.25,
+              307,
+              798.75,
+              325
+            ]
+          },
+          {
+            "row": "p2",
+            "box": [
+              41.25,
+              325,
+              798.75,
+              343
+            ]
+          },
+          {
+            "row": "p3",
+            "box": [
+              41.25,
+              343,
+              798.75,
+              361
+            ]
+          },
+          {
+            "row": "p4",
+            "box": [
+              41.25,
+              361,
+              798.75,
+              379
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "amount": [
+            420.000000037875,
+            602.3611111363612
+          ],
+          "pct": [
+            602.3611111363612,
+            700.5555555681806
+          ],
+          "currency": [
+            700.5555555681806,
+            798.75
+          ]
+        },
+        "header_bottom": 289
+      }
+    ],
+    "new": [
+      {
+        "table": "scope",
+        "page": 1,
+        "box": [
+          41.25,
+          121,
+          798.75,
+          367
+        ],
+        "rows": [
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              167,
+              798.75,
+              185
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              185,
+              798.75,
+              203
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              203,
+              798.75,
+              231
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              41.25,
+              231,
+              798.75,
+              249
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              41.25,
+              249,
+              798.75,
+              267
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              267,
+              798.75,
+              295
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              41.25,
+              295,
+              798.75,
+              313
+            ]
+          },
+          {
+            "row": "r21",
+            "box": [
+              41.25,
+              313,
+              798.75,
+              331
+            ]
+          },
+          {
+            "row": "r17",
+            "box": [
+              41.25,
+              331,
+              798.75,
+              349
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              41.25,
+              349,
+              798.75,
+              367
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            168.82894734450002
+          ],
+          "area": [
+            168.82894734450002,
+            256.53947367225
+          ],
+          "pct": [
+            575.4868421092499,
+            631.3026315629999
+          ],
+          "currency": [
+            631.3026315629999,
+            687.1184210167498
+          ],
+          "term": [
+            687.1184210167498,
+            798.7499999999998
+          ],
+          "amount": [
+            256.53947367225,
+            360.19736843699997
+          ],
+          "qty": [
+            360.19736843699997,
+            423.98684210924995
+          ],
+          "price": [
+            423.98684210924995,
+            519.6710526554999
+          ],
+          "unit": [
+            519.6710526554999,
+            575.4868421092499
+          ]
+        },
+        "header_bottom": 167
+      },
+      {
+        "table": "scope",
+        "page": 2,
+        "box": [
+          41.25,
+          50,
+          798.75,
+          304
+        ],
+        "rows": [
+          {
+            "row": "r11",
+            "box": [
+              41.25,
+              96,
+              798.75,
+              114
+            ]
+          },
+          {
+            "row": "r19",
+            "box": [
+              41.25,
+              114,
+              798.75,
+              132
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              41.25,
+              132,
+              798.75,
+              160
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              41.25,
+              160,
+              798.75,
+              178
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              41.25,
+              178,
+              798.75,
+              196
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              41.25,
+              196,
+              798.75,
+              214
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              41.25,
+              214,
+              798.75,
+              232
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              41.25,
+              232,
+              798.75,
+              250
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              250,
+              798.75,
+              268
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              41.25,
+              268,
+              798.75,
+              286
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              41.25,
+              286,
+              798.75,
+              304
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            168.82894734450002
+          ],
+          "area": [
+            168.82894734450002,
+            256.53947367225
+          ],
+          "pct": [
+            575.4868421092499,
+            631.3026315629999
+          ],
+          "currency": [
+            631.3026315629999,
+            687.1184210167498
+          ],
+          "term": [
+            687.1184210167498,
+            798.7499999999998
+          ],
+          "amount": [
+            256.53947367225,
+            360.19736843699997
+          ],
+          "qty": [
+            360.19736843699997,
+            423.98684210924995
+          ],
+          "price": [
+            423.98684210924995,
+            519.6710526554999
+          ],
+          "unit": [
+            519.6710526554999,
+            575.4868421092499
+          ]
+        },
+        "header_bottom": 96
+      },
+      {
+        "table": "stage_b",
+        "page": 3,
+        "box": [
+          41.25,
+          114,
+          798.75,
+          222
+        ],
+        "rows": [
+          {
+            "row": "p0",
+            "box": [
+              41.25,
+              132,
+              798.75,
+              150
+            ]
+          },
+          {
+            "row": "p1",
+            "box": [
+              41.25,
+              150,
+              798.75,
+              168
+            ]
+          },
+          {
+            "row": "p2",
+            "box": [
+              41.25,
+              168,
+              798.75,
+              186
+            ]
+          },
+          {
+            "row": "p3",
+            "box": [
+              41.25,
+              186,
+              798.75,
+              204
+            ]
+          },
+          {
+            "row": "p4",
+            "box": [
+              41.25,
+              204,
+              798.75,
+              222
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "amount": [
+            420.000000037875,
+            602.3611111363612
+          ],
+          "pct": [
+            602.3611111363612,
+            700.5555555681806
+          ],
+          "currency": [
+            700.5555555681806,
+            798.75
+          ]
+        },
+        "header_bottom": 132
+      },
+      {
+        "table": "stage_a",
+        "page": 3,
+        "box": [
+          41.25,
+          271,
+          798.75,
+          379
+        ],
+        "rows": [
+          {
+            "row": "p0",
+            "box": [
+              41.25,
+              289,
+              798.75,
+              307
+            ]
+          },
+          {
+            "row": "p1",
+            "box": [
+              41.25,
+              307,
+              798.75,
+              325
+            ]
+          },
+          {
+            "row": "p2",
+            "box": [
+              41.25,
+              325,
+              798.75,
+              343
+            ]
+          },
+          {
+            "row": "p3",
+            "box": [
+              41.25,
+              343,
+              798.75,
+              361
+            ]
+          },
+          {
+            "row": "p4",
+            "box": [
+              41.25,
+              361,
+              798.75,
+              379
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "amount": [
+            420.000000037875,
+            602.3611111363612
+          ],
+          "pct": [
+            602.3611111363612,
+            700.5555555681806
+          ],
+          "currency": [
+            700.5555555681806,
+            798.75
+          ]
+        },
+        "header_bottom": 289
+      }
+    ]
+  }
+}
