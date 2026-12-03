@@ -78,9 +78,20 @@ def _norm_cell(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
-def _cell_text(text: str, cell: dict) -> str:
+def _cell_text(text: str, cell: dict, *, join_wraps: bool = True) -> str:
     spans = [cell["span"], *cell.get("continuation_spans", ())]
-    return " ".join(text[span["start"]:span["end"]].strip() for span in spans)
+    parts = [text[span["start"]:span["end"]].strip() for span in spans]
+    if not join_wraps or len(parts) == 1:
+        return " ".join(parts)
+    merged = [parts[0]]
+    for previous, part in zip(parts, parts[1:]):
+        # Only elide whitespace at a known wrap inside a token. Keep inline
+        # spaces and keep standalone list markers separated from their text.
+        separator = "" if (
+            len(previous) > 1 and previous[-1] in "-/" and not previous[-2].isspace()
+        ) else " "
+        merged.extend((separator, part))
+    return "".join(merged)
 
 
 def _has_overlapping_rows(grid: dict) -> bool:
@@ -1644,14 +1655,22 @@ def _diff_single_grid(
                 # Step (c): MODIFIED data cells
                 for cm in aligned_cols:
                     oc, nc = cm["old_col"], cm["new_col"]
-                    o_cell_span = og_row["cells"][oc]["span"]
-                    n_cell_span = ng_row["cells"][nc]["span"]
+                    o_cell = og_row["cells"][oc]
+                    n_cell = ng_row["cells"][nc]
+                    o_cell_span = o_cell["span"]
+                    n_cell_span = n_cell["span"]
                     o_val = old_data[i][oc]
                     n_val = new_data[j][nc]
                     if o_val.split() != n_val.split():
+                        # A line wrap can occur at an existing space, too.
+                        if (o_cell.get("continuation_spans") or n_cell.get("continuation_spans")) and (
+                            _cell_text(old_text, o_cell, join_wraps=False).split()
+                            == _cell_text(new_text, n_cell, join_wraps=False).split()
+                        ):
+                            continue
                         any_cell_modified = True
-                        o_raw = _cell_diff_input(old_text, og_row["cells"][oc])
-                        n_raw = _cell_diff_input(new_text, ng_row["cells"][nc])
+                        o_raw = _cell_diff_input(old_text, o_cell)
+                        n_raw = _cell_diff_input(new_text, n_cell)
                         cp, cw, cr, cs, cdeltas, cops = eval_changed_segment(o_raw, n_raw)
                         shifted_ops = [
                             {
@@ -2029,7 +2048,7 @@ def _panel_exclude_spans(grid: dict, changed_panel_indices: set[int]) -> list[tu
 
 
 def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
-    """Require a clear, mutual best match by grid content and nearby captions."""
+    """Match consolidated logical grids by content and nearby captions."""
 
     def content_profile(raw_rows, rows, depth):
         col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []

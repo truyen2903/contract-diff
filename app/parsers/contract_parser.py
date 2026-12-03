@@ -704,6 +704,7 @@ def _detect_pdf_geometry_runs(
     gap_threshold = max(8.0, min(2.0 * gaps[len(gaps) // 4], 1.0 * typical_height))
 
     clusters = {}
+    part_splits = {}
     for idx, words in words_by_line.items():
         groups = [[words[0]]]
         for word in words[1:]:
@@ -715,16 +716,21 @@ def _detect_pdf_geometry_runs(
         parts = []
         for group in groups:
             start = None
-            for word, _, _ in group:
+            splits = []
+            for w, (word, x0, _) in enumerate(group):
                 pos = line.find(word, cursor)
                 if pos < 0:
                     break
                 if start is None:
                     start = pos
+                if w and x0 - group[w - 1][2] >= 4.0:
+                    splits.append((group[w - 1][2], cursor, x0, pos))
                 cursor = pos + len(word)
             else:
                 offset = line_starts[idx]
                 parts.append((group[0][1], group[-1][2], {"start": offset + start, "end": offset + cursor}))
+                if splits:
+                    part_splits[offset + start] = [(x1, offset + end, x0, offset + pos) for x1, end, x0, pos in splits]
                 continue
             break
         else:
@@ -738,12 +744,80 @@ def _detect_pdf_geometry_runs(
             start = line_starts[idx]
             clusters[idx] = [(box["x0"], box["x1"], {"start": start, "end": start + len(line["text"])})]
 
+    # Merge staggered baselines for geometry only. The clusters retain their
+    # original text offsets even when the physical column order interleaves.
+    def staggered_parts(idx):
+        a, b = node_lines[idx], node_lines[idx + 1]
+        left, right = a["bbox"], b["bbox"]
+        first, second = clusters.get(idx), clusters.get(idx + 1)
+        if not first or not second or max(len(first), len(second)) < 2:
+            return None
+        if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+            return None
+        overlap = min(left["bottom"], right["bottom"]) - max(left["top"], right["top"])
+        height = max(left["bottom"] - left["top"], right["bottom"] - right["top"])
+        if overlap <= 0 or overlap < 0.55 * height:
+            return None
+        parts = sorted([*first, *second], key=lambda part: part[0])
+        if any(right[0] - left[1] < 2.0 for left, right in zip(parts, parts[1:])):
+            return None
+        return parts
+
+    logical_lines, logical_starts, logical_ends, source_lines, logical_clusters = [], [], [], [], {}
+    idx = 0
+    while idx < len(node_lines):
+        line = node_lines[idx]
+        first = idx
+        parts = staggered_parts(idx) if idx + 1 < len(node_lines) else None
+        if parts:
+            idx += 1
+            other = node_lines[idx]
+            a, b = line["bbox"], other["bbox"]
+            line = {
+                **line,
+                "text": " ".join(own_text[part[2]["start"]:part[2]["end"]] for part in parts),
+                "bbox": {"top": min(a["top"], b["top"]), "bottom": max(a["bottom"], b["bottom"]),
+                         "x0": parts[0][0], "x1": parts[-1][1]},
+            }
+        else:
+            parts = clusters.get(idx)
+        if parts:
+            logical_clusters[len(logical_lines)] = parts
+        logical_lines.append(line)
+        logical_starts.append(line_starts[first])
+        logical_ends.append(line_starts[idx] + len(node_lines[idx]["text"]))
+        source_lines.append((first, idx, node_lines[idx]["line_index"]))
+        idx += 1
+
+    node_lines, line_starts, clusters = logical_lines, logical_starts, logical_clusters
+
     def adjacent(left, right):
         a, b = node_lines[left], node_lines[right]
-        return a["page_number"] == b["page_number"] and b["line_index"] == a["line_index"] + 1
+        return a["page_number"] == b["page_number"] and b["line_index"] == source_lines[left][2] + 1
 
-    def matches(part, anchor):
-        return abs(part[0] - anchor[0]) <= 6.0 or abs(part[1] - anchor[1]) <= 6.0
+    trusted_edges = None
+    refined = {}
+
+    def geometry_parts(idx, anchor_edges):
+        parts = clusters.get(idx, ())
+        if anchor_edges is not trusted_edges or not parts:
+            return parts
+        if idx not in refined:
+            starts = anchor_edges[0][0]
+            result = []
+            for x0, x1, span in parts:
+                start = span["start"]
+                # A tight inter-column gap can look like a word space. Split
+                # only at a leading edge supplied by the table header.
+                for left, end, right, next_start in part_splits.get(start, ()):
+                    lo = bisect_left(starts, right - 1.5)
+                    hi = bisect_right(starts, right + 1.5)
+                    if hi - lo == 1 and x0 < starts[lo] - 6:
+                        result.append((x0, left, {"start": start, "end": end}))
+                        x0, start = right, next_start
+                result.append((x0, x1, {"start": start, "end": span["end"]}))
+            refined[idx] = result
+        return refined[idx]
 
     def project(idx, anchor_edges, anchors=None):
         cells = {}
@@ -751,7 +825,7 @@ def _detect_pdf_geometry_runs(
             anchors is not None
             and all(anchors[c][1] < anchors[c + 1][0] for c in range(len(anchors) - 1))
         )
-        for part in clusters.get(idx, ()):
+        for part in geometry_parts(idx, anchor_edges):
             for x, (edges, columns) in zip(part, anchor_edges):
                 left = bisect_left(edges, x - 6)
                 right = bisect_right(edges, x + 6)
@@ -781,13 +855,16 @@ def _detect_pdf_geometry_runs(
     def row(idx, cells, width):
         start = line_starts[idx]
         return {
-            "span": {"start": start, "end": start + len(node_lines[idx]["text"])},
+            "span": {"start": start, "end": logical_ends[idx]},
             "cells": [{"col_index": c, "span": cells.get(c, {"start": start, "end": start})}
                       for c in range(width)],
         }
 
+    def max_wrap_pitch(box):
+        return 1.5 * (box["bottom"] - box["top"])
+
     def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
-        parts = clusters.get(idx, ())
+        parts = geometry_parts(idx, anchor_edges)
         if not parts or len(parts) >= len(anchors):
             return None
         box, prev_box = node_lines[idx]["bbox"], node_lines[prev]["bbox"]
@@ -795,7 +872,7 @@ def _detect_pdf_geometry_runs(
             return None
         prev_h = prev_box["bottom"] - prev_box["top"]
         dy = box["top"] - prev_box["top"]
-        if prev_h <= 0 or not 0 < dy <= 1.25 * prev_h:
+        if not 0 < dy <= max_wrap_pitch(prev_box):
             return None
         if row_pitch is not None and row_pitch > 1.35 * prev_h and dy > 0.80 * row_pitch:
             return None
@@ -853,6 +930,9 @@ def _detect_pdf_geometry_runs(
             and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
         )
 
+        trusted_edges = anchor_edges if hdr_anchored else None
+        refined.clear()
+
         # Look ahead past any tight wrapped continuation lines of row s to find
         # the next body row on the same page.
         k = s + 1
@@ -871,7 +951,7 @@ def _detect_pdf_geometry_runs(
         if k >= len(node_lines) or not adjacent(k - 1, k):
             continue
 
-        following = clusters.get(k, ())
+        following = geometry_parts(k, anchor_edges)
         nxt_cells = project(k, anchor_edges, anchors)
         seed_ok = (
             len(nxt_cells) >= max(2, width - 1)
@@ -918,7 +998,7 @@ def _detect_pdf_geometry_runs(
                 # when all remaining columns are occupied.
                 return cells
             if hdr_anchored and prev_idx is not None:
-                parts = clusters.get(idx, ())
+                parts = geometry_parts(idx, anchor_edges)
                 if not parts or len(cells) != len(parts):
                     return {}
                 b_cur, b_prev = node_lines[idx]["bbox"], node_lines[prev_idx]["bbox"]
@@ -998,7 +1078,12 @@ def _detect_pdf_geometry_runs(
         rows = []
         idx = first
         prev_accepted_idx = None
+        seed_label_text = " ".join(node_lines[s]["text"].casefold().split()) if hdr_anchored else None
         while idx < len(node_lines) and (idx == first or adjacent(idx - 1, idx)):
+            if idx != first and seed_label_text and " ".join(node_lines[idx]["text"].casefold().split()) == seed_label_text:
+                # Leave repeated headers to panel joining, which can check
+                # whether the following rows begin a distinct table.
+                break
             cells = seed_cells if (hdr_anchored and idx == first) else body_cells(idx, prev_accepted_idx)
             if not cells:
                 break
@@ -1026,7 +1111,7 @@ def _detect_pdf_geometry_runs(
                 # fragment; a line one row pitch below it starts a new physical row.
                 if nxt_box and any(
                     (last_box := node_lines[col_last_line.get(c, prev_line_idx)]["bbox"]) is not None
-                    and nxt_box["top"] - last_box["top"] > 1.25 * max(last_box["bottom"] - last_box["top"], 1e-6)
+                    and nxt_box["top"] - last_box["top"] > max_wrap_pitch(last_box)
                     for c in continuation
                 ):
                     break
@@ -1132,7 +1217,7 @@ def _detect_pdf_geometry_runs(
                         header_depth = 2
         for i, current in enumerate(rows):
             current["row_index"] = i
-        found.append((list(range(first, idx)), {
+        found.append((list(range(source_lines[first][0], source_lines[idx - 1][1] + 1)), {
             "delimiter": "PDF_GEOMETRY",
             "span": {"start": rows[0]["span"]["start"], "end": max(r["span"]["end"] for r in rows)},
             "col_count": width,
@@ -1152,7 +1237,9 @@ _CONTINUATION_LINE = re.compile(
 )
 
 
-def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=None, continuation_pages=None):
+def _join_pdf_table_panels(
+    grids, node_lines, line_starts, own_text, page_dims=None, continuation_pages=None, cell_budget=None,
+):
     """Keep one logical row sequence for evidenced continuations in the same node."""
     continuation_pages = continuation_pages or set()
 
@@ -1180,6 +1267,54 @@ def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=N
             and all(abs(a[0] - b[0]) <= 6.0 or abs(a[1] - b[1]) <= 6.0 for a, b in zip(left, right))
         )
 
+    def anchor_mapping(previous, current):
+        if not previous or not current or len(current) > len(previous):
+            return None
+        if anchors_align(previous, current):
+            return list(range(len(current)))
+        if len(previous) == len(current):
+            return None
+        mapping = []
+        for x0, x1 in current:
+            hits = [c for c, (left, right) in enumerate(previous)
+                    if abs(left - x0) <= 6.0 or abs(right - x1) <= 6.0]
+            if len(hits) != 1 or (mapping and hits[0] <= mapping[-1]):
+                return None
+            mapping.append(hits[0])
+        return mapping
+
+    def ordinal(row):
+        span = row["cells"][0]["span"]
+        return own_text[span["start"]:span["end"]].strip().rstrip(".)")
+
+    def consecutive_ordinals(previous, current):
+        if not previous.isdecimal() or not current.isdecimal():
+            return False
+        try:
+            return int(current) == int(previous) + 1
+        except ValueError:
+            return False
+
+    def append_panel(previous, grid, depth, mapping=None):
+        extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+        if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+            return False
+        if extra and cell_budget is not None:
+            cell_budget["used"] += extra
+        previous.setdefault("panel_spans", [dict(previous["span"])]).append(dict(grid["span"]))
+        previous["span"]["end"] = grid["span"]["end"]
+        for row in grid["rows"][depth:]:
+            if extra:
+                start = row["span"]["start"]
+                padded = [{"col_index": c, "span": {"start": start, "end": start}}
+                          for c in range(previous["col_count"])]
+                for col, cell in zip(mapping, row["cells"]):
+                    padded[col] = {**cell, "col_index": col}
+                row["cells"] = padded
+            row["row_index"] = len(previous["rows"])
+            previous["rows"].append(row)
+        return True
+
     merged = []
     previous_header = None
     previous_anchors = None
@@ -1190,17 +1325,43 @@ def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=N
         signature = header(grid, label_depth) if label_depth else ()
         if signature and not looks_like_header(signature):
             signature = ()
-        if merged and grid["col_count"] == merged[-1]["col_count"]:
+        if merged and previous_anchors and col_anchors:
             previous = merged[-1]
             end_line = bisect_left(line_starts, previous["span"]["end"]) - 1
             start_line = bisect_left(line_starts, grid["span"]["start"])
             gap = node_lines[end_line + 1:start_line]
             end_page = node_lines[end_line]["page_number"]
             start_page = node_lines[start_line]["page_number"]
-            if start_page == end_page + 1:
+            repeated = signature and signature == previous_header and len(grid["rows"]) > depth
+            first_is_hdr = sum(_matches_geometry_header(lbl) for lbl in header(grid, 1)[0]) >= 2
+            mapping = anchor_mapping(previous_anchors, col_anchors) if previous_header and not first_is_hdr else None
+            end_box = node_lines[end_line].get("bbox")
+            start_box = node_lines[start_line].get("bbox")
+            prev_ord = ordinal(previous["rows"][-1])
+            next_ord = ordinal(grid["rows"][depth if repeated else 0])
+            sequential = consecutive_ordinals(prev_ord, next_ord)
+            if start_page == end_page:
+                physically_adjacent = (
+                    end_box and start_box
+                    and start_box["top"] - end_box["bottom"]
+                    <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                )
+                numbering_restarts = (
+                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
+                    and next_ord == "1" and prev_ord.isdigit()
+                    and (mapping is None or mapping[0] == 0)
+                )
+                if not numbering_restarts:
+                    if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
+                            and append_panel(previous, grid, depth)):
+                        continue
+                    # Consecutive text lines can still sit far apart on the page.
+                    if not gap and mapping is not None and physically_adjacent and append_panel(previous, grid, 0, mapping):
+                        continue
+            elif start_page == end_page + 1:
                 gap_on_start_page = all(line["page_number"] == start_page for line in gap)
                 has_explicit_marker = gap_on_start_page and len(gap) <= 2 and (
-                    (bool(gap) and any(_CONTINUATION_LINE.search(line["text"].strip()) for line in gap))
+                    any(_CONTINUATION_LINE.search(line["text"].strip()) for line in gap)
                     or start_page in continuation_pages
                 )
                 has_page_overflow = False
@@ -1208,39 +1369,17 @@ def _join_pdf_table_panels(grids, node_lines, line_starts, own_text, page_dims=N
                     if page_dims:
                         prev_h = page_dims.get(end_page)
                         start_h = page_dims.get(start_page)
-                        end_box = node_lines[end_line].get("bbox")
-                        start_box = node_lines[start_line].get("bbox")
                         if prev_h and start_h and end_box and start_box:
                             has_page_overflow = (
                                 end_box["bottom"] >= 0.70 * prev_h
                                 and start_box["top"] <= 0.25 * start_h
                             )
-                    # Consecutive integer ordinals in col 0 (e.g. STT 10 -> 11) also evidence continuation.
                     if not has_page_overflow and len(previous["rows"]) >= 2 and len(grid["rows"]) > depth:
-                        prev_ord = own_text[previous["rows"][-1]["cells"][0]["span"]["start"]:
-                                            previous["rows"][-1]["cells"][0]["span"]["end"]].strip().rstrip(".)")
-                        next_row_idx = depth if (signature and signature == previous_header) else 0
-                        next_ord = own_text[grid["rows"][next_row_idx]["cells"][0]["span"]["start"]:
-                                            grid["rows"][next_row_idx]["cells"][0]["span"]["end"]].strip().rstrip(".)")
-                        if prev_ord.isdigit() and next_ord.isdigit() and int(next_ord) == int(prev_ord) + 1:
-                            has_page_overflow = True
+                        has_page_overflow = sequential
                 if has_explicit_marker or has_page_overflow:
-                    if signature and signature == previous_header and len(grid["rows"]) > depth:
-                        previous.setdefault("panel_spans", [dict(previous["span"])]).append(dict(grid["span"]))
-                        previous["span"]["end"] = grid["span"]["end"]
-                        for row in grid["rows"][depth:]:
-                            row["row_index"] = len(previous["rows"])
-                            previous["rows"].append(row)
+                    if repeated and append_panel(previous, grid, depth):
                         continue
-                    # Headless continuation: page 2+ continues data rows directly with aligned columns.
-                    first_sig = header(grid, 1)
-                    first_is_hdr = sum(_matches_geometry_header(lbl) for lbl in first_sig[0]) >= 2
-                    if previous_header and not first_is_hdr and anchors_align(previous_anchors, col_anchors):
-                        previous.setdefault("panel_spans", [dict(previous["span"])]).append(dict(grid["span"]))
-                        previous["span"]["end"] = grid["span"]["end"]
-                        for row in grid["rows"]:
-                            row["row_index"] = len(previous["rows"])
-                            previous["rows"].append(row)
+                    if mapping is not None and append_panel(previous, grid, 0, mapping):
                         continue
         merged.append(grid)
         previous_header = signature
@@ -1375,7 +1514,7 @@ def _detect_table_grids(
         prev_end = grid["span"]["end"]
     return _join_pdf_table_panels(
         accepted, node_lines, line_starts, own_text,
-        page_dims=page_dims, continuation_pages=continuation_pages,
+        page_dims=page_dims, continuation_pages=continuation_pages, cell_budget=cell_budget,
     ), extra_warnings
 
 
