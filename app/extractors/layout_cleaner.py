@@ -78,6 +78,41 @@ class _ProtectedContent:
 PROTECTED_CONTENT = _ProtectedContent()
 # Dấu hiệu khối ký (M7: dòng mở khối ký bắt đầu bằng "ĐẠI DIỆN"): không mask, không coi là trang quét.
 SIGNATURE_KEYWORDS = ("ĐẠI DIỆN", "KÝ TÊN", "GIÁM ĐỐC")
+_TABLE_HEADER_LEXEMES = frozenset({
+    "stt", "mã", "tên", "hạng mục", "mô tả", "đơn vị", "đvt", "số lượng", "sl",
+    "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
+    "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
+    "item", "code", "description", "unit", "qty", "quantity", "price", "amount", "total", "notes",
+})
+
+
+def _is_multi_col_table_header(line) -> bool:
+    words = line.get("_words")
+    if not words or len(words) < 2:
+        return False
+    tuples = [
+        (w["text"], float(w["x0"]), float(w["x1"])) if isinstance(w, dict) else (w[0], float(w[1]), float(w[2]))
+        for w in words
+    ]
+    groups = [[tuples[0][0]]]
+    prev_x1 = tuples[0][2]
+    for tok, x0, x1 in tuples[1:]:
+        if x0 - prev_x1 >= 8.0:
+            groups.append([tok])
+        else:
+            groups[-1].append(tok)
+        prev_x1 = x1
+    if len(groups) < 2:
+        return False
+    hits = 0
+    for grp in groups:
+        label = " ".join(grp).casefold()
+        if label in _TABLE_HEADER_LEXEMES or any(
+            label.startswith(lex + " ") or label.startswith(lex + "(") or label.startswith(lex + ".")
+            for lex in _TABLE_HEADER_LEXEMES
+        ):
+            hits += 1
+    return hits >= 2
 GARBLED = re.compile(r"\x00|\ufffd|[\ue000-\uf8ff]|\(cid:[0-9]+\)")
 CID = re.compile(r"\(cid:[0-9]+\)")
 LEGACY_ENCODING = re.compile(r"(?<=[A-Za-z])[\u00b5\u00b8\u00b9\u00ae\u00ac](?=[A-Za-z])")
@@ -212,7 +247,7 @@ def mask_layout_lines(lines, pages, edge_zone_ratio=EDGE_ZONE_RATIO):
     for line in lines:
         text = recognition_text(line["text"])
         zone = in_edge_zone(line, heights[line["page_number"]], edge_zone_ratio)
-        if line["masked"] or not zone or not text or not looks_like_layout(text):
+        if line["masked"] or not zone or not text or not looks_like_layout(text) or _is_multi_col_table_header(line):
             continue
         if page_count == 2:
             # Ngoại lệ P = 2: hậu tố "Trang k / 2" khớp đúng số trang, phần chữ trước giống hệt nhau.
