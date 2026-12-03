@@ -285,13 +285,53 @@ class _CloseFailureRecord:
     recorded_at: float = 0.0
 
 
-def _coerce_optional_str(value) -> str | None:
-    if value is None:
-        return None
+_FALLBACK_CLOSE_FAILURE_RECORD = _CloseFailureRecord(
+    error=_ExceptionSnapshot(
+        exc_type=RuntimeError,
+        message="<process close failed: diagnostic snapshot unavailable>",
+    ),
+)
+
+
+def _safe_type_name(exc_type: type[BaseException]) -> str:
     try:
-        return os.fsdecode(value) if isinstance(value, (bytes, os.PathLike)) else str(value)
+        name = getattr(exc_type, "__name__", None)
+        if isinstance(name, str) and name:
+            return name if type(name) is str else str.__str__(name)
     except Exception:
-        return repr(value)
+        pass
+    return "BaseException"
+
+
+def _safe_getattr(obj, name: str, default=None):
+    try:
+        return getattr(obj, name, default)
+    except Exception:
+        return default
+
+
+def _safe_text(value, *, fallback: str | None = None, allow_path: bool = False) -> str | None:
+    try:
+        text = os.fsdecode(value) if (allow_path and isinstance(value, (bytes, os.PathLike))) else str(value)
+        if isinstance(text, str):
+            return text if type(text) is str else str.__str__(text)
+    except Exception:
+        pass
+    try:
+        text = repr(value)
+        if isinstance(text, str):
+            return text if type(text) is str else str.__str__(text)
+    except Exception:
+        pass
+    return fallback
+
+
+def _minimal_exception_snapshot(err: BaseException) -> _ExceptionSnapshot:
+    try:
+        exc_type = type(err)
+        return _ExceptionSnapshot(exc_type=exc_type, message=f"<{_safe_type_name(exc_type)}: unformattable>")
+    except BaseException:
+        return _FALLBACK_CLOSE_FAILURE_RECORD.error
 
 
 def _snapshot_exception(
@@ -300,41 +340,60 @@ def _snapshot_exception(
     max_depth: int = 8,
     _seen: set[int] | None = None,
 ) -> _ExceptionSnapshot:
+    exc_type = type(err)
+    fallback_msg = f"<{_safe_type_name(exc_type)}: unformattable>"
     seen = set() if _seen is None else _seen
-    seen.add(id(err))
-    try:
-        message = str(err)
-    except Exception:
-        message = repr(err)
+    raw_message = _safe_text(err, fallback=fallback_msg)
+    message = fallback_msg if raw_message is None else raw_message
     errno_val = None
     strerror_val = None
     filename_val = None
     filename2_val = None
     winerror_val = None
     if isinstance(err, OSError):
-        raw_errno = getattr(err, "errno", None)
-        if isinstance(raw_errno, int):
-            errno_val = raw_errno
-        raw_strerror = getattr(err, "strerror", None)
+        raw_errno = _safe_getattr(err, "errno", None)
+        if isinstance(raw_errno, int) and not isinstance(raw_errno, bool):
+            errno_val = int.__int__(raw_errno) if type(raw_errno) is not int else raw_errno
+        raw_strerror = _safe_getattr(err, "strerror", None)
         if raw_strerror is not None:
-            strerror_val = str(raw_strerror)
-        filename_val = _coerce_optional_str(getattr(err, "filename", None))
-        filename2_val = _coerce_optional_str(getattr(err, "filename2", None))
-        raw_winerror = getattr(err, "winerror", None)
-        if isinstance(raw_winerror, int):
-            winerror_val = raw_winerror
+            strerror_val = _safe_text(raw_strerror, fallback=None)
+        raw_filename = _safe_getattr(err, "filename", None)
+        if raw_filename is not None:
+            filename_val = _safe_text(raw_filename, fallback=None, allow_path=True)
+        raw_filename2 = _safe_getattr(err, "filename2", None)
+        if raw_filename2 is not None:
+            filename2_val = _safe_text(raw_filename2, fallback=None, allow_path=True)
+        raw_winerror = _safe_getattr(err, "winerror", None)
+        if isinstance(raw_winerror, int) and not isinstance(raw_winerror, bool):
+            winerror_val = int.__int__(raw_winerror) if type(raw_winerror) is not int else raw_winerror
     cause_snap = None
     context_snap = None
     if max_depth > 0:
         next_seen = seen | {id(err)}
-        cause = getattr(err, "__cause__", None)
+        try:
+            cause = BaseException.__cause__.__get__(err)
+        except Exception:
+            cause = None
         if isinstance(cause, BaseException) and id(cause) not in next_seen:
-            cause_snap = _snapshot_exception(cause, max_depth=max_depth - 1, _seen=next_seen)
-        context = getattr(err, "__context__", None)
+            try:
+                cause_snap = _snapshot_exception(cause, max_depth=max_depth - 1, _seen=next_seen)
+            except Exception:
+                cause_snap = _minimal_exception_snapshot(cause)
+        try:
+            context = BaseException.__context__.__get__(err)
+        except Exception:
+            context = None
         if isinstance(context, BaseException) and id(context) not in next_seen:
-            context_snap = _snapshot_exception(context, max_depth=max_depth - 1, _seen=next_seen)
+            try:
+                context_snap = _snapshot_exception(context, max_depth=max_depth - 1, _seen=next_seen)
+            except Exception:
+                context_snap = _minimal_exception_snapshot(context)
+    try:
+        suppress_context = bool(BaseException.__suppress_context__.__get__(err))
+    except Exception:
+        suppress_context = False
     return _ExceptionSnapshot(
-        exc_type=type(err),
+        exc_type=exc_type,
         message=message,
         errno=errno_val,
         strerror=strerror_val,
@@ -343,8 +402,34 @@ def _snapshot_exception(
         winerror=winerror_val,
         cause=cause_snap,
         context=context_snap,
-        suppress_context=bool(getattr(err, "__suppress_context__", False)),
+        suppress_context=suppress_context,
     )
+
+
+def _build_close_failure_record(
+    err: BaseException,
+    pid,
+    fd_stats: dict[str, int],
+) -> _CloseFailureRecord:
+    try:
+        error_snap = _snapshot_exception(err)
+    except BaseException:
+        error_snap = _minimal_exception_snapshot(err)
+    try:
+        recorded_at = time.monotonic()
+    except BaseException:
+        recorded_at = 0.0
+    try:
+        safe_pid = pid if (isinstance(pid, int) and not isinstance(pid, bool)) else None
+        return _CloseFailureRecord(
+            error=error_snap,
+            pid=safe_pid,
+            failed_fd_count=fd_stats.get("failed", 0),
+            closed_fd_count=fd_stats.get("closed", 0),
+            recorded_at=recorded_at,
+        )
+    except BaseException:
+        return _FALLBACK_CLOSE_FAILURE_RECORD
 
 
 def _materialize_exception(snap: _ExceptionSnapshot) -> BaseException:
@@ -363,18 +448,29 @@ def _materialize_exception(snap: _ExceptionSnapshot) -> BaseException:
             exc = exc_type()
         else:
             exc = exc_type(snap.message)
+        if not isinstance(exc, BaseException):
+            raise TypeError("materialized object is not a BaseException")
     except Exception:
-        exc = RuntimeError(f"{exc_type.__name__}: {snap.message}")
+        exc = RuntimeError(f"{_safe_type_name(exc_type)}: {snap.message}")
     origin = snap.cause if snap.cause is not None else (None if snap.suppress_context else snap.context)
     if origin is not None:
-        exc.__cause__ = _materialize_exception(origin)
+        origin_exc = _materialize_exception(origin)
+        try:
+            BaseException.__cause__.__set__(exc, origin_exc)
+        except Exception:
+            exc = RuntimeError(f"{_safe_type_name(exc_type)}: {snap.message}")
+            BaseException.__cause__.__set__(exc, origin_exc)
     return exc
 
 
 def _raise_from_failure_record(record: _CloseFailureRecord) -> None:
     fresh = _materialize_exception(record.error)
-    if fresh.__cause__ is not None:
-        raise fresh from fresh.__cause__
+    try:
+        cause = BaseException.__cause__.__get__(fresh)
+    except Exception:
+        cause = None
+    if cause is not None:
+        raise fresh from cause
     raise fresh from None
 
 
@@ -527,24 +623,26 @@ class _ProcessCloseGuard:
                         if not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
                             raise
         except BaseException as err:
-            record = _CloseFailureRecord(
-                error=_snapshot_exception(err),
-                pid=pid if isinstance(pid, int) else None,
-                failed_fd_count=fd_stats["failed"],
-                closed_fd_count=fd_stats["closed"],
-                recorded_at=time.monotonic(),
-            )
+            record = _FALLBACK_CLOSE_FAILURE_RECORD
+            try:
+                built = _build_close_failure_record(err, pid, fd_stats)
+                if isinstance(built, _CloseFailureRecord):
+                    record = built
+            except BaseException:
+                pass
+            finally:
+                with self._lock:
+                    self._closing = False
+                    self._closed = False
+                    self._close_failure = record
+                _transition_guard_to_failed(self, process, record)
+            raise
+        else:
             with self._lock:
                 self._closing = False
-                self._closed = False
-                self._close_failure = record
-            _transition_guard_to_failed(self, process, record)
-            raise
-        with self._lock:
-            self._closing = False
-            self._closed = True
-            self._close_failure = None
-        _unregister_active_guard(self)
+                self._closed = True
+                self._close_failure = None
+            _unregister_active_guard(self)
 
 
 _PROCESS_CLOSE_GUARDS_LOCK = threading.RLock()
@@ -573,8 +671,10 @@ def _transition_guard_to_failed(
 ) -> None:
     global _FAILED_PROCESS_CLOSE_TOTAL
     with _PROCESS_CLOSE_GUARDS_LOCK:
+        # Unconditionally detach from active registry and release strong process reference FIRST.
         if _PROCESS_CLOSE_GUARDS.get(guard._proc_id) is guard:
             _PROCESS_CLOSE_GUARDS.pop(guard._proc_id, None)
+        guard._process = None
         if process is not None:
             proc_id = guard._proc_id
             try:
@@ -592,15 +692,20 @@ def _transition_guard_to_failed(
 
                 _FAILED_PROCESS_CLOSE_GUARDS[proc_id] = (weakref.ref(process, _evict), guard)
                 _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
-            except TypeError:
-                _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
-                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK[proc_id] = (process, guard)
-                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.move_to_end(proc_id)
-                while len(_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) > _MAX_FAILED_PROCESS_CLOSE_RECORDS:
-                    _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.popitem(last=False)
-        _FAILED_PROCESS_CLOSES.append(record)
-        _FAILED_PROCESS_CLOSE_TOTAL += 1
-        guard._process = None
+            except Exception:
+                try:
+                    _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+                    _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK[proc_id] = (process, guard)
+                    _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.move_to_end(proc_id)
+                    while len(_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) > _MAX_FAILED_PROCESS_CLOSE_RECORDS:
+                        _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.popitem(last=False)
+                except Exception:
+                    pass
+        try:
+            _FAILED_PROCESS_CLOSES.append(record)
+            _FAILED_PROCESS_CLOSE_TOTAL += 1
+        except Exception:
+            pass
 
 
 def _register_process_close_guard(process) -> _ProcessCloseGuard:

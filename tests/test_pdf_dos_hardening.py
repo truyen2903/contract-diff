@@ -3071,3 +3071,569 @@ def test_r6_watchdog_outer_except_deferred_close_preserves_telemetry_flag(monkey
     del proc
     gc.collect()
     assert multiprocessing.active_children() == []
+
+
+def test_r7_unformattable_nested_context_preserves_original_error_cleanup_replay_and_gc(monkeypatch, tmp_path):
+    """R7 / Codex R6 blocker: When a nested connection.close() exception raises in both __str__ and __repr__,
+    process.close() OSError(EIO) must still propagate unchanged on first throw, guard must exit _closing and
+    _PROCESS_CLOSE_GUARDS, repeated request_close() must still raise (never return None), and both caller
+    payloads and process must be GC-collected cleanly (tested on stub AND real Linux spawn with FD #2 recovery)."""
+    import errno
+    import gc
+    import multiprocessing
+    import multiprocessing.util as mp_util
+    import os
+    import threading
+    import weakref
+
+    class _Payload:
+        pass
+
+    class _UnformattableConnError(Exception):
+        def __str__(self):
+            raise ValueError("hostile __str__ failure")
+
+        def __repr__(self):
+            raise TypeError("hostile __repr__ failure")
+
+    # Subcase 1A: Stub reproduction of Codex R6's exact scenario.
+    class _StubProc:
+        pid = 970001
+        _closed = False
+
+        def close(self):
+            raise OSError(errno.EIO, "proc close failed")
+
+    proc_stub = _StubProc()
+    proc_stub_id = id(proc_stub)
+    proc_stub_wref = weakref.ref(proc_stub)
+    guard_stub = worker._register_process_close_guard(proc_stub)
+
+    def _run_stub_caller():
+        caller_local = _Payload()
+        conn_wrefs = []
+
+        class _HostileConn:
+            def close(self):
+                conn_local = _Payload()
+                conn_wrefs.append(weakref.ref(conn_local))
+                raise _UnformattableConnError()
+
+        slots = threading.BoundedSemaphore(1)
+        assert slots.acquire(blocking=False)
+        caught = None
+        try:
+            worker.release_worker(proc_stub, _HostileConn(), None, slots)
+        except OSError as err:
+            caught = err
+        assert slots._value == 1
+        assert caught is not None, "Original OSError(EIO) was replaced by diagnostic error!"
+        assert caught.errno == errno.EIO
+        assert caught.strerror == "proc close failed"
+        assert isinstance(caught.__context__, _UnformattableConnError)
+        return weakref.ref(caller_local), conn_wrefs[0]
+
+    caller_wref, conn_wref = _run_stub_caller()
+    gc.collect()
+
+    assert caller_wref() is None, "Caller payload was pinned across GC"
+    assert conn_wref() is None, "Connection payload was pinned across GC"
+    assert guard_stub._closing is False
+    assert guard_stub._closed is False
+    assert guard_stub._process is None
+    assert proc_stub_id not in worker._PROCESS_CLOSE_GUARDS
+    assert worker._get_process_close_guard(proc_stub) is guard_stub
+    assert guard_stub.close_failure is not None
+    assert guard_stub.close_failure.error.exc_type is OSError
+    assert guard_stub.close_failure.error.errno == errno.EIO
+    assert guard_stub.close_failure.error.strerror == "proc close failed"
+    assert guard_stub.close_failure.error.context is not None
+    assert guard_stub.close_failure.error.context.exc_type is _UnformattableConnError
+    assert "unformattable" in guard_stub.close_failure.error.context.message
+
+    # Repeated request_close() under unrelated active LookupError must NOT return None.
+    try:
+        raise LookupError("unrelated active exception")
+    except LookupError:
+        with pytest.raises(OSError) as replay_exc:
+            guard_stub.request_close()
+    assert replay_exc.value.errno == errno.EIO
+    assert replay_exc.value.__suppress_context__ is True
+    assert replay_exc.value.__cause__ is not None
+
+    del guard_stub, proc_stub, replay_exc
+    gc.collect()
+    assert proc_stub_wref() is None, "Process remained pinned in active registry after caller dropped ref"
+    assert proc_stub_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+    # Subcase 1B: Real spawned Linux process with unformattable connection error + partial close_fds EIO.
+    if not sys.platform.startswith("linux"):
+        return
+
+    class _HostileRealConn:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def fileno(self):
+            return self._inner.fileno()
+
+        def close(self):
+            self._inner.close()
+            raise _UnformattableConnError()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    work_dir = tmp_path / "work_r7_real_nested_unformattable"
+    work_dir.mkdir()
+    orig_pipe = worker.spawn_context.Pipe
+    orig_process = worker.spawn_context.Process
+    orig_wait = worker.wait_for_result
+    orig_os_close = os.close
+    pipe_idx = 0
+    spawned = []
+    captured_fds = []
+    close_calls = []
+    injected = False
+
+    def _wrapped_pipe(duplex=False):
+        nonlocal pipe_idx
+        pipe_idx += 1
+        p_conn, c_conn = orig_pipe(duplex=duplex)
+        if pipe_idx == 1:
+            return _HostileRealConn(p_conn), c_conn
+        return p_conn, c_conn
+
+    def _capture_proc(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned.append(proc)
+        return proc
+
+    def _record_wait(process, conn, deadline):
+        captured_fds.extend(list(process._popen.finalizer._args))
+        return orig_wait(process, conn, deadline)
+
+    def _faulting_close(fd):
+        nonlocal injected
+        if fd in captured_fds:
+            close_calls.append(fd)
+        if captured_fds and fd == captured_fds[0] and not injected:
+            injected = True
+            orig_os_close(fd)
+            raise OSError(errno.EIO, "real spawn partial close_fds EIO with hostile conn context")
+        return orig_os_close(fd)
+
+    before_slots = worker.worker_slots._value
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir))
+        mp.setattr(worker.spawn_context, "Pipe", _wrapped_pipe)
+        mp.setattr(worker.spawn_context, "Process", _capture_proc)
+        mp.setattr(worker, "wait_for_result", _record_wait)
+        mp.setattr(mp_util.os, "close", _faulting_close)
+
+        with pytest.raises(OSError) as real_exc:
+            run_in_worker(
+                _fast_ok_job,
+                "ok",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=256 * 1024 * 1024,
+            )
+
+    assert real_exc.value.errno == errno.EIO
+    assert isinstance(real_exc.value.__context__, _UnformattableConnError)
+    assert injected is True
+    assert worker.worker_slots._value == before_slots
+    assert list(work_dir.iterdir()) == []
+    assert len(captured_fds) >= 2
+    assert close_calls.count(captured_fds[0]) == 1
+    assert close_calls.count(captured_fds[1]) == 1
+    for fd in captured_fds:
+        with pytest.raises(OSError) as st_exc:
+            os.fstat(fd)
+        assert st_exc.value.errno == errno.EBADF
+
+    proc_real = spawned[0]
+    proc_real_id = id(proc_real)
+    proc_real_wref = weakref.ref(proc_real)
+    guard_real = worker._get_process_close_guard(proc_real)
+    assert guard_real is not None
+    assert guard_real._closing is False
+    assert guard_real._closed is False
+    assert guard_real._process is None
+    assert proc_real_id not in worker._PROCESS_CLOSE_GUARDS
+    with pytest.raises(OSError) as real_replay_exc:
+        guard_real.request_close()
+    assert real_replay_exc.value.errno == errno.EIO
+
+    del guard_real, proc_real, real_exc, real_replay_exc
+    spawned.clear()
+    gc.collect()
+    assert proc_real_wref() is None
+    assert proc_real_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+    assert multiprocessing.active_children() == []
+
+
+def test_r7_unformattable_primary_exception_and_hostile_properties_preserve_lifecycle():
+    """R7: Hostile primary process.close() exceptions (failing __str__, __repr__, strerror, filename,
+    filename2, or requiring extra constructor args) must never block cleanup, replace the original
+    error, wedge _closing, pin the process, or allow false success on repeated request_close()."""
+    import errno
+    import gc
+    import threading
+    import weakref
+
+    class _HostileOSError(OSError):
+        def __init__(self):
+            super().__init__(errno.EIO, "base")
+
+        @property
+        def strerror(self):
+            raise RuntimeError("hostile strerror getter")
+
+        @property
+        def filename(self):
+            raise RuntimeError("hostile filename getter")
+
+        @property
+        def filename2(self):
+            raise RuntimeError("hostile filename2 getter")
+
+        def __str__(self):
+            raise ValueError("hostile primary __str__")
+
+        def __repr__(self):
+            raise TypeError("hostile primary __repr__")
+
+    class _HostileTwoArgError(Exception):
+        def __init__(self, a, b):
+            super().__init__(a, b)
+
+        def __str__(self):
+            raise ValueError("two-arg __str__ boom")
+
+        def __repr__(self):
+            raise TypeError("two-arg __repr__ boom")
+
+    # Case A: Hostile 0-arg OSError subclass -> preserves original instance on first throw & errno in close_failure record.
+    primary_os_err = _HostileOSError()
+
+    class _ProcA:
+        pid = 970101
+        _closed = False
+
+        def close(self):
+            raise primary_os_err
+
+    proc_a = _ProcA()
+    proc_a_id = id(proc_a)
+    proc_a_wref = weakref.ref(proc_a)
+    guard_a = worker._register_process_close_guard(proc_a)
+    slots_a = threading.BoundedSemaphore(1)
+    assert slots_a.acquire(blocking=False)
+    with pytest.raises(_HostileOSError) as exc_a:
+        worker.release_worker(proc_a, None, None, slots_a)
+    assert exc_a.value is primary_os_err
+    assert slots_a._value == 1
+    assert guard_a._closing is False
+    assert guard_a._closed is False
+    assert guard_a._process is None
+    assert proc_a_id not in worker._PROCESS_CLOSE_GUARDS
+    assert guard_a.close_failure is not None
+    assert guard_a.close_failure.error.errno == errno.EIO
+    with pytest.raises(Exception) as replay_a:
+        guard_a.request_close()
+    assert isinstance(replay_a.value, (OSError, RuntimeError))
+    del guard_a, proc_a, exc_a, replay_a, primary_os_err
+    gc.collect()
+    assert proc_a_wref() is None
+    assert proc_a_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+    # Case B: Unconstructible 2-arg hostile primary exception -> replays as RuntimeError, never None.
+    primary_two_err = _HostileTwoArgError("x", "y")
+
+    class _ProcB:
+        pid = 970102
+        _closed = False
+
+        def close(self):
+            raise primary_two_err
+
+    proc_b = _ProcB()
+    proc_b_id = id(proc_b)
+    proc_b_wref = weakref.ref(proc_b)
+    guard_b = worker._register_process_close_guard(proc_b)
+    slots_b = threading.BoundedSemaphore(1)
+    assert slots_b.acquire(blocking=False)
+    with pytest.raises(_HostileTwoArgError) as exc_b:
+        worker.release_worker(proc_b, None, None, slots_b)
+    assert exc_b.value is primary_two_err
+    assert slots_b._value == 1
+    assert guard_b._closing is False
+    assert guard_b._closed is False
+    assert guard_b._process is None
+    assert proc_b_id not in worker._PROCESS_CLOSE_GUARDS
+    with pytest.raises(RuntimeError) as replay_b:
+        guard_b.request_close()
+    assert "_HostileTwoArgError" in str(replay_b.value)
+    del guard_b, proc_b, exc_b, replay_b, primary_two_err
+    gc.collect()
+    assert proc_b_wref() is None
+    assert proc_b_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+    # Case C: Empty-message exception (RuntimeError()) preserves message == "" and replays with args == ()
+    # (never falsely marked "unformattable"), and hostile str subclass is coerced to exact str so its payload GCs.
+    class _EmptyProc:
+        pid = 970103
+        _closed = False
+
+        def close(self):
+            raise RuntimeError()
+
+    proc_c = _EmptyProc()
+    proc_c_id = id(proc_c)
+    guard_c = worker._register_process_close_guard(proc_c)
+    slots_c = threading.BoundedSemaphore(1)
+    assert slots_c.acquire(blocking=False)
+    with pytest.raises(RuntimeError):
+        worker.release_worker(proc_c, None, None, slots_c)
+    assert guard_c.close_failure is not None
+    assert guard_c.close_failure.error.message == ""
+    with pytest.raises(RuntimeError) as replay_c:
+        guard_c.request_close()
+    assert replay_c.value.args == ()
+    del guard_c, proc_c, replay_c
+    gc.collect()
+    assert proc_c_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+    class _LeakyStr(str):
+        pass
+
+    class _Payload:
+        pass
+
+    payload_holder = []
+
+    class _LeakyStrProc:
+        pid = 970104
+        _closed = False
+
+        def close(self):
+            p = _Payload()
+            payload_holder.append(weakref.ref(p))
+            s = _LeakyStr("leaky-message")
+            s.payload = p
+            raise RuntimeError(s)
+
+    proc_d = _LeakyStrProc()
+    proc_d_id = id(proc_d)
+    guard_d = worker._register_process_close_guard(proc_d)
+    slots_d = threading.BoundedSemaphore(1)
+    assert slots_d.acquire(blocking=False)
+    try:
+        worker.release_worker(proc_d, None, None, slots_d)
+    except RuntimeError:
+        pass
+    gc.collect()
+    assert guard_d.close_failure is not None
+    assert type(guard_d.close_failure.error.message) is str
+    assert guard_d.close_failure.error.message == "leaky-message"
+    assert payload_holder[0]() is None, "str subclass payload was retained by _ExceptionSnapshot"
+    del guard_d, proc_d
+    gc.collect()
+    assert proc_d_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+
+def test_r7_total_diagnostic_builder_failure_never_blocks_cleanup_or_replaces_error(monkeypatch):
+    """R7: Even if _snapshot_exception() or _build_close_failure_record() itself raises completely,
+    _close_process() must preserve the original OSError(EIO), clear _closing, detach _PROCESS_CLOSE_GUARDS,
+    record a non-None fallback failure state, prevent false success on replay, and allow process GC."""
+    import errno
+    import gc
+    import threading
+    import weakref
+
+    for target_attr in ("_snapshot_exception", "_build_close_failure_record"):
+        orig_err = OSError(errno.EIO, f"original close error under {target_attr} crash")
+
+        class _StubProc:
+            pid = 970201
+            _closed = False
+
+            def close(self):
+                raise orig_err
+
+        proc = _StubProc()
+        proc_id = id(proc)
+        proc_wref = weakref.ref(proc)
+        guard = worker._register_process_close_guard(proc)
+        slots = threading.BoundedSemaphore(1)
+        assert slots.acquire(blocking=False)
+
+        with monkeypatch.context() as mp:
+            mp.setattr(
+                worker,
+                target_attr,
+                lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError(f"injected {target_attr} crash")),
+            )
+            with pytest.raises(OSError) as caught:
+                worker.release_worker(proc, None, None, slots)
+
+        assert caught.value is orig_err
+        assert slots._value == 1
+        assert guard._closing is False
+        assert guard._closed is False
+        assert guard._process is None
+        assert guard.close_failure is not None
+        assert proc_id not in worker._PROCESS_CLOSE_GUARDS
+        assert worker._get_process_close_guard(proc) is guard
+
+        with pytest.raises((OSError, RuntimeError)):
+            guard.request_close()
+
+        del guard, proc, caught, orig_err
+        gc.collect()
+        assert proc_wref() is None
+        assert proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux deferred watchdog unformattable close test")
+def test_r7_deferred_watchdog_unformattable_close_error_preserves_original_error_and_cleanup(monkeypatch):
+    """R7: On the deferred watchdog outer-except path (gated deterministically via step1_done.is_set()
+    so it is immune to Step 1 zero-RSS retries), an unformattable primary OSError(EIO) must still deliver
+    the exact original OSError(EIO) to threading.excepthook, keep telemetry_failed=False, close FD #2
+    before teardown, clear _closing & _PROCESS_CLOSE_GUARDS, reject replay, and allow process GC."""
+    import errno
+    import gc
+    import multiprocessing
+    import multiprocessing.util as mp_util
+    import os
+    import threading
+    import time
+    import weakref
+
+    class _UnformattableEIO(OSError):
+        def __init__(self):
+            super().__init__(errno.EIO, "deferred unformattable EIO")
+
+        def __str__(self):
+            raise ValueError("deferred __str__ boom")
+
+        def __repr__(self):
+            raise TypeError("deferred __repr__ boom")
+
+    orig_process = worker.spawn_context.Process
+    orig_os_close = os.close
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+
+    proc = orig_process(target=time.sleep, args=(10.0,), daemon=True)
+    proc_id = id(proc)
+    proc_wref = weakref.ref(proc)
+    worker._register_process_close_guard(proc)
+    proc.start()
+    captured_fds = list(proc._popen.finalizer._args)
+    assert len(captured_fds) >= 2
+
+    main_thread = threading.current_thread()
+    step1_done = threading.Event()
+    is_alive_entered = threading.Event()
+    release_is_alive = threading.Event()
+    paused_once = False
+    thread_errors = []
+    injected_err = _UnformattableEIO()
+    injected = False
+    orig_is_alive = proc.is_alive
+
+    def _guarded_is_alive():
+        nonlocal paused_once
+        if threading.current_thread() is not main_thread and step1_done.is_set() and not paused_once:
+            paused_once = True
+            is_alive_entered.set()
+            assert release_is_alive.wait(timeout=5.0), "Timed out releasing paused is_alive()"
+        return orig_is_alive()
+
+    def _faulting_close(fd):
+        nonlocal injected
+        if fd == captured_fds[0] and not injected:
+            injected = True
+            orig_os_close(fd)
+            raise injected_err
+        return orig_os_close(fd)
+
+    proc.is_alive = _guarded_is_alive
+
+    stop_event = threading.Event()
+    oom_killed = threading.Event()
+    telemetry_failed = threading.Event()
+    abort_event = threading.Event()
+    orig_excepthook = threading.excepthook
+
+    def _capture_excepthook(args):
+        thread_errors.append(args.exc_value)
+
+    threading.excepthook = _capture_excepthook
+    watch_thread = None
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+            mp.setattr(mp_util.os, "close", _faulting_close)
+
+            watch_thread = orig_start_watchdog(
+                proc,
+                256 * 1024 * 1024,
+                stop_event,
+                oom_killed,
+                telemetry_failed,
+                abort_event=abort_event,
+            )
+            assert watch_thread is not None
+            step1_done.set()
+
+            assert is_alive_entered.wait(timeout=5.0), "Watchdog did not enter Step 2 _safe_process_is_alive()"
+
+            proc.kill()
+            proc.join(timeout=5.0)
+            assert proc.exitcode is not None
+            guard = worker._get_process_close_guard(proc)
+            assert guard is not None
+            guard.request_close()
+            assert proc._closed is False
+
+            release_is_alive.set()
+            watch_thread.join(timeout=5.0)
+            assert not watch_thread.is_alive()
+
+        assert injected is True
+        assert telemetry_failed.is_set() is False
+        assert len(thread_errors) == 1
+        assert thread_errors[0] is injected_err
+        assert guard._closing is False
+        assert guard._closed is False
+        assert guard._process is None
+        assert proc_id not in worker._PROCESS_CLOSE_GUARDS
+        for fd in captured_fds:
+            with pytest.raises(OSError) as st_exc:
+                os.fstat(fd)
+            assert st_exc.value.errno == errno.EBADF
+        with pytest.raises((OSError, RuntimeError)):
+            guard.request_close()
+    finally:
+        release_is_alive.set()
+        stop_event.set()
+        abort_event.set()
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        if watch_thread is not None:
+            watch_thread.join(timeout=2.0)
+        threading.excepthook = orig_excepthook
+        try:
+            proc.join(timeout=2.0)
+        except Exception:
+            pass
+
+    del proc, guard, watch_thread, thread_errors, injected_err, orig_is_alive, _guarded_is_alive
+    gc.collect()
+    assert proc_wref() is None
+    assert proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
+    assert multiprocessing.active_children() == []
