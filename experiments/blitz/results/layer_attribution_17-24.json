@@ -1,0 +1,8074 @@
+[
+ {
+  "pair": "17-lai-chau-ha-tang",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 13,
+    "precision": 1.0,
+    "recall": 0.13333333333333333,
+    "f1": 0.23529411764705882
+   },
+   "columns": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 5,
+    "precision": 1.0,
+    "recall": 0.2857142857142857,
+    "f1": 0.4444444444444444
+   },
+   "cells": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 18,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 21,
+    "contiguous_in_text": 21,
+    "token_present": 21,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 36,
+    "contiguous_in_text": 35,
+    "token_present": 36,
+    "contiguous_recall": 0.9722222222222222,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 2,
+    "grids_with_table_grounded": 2,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "construction": 2
+    },
+    "gt_body_rows": 14,
+    "gt_rows_covered_by_grid": 6,
+    "grid_rows_total": 6,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 6,
+    "gt_cols_covered_by_grid": 2,
+    "gt_nonblank_cells": 21,
+    "cell_same_text_same_addr": 12,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 9,
+    "gt_blank_cells": 58,
+    "cell_recall_addr": 0.5714285714285714,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 4,
+      "cols": 2,
+      "table": "construction",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "construction",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 2,
+    "grids_with_table_grounded": 2,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "construction": 2
+    },
+    "gt_body_rows": 14,
+    "gt_rows_covered_by_grid": 4,
+    "grid_rows_total": 4,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 7,
+    "gt_cols_covered_by_grid": 2,
+    "gt_nonblank_cells": 36,
+    "cell_same_text_same_addr": 8,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 28,
+    "gt_blank_cells": 50,
+    "cell_recall_addr": 0.2222222222222222,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "construction",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "construction",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "COMPLETE",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "construction",
+     "construction"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "construction",
+     "construction"
+    ]
+   ],
+   "engine_status": {
+    "REFUSED_IRREGULAR": 1,
+    "COMPLETE": 1
+   },
+   "has_header_false": 2,
+   "n_diffs": 2,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 2,
+   "fp": 0,
+   "fn": 13,
+   "precision": 1.0,
+   "recall": 0.13333333333333333,
+   "f1": 0.23529411764705882
+  },
+  "L5_cols": {
+   "tp": 2,
+   "fp": 0,
+   "fn": 5,
+   "precision": 1.0,
+   "recall": 0.2857142857142857,
+   "f1": 0.4444444444444444
+  },
+  "FN_by_layer": {
+   "L2": 18
+  },
+  "FP_by_layer": {},
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "construction",
+      "r04",
+      "amount"
+     ],
+     "new_addr": [
+      "construction",
+      "r04",
+      "amount"
+     ],
+     "old": "",
+     "new": "307.475.000",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '307.475.000'",
+     "continuation_row": false,
+     "row_jaccard": 0.375,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r04",
+      "price"
+     ],
+     "new_addr": [
+      "construction",
+      "r04",
+      "price"
+     ],
+     "old": "",
+     "new": "2.450.000",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '2.450.000'",
+     "continuation_row": false,
+     "row_jaccard": 0.375,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r04",
+      "qty"
+     ],
+     "new_addr": [
+      "construction",
+      "r04",
+      "qty"
+     ],
+     "old": "",
+     "new": "125,5",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '125,5'",
+     "continuation_row": false,
+     "row_jaccard": 0.375,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r04",
+      "unit"
+     ],
+     "new_addr": [
+      "construction",
+      "r04",
+      "unit"
+     ],
+     "old": "",
+     "new": "m²",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'm²'",
+     "continuation_row": false,
+     "row_jaccard": 0.375,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r07",
+      "amount"
+     ],
+     "new_addr": [
+      "construction",
+      "r07",
+      "amount"
+     ],
+     "old": "",
+     "new": "113.400.000",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.2857142857142857,
+     "row_shared_tokens": 2,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r07",
+      "price"
+     ],
+     "new_addr": [
+      "construction",
+      "r07",
+      "price"
+     ],
+     "old": "",
+     "new": "3.150.000",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.2857142857142857,
+     "row_shared_tokens": 2,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r07",
+      "qty"
+     ],
+     "new_addr": [
+      "construction",
+      "r07",
+      "qty"
+     ],
+     "old": "",
+     "new": "36",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.2857142857142857,
+     "row_shared_tokens": 2,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r07",
+      "unit"
+     ],
+     "new_addr": [
+      "construction",
+      "r07",
+      "unit"
+     ],
+     "old": "",
+     "new": "m²",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.2857142857142857,
+     "row_shared_tokens": 2,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r08",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Sân phơi",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: 'Sân phơi'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "construction",
+      "r13",
+      "item"
+     ],
+     "new_addr": [
+      "construction",
+      "r13",
+      "item"
+     ],
+     "old": "Hệ thống xử lý chất thải",
+     "new": "Hệ thống xử lý nước thải",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: 'Hệ thống xử lý chất thải'",
+     "continuation_row": false,
+     "row_jaccard": 0.7142857142857143,
+     "row_shared_tokens": 5,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "amount"
+     ],
+     "old": null,
+     "new": "10.290.000",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '10.290.000'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "item"
+     ],
+     "old": null,
+     "new": "Rãnh thoát nước",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Rãnh thoát nước'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "price"
+     ],
+     "old": null,
+     "new": "420.000",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '420.000'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "qty"
+     ],
+     "old": null,
+     "new": "24,5",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '24,5'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "unit"
+     ],
+     "old": null,
+     "new": "m",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'm'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "drain",
+      "vat"
+     ],
+     "old": null,
+     "new": "10%",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '10%'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "r04",
+      "vat"
+     ],
+     "old": null,
+     "new": "8%",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '8%'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "construction",
+      "r07",
+      "vat"
+     ],
+     "old": null,
+     "new": "8%",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '8%'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {},
+  "gold_changes": 18,
+  "gold_composition": {
+   "total": 18,
+   "in_place_edit": 9,
+   "in_place_blank_fill_or_clear": 8,
+   "in_added_or_deleted_column": 2,
+   "in_added_or_deleted_row": 7
+  }
+ },
+ {
+  "pair": "18-lai-chau-vat-lieu",
+  "score": {
+   "tables": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "rows": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "columns": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "cells": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 40,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 12,
+    "contiguous_in_text": 12,
+    "token_present": 12,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 50,
+    "contiguous_in_text": 50,
+    "token_present": 50,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 0,
+    "grids_with_table_grounded": 0,
+    "grids_ungrounded": 0,
+    "grids_per_table": {},
+    "gt_body_rows": 13,
+    "gt_rows_covered_by_grid": 0,
+    "grid_rows_total": 0,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 8,
+    "gt_cols_covered_by_grid": 0,
+    "gt_nonblank_cells": 12,
+    "cell_same_text_same_addr": 0,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 12,
+    "gt_blank_cells": 73,
+    "cell_recall_addr": 0.0,
+    "shapes": []
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 2,
+    "grids_with_table_grounded": 2,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "materials": 2
+    },
+    "gt_body_rows": 13,
+    "gt_rows_covered_by_grid": 5,
+    "grid_rows_total": 5,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 8,
+    "gt_cols_covered_by_grid": 7,
+    "gt_nonblank_cells": 50,
+    "cell_same_text_same_addr": 35,
+    "cell_same_text_other_addr": 3,
+    "cell_text_not_in_any_grid_cell": 12,
+    "gt_blank_cells": 47,
+    "cell_recall_addr": 0.7,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 3,
+      "cols": 7,
+      "table": "materials",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 7,
+      "table": "materials",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "materials",
+     "materials"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 0,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [],
+   "engine_status": {
+    "REFUSED_IRREGULAR": 2
+   },
+   "has_header_false": 2,
+   "n_diffs": 2,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 0,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 14,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "L5_cols": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 9,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "FN_by_layer": {
+   "L2": 35,
+   "L3": 5
+  },
+  "FP_by_layer": {},
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "materials",
+      "r01",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r01",
+      "amount"
+     ],
+     "old": "",
+     "new": "5.580",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.125,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r01",
+      "item"
+     ],
+     "new_addr": [
+      "materials",
+      "r01",
+      "item"
+     ],
+     "old": "",
+     "new": "Cát vàng",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.125,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r01",
+      "price"
+     ],
+     "new_addr": [
+      "materials",
+      "r01",
+      "price"
+     ],
+     "old": "",
+     "new": "360",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.125,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r01",
+      "qty"
+     ],
+     "new_addr": [
+      "materials",
+      "r01",
+      "qty"
+     ],
+     "old": "",
+     "new": "15,5",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.125,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r01",
+      "unit"
+     ],
+     "new_addr": [
+      "materials",
+      "r01",
+      "unit"
+     ],
+     "old": "",
+     "new": "m³",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.125,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r02",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r02",
+      "amount"
+     ],
+     "old": "",
+     "new": "9.975",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r02",
+      "item"
+     ],
+     "new_addr": [
+      "materials",
+      "r02",
+      "item"
+     ],
+     "old": "",
+     "new": "Xi măng PCB40",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r02",
+      "price"
+     ],
+     "new_addr": [
+      "materials",
+      "r02",
+      "price"
+     ],
+     "old": "",
+     "new": "87,5",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r02",
+      "qty"
+     ],
+     "new_addr": [
+      "materials",
+      "r02",
+      "qty"
+     ],
+     "old": "",
+     "new": "120",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r02",
+      "unit"
+     ],
+     "new_addr": [
+      "materials",
+      "r02",
+      "unit"
+     ],
+     "old": "",
+     "new": "bao",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r03",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r03",
+      "amount"
+     ],
+     "old": "",
+     "new": "3.360",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.09090909090909091,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r03",
+      "item"
+     ],
+     "new_addr": [
+      "materials",
+      "r03",
+      "item"
+     ],
+     "old": "",
+     "new": "Đá dăm 1 × 2",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.09090909090909091,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r03",
+      "price"
+     ],
+     "new_addr": [
+      "materials",
+      "r03",
+      "price"
+     ],
+     "old": "",
+     "new": "420",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.09090909090909091,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r03",
+      "qty"
+     ],
+     "new_addr": [
+      "materials",
+      "r03",
+      "qty"
+     ],
+     "old": "",
+     "new": "8",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.09090909090909091,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r03",
+      "unit"
+     ],
+     "new_addr": [
+      "materials",
+      "r03",
+      "unit"
+     ],
+     "old": "",
+     "new": "m³",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.09090909090909091,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r04",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "…",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: '…'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r08",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r08",
+      "amount"
+     ],
+     "old": "",
+     "new": "1.860",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r08",
+      "item"
+     ],
+     "new_addr": [
+      "materials",
+      "r08",
+      "item"
+     ],
+     "old": "",
+     "new": "Nhân công bốc xếp",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r08",
+      "price"
+     ],
+     "new_addr": [
+      "materials",
+      "r08",
+      "price"
+     ],
+     "old": "",
+     "new": "310",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r08",
+      "qty"
+     ],
+     "new_addr": [
+      "materials",
+      "r08",
+      "qty"
+     ],
+     "old": "",
+     "new": "6",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r08",
+      "unit"
+     ],
+     "new_addr": [
+      "materials",
+      "r08",
+      "unit"
+     ],
+     "old": "",
+     "new": "công",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1111111111111111,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r09",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r09",
+      "amount"
+     ],
+     "old": "",
+     "new": "-200",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r09",
+      "item"
+     ],
+     "new_addr": [
+      "materials",
+      "r09",
+      "item"
+     ],
+     "old": "",
+     "new": "Hoàn trả tiền pallet",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r09",
+      "price"
+     ],
+     "new_addr": [
+      "materials",
+      "r09",
+      "price"
+     ],
+     "old": "",
+     "new": "-50",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r09",
+      "qty"
+     ],
+     "new_addr": [
+      "materials",
+      "r09",
+      "qty"
+     ],
+     "old": "",
+     "new": "4",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r09",
+      "unit"
+     ],
+     "new_addr": [
+      "materials",
+      "r09",
+      "unit"
+     ],
+     "old": "",
+     "new": "cái",
+     "kind": "text",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.1,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "materials",
+      "r12",
+      "amount"
+     ],
+     "new_addr": [
+      "materials",
+      "r12",
+      "amount"
+     ],
+     "old": "",
+     "new": "22.275",
+     "kind": "numeric",
+     "kind2": "table_not_detected",
+     "layer": "L2",
+     "reason": "old grid cell table_not_detected: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.6666666666666666,
+     "row_shared_tokens": 2,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "amount"
+     ],
+     "old": null,
+     "new": "1.700",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '1.700'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "discount"
+     ],
+     "old": null,
+     "new": "0%",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '0%'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "id"
+     ],
+     "old": null,
+     "new": "3",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '3'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "item"
+     ],
+     "old": null,
+     "new": "Vận chuyển vật liệu",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Vận chuyển vật liệu'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "note"
+     ],
+     "old": null,
+     "new": "Nội huyện",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Nội huyện'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "price"
+     ],
+     "old": null,
+     "new": "850",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '850'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "qty"
+     ],
+     "old": null,
+     "new": "2",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '2'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "hauling",
+      "unit"
+     ],
+     "old": null,
+     "new": "chuyến",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'chuyến'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "r01",
+      "discount"
+     ],
+     "old": null,
+     "new": "0%",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "r02",
+      "discount"
+     ],
+     "old": null,
+     "new": "5%",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "r03",
+      "discount"
+     ],
+     "old": null,
+     "new": "0%",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "r08",
+      "discount"
+     ],
+     "old": null,
+     "new": "0%",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "materials",
+      "r09",
+      "discount"
+     ],
+     "old": null,
+     "new": "0%",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {},
+  "gold_changes": 40,
+  "gold_composition": {
+   "total": 40,
+   "in_place_edit": 26,
+   "in_place_blank_fill_or_clear": 26,
+   "in_added_or_deleted_column": 5,
+   "in_added_or_deleted_row": 9
+  }
+ },
+ {
+  "pair": "19-lang-son-hoa-canh",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 3,
+    "fp": 9,
+    "fn": 31,
+    "precision": 0.25,
+    "recall": 0.08823529411764706,
+    "f1": 0.13043478260869565
+   },
+   "columns": {
+    "tp": 9,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 10,
+    "fp": 55,
+    "fn": 49,
+    "precision": 0.15384615384615385,
+    "recall": 0.1694915254237288,
+    "f1": 0.16129032258064516
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 231,
+    "contiguous_in_text": 103,
+    "token_present": 231,
+    "contiguous_recall": 0.4458874458874459,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 205,
+    "contiguous_in_text": 111,
+    "token_present": 205,
+    "contiguous_recall": 0.5414634146341464,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 5,
+    "gt_multi_page_tables": [
+     "flowers"
+    ],
+    "grids": 5,
+    "grids_with_table_grounded": 5,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "flowers": 5
+    },
+    "gt_body_rows": 33,
+    "gt_rows_covered_by_grid": 33,
+    "grid_rows_total": 43,
+    "grid_rows_unmapped_or_header": 10,
+    "gt_cols": 7,
+    "gt_cols_covered_by_grid": 7,
+    "gt_nonblank_cells": 231,
+    "cell_same_text_same_addr": 231,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 0,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 7,
+      "cols": 7,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 9,
+      "cols": 7,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 9,
+      "cols": 7,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 9,
+      "cols": 7,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 9,
+      "cols": 7,
+      "table": "flowers",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 4,
+    "gt_multi_page_tables": [
+     "flowers"
+    ],
+    "grids": 5,
+    "grids_with_table_grounded": 5,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "flowers": 5
+    },
+    "gt_body_rows": 33,
+    "gt_rows_covered_by_grid": 30,
+    "grid_rows_total": 31,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 8,
+    "gt_cols_covered_by_grid": 8,
+    "gt_nonblank_cells": 205,
+    "cell_same_text_same_addr": 183,
+    "cell_same_text_other_addr": 12,
+    "cell_text_not_in_any_grid_cell": 10,
+    "gt_blank_cells": 1,
+    "cell_recall_addr": 0.8926829268292683,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 10,
+      "cols": 8,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 3,
+      "cols": 6,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 3,
+      "cols": 6,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 9,
+      "cols": 6,
+      "table": "flowers",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 6,
+      "cols": 6,
+      "table": "flowers",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      2
+     ],
+     "new": [
+      "n0001",
+      2
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      3
+     ],
+     "new": [
+      "n0001",
+      3
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      4
+     ],
+     "new": [
+      "n0001",
+      4
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "flowers",
+     "flowers"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "flowers",
+     "flowers"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 1,
+    "REFUSED_IRREGULAR": 4
+   },
+   "has_header_false": 4,
+   "n_diffs": 5,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 3,
+   "fp": 9,
+   "fn": 31,
+   "precision": 0.25,
+   "recall": 0.08823529411764706,
+   "f1": 0.13043478260869565
+  },
+  "L5_cols": {
+   "tp": 9,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L2": 11,
+   "L3": 38
+  },
+  "FP_by_layer": {
+   "L2": 19,
+   "L3": 36
+  },
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "qty"
+     ],
+     "new_addr": [
+      "flowers",
+      "r04",
+      "qty"
+     ],
+     "old": "220",
+     "new": "240",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '240'",
+     "continuation_row": false,
+     "row_jaccard": 0.75,
+     "row_shared_tokens": 30,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "amount"
+     ],
+     "old": null,
+     "new": "980.000",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '980.000'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 05/02/2025",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Chậm nhất ngày 05/02/2025'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "id"
+     ],
+     "old": null,
+     "new": "9A",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '9A'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "item"
+     ],
+     "old": null,
+     "new": "Thu dọn chậu hoa sau lễ hội",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Thu dọn chậu hoa sau lễ hội'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "price"
+     ],
+     "old": null,
+     "new": "980.000",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '980.000'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "qty"
+     ],
+     "old": null,
+     "new": "1",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '1'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG QUANG TRUNG - DÃ TƯỢNG",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'ĐẢO GIAO THÔNG QUANG TRUNG - DÃ TƯỢNG'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "cleanup",
+      "unit"
+     ],
+     "old": null,
+     "new": "lần",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'lần'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r04",
+      "amount"
+     ],
+     "old": null,
+     "new": "5.880.000",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '5.880.000'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r04",
+      "price"
+     ],
+     "old": null,
+     "new": "24.500",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: '24.500'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": [
+      "flowers",
+      "r05",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r06",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r07",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "deadline"
+     ],
+     "new_addr": null,
+     "old": "Chậm nhất ngày 25/01/2025",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "9",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Lắp đặt ván gỗ tạo khuôn trang trí chậu hoa",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "10",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "site"
+     ],
+     "new_addr": null,
+     "old": "ĐẢO GIAO THÔNG QUANG TRUNG - DÃ TƯỢNG",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r08",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "m2",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r09",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r10",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r11",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r12",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r12",
+      "qty"
+     ],
+     "new_addr": [
+      "flowers",
+      "r12",
+      "qty"
+     ],
+     "old": "18,8",
+     "new": "20,25",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (7 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7142857142857143,
+     "row_shared_tokens": 25,
+     "blank_side": null,
+     "page": {
+      "old": 3,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r13",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r14",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r15",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r15",
+      "unit"
+     ],
+     "new_addr": [
+      "flowers",
+      "r15",
+      "unit"
+     ],
+     "old": "chậu",
+     "new": "cây",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (7 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.8235294117647058,
+     "row_shared_tokens": 28,
+     "blank_side": null,
+     "page": {
+      "old": 3,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r16",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r17",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r17",
+      "qty"
+     ],
+     "new_addr": [
+      "flowers",
+      "r17",
+      "qty"
+     ],
+     "old": "50,00",
+     "new": "46,00",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (7 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7333333333333333,
+     "row_shared_tokens": 22,
+     "blank_side": null,
+     "page": {
+      "old": 3,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r18",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r19",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r20",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r21",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r22",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r23",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r24",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r25",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r26",
+      "deadline"
+     ],
+     "new_addr": [
+      "flowers",
+      "r26",
+      "deadline"
+     ],
+     "old": "Chậm nhất ngày 25/01/2025",
+     "new": "",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (7 vs 6)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7297297297297297,
+     "row_shared_tokens": 27,
+     "blank_side": "new",
+     "page": {
+      "old": 5,
+      "new": 3
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r26",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r27",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r28",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r29",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r30",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r31",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r32",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "Theo quy định tại chương V.",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 5
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "deadline"
+     ],
+     "new_addr": null,
+     "old": "7",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'deadline')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "description"
+     ],
+     "new_addr": null,
+     "old": "3",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'description')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "1",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'id')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "2",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'item')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "4",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'qty')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "site"
+     ],
+     "new_addr": null,
+     "old": "6",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'site')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "@old:n0001:0:138",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "5",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('flowers', '@old:n0001:0:138', 'unit')"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "deadline"
+     ],
+     "new_addr": null,
+     "old": "Chậm nhất ngày 25/01/2025",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "4",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Trồng cây hoa cúc Saphia cao từ 25- 30cm vào chậu, kích thước chậu 15cm x 15cm",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "1960",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "site"
+     ],
+     "new_addr": null,
+     "old": "ĐẢO GIAO THÔNG HÙNG VƯƠNG - ĐINH TIÊN HOÀNG",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r03",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "cây",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r03') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "deadline"
+     ],
+     "new_addr": null,
+     "old": "Chậm nhất ngày 25/01/2025",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "5",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Trồng cây Trạng Nguyên Đà Lạt cao từ 30-35cm vào chậu, kích thước chậu 15cm x 15cm",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "220",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "site"
+     ],
+     "new_addr": null,
+     "old": "ĐẢO GIAO THÔNG HÙNG VƯƠNG - ĐINH TIÊN HOÀNG",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "flowers",
+      "r04",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "cây",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('flowers', 'r04') absent from every new grid (row dropped/fragmented)"
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "id"
+     ],
+     "old": null,
+     "new": "13",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "item"
+     ],
+     "old": null,
+     "new": "Lắp đặt ván gỗ tạo khuôn trang trí chậu hoa",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "qty"
+     ],
+     "old": null,
+     "new": "20,25",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG BÀ TRIỆU - LÝ THÁI TỔ",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r12",
+      "unit"
+     ],
+     "old": null,
+     "new": "m2",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r12') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "id"
+     ],
+     "old": null,
+     "new": "14",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "item"
+     ],
+     "old": null,
+     "new": "Lắp đặt thanh ly tô giá đỡ ván khuôn (thanh dài 4m, D10cm)",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "qty"
+     ],
+     "old": null,
+     "new": "22",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG BÀ TRIỆU - LÝ THÁI TỔ",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r13",
+      "unit"
+     ],
+     "old": null,
+     "new": "thanh",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r13') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "id"
+     ],
+     "old": null,
+     "new": "15",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "item"
+     ],
+     "old": null,
+     "new": "Trồng cây hoa cúc saphia cao từ 25- 30cm vào chậu; 15cm (7 cây/chậu)",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "qty"
+     ],
+     "old": null,
+     "new": "700",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG LÊ LỢI - NGUYỄN DU",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r14",
+      "unit"
+     ],
+     "old": null,
+     "new": "chậu",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r14') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "id"
+     ],
+     "old": null,
+     "new": "16",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "item"
+     ],
+     "old": null,
+     "new": "Trồng cây Trạng Nguyên cao từ 30- 35cm vào chậu, kích thước chậu 20cmx25cm",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "qty"
+     ],
+     "old": null,
+     "new": "90",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG LÊ LỢI - NGUYỄN DU",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r15",
+      "unit"
+     ],
+     "old": null,
+     "new": "cây",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r15') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "id"
+     ],
+     "old": null,
+     "new": "17",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "item"
+     ],
+     "old": null,
+     "new": "Lắp đặt ván gỗ tạo khuôn trang trí chậu hoa",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "qty"
+     ],
+     "old": null,
+     "new": "30",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG LÊ LỢI - NGUYỄN DU",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r16",
+      "unit"
+     ],
+     "old": null,
+     "new": "m2",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r16') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "deadline"
+     ],
+     "old": null,
+     "new": "Chậm nhất ngày 25/01/2025",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "id"
+     ],
+     "old": null,
+     "new": "18",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "item"
+     ],
+     "old": null,
+     "new": "Lắp đặt thanh ly tô giá đỡ ván khuôn",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "qty"
+     ],
+     "old": null,
+     "new": "46,00",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "site"
+     ],
+     "old": null,
+     "new": "ĐẢO GIAO THÔNG LÊ LỢI - NGUYỄN DU",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "flowers",
+      "r17",
+      "unit"
+     ],
+     "old": null,
+     "new": "thanh",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('flowers', 'r17') sits in a old grid that is not paired with this row's grid"
+    }
+   ]
+  },
+  "gold_changes": 59,
+  "gold_composition": {
+   "total": 59,
+   "in_added_or_deleted_column": 38,
+   "in_place_edit": 6,
+   "in_added_or_deleted_row": 15,
+   "in_place_blank_fill_or_clear": 1
+  }
+ },
+ {
+  "pair": "20-lang-son-tieu-chi",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 1,
+    "precision": 0.6666666666666666,
+    "recall": 0.8,
+    "f1": 0.7272727272727273
+   },
+   "columns": {
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 9,
+    "fp": 3,
+    "fn": 2,
+    "precision": 0.75,
+    "recall": 0.8181818181818182,
+    "f1": 0.782608695652174
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 10,
+    "contiguous_in_text": 8,
+    "token_present": 10,
+    "contiguous_recall": 0.8,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 10,
+    "contiguous_in_text": 7,
+    "token_present": 10,
+    "contiguous_recall": 0.7,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "criteria": 1
+    },
+    "gt_body_rows": 4,
+    "gt_rows_covered_by_grid": 4,
+    "grid_rows_total": 5,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 3,
+    "gt_cols_covered_by_grid": 3,
+    "gt_nonblank_cells": 10,
+    "cell_same_text_same_addr": 10,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 1,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 5,
+      "cols": 3,
+      "table": "criteria",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "criteria": 1
+    },
+    "gt_body_rows": 4,
+    "gt_rows_covered_by_grid": 4,
+    "grid_rows_total": 5,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 3,
+    "gt_cols_covered_by_grid": 3,
+    "gt_nonblank_cells": 10,
+    "cell_same_text_same_addr": 10,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 0,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 5,
+      "cols": 3,
+      "table": "criteria",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "criteria",
+     "criteria"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "criteria",
+     "criteria"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 1
+   },
+   "has_header_false": 0,
+   "n_diffs": 1,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 4,
+   "fp": 2,
+   "fn": 1,
+   "precision": 0.6666666666666666,
+   "recall": 0.8,
+   "f1": 0.7272727272727273
+  },
+  "L5_cols": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L4": 2
+  },
+  "FP_by_layer": {
+   "L4": 3
+  },
+  "FN_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "criteria",
+      "r03",
+      "evidence"
+     ],
+     "new_addr": [
+      "criteria",
+      "r03",
+      "evidence"
+     ],
+     "old": "Tiêu chuẩn chi tiết được xác định là không đạt.",
+     "new": "Thiếu minh chứng cho yêu cầu bắt buộc.",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "criteria",
+      "r03",
+      "item"
+     ],
+     "new_addr": [
+      "criteria",
+      "r03",
+      "item"
+     ],
+     "old": "",
+     "new": "Hồ sơ bị loại",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "criteria",
+      "r03",
+      "evidence"
+     ],
+     "new_addr": null,
+     "old": "Tiêu chuẩn chi tiết được xác định là không đạt.",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('criteria', 'r03'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "criteria",
+      "r03",
+      "evidence"
+     ],
+     "old": null,
+     "new": "Thiếu minh chứng cho yêu cầu bắt buộc.",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('criteria', 'r03')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "criteria",
+      "r03",
+      "item"
+     ],
+     "old": null,
+     "new": "Hồ sơ bị loại",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('criteria', 'r03')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    }
+   ]
+  },
+  "gold_changes": 11,
+  "gold_composition": {
+   "total": 11,
+   "in_added_or_deleted_column": 4,
+   "in_added_or_deleted_row": 5,
+   "in_place_edit": 2,
+   "in_place_blank_fill_or_clear": 1
+  }
+ },
+ {
+  "pair": "21-nghe-an-bao-gia-kiosk",
+  "score": {
+   "tables": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "rows": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "columns": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 7,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "cells": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 22,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 14,
+    "contiguous_in_text": 8,
+    "token_present": 14,
+    "contiguous_recall": 0.5714285714285714,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 26,
+    "contiguous_in_text": 22,
+    "token_present": 26,
+    "contiguous_recall": 0.8461538461538461,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "quote": 1
+    },
+    "gt_body_rows": 4,
+    "gt_rows_covered_by_grid": 3,
+    "grid_rows_total": 3,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 6,
+    "gt_cols_covered_by_grid": 4,
+    "gt_nonblank_cells": 14,
+    "cell_same_text_same_addr": 12,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 2,
+    "gt_blank_cells": 8,
+    "cell_recall_addr": 0.8571428571428571,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 3,
+      "cols": 4,
+      "table": "quote",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "quote": 1
+    },
+    "gt_body_rows": 5,
+    "gt_rows_covered_by_grid": 4,
+    "grid_rows_total": 4,
+    "grid_rows_unmapped_or_header": 0,
+    "gt_cols": 7,
+    "gt_cols_covered_by_grid": 7,
+    "gt_nonblank_cells": 26,
+    "cell_same_text_same_addr": 24,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 2,
+    "gt_blank_cells": 4,
+    "cell_recall_addr": 0.9230769230769231,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 4,
+      "cols": 7,
+      "table": "quote",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "quote",
+     "quote"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 0,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [],
+   "engine_status": {
+    "REFUSED_IRREGULAR": 1
+   },
+   "has_header_false": 1,
+   "n_diffs": 1,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 0,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 6,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "L5_cols": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 7,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "FN_by_layer": {
+   "L3": 22
+  },
+  "FP_by_layer": {},
+  "FN_examples": {
+   "L3": [
+    {
+     "old_addr": [
+      "quote",
+      "r01",
+      "amount"
+     ],
+     "new_addr": [
+      "quote",
+      "r01",
+      "amount"
+     ],
+     "old": "",
+     "new": "65.000.000",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.8,
+     "row_shared_tokens": 20,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r01",
+      "price"
+     ],
+     "new_addr": [
+      "quote",
+      "r01",
+      "price"
+     ],
+     "old": "",
+     "new": "32.500.000",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.8,
+     "row_shared_tokens": 20,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r01",
+      "qty"
+     ],
+     "new_addr": [
+      "quote",
+      "r01",
+      "qty"
+     ],
+     "old": "1 máy",
+     "new": "2 máy",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.8,
+     "row_shared_tokens": 20,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r02",
+      "amount"
+     ],
+     "new_addr": [
+      "quote",
+      "r02",
+      "amount"
+     ],
+     "old": "",
+     "new": "16.800.000",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.9210526315789473,
+     "row_shared_tokens": 35,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r02",
+      "price"
+     ],
+     "new_addr": [
+      "quote",
+      "r02",
+      "price"
+     ],
+     "old": "",
+     "new": "8.400.000",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.9210526315789473,
+     "row_shared_tokens": 35,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r02",
+      "qty"
+     ],
+     "new_addr": [
+      "quote",
+      "r02",
+      "qty"
+     ],
+     "old": "01 máy/ 01 năm/",
+     "new": "02 máy/ 01 năm/",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (4 vs 7)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.9210526315789473,
+     "row_shared_tokens": 35,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r03",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "3",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r03",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Thuê Phần mềm Quản lý hệ thống cấp số/gọi số thứ tự",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r03",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "01 máy/ 01 năm/",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "quote",
+      "r03",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Các yêu cầu chức năng tại mục 2.3 của Phụ lục",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "discount",
+      "amount"
+     ],
+     "old": null,
+     "new": "-2.000.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "discount",
+      "id"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "discount",
+      "item"
+     ],
+     "old": null,
+     "new": "Giảm giá gói thiết bị",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "discount",
+      "price"
+     ],
+     "old": null,
+     "new": "-2.000.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "discount",
+      "qty"
+     ],
+     "old": null,
+     "new": "1 lần",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "amount"
+     ],
+     "old": null,
+     "new": "3.500.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "id"
+     ],
+     "old": null,
+     "new": "4",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "item"
+     ],
+     "old": null,
+     "new": "Lắp đặt và hướng dẫn vận hành",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "price"
+     ],
+     "old": null,
+     "new": "3.500.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "qty"
+     ],
+     "old": null,
+     "new": "1 gói",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "install",
+      "spec"
+     ],
+     "old": null,
+     "new": "Tại trụ sở UBND xã",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "quote",
+      "r01",
+      "warranty"
+     ],
+     "old": null,
+     "new": "24 tháng",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {},
+  "gold_changes": 22,
+  "gold_composition": {
+   "total": 22,
+   "in_place_edit": 6,
+   "in_place_blank_fill_or_clear": 4,
+   "in_added_or_deleted_column": 1,
+   "in_added_or_deleted_row": 15
+  }
+ },
+ {
+  "pair": "22-nghe-an-chuc-nang-kiosk",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 3,
+    "fp": 2,
+    "fn": 64,
+    "precision": 0.6,
+    "recall": 0.04477611940298507,
+    "f1": 0.08333333333333333
+   },
+   "columns": {
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 4,
+    "fp": 4,
+    "fn": 31,
+    "precision": 0.5,
+    "recall": 0.11428571428571428,
+    "f1": 0.18604651162790697
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 101,
+    "contiguous_in_text": 99,
+    "token_present": 101,
+    "contiguous_recall": 0.9801980198019802,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 79,
+    "contiguous_in_text": 74,
+    "token_present": 79,
+    "contiguous_recall": 0.9367088607594937,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 4,
+    "gt_multi_page_tables": [
+     "functions"
+    ],
+    "grids": 5,
+    "grids_with_table_grounded": 5,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "functions": 5
+    },
+    "gt_body_rows": 66,
+    "gt_rows_covered_by_grid": 9,
+    "grid_rows_total": 12,
+    "grid_rows_unmapped_or_header": 3,
+    "gt_cols": 3,
+    "gt_cols_covered_by_grid": 3,
+    "gt_nonblank_cells": 101,
+    "cell_same_text_same_addr": 26,
+    "cell_same_text_other_addr": 3,
+    "cell_text_not_in_any_grid_cell": 72,
+    "gt_blank_cells": 42,
+    "cell_recall_addr": 0.25742574257425743,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 3,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 3,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 4,
+    "gt_multi_page_tables": [
+     "functions"
+    ],
+    "grids": 6,
+    "grids_with_table_grounded": 6,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "functions": 6
+    },
+    "gt_body_rows": 59,
+    "gt_rows_covered_by_grid": 10,
+    "grid_rows_total": 14,
+    "grid_rows_unmapped_or_header": 4,
+    "gt_cols": 3,
+    "gt_cols_covered_by_grid": 3,
+    "gt_nonblank_cells": 79,
+    "cell_same_text_same_addr": 20,
+    "cell_same_text_other_addr": 2,
+    "cell_text_not_in_any_grid_cell": 57,
+    "gt_blank_cells": 42,
+    "cell_recall_addr": 0.25316455696202533,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 3,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 2,
+      "cols": 3,
+      "table": "functions",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       5
+      ],
+      "rows": 3,
+      "cols": 2,
+      "table": "functions",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      2
+     ],
+     "new": [
+      "n0001",
+      2
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      3
+     ],
+     "new": [
+      "n0001",
+      3
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      4
+     ],
+     "new": [
+      "n0001",
+      5
+     ],
+     "status": "COMPLETE",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      5
+     ],
+     "new": [
+      "n0001",
+      5
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "functions",
+     "functions"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "functions",
+     "functions"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 2,
+    "REFUSED_IRREGULAR": 4
+   },
+   "has_header_false": 5,
+   "n_diffs": 6,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 2,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 3,
+   "fp": 2,
+   "fn": 64,
+   "precision": 0.6,
+   "recall": 0.04477611940298507,
+   "f1": 0.08333333333333333
+  },
+  "L5_cols": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L2": 23,
+   "L3": 8
+  },
+  "FP_by_layer": {
+   "L2": 4
+  },
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "functions",
+      "r04",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "6",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '6'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r08",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "7",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '7'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r10",
+      "step"
+     ],
+     "new_addr": [
+      "functions",
+      "r10",
+      "step"
+     ],
+     "old": "3. Chọn đánh giá chất lượng kiosk từ 1 đến 5 sao",
+     "new": "3. Chọn đánh giá chất lượng kiosk từ 1 đến 10 điểm",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '3. Chọn đánh giá chất lượng kiosk từ 1 đến 5 sao'",
+     "continuation_row": true,
+     "row_jaccard": 0.5263157894736842,
+     "row_shared_tokens": 10,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r12",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "8",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '8'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r14",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "9",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '9'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r16",
+      "step"
+     ],
+     "new_addr": [
+      "functions",
+      "r16",
+      "step"
+     ],
+     "old": "3. Công dân xem chi tiết thủ tục hành chính",
+     "new": "3. Công dân xem chi tiết và tải biểu mẫu thủ tục hành chính",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '3. Công dân xem chi tiết thủ tục hành chính'",
+     "continuation_row": true,
+     "row_jaccard": 0.7142857142857143,
+     "row_shared_tokens": 10,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r23",
+      "step"
+     ],
+     "new_addr": [
+      "functions",
+      "r23",
+      "step"
+     ],
+     "old": "6. Công dân nộp hồ sơ thành công.",
+     "new": "6. Công dân nhận mã theo dõi khi nộp hồ sơ thành công.",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '6. Công dân nộp hồ sơ thành công.'",
+     "continuation_row": true,
+     "row_jaccard": 0.6153846153846154,
+     "row_shared_tokens": 8,
+     "blank_side": null,
+     "page": {
+      "old": 2,
+      "new": 2
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r25",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "11",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '11'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r32",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "12",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '12'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r39",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "13",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '13'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r39",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Nộp hồ sơ qua cổng dịch vụ công tỉnh/ thành phố (Của các nhà cung cấp dịch vụ: Unitech, FDS,, DTT, SAVIS, Tân Dân, Đại Học Cần Thơ, EFY, INET, FPT,Viettel, Đại Nam, PSC, CINOTEC, Tự Xây Dựng ...)",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: 'Nộp hồ sơ qua cổng dịch vụ công tỉnh/ thành phố (Của các nhà cung cấp dịch vụ: Unitech, FDS,, DTT, SAVIS, Tân Dân, Đại Học Cần Thơ, EFY, INET, FPT,Viettel, Đại Nam, PSC, CINOTEC, Tự Xây Dựng ...)'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r39",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "1. Công dân có thể đăng nhập bằng tài khoản VNeID",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '1. Công dân có thể đăng nhập bằng tài khoản VNeID'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r40",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "2. Hệ thống lấy dữ liệu và điền sẵn tại form thông tin người nộp",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '2. Hệ thống lấy dữ liệu và điền sẵn tại form thông tin người nộp'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r41",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "3. Công dân nhập, chọn các thông tin bắt buộc.",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '3. Công dân nhập, chọn các thông tin bắt buộc.'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r42",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "4. Công dân có thể chọn lấy giữ liệu từ cccd gắn chip",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '4. Công dân có thể chọn lấy giữ liệu từ cccd gắn chip'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r43",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "5. Công dân có thể thêm các thành phần hồ sơ bằng máy scan hoặc điện thoại",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '5. Công dân có thể thêm các thành phần hồ sơ bằng máy scan hoặc điện thoại'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r44",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "6. Công dân nộp hồ sơ thành công.",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '6. Công dân nộp hồ sơ thành công.'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r45",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "7. Công dân in phiếu tiếp nhận",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '7. Công dân in phiếu tiếp nhận'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r46",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "8. Hệ thống tự động đăng xuất tài khoản.",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '8. Hệ thống tự động đăng xuất tài khoản.'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r55",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "17",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '17'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r64",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "21",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '21'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "r10",
+      "acceptance"
+     ],
+     "old": null,
+     "new": "Kiểm tra hai đầu thang điểm",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Kiểm tra hai đầu thang điểm'",
+     "continuation_row": true,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "r57",
+      "acceptance"
+     ],
+     "old": null,
+     "new": "Đối chiếu thống kê theo ngày",
+     "kind": "added",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: 'Đối chiếu thống kê theo ngày'",
+     "continuation_row": true,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 4
+     }
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": [
+      "functions",
+      "r18",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "10",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r47",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "14",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r48",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "15",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r49",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "II",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 3
+     }
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r50",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "16",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 4
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "timeout",
+      "acceptance"
+     ],
+     "old": null,
+     "new": "Đo thời gian chờ",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 3
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "timeout",
+      "item"
+     ],
+     "old": null,
+     "new": "Giới hạn phiên thao tác",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 3
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "timeout",
+      "step"
+     ],
+     "old": null,
+     "new": "Kiosk xóa dữ liệu tạm sau 120 giây không hoạt động.",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 3
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "functions",
+      "r00",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Tra cứu văn bản ban hành trên Kiosk",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('functions', 'r00') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "functions",
+      "r00",
+      "step"
+     ],
+     "new_addr": null,
+     "old": "1. Công dân chọn chức năng tra cứu văn bản pháp luật trên kiosk",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('functions', 'r00') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "r08",
+      "item"
+     ],
+     "old": null,
+     "new": "Đánh giá chất lượng kiosk",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('functions', 'r08') absent from every old grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "functions",
+      "r08",
+      "step"
+     ],
+     "old": null,
+     "new": "1. Công dân chọn chức năng đánh giá trên kiosk",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('functions', 'r08') absent from every old grid (row dropped/fragmented)"
+    }
+   ]
+  },
+  "gold_changes": 35,
+  "gold_composition": {
+   "total": 35,
+   "in_added_or_deleted_column": 19,
+   "in_place_edit": 3,
+   "in_added_or_deleted_row": 13
+  }
+ },
+ {
+  "pair": "23-khanh-hoa-chao-gia",
+  "score": {
+   "tables": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "rows": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "columns": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "cells": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 26,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 7,
+    "contiguous_in_text": 7,
+    "token_present": 7,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 26,
+    "contiguous_in_text": 25,
+    "token_present": 26,
+    "contiguous_recall": 0.9615384615384616,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 2,
+    "grids_with_table_grounded": 2,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "goods": 2
+    },
+    "gt_body_rows": 4,
+    "gt_rows_covered_by_grid": 2,
+    "grid_rows_total": 4,
+    "grid_rows_unmapped_or_header": 2,
+    "gt_cols": 8,
+    "gt_cols_covered_by_grid": 8,
+    "gt_nonblank_cells": 7,
+    "cell_same_text_same_addr": 3,
+    "cell_same_text_other_addr": 1,
+    "cell_text_not_in_any_grid_cell": 3,
+    "gt_blank_cells": 15,
+    "cell_recall_addr": 0.42857142857142855,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 2,
+      "cols": 8,
+      "table": "goods",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "goods",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "goods": 1
+    },
+    "gt_body_rows": 4,
+    "gt_rows_covered_by_grid": 4,
+    "grid_rows_total": 5,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 8,
+    "gt_cols_covered_by_grid": 8,
+    "gt_nonblank_cells": 26,
+    "cell_same_text_same_addr": 25,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 1,
+    "gt_blank_cells": 5,
+    "cell_recall_addr": 0.9615384615384616,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 5,
+      "cols": 8,
+      "table": "goods",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "goods",
+     "goods"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 0,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [],
+   "engine_status": {
+    "REFUSED_IRREGULAR": 2
+   },
+   "has_header_false": 2,
+   "n_diffs": 2,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 0,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 5,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "L5_cols": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 9,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "FN_by_layer": {
+   "L2": 8,
+   "L3": 18
+  },
+  "FP_by_layer": {},
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "amount"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "amount"
+     ],
+     "old": "M1",
+     "new": "159.500.000",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: 'M1'",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "id"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "id"
+     ],
+     "old": "",
+     "new": "1",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "item"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "item"
+     ],
+     "old": "Hàng hoá thứ 1",
+     "new": "Máy tính xách tay",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: 'Hàng hoá thứ 1'",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "origin"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "origin"
+     ],
+     "old": "",
+     "new": "Trung Quốc",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "price"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "price"
+     ],
+     "old": "",
+     "new": "15.950.000",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "qty"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "qty"
+     ],
+     "old": "",
+     "new": "10",
+     "kind": "numeric",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r00",
+      "unit"
+     ],
+     "new_addr": [
+      "goods",
+      "r00",
+      "unit"
+     ],
+     "old": "",
+     "new": "Bộ",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.0625,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r01",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "….",
+     "new": null,
+     "kind": "deleted",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: '….'",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "amount"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "amount"
+     ],
+     "old": "Mn",
+     "new": "125.00",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "id"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "id"
+     ],
+     "old": "",
+     "new": "2",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "item"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "item"
+     ],
+     "old": "Hàng hoá thứ n",
+     "new": "Bộ chuyển đổi USB-C",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "origin"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "origin"
+     ],
+     "old": "",
+     "new": "Đài Loan",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "price"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "price"
+     ],
+     "old": "",
+     "new": "12.50",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "qty"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "qty"
+     ],
+     "old": "",
+     "new": "10",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r02",
+      "unit"
+     ],
+     "new_addr": [
+      "goods",
+      "r02",
+      "unit"
+     ],
+     "old": "",
+     "new": "Bộ",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.0,
+     "row_shared_tokens": 0,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "goods",
+      "r03",
+      "amount"
+     ],
+     "new_addr": [
+      "goods",
+      "r03",
+      "amount"
+     ],
+     "old": "(M)",
+     "new": "160.950.000 VND + 125.00 USD",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 8)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7391304347826086,
+     "row_shared_tokens": 17,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "amount"
+     ],
+     "old": null,
+     "new": "1.450.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "currency"
+     ],
+     "old": null,
+     "new": "VND",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "id"
+     ],
+     "old": null,
+     "new": "3",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "item"
+     ],
+     "old": null,
+     "new": "Chuột quang có dây",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "origin"
+     ],
+     "old": null,
+     "new": "Việt Nam",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "price"
+     ],
+     "old": null,
+     "new": "145.000",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "qty"
+     ],
+     "old": null,
+     "new": "10",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "mouse",
+      "unit"
+     ],
+     "old": null,
+     "new": "Cái",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "r00",
+      "currency"
+     ],
+     "old": null,
+     "new": "VND",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "goods",
+      "r02",
+      "currency"
+     ],
+     "old": null,
+     "new": "USD",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {},
+  "gold_changes": 26,
+  "gold_composition": {
+   "total": 26,
+   "in_place_edit": 15,
+   "in_place_blank_fill_or_clear": 10,
+   "in_added_or_deleted_column": 2,
+   "in_added_or_deleted_row": 9
+  }
+ },
+ {
+  "pair": "24-khanh-hoa-may-tinh",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 16,
+    "fp": 12,
+    "fn": 31,
+    "precision": 0.5714285714285714,
+    "recall": 0.3404255319148936,
+    "f1": 0.4266666666666667
+   },
+   "columns": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 3,
+    "fp": 24,
+    "fn": 13,
+    "precision": 0.1111111111111111,
+    "recall": 0.1875,
+    "f1": 0.13953488372093023
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 81,
+    "contiguous_in_text": 81,
+    "token_present": 81,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 84,
+    "contiguous_in_text": 83,
+    "token_present": 84,
+    "contiguous_recall": 0.9880952380952381,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 2,
+    "gt_multi_page_tables": [
+     "laptop"
+    ],
+    "grids": 7,
+    "grids_with_table_grounded": 7,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "laptop": 7
+    },
+    "gt_body_rows": 46,
+    "gt_rows_covered_by_grid": 31,
+    "grid_rows_total": 32,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 2,
+    "gt_cols_covered_by_grid": 2,
+    "gt_nonblank_cells": 81,
+    "cell_same_text_same_addr": 62,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 19,
+    "gt_blank_cells": 11,
+    "cell_recall_addr": 0.7654320987654321,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 3,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 5,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 5,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 2
+     },
+     {
+      "grid": [
+       "n0001",
+       5
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       6
+      ],
+      "rows": 13,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 3,
+    "gt_multi_page_tables": [
+     "laptop"
+    ],
+    "grids": 7,
+    "grids_with_table_grounded": 7,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "laptop": 7
+    },
+    "gt_body_rows": 46,
+    "gt_rows_covered_by_grid": 32,
+    "grid_rows_total": 33,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 3,
+    "gt_cols_covered_by_grid": 3,
+    "gt_nonblank_cells": 84,
+    "cell_same_text_same_addr": 66,
+    "cell_same_text_other_addr": 1,
+    "cell_text_not_in_any_grid_cell": 17,
+    "gt_blank_cells": 10,
+    "cell_recall_addr": 0.7857142857142857,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 6,
+      "cols": 3,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 5,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       2
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       3
+      ],
+      "rows": 4,
+      "cols": 3,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       4
+      ],
+      "rows": 3,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       5
+      ],
+      "rows": 2,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     },
+     {
+      "grid": [
+       "n0001",
+       6
+      ],
+      "rows": 11,
+      "cols": 2,
+      "table": "laptop",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      2
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      3
+     ],
+     "new": [
+      "n0001",
+      3
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    },
+    {
+     "old": [
+      "n0001",
+      4
+     ],
+     "new": [
+      "n0001",
+      2
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      5
+     ],
+     "new": [
+      "n0001",
+      5
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      6
+     ],
+     "new": [
+      "n0001",
+      6
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "laptop",
+     "laptop"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "laptop",
+     "laptop"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 5,
+    "REFUSED_IRREGULAR": 2
+   },
+   "has_header_false": 2,
+   "n_diffs": 7,
+   "header_audit": {
+    "eats_first_body_row": 5,
+    "header_row_kept_as_body": 0,
+    "ok": 0,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 16,
+   "fp": 12,
+   "fn": 31,
+   "precision": 0.5714285714285714,
+   "recall": 0.3404255319148936,
+   "f1": 0.4266666666666667
+  },
+  "L5_cols": {
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L2": 3,
+   "L3": 7,
+   "L4": 3
+  },
+  "FP_by_layer": {
+   "L2": 8,
+   "L4": 8,
+   "L3": 8
+  },
+  "FN_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "laptop",
+      "r04",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r04",
+      "spec"
+     ],
+     "old": "",
+     "new": "1,3 GHz",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.6,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r27",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r27",
+      "spec"
+     ],
+     "old": "",
+     "new": "RJ-45, 1 Gbit/s",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "old grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.25,
+     "row_shared_tokens": 1,
+     "blank_side": "old",
+     "page": {
+      "old": 2,
+      "new": 2
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r44",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r44",
+      "spec"
+     ],
+     "old": "Bạc",
+     "new": "",
+     "kind": "text",
+     "kind2": "row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "new grid cell row_not_in_any_grid: ''",
+     "continuation_row": false,
+     "row_jaccard": 0.6666666666666666,
+     "row_shared_tokens": 2,
+     "blank_side": "new",
+     "page": {
+      "old": 2,
+      "new": 3
+     }
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": [
+      "laptop",
+      "r05",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r05",
+      "spec"
+     ],
+     "old": "4.40 GHz",
+     "new": "4,60 GHz",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 3)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7142857142857143,
+     "row_shared_tokens": 5,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r17",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Ổ đĩa quang (ODD)",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r17",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Không có",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r22",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r22",
+      "spec"
+     ],
+     "old": "micro-edge, BrightView, 250 nits, 45% NTSC",
+     "new": "micro-edge, chống chói, 300 nits, 72% NTSC",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (2 vs 3)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 7,
+     "blank_side": null,
+     "page": {
+      "old": 2,
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "glare",
+      "item"
+     ],
+     "old": null,
+     "new": "Bề mặt màn hình",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "glare",
+      "spec"
+     ],
+     "old": null,
+     "new": "Chống chói",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "glare",
+      "verification"
+     ],
+     "old": null,
+     "new": "Catalogue của hãng",
+     "kind": "added",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    }
+   ],
+   "L4": [
+    {
+     "old_addr": [
+      "laptop",
+      "r08",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r08",
+      "spec"
+     ],
+     "old": "8GB (2 x 4GB)",
+     "new": "16GB (2 x 8GB)",
+     "kind": "text",
+     "kind4": "row not reported at all",
+     "layer": "L4",
+     "reason": "row pair not predicted (row not reported at all)",
+     "continuation_row": false,
+     "row_jaccard": 0.42857142857142855,
+     "row_shared_tokens": 3,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r20",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r20",
+      "spec"
+     ],
+     "old": "HD (1366 x 768)",
+     "new": "FHD (1920 x 1080)",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.4,
+     "row_shared_tokens": 4,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r43",
+      "spec"
+     ],
+     "new_addr": [
+      "laptop",
+      "r43",
+      "spec"
+     ],
+     "old": "1.46 kg",
+     "new": "1.380 g",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.3333333333333333,
+     "row_shared_tokens": 2,
+     "blank_side": null,
+     "page": {
+      "old": 2,
+      "new": 3
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L2": [
+    {
+     "old_addr": [
+      "laptop",
+      "@old:n0001:4:561",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Nội dung",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('laptop', '@old:n0001:4:561', 'item')"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "@old:n0001:4:561",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Thông số kỹ thuật",
+     "new": null,
+     "kind": "deleted",
+     "layer": "L2",
+     "reason": "old address ungrounded (grid fragment/unmapped col or row): ('laptop', '@old:n0001:4:561', 'spec')"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r44",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Màu sắc",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r44') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r44",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Bạc",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r44') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r45",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Xuất Xứ",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r45') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r45",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Trung Quốc",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r45') absent from every new grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r04",
+      "item"
+     ],
+     "old": null,
+     "new": "Tốc độ CPU",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r04') absent from every old grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r04",
+      "spec"
+     ],
+     "old": null,
+     "new": "1,3 GHz",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('laptop', 'r04') absent from every old grid (row dropped/fragmented)"
+    }
+   ],
+   "L4": [
+    {
+     "old_addr": [
+      "laptop",
+      "r20",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Độ phân giải",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('laptop', 'r20'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r20",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "HD (1366 x 768)",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('laptop', 'r20'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r43",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Trọng Lượng",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('laptop', 'r43'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r43",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "1.46 kg",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('laptop', 'r43'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r20",
+      "item"
+     ],
+     "old": null,
+     "new": "Độ phân giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('laptop', 'r20')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r20",
+      "spec"
+     ],
+     "old": null,
+     "new": "FHD (1920 x 1080)",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('laptop', 'r20')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r43",
+      "item"
+     ],
+     "old": null,
+     "new": "Trọng Lượng",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('laptop', 'r43')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r43",
+      "spec"
+     ],
+     "old": null,
+     "new": "1.380 g",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('laptop', 'r43')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": [
+      "laptop",
+      "r21",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Tần số quét",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r21') sits in a new grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r21",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "-",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r21') sits in a new grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r22",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Công nghệ màn hình",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r22') sits in a new grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": [
+      "laptop",
+      "r22",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "micro-edge, BrightView, 250 nits, 45% NTSC",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r22') sits in a new grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r05",
+      "item"
+     ],
+     "old": null,
+     "new": "Tốc độ tối đa",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r05') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r05",
+      "spec"
+     ],
+     "old": null,
+     "new": "4,60 GHz",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r05') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r06",
+      "item"
+     ],
+     "old": null,
+     "new": "Bộ nhớ đệm",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r06') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "laptop",
+      "r06",
+      "spec"
+     ],
+     "old": null,
+     "new": "12MB",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('laptop', 'r06') sits in a old grid that is not paired with this row's grid"
+    }
+   ]
+  },
+  "gold_changes": 16,
+  "gold_composition": {
+   "total": 16,
+   "in_place_edit": 10,
+   "in_added_or_deleted_column": 1,
+   "in_place_blank_fill_or_clear": 3,
+   "in_added_or_deleted_row": 5
+  }
+ }
+]
