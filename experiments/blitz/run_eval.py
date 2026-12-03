@@ -438,6 +438,7 @@ def main():
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--label")
     parser.add_argument("--dev-only", action="store_true", help="run only pairs with holdout: false")
+    parser.add_argument("--max-pair", type=int, help="run only pairs at or below this numeric fixture prefix")
     parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
     parser.add_argument("--timeout", type=float, default=90)
     parser.add_argument("--scorer-version", type=int, choices=(1, 2), default=1)
@@ -452,6 +453,9 @@ def main():
     if not args.label or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.label):
         parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
     paths = sorted((ROOT / "ground_truth").glob("*.json"))
+    if args.max_pair is not None:
+        paths = [path for path in paths if (prefix := path.stem.partition("-")[0]).isdigit()
+                 and int(prefix) <= args.max_pair]
     if args.dev_only:
         paths = [path for path in paths if not load_truth(path)["holdout"]]
     if not paths:

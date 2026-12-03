@@ -227,6 +227,40 @@ def _geometry_header_depth(rows: list[list[str]]) -> int:
                and not any(_is_pure_numeric_for_header(cell) for cell in rows[0]))
 
 
+def _is_geometry_header_rename(header_rows: list[list[str]], depth: int, other_rows: list[list[str]]) -> bool:
+    """Use a known header to distinguish renamed labels from a leading body row."""
+    if len(other_rows) < 2:
+        return False
+    header, other = header_rows[0], other_rows[0]
+    if len(header) != len(other) or [bool(c.strip()) for c in header] != [bool(c.strip()) for c in other]:
+        return False
+    labels = [_header_core(c) for c in other]
+    if any(cell.strip() and (not any(ch.isalpha() for ch in label) or any(ch.isdigit() for ch in label))
+           for cell, label in zip(other, labels)):
+        return False
+    normalized = [_norm_cell(c) for c in other]
+    if any(normalized == [_norm_cell(c) for c in row] for row in header_rows[depth:]):
+        return False
+    if any(label and label == _header_core(known) for known, label in zip(header, labels)):
+        return True
+    # A header can be translated in full. Look for the same body-row start
+    # or a label-to-value transition in corresponding columns on both sides.
+    if len(header_rows) == depth:
+        return False
+    known_body, other_body = header_rows[depth], other_rows[1]
+    return ([_norm_cell(c) for c in known_body] == [_norm_cell(c) for c in other_body]
+            or any(label and _is_numeric_or_value_cell(known) and _is_numeric_or_value_cell(value)
+                   for label, known, value in zip(labels, known_body, other_body)))
+
+
+def _paired_geometry_header_depths(old_rows, old_depth, new_rows, new_depth) -> tuple[int, int]:
+    if old_depth and not new_depth and _is_geometry_header_rename(old_rows, old_depth, new_rows):
+        return old_depth, 1 + int(old_depth == 2 and _is_col_index_row(new_rows[1]))
+    if new_depth and not old_depth and _is_geometry_header_rename(new_rows, new_depth, old_rows):
+        return 1 + int(new_depth == 2 and _is_col_index_row(old_rows[1])), new_depth
+    return old_depth, new_depth
+
+
 def _column_headers(rows: list[list[str]], depth: int) -> list[str | None]:
     if not depth:
         return [None] * len(rows[0])
@@ -303,6 +337,8 @@ def _align_columns(
     old_headers: list[str | None],
     new_headers: list[str | None],
     budget: AlignmentBudget,
+    *,
+    inferred_header: bool = False,
 ) -> list[dict]:
     """Align columns by labels, cell values, or anchored positions."""
     n_old_cols = len(old_headers)
@@ -402,11 +438,11 @@ def _align_columns(
             used_old.add(oc)
             used_new.add(nc)
 
-    # Pass 3: Same-width, positionally anchored grids may have unlabeled
-    # columns. A label conflict or unresolved duplicate is left unpaired.
-    if matched_pairs and n_old_cols == n_new_cols and all(oc == nc for oc, nc in matched_pairs):
+    # Pass 3: Positional anchors can resolve unlabeled columns and columns
+    # in a jointly inferred header. Keep other label conflicts unpaired.
+    if (matched_pairs or inferred_header) and n_old_cols == n_new_cols and all(oc == nc for oc, nc in matched_pairs):
         for c in range(n_old_cols):
-            if c not in used_old and c not in used_new and not (old_labels[c] and new_labels[c]):
+            if c not in used_old and c not in used_new and (inferred_header or not (old_labels[c] and new_labels[c])):
                 matched_pairs.append((c, c))
                 used_old.add(c)
                 used_new.add(c)
@@ -1312,15 +1348,18 @@ def _diff_single_grid(
     # Step 3: Header detection, column alignment, business key selection, row alignment + Fenwick LIS
     old_geometry = old_grid["delimiter"] == "PDF_GEOMETRY"
     new_geometry = new_grid["delimiter"] == "PDF_GEOMETRY"
+    inferred_header = False
     if old_geometry or new_geometry:
-        # PDF fragments can start mid-table. Infer each side independently
-        # from labels, without treating a numeric row below as header evidence.
+        # Require a header anchor before inferring labels in a PDF fragment.
         old_start = _geometry_header_depth(old_cell_texts) if old_geometry else (
             2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts))
         )
         new_start = _geometry_header_depth(new_cell_texts) if new_geometry else (
             2 if new_multi else int(_detect_header(new_cell_texts, new_cell_texts))
         )
+        paired_depths = _paired_geometry_header_depths(old_cell_texts, old_start, new_cell_texts, new_start)
+        inferred_header = paired_depths != (old_start, new_start)
+        old_start, new_start = paired_depths
     else:
         has_header = old_multi or new_multi or _detect_header(old_cell_texts, new_cell_texts)
         old_start = 2 if old_multi else int(_detect_header(old_cell_texts, old_cell_texts) if new_multi else has_header)
@@ -1329,8 +1368,21 @@ def _diff_single_grid(
     old_data = old_cell_texts[old_start:]
     new_data = new_cell_texts[new_start:]
     columns = _align_columns(old_data, new_data, _column_headers(old_cell_texts, old_start),
-                             _column_headers(new_cell_texts, new_start), budget)
+                             _column_headers(new_cell_texts, new_start), budget, inferred_header=inferred_header)
     aligned_cols = [c for c in columns if c["old_col"] is not None and c["new_col"] is not None]
+    aligned_runs: list[list[tuple[int, int]]] = []
+    for c in aligned_cols:
+        oc, nc = c["old_col"], c["new_col"]
+        if not aligned_runs or aligned_runs[-1][-1] != (oc - 1, nc - 1):
+            aligned_runs.append([])
+        aligned_runs[-1].append((oc, nc))
+    same_column_layout = (len(aligned_cols) == old_grid["col_count"] == new_grid["col_count"]
+                          and len(aligned_runs) == 1)
+    old_unpaired = {c["old_col"] for c in columns if c["new_col"] is None}
+    new_unpaired = {c["new_col"] for c in columns if c["old_col"] is None}
+    separators = {"PDF_GEOMETRY": " ", "TAB": "\t", "PIPE": " | "}
+    old_sep = separators[old_grid["delimiter"]]
+    new_sep = separators[new_grid["delimiter"]]
     key_idxs, ordinal_idxs, value_idxs, key_pairs, identifying_cols, non_id_cols = _select_business_key(
         aligned_cols, old_data, new_data,
     )
@@ -1401,6 +1453,23 @@ def _diff_single_grid(
             warns.add("CRITICAL_PRIORITY_CHANGE")
             reasons.add("CRITICAL_PRIORITY_CHANGE")
         return prio, warns, reasons, sigs, deltas
+
+    def structural_context(cells: list[str], unpaired: set[int], sep: str) -> tuple[str, list[dict]]:
+        """Keep entities that depend on both a matched and an added/deleted column."""
+        line = sep.join(cells)
+        if not any(cells[i] for i in unpaired):
+            return line, []
+        spans = {True: [], False: []}
+        start = 0
+        for i, cell in enumerate(cells):
+            end = start + len(cell)
+            if cell:
+                spans[i in unpaired].append((start, end))
+            start = end + len(sep)
+        entities = [entity for entity in extract_seg_entities(line)
+                    if all(any(start < entity["char_end"] and entity["char_start"] < end for start, end in ranges)
+                           for ranges in spans.values())]
+        return line, entities
 
     def scan_line_crossref_and_ambiguity(line_text: str, *, line_changed: bool) -> tuple[str, set[str], set[str], set[str]]:
         """R5-M8-1 step (f): Retain cross-ref & ambiguity on EVERY grid line (changed or unchanged);
@@ -1546,7 +1615,6 @@ def _diff_single_grid(
                 all_reasons.add("TABLE_REQUIRES_MANUAL_REVIEW")
 
         # Build row diffs in deterministic reading order: matched, deleted, added
-        matched_old_set = {i for i, _ in matched_data}
         matched_new_set = {j for _, j in matched_data}
         matched_by_old = {i: j for i, j in matched_data}
 
@@ -1635,16 +1703,36 @@ def _diff_single_grid(
                 else:
                     row_status = "UNCHANGED"
 
-                # Step (e) + MANDATORY CONDITION I-M8-1 Part 1:
-                # Apply whole-line B3 + H3a8 safety floor on EVERY matched line pair whose line text differs,
-                # REGARDLESS of TableRowDiff.status (catches deleted/added/moved columns like Case E 'Tiền tệ'!).
+                # Compare columns in their mapped order. Runs retain context
+                # for values written across adjacent cells (e.g. amount and currency).
                 line_changed = old_line != new_line
-                if line_changed:
-                    lp, lw, lr, ls, _, _ = eval_changed_segment(old_line, new_line)
+                if same_column_layout:
+                    segments = [(old_line, new_line)]
+                else:
+                    segments = [(old_sep.join(old_data[i][oc] for oc, _ in run),
+                                 new_sep.join(new_data[j][nc] for _, nc in run))
+                                for run in aligned_runs if len(run) > 1]
+                for before, after in segments:
+                    if before == after:
+                        continue
+                    lp, lw, lr, ls, _, _ = eval_changed_segment(before, after)
                     row_prio = max_priority(row_prio, lp)
                     row_warns |= lw
                     row_reasons |= lr
                     row_signals |= ls
+
+                # One-sided cells are reviewed with their columns. At row
+                # scope retain semantic effects that cross into a matched cell.
+                if not same_column_layout:
+                    before, old_context = structural_context(old_data[i], old_unpaired, old_sep)
+                    after, new_context = structural_context(new_data[j], new_unpaired, new_sep)
+                    if old_context or new_context:
+                        deltas = pair_entities(old_context, new_context, diff_words(before, after))
+                        review = classify_pair("MODIFIED", "CLAUSE", None, [], deltas, old_context, new_context)
+                        row_prio = max_priority(row_prio, review["review_priority"])
+                        row_warns.update(review["warnings"])
+                        row_reasons.update(review["review_reasons"])
+                        row_signals.update(review["semantic_signals"])
 
                 # Step (f): Cross-reference & ambiguity retention on EVERY grid line (changed OR unchanged!)
                 for ln in (old_line, new_line) if line_changed else (old_line,):
@@ -1943,6 +2031,18 @@ def _panel_exclude_spans(grid: dict, changed_panel_indices: set[int]) -> list[tu
 def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
     """Require a clear, mutual best match by grid content and nearby captions."""
 
+    def content_profile(raw_rows, rows, depth):
+        col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []
+        body_rows = rows[depth:] if len(rows) > depth else rows[1:]
+        values = set().union(*body_rows) - {""} if body_rows else (set().union(*rows) - {""})
+        headers = ({_norm_cell(h) for h in col_hdrs if h} | {_header_core(h) for h in col_hdrs if h}) - {""}
+        if depth and not headers and rows:
+            headers = set(rows[0]) - {""}
+        tokens = {tok for h in headers for tok in re.findall(r"\w+", h)}
+        features = {("c", ci, val) for row in body_rows for ci, val in enumerate(row) if val}
+        features.update(("r", tuple(row)) for row in body_rows if any(row))
+        return values, headers, tokens, features
+
     def profiles(node):
         text = node["own_text"]
         previous_end = node.get("body_offset", 0)
@@ -1953,25 +2053,17 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
             raw_rows = [[_cell_text(text, cell) for cell in row["cells"]] for row in grid["rows"]]
             depth = (_geometry_header_depth(raw_rows) if grid["delimiter"] == "PDF_GEOMETRY"
                      else 2 if _multi_row_header(raw_rows) else 1)
-            col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []
             rows = [[_norm_cell(c) for c in row] for row in raw_rows]
-            body_rows = rows[depth:] if len(rows) > depth else rows[1:]
-            values = set().union(*body_rows) - {""} if body_rows else (set().union(*rows) - {""})
-            first = ({_norm_cell(h) for h in col_hdrs if h} | {_header_core(h) for h in col_hdrs if h}) - {""}
-            if depth and not first and rows:
-                first = set(rows[0]) - {""}
-            hdr_toks = {tok for h in first for tok in re.findall(r"\w+", h)}
-            features = {
-                ("c", ci, val)
-                for row in body_rows
-                for ci, val in enumerate(row)
-                if val
-            }
-            features.update(("r", tuple(row)) for row in body_rows if any(row))
+            profile = content_profile(raw_rows, rows, depth)
+            variants = {depth: profile}
+            if depth == 0 and len(rows) >= 2:
+                variants[1] = content_profile(raw_rows, rows, 1)
+                if _is_col_index_row(raw_rows[1]):
+                    variants[2] = content_profile(raw_rows, rows, 2)
             caption_lines = [_norm_cell(line) for line in text[previous_end:grid["span"]["start"]].splitlines()
                              if line.strip()][-2:]
             caption_tokens = {tok for line in caption_lines for tok in line.split()}
-            yield values, first, hdr_toks, features, caption_lines, caption_tokens
+            yield raw_rows, depth, variants, caption_lines, caption_tokens
             previous_end = grid["span"]["end"]
 
     def overlap(left, right):
@@ -1982,10 +2074,10 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
 
     old, new = list(profiles(old_node)), list(profiles(new_node))
     multi = len(old) > 1 or len(new) > 1
-    old_feat_freq = Counter(f for _, _, _, feats, _, _ in old for f in feats) if multi else Counter()
-    new_feat_freq = Counter(f for _, _, _, feats, _, _ in new for f in feats) if multi else Counter()
-    old_cap_freq = Counter(t for _, _, _, _, _, toks in old for t in toks) if multi else Counter()
-    new_cap_freq = Counter(t for _, _, _, _, _, toks in new for t in toks) if multi else Counter()
+    old_feat_freq = Counter(f for _, depth, variants, _, _ in old for f in variants[depth][3]) if multi else Counter()
+    new_feat_freq = Counter(f for _, depth, variants, _, _ in new for f in variants[depth][3]) if multi else Counter()
+    old_cap_freq = Counter(t for _, _, _, _, toks in old for t in toks) if multi else Counter()
+    new_cap_freq = Counter(t for _, _, _, _, toks in new for t in toks) if multi else Counter()
 
     def weighted_overlap(left, right, freq_l, freq_r):
         if not left or not right:
@@ -1996,12 +2088,17 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
         return num / den if den > 0 else 0.0
 
     scores: dict[tuple[int, int], float] = {}
-    for oi, (ov, oh, oh_toks, ofeat, ocap_lines, ocap_toks) in enumerate(old):
-        for ni, (nv, nh, nh_toks, nfeat, ncap_lines, ncap_toks) in enumerate(new):
+    for oi, (orows, od, oprofiles, ocap_lines, ocap_toks) in enumerate(old):
+        for ni, (nrows, nd, nprofiles, ncap_lines, ncap_toks) in enumerate(new):
+            ov, oh, _, _ = oprofiles[od]
+            nv, nh, _, _ = nprofiles[nd]
             try:
                 budget.charge("score_work", min(len(ov), len(nv)) + min(len(oh), len(nh)) + 1, "TABLE_GRID_ALIGN")
             except AlignmentBudgetError:
                 return []
+            old_depth, new_depth = _paired_geometry_header_depths(orows, od, nrows, nd)
+            ov, oh, oh_toks, ofeat = oprofiles[old_depth]
+            nv, nh, nh_toks, nfeat = nprofiles[new_depth]
             body = overlap(ov, nv)
             headers = overlap(oh, nh)
             hdr_tok_ov = overlap(oh_toks, nh_toks)
