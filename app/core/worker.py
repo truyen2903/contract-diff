@@ -35,6 +35,8 @@ JOIN_TIMEOUT_SECONDS = 5
 COPY_CHUNK_BYTES = 64 * 1024
 READY_HANDSHAKE_TIMEOUT_SECONDS = 5.0
 RSS_POLL_INTERVAL_SECONDS = 0.025
+RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS = 1.0
+_RSS_ZERO_RETRY_DELAYS_SECONDS = (0.001, 0.002, 0.005, 0.01)
 WORKER_TEMP_PREFIX = "contractdiff-"
 WORKER_MARKER_FILENAME = ".contractdiff-worker.json"
 _KNOWN_TEMP_FILES = frozenset({"0.pdf", "1.pdf", "job.pickle", WORKER_MARKER_FILENAME})
@@ -226,7 +228,7 @@ def _read_posix_peak_rss_bytes(pid: int | str, *, require_hwm: bool = False) -> 
         vm_hwm = None
         vm_rss = None
     if require_hwm:
-        if vm_hwm is None:
+        if vm_hwm is None or vm_hwm <= 0:
             return None
         return max(vm_hwm, vm_rss) if vm_rss is not None else vm_hwm
     if vm_hwm is not None and vm_rss is not None:
@@ -240,51 +242,75 @@ def _read_posix_peak_rss_bytes(pid: int | str, *, require_hwm: bool = False) -> 
     return None
 
 
+def _safe_process_pid(process):
+    try:
+        return process.pid
+    except (OSError, ValueError):
+        return None
+
+
+def _safe_process_is_alive(process) -> bool:
+    try:
+        return bool(process.is_alive())
+    except (OSError, ValueError):
+        return False
+
+
 def _start_posix_rss_watchdog(
     process,
     memory_limit_bytes: int,
     stop_event: threading.Event,
     oom_killed: threading.Event,
     telemetry_failed: threading.Event | None = None,
+    abort_event: threading.Event | None = None,
 ):
     if sys.platform == "win32" or not memory_limit_bytes:
         return None
     require_linux_telemetry = sys.platform.startswith("linux")
+    abort_signal = abort_event if abort_event is not None else threading.Event()
     initial_done = threading.Event()
     initial_ok = False
+
+    def _retry_zero_rss(pid: int, rss: int, *, stop_on_stop_event: bool):
+        for delay in _RSS_ZERO_RETRY_DELAYS_SECONDS:
+            if abort_signal.wait(delay):
+                return None, True
+            if stop_on_stop_event and stop_event.is_set():
+                return None, True
+            if not _safe_process_is_alive(process):
+                return None, True
+            rss = _read_posix_peak_rss_bytes(pid)
+            if abort_signal.is_set() or (stop_on_stop_event and stop_event.is_set()):
+                return None, True
+            if rss is None or rss > 0:
+                break
+        return rss, False
 
     def _watch():
         nonlocal initial_ok
         try:
             # Step 1 (SEC-B1): Verify initial RSS telemetry BEFORE releasing worker via READY.
-            if stop_event.is_set():
+            if abort_signal.is_set() or stop_event.is_set():
                 return
-            pid = process.pid
-            if not pid or not process.is_alive():
+            pid = _safe_process_pid(process)
+            if not pid or not _safe_process_is_alive(process):
                 return
             rss = _read_posix_peak_rss_bytes(pid)
-            if stop_event.is_set():
+            if abort_signal.is_set() or stop_event.is_set():
                 return
             if require_linux_telemetry and rss == 0:
-                for _ in range(2):
-                    if stop_event.wait(0.001):
-                        return
-                    if not process.is_alive():
-                        return
-                    rss = _read_posix_peak_rss_bytes(pid)
-                    if stop_event.is_set():
-                        return
-                    if rss is None or rss > 0:
-                        break
+                rss, done = _retry_zero_rss(pid, rss, stop_on_stop_event=True)
+                if done:
+                    return
             if require_linux_telemetry and (rss is None or rss <= 0):
-                if stop_event.is_set():
+                if abort_signal.is_set() or stop_event.is_set():
                     return
                 if telemetry_failed is not None:
                     telemetry_failed.set()
                 kill_worker(process)
                 return
             if rss is not None and rss > memory_limit_bytes:
-                if stop_event.is_set():
+                if abort_signal.is_set() or stop_event.is_set():
                     return
                 oom_killed.set()
                 kill_worker(process)
@@ -292,42 +318,42 @@ def _start_posix_rss_watchdog(
             initial_ok = True
             initial_done.set()
 
-            # Step 2: Mid-run polling loop (fail closed on Linux if telemetry disappears while alive).
+            # Step 2: Mid-run polling loop. Finish classifying any in-flight sample even if
+            # stop_event is set during shutdown; abort immediately only on abort_signal.
             while not stop_event.wait(RSS_POLL_INTERVAL_SECONDS):
-                pid = process.pid
-                if not pid or not process.is_alive():
+                if abort_signal.is_set():
+                    return
+                pid = _safe_process_pid(process)
+                if not pid or not _safe_process_is_alive(process):
                     return
                 rss = _read_posix_peak_rss_bytes(pid)
-                if stop_event.is_set():
+                if abort_signal.is_set():
                     return
                 if require_linux_telemetry and rss == 0:
-                    for _ in range(2):
-                        if stop_event.wait(0.001):
-                            return
-                        if not process.is_alive():
-                            return
-                        rss = _read_posix_peak_rss_bytes(pid)
-                        if stop_event.is_set():
-                            return
-                        if rss is None or rss > 0:
-                            break
+                    rss, done = _retry_zero_rss(pid, rss, stop_on_stop_event=False)
+                    if done:
+                        return
                 if rss is None or (require_linux_telemetry and rss <= 0):
                     if require_linux_telemetry:
-                        if stop_event.is_set() or not process.is_alive():
+                        if abort_signal.is_set() or not _safe_process_is_alive(process):
                             return
                         if telemetry_failed is not None:
                             telemetry_failed.set()
                         kill_worker(process)
                         return
+                    if stop_event.is_set():
+                        return
                     continue
                 if rss > memory_limit_bytes:
-                    if stop_event.is_set():
+                    if abort_signal.is_set():
                         return
                     oom_killed.set()
                     kill_worker(process)
                     return
+                if stop_event.is_set():
+                    return
         except Exception:
-            if require_linux_telemetry and not stop_event.is_set():
+            if require_linux_telemetry and not abort_signal.is_set():
                 if telemetry_failed is not None:
                     telemetry_failed.set()
                 kill_worker(process)
@@ -336,9 +362,15 @@ def _start_posix_rss_watchdog(
 
     thread = threading.Thread(target=_watch, daemon=True)
     thread.start()
-    if not initial_done.wait(timeout=1.0) or not initial_ok:
+    ready_before_deadline = initial_done.wait(timeout=RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS)
+    if not ready_before_deadline or not initial_ok:
         stop_event.set()
-        thread.join(timeout=1.0)
+        abort_signal.set()
+        if not ready_before_deadline:
+            kill_worker(process)
+            thread.join(timeout=0.05)
+        else:
+            thread.join(timeout=RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS)
         raise RuntimeError("Failed to initialize POSIX RSS watchdog telemetry")
     return thread
 
@@ -720,6 +752,7 @@ def run_in_worker(
     process = connection = temp_dir = timer = job_handle = None
     ready_write = None
     rss_stop = threading.Event()
+    rss_abort = threading.Event()
     rss_thread = None
     timed_out = threading.Event()
     oom_killed = threading.Event()
@@ -783,7 +816,12 @@ def run_in_worker(
                         raise RuntimeError("Failed to assign worker process to Windows Job Object")
                 # N-B3 / SEC-B1: Start POSIX RSS watchdog BEFORE releasing worker via READY handshake.
                 rss_thread = _start_posix_rss_watchdog(
-                    process, effective_mem_limit, rss_stop, oom_killed, telemetry_failed
+                    process,
+                    effective_mem_limit,
+                    rss_stop,
+                    oom_killed,
+                    telemetry_failed,
+                    abort_event=rss_abort,
                 )
                 try:
                     ready_write.send_bytes(b"1")
@@ -807,7 +845,12 @@ def run_in_worker(
 
         rss_stop.set()
         if rss_thread is not None:
-            rss_thread.join(timeout=1.0)
+            rss_thread.join(timeout=RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS)
+            if rss_thread.is_alive():
+                rss_abort.set()
+                if sys.platform.startswith("linux") and effective_mem_limit:
+                    telemetry_failed.set()
+                    kill_worker(process)
 
         if oom_killed.is_set():
             if status == "invalid" and isinstance(value, PDFResourceLimitError):
@@ -828,8 +871,10 @@ def run_in_worker(
         return value
     finally:
         rss_stop.set()
-        if rss_thread is not None and rss_thread.is_alive():
-            rss_thread.join(timeout=1.0)
+        already_aborted = rss_abort.is_set()
+        rss_abort.set()
+        if rss_thread is not None and rss_thread.is_alive() and not already_aborted:
+            rss_thread.join(timeout=RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS)
         if ready_write is not None:
             try:
                 ready_write.close()

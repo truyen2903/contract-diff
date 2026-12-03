@@ -1203,6 +1203,10 @@ def test_sec_b1_linux_pre_send_vmhwm_telemetry_unavailable_fails_closed(monkeypa
     real_open = builtins.open
     status_no_hwm = tmp_path / "status_no_hwm"
     status_no_hwm.write_bytes(b"Name:\tpython3\nVmRSS:\t 16384 kB\n")
+    status_zero_hwm = tmp_path / "status_zero_hwm"
+    status_zero_hwm.write_bytes(b"Name:\tpython3\nVmHWM:\t 0 kB\nVmRSS:\t 16384 kB\n")
+    status_neg_hwm = tmp_path / "status_neg_hwm"
+    status_neg_hwm.write_bytes(b"Name:\tpython3\nVmHWM:\t -16 kB\nVmRSS:\t 16384 kB\n")
     status_non_ascii = tmp_path / "status_non_ascii"
     status_non_ascii.write_bytes(b"Name:\tproc-\xff\xfe-\xc3\xa9\nVmHWM:\t 24576 kB\nVmRSS:\t 12288 kB\n")
 
@@ -1215,6 +1219,17 @@ def test_sec_b1_linux_pre_send_vmhwm_telemetry_unavailable_fails_closed(monkeypa
         mp.setattr(builtins, "open", _open_no_hwm)
         assert worker._read_posix_peak_rss_bytes("self", require_hwm=True) is None
         assert worker._read_posix_peak_rss_bytes("self", require_hwm=False) == 16384 * 1024
+
+    for status_bad_hwm in (status_zero_hwm, status_neg_hwm):
+        with monkeypatch.context() as mp:
+            def _open_bad_hwm(file, *args, _path=status_bad_hwm, **kwargs):
+                if file == "/proc/self/status":
+                    return real_open(_path, *args, **kwargs)
+                return real_open(file, *args, **kwargs)
+
+            mp.setattr(builtins, "open", _open_bad_hwm)
+            assert worker._read_posix_peak_rss_bytes("self", require_hwm=True) is None
+            assert worker._read_posix_peak_rss_bytes("self", require_hwm=False) == 16384 * 1024
 
     with monkeypatch.context() as mp:
         def _open_non_ascii(file, *args, **kwargs):
@@ -1270,6 +1285,30 @@ def test_sec_b1_linux_pre_send_vmhwm_telemetry_unavailable_fails_closed(monkeypa
             f"Expected worker_main to call _read_posix_peak_rss_bytes('self', require_hwm=True), got {observed_calls!r}"
         )
         assert conn.sent == [("failed", None)], f"Expected fail-closed for bad_peak={bad_peak!r}, got {conn.sent!r}"
+
+    # End-to-end child gate check using the REAL _read_posix_peak_rss_bytes against raw VmHWM=0 kB + positive VmRSS.
+    monkeypatch.undo()
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "resource", fake_resource)
+    with monkeypatch.context() as mp:
+        def _open_zero_hwm(file, *args, **kwargs):
+            if file == "/proc/self/status":
+                return real_open(status_zero_hwm, *args, **kwargs)
+            return real_open(file, *args, **kwargs)
+
+        mp.setattr(builtins, "open", _open_zero_hwm)
+        conn_real = _FakeConn()
+        worker.worker_main(
+            conn_real,
+            str(job_file),
+            5.0,
+            ready_conn=None,
+            as_limit_bytes=123456,
+            memory_limit_bytes=64 * 1024 * 1024,
+        )
+        assert conn_real.sent == [("failed", None)], (
+            f"Expected fail-closed when raw VmHWM=0 kB and VmRSS=16384 kB, got {conn_real.sent!r}"
+        )
 
 
 def test_i_sb_1_send_memory_error_reclaims_output_before_fallback(tmp_path):
@@ -1369,3 +1408,254 @@ def test_linux_fast_valid_jobs_no_spurious_telemetry_failure():
         actual = run_in_worker(_fast_ok_job, expected, expected_errors=(PDFResourceLimitError,))
         assert actual == expected
     assert multiprocessing.active_children() == []
+
+
+class _FakeWatchdogProcess:
+    """In-memory fake multiprocessing.Process with strict post-close ValueError semantics."""
+
+    def __init__(self, pid: int = 424242):
+        self._pid = pid
+        self.alive = False
+        self.killed = False
+        self.killed_while_alive = False
+        self.closed = False
+        self.exitcode = None
+
+    @property
+    def pid(self):
+        return self._pid
+
+    def start(self):
+        self.alive = True
+
+    def is_alive(self):
+        if self.closed:
+            raise ValueError("process object is closed")
+        return self.alive
+
+    def kill(self):
+        if self.closed:
+            raise ValueError("process object is closed")
+        self.killed = True
+        if self.alive:
+            self.killed_while_alive = True
+            self.alive = False
+            self.exitcode = -9
+
+    def terminate(self):
+        self.kill()
+
+    def join(self, timeout=None):
+        if self.closed:
+            raise ValueError("process object is closed")
+
+    def close(self):
+        self.closed = True
+
+
+def _run_watchdog_shutdown_race_scenario(
+    monkeypatch,
+    tmp_path,
+    *,
+    scenario_name: str,
+    in_flight_return,
+    worker_alive_at_shutdown: bool,
+    memory_limit_bytes: int = 128 * 1024 * 1024,
+    in_flight_exception: Exception | None = None,
+):
+    """Deterministically synchronize poll #2 to complete strictly AFTER rss_stop.set()."""
+    import threading
+
+    work_dir = tmp_path / f"work_{scenario_name}"
+    work_dir.mkdir()
+    fake_proc = _FakeWatchdogProcess()
+    in_flight_entered = threading.Event()
+    release_in_flight = threading.Event()
+    read_count = 0
+
+    def _fake_read_rss(_pid, **_kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return 16 * 1024 * 1024
+        if read_count == 2:
+            in_flight_entered.set()
+            assert release_in_flight.wait(timeout=2.0), "Timed out waiting for rss_stop.set()"
+            if in_flight_exception is not None:
+                raise in_flight_exception
+        return in_flight_return
+
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+
+    def _hooked_start_watchdog(process, limit, stop_event, oom_killed, telemetry_failed=None, abort_event=None):
+        orig_set = stop_event.set
+
+        def _set_and_release():
+            orig_set()
+            release_in_flight.set()
+
+        stop_event.set = _set_and_release
+        return orig_start_watchdog(
+            process, limit, stop_event, oom_killed, telemetry_failed, abort_event=abort_event
+        )
+
+    def _fake_wait_for_result(_process, _conn, _deadline):
+        assert in_flight_entered.wait(timeout=2.0), "Watchdog did not enter poll #2"
+        if not worker_alive_at_shutdown:
+            fake_proc.alive = False
+            fake_proc.exitcode = 0
+        return ("ok", f"result-{scenario_name}")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir))
+        mp.setattr(worker.sys, "platform", "linux")
+        mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+        mp.setattr(worker, "_RSS_ZERO_RETRY_DELAYS_SECONDS", (0.001, 0.001))
+        mp.setattr(worker.spawn_context, "Process", lambda **_kwargs: fake_proc)
+        mp.setattr(worker, "_read_posix_peak_rss_bytes", _fake_read_rss)
+        mp.setattr(worker, "_start_posix_rss_watchdog", _hooked_start_watchdog)
+        mp.setattr(worker, "wait_for_result", _fake_wait_for_result)
+
+        before_slots = worker.worker_slots._value
+        try:
+            result = run_in_worker(
+                _fast_ok_job,
+                "unused",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=memory_limit_bytes,
+            )
+            return result, fake_proc, work_dir, before_slots
+        except BaseException:
+            assert in_flight_entered.is_set(), f"Watchdog never entered poll #2 in {scenario_name}"
+            assert release_in_flight.is_set(), f"rss_stop.set() did not fire before poll #2 completed in {scenario_name}"
+            assert fake_proc.killed_while_alive, f"Watchdog failed to kill live worker in {scenario_name}"
+            assert worker.worker_slots._value == before_slots
+            assert list(work_dir.iterdir()) == []
+            raise
+
+
+def test_sec_b1_linux_watchdog_in_flight_sample_during_shutdown_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / R3 A1: An in-flight watchdog sample when rss_stop.set() fires MUST complete classification:
+    unavailable (None / 0) or over-limit on a live worker fails closed; exited worker teardown succeeds."""
+    # 1. Live worker + in-flight None after rss_stop.set() -> WorkerCrashedError
+    with pytest.raises(WorkerCrashedError):
+        _run_watchdog_shutdown_race_scenario(
+            monkeypatch, tmp_path, scenario_name="live_none", in_flight_return=None, worker_alive_at_shutdown=True
+        )
+
+    # 2. Live worker + in-flight persistent 0 after rss_stop.set() -> WorkerCrashedError
+    with pytest.raises(WorkerCrashedError):
+        _run_watchdog_shutdown_race_scenario(
+            monkeypatch, tmp_path, scenario_name="live_zero", in_flight_return=0, worker_alive_at_shutdown=True
+        )
+
+    # 3. Live worker + in-flight over-limit RSS after rss_stop.set() -> PDFResourceLimitError
+    limit = 128 * 1024 * 1024
+    with pytest.raises(PDFResourceLimitError):
+        _run_watchdog_shutdown_race_scenario(
+            monkeypatch,
+            tmp_path,
+            scenario_name="live_oom",
+            in_flight_return=limit + 4096,
+            worker_alive_at_shutdown=True,
+            memory_limit_bytes=limit,
+        )
+
+    # 4. Normal teardown control: worker exited cleanly (is_alive() == False) with in-flight None / 0 -> OK
+    for label, sample in (("teardown_none", None), ("teardown_zero", 0)):
+        value, fake_proc, work_dir, before_slots = _run_watchdog_shutdown_race_scenario(
+            monkeypatch,
+            tmp_path,
+            scenario_name=label,
+            in_flight_return=sample,
+            worker_alive_at_shutdown=False,
+        )
+        assert value == f"result-{label}"
+        assert not fake_proc.killed_while_alive
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir.iterdir()) == []
+
+
+def test_sec_b1_linux_watchdog_in_flight_exception_during_shutdown_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / R3 A1: Unexpected watchdog exception on an in-flight read during shutdown fails closed."""
+    with pytest.raises(WorkerCrashedError):
+        _run_watchdog_shutdown_race_scenario(
+            monkeypatch,
+            tmp_path,
+            scenario_name="live_exc",
+            in_flight_return=None,
+            worker_alive_at_shutdown=True,
+            in_flight_exception=RuntimeError("simulated procfs fault"),
+        )
+
+
+def test_sec_b1_linux_watchdog_join_timeout_fails_closed(monkeypatch, tmp_path):
+    """SEC-B1 / R3 A1: If watchdog thread is still alive after join timeout, parent MUST fail closed,
+    abort the watchdog cleanly, and never accept ('ok', value) or crash the daemon thread after process.close()."""
+    import threading
+
+    work_dir = tmp_path / "work_join_timeout"
+    work_dir.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(work_dir))
+    monkeypatch.setattr(worker.sys, "platform", "linux")
+    monkeypatch.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+    monkeypatch.setattr(worker, "RSS_WATCHDOG_JOIN_TIMEOUT_SECONDS", 0.05)
+
+    fake_proc = _FakeWatchdogProcess()
+    in_flight_entered = threading.Event()
+    release_hang = threading.Event()
+    captured_threads: list[threading.Thread] = []
+    thread_errors: list = []
+    read_count = 0
+
+    def _hanging_read_rss(_pid, **_kwargs):
+        nonlocal read_count
+        read_count += 1
+        if read_count == 1:
+            return 16 * 1024 * 1024
+        in_flight_entered.set()
+        release_hang.wait(timeout=2.0)
+        return None
+
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+
+    def _capture_watchdog(*args, **kwargs):
+        t = orig_start_watchdog(*args, **kwargs)
+        if t is not None:
+            captured_threads.append(t)
+        return t
+
+    def _fake_wait_for_result(_process, _conn, _deadline):
+        assert in_flight_entered.wait(timeout=2.0), "Watchdog did not enter poll #2"
+        return ("ok", "should-not-be-accepted")
+
+    orig_excepthook = threading.excepthook
+
+    def _record_excepthook(args):
+        thread_errors.append(args)
+
+    monkeypatch.setattr(threading, "excepthook", _record_excepthook)
+    monkeypatch.setattr(worker.spawn_context, "Process", lambda **_kwargs: fake_proc)
+    monkeypatch.setattr(worker, "_read_posix_peak_rss_bytes", _hanging_read_rss)
+    monkeypatch.setattr(worker, "_start_posix_rss_watchdog", _capture_watchdog)
+    monkeypatch.setattr(worker, "wait_for_result", _fake_wait_for_result)
+
+    before_slots = worker.worker_slots._value
+    try:
+        with pytest.raises(WorkerCrashedError) as exc_info:
+            run_in_worker(_fast_ok_job, "unused", expected_errors=(PDFResourceLimitError,))
+        assert len(captured_threads) == 1, "Watchdog thread was not started before join-timeout check"
+        assert in_flight_entered.is_set(), "Watchdog did not enter poll #2 before join-timeout check"
+        assert "RSS telemetry unavailable" in str(exc_info.value)
+        assert fake_proc.killed_while_alive, "Hung watchdog join timeout MUST kill worker process"
+        assert fake_proc.closed, "Worker cleanup MUST close process handle"
+        assert worker.worker_slots._value == before_slots
+        assert list(work_dir.iterdir()) == []
+    finally:
+        release_hang.set()
+        for t in captured_threads:
+            t.join(timeout=2.0)
+            assert not t.is_alive()
+        threading.excepthook = orig_excepthook
+
+    assert thread_errors == [], f"Late-exiting watchdog raised unhandled thread exception: {thread_errors!r}"
