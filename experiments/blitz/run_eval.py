@@ -22,14 +22,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_pairs import KINDS, ROOT, SIDES, canonical, change_kind
 
 LIMIT_BYTES = 8 * 1024**3
-SPLIT_OVERRIDES = ROOT / "ground_truth" / "splits" / "dev2.json"
+SPLIT_OVERRIDES = ROOT / "ground_truth" / "splits"
 
 
 def load_truth(path):
     truth = json.loads(path.read_text(encoding="utf-8"))
-    overrides = json.loads(SPLIT_OVERRIDES.read_text(encoding="utf-8"))
-    if truth["pair"] in overrides:
-        truth["holdout"] = overrides[truth["pair"]]["holdout"]
+    for split in sorted(SPLIT_OVERRIDES.glob("*.json")):
+        overrides = json.loads(split.read_text(encoding="utf-8"))
+        if truth["pair"] in overrides:
+            truth["holdout"] = overrides[truth["pair"]]["holdout"]
     return truth
 
 

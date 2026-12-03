@@ -15,8 +15,11 @@ Fixture PDFs live under `pairs/<pair>/{old,new}.pdf`. Generation defaults to Pla
 The saved fixtures use Cairo/Pango, which renders the same fixture HTML subset with selectable text.
 Use `--wide-only` to regenerate 09–16 while leaving the original files untouched. Omit it to regenerate the full corpus.
 
-**Holdout rule.** Use 01–12 for iteration. Pairs 13–16 have `holdout: true` and are reserved for aggregate evaluation with `--aggregate-holdout`. Keep their per-pair results out of reports and exclude them from algorithm and threshold tuning.
-Pairs 06–08 have already been evaluated and are now DEV (dev2). The evaluator applies the `holdout: false` flags in `ground_truth/splits/dev2.json` to preserve those legacy truth files and PDFs byte for byte. The `--dev-only` filter uses the effective `holdout` flag.
+**Holdout rule.** Use 01–16 for iteration. The evaluator reads the split overrides in `ground_truth/splits/`. Pairs 06–08 are DEV (dev2) and pairs 13–16 are DEV (dev3). The overrides preserve the legacy truth files and PDFs byte for byte. The `--dev-only` filter uses the effective `holdout` flag.
+
+Pairs 17–24 are holdout2 and are reserved for aggregate evaluation with `--aggregate-holdout`. Keep their per-pair results out of reports and exclude them from algorithm and threshold tuning. Regenerate just these pairs with `"$PY" -B experiments/blitz/gen_holdout2.py`. The generator verifies the four source PDFs against `real_contracts/MANIFEST.json` before extraction. Each oracle records the source filename, SHA-256, and 1-based PDF pages, plus the zero-based detected table index and first body row per page.
+
+The holdout2 OLD revisions reproduce selected table excerpts, including blank bid fields, source wording and number formats, and supported cell spans. Cairo reflows text and may repaginate the tables. The Lang Son scope uses service lines 1–33. The Nghệ An software table starts at feature 5 and includes the page 5 continuation. The oracle keeps identity through explicit edits. It counts stored body values once at their merge anchor, treats repeated headers and surrounding prose as layout, and uses edit lineage to resolve rows with identical labels or blank placeholders.
 
 Each `ground_truth/<pair>.json` records the seed, split, renderer, and logical tables. The generator's pre/post edit state defines the oracle.
 Per-table mappings contain old/new table IDs and indices, plus row and column identities with zero-based indices and null for additions/deletions. Whole-table replacements use distinct logical IDs and one-sided mappings.
