@@ -2188,15 +2188,17 @@ def test_r4_1_connection_close_failure_still_closes_process_and_clears_guard(mon
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux Python spawn finalizer partial-close test")
 def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates(monkeypatch, tmp_path):
-    """R5 / R4-1 Part 2: Partial failure inside multiprocessing.util.close_fds() must NOT be swallowed,
-    must NOT return benign 'ok', must NOT falsely mark the guard closed or remove it from _PROCESS_CLOSE_GUARDS,
-    and must surface on both synchronous and deferred watchdog-exit paths."""
+    """R6 / R4-1 Part 2: Partial failure inside multiprocessing.util.close_fds() must NOT be swallowed,
+    must NOT return benign 'ok', must close remaining still-owned FDs without re-closing FD #1,
+    must NOT falsely mark the process/guard closed, must transition out of active _PROCESS_CLOSE_GUARDS
+    into weak-referenced failed tracking (auto-evicted on GC), and must surface on both sync and deferred paths."""
     import errno
     import gc
     import multiprocessing
     import multiprocessing.util as mp_util
     import os
     import threading
+    import weakref
 
     # Subcase A: Synchronous partial close_fds() OSError(EIO) after FD #1 before FD #2.
     work_dir_sync = tmp_path / "work_r4_1_partial_sync"
@@ -2204,6 +2206,7 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
     spawned_sync = []
     captured_fds_sync = []
     decoded_sync = []
+    close_calls_sync = []
     orig_process = worker.spawn_context.Process
     orig_wait = worker.wait_for_result
     orig_os_close = os.close
@@ -2224,6 +2227,8 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
 
     def _faulting_close_sync(fd):
         nonlocal injected_sync
+        if fd in captured_fds_sync:
+            close_calls_sync.append(fd)
         if captured_fds_sync and fd == captured_fds_sync[0] and not injected_sync:
             injected_sync = True
             orig_os_close(fd)
@@ -2231,6 +2236,7 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
         return orig_os_close(fd)
 
     before_slots = worker.worker_slots._value
+    before_failed_total = worker._FAILED_PROCESS_CLOSE_TOTAL
     proc_sync = None
     try:
         with monkeypatch.context() as mp:
@@ -2254,41 +2260,51 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
         proc_sync = spawned_sync[0]
         fd1, fd2 = captured_fds_sync[0], captured_fds_sync[1]
 
-        gc.collect()
+        # FD #1 attempted strictly once (no double-close); FD #2 closed by production BEFORE test teardown!
+        assert close_calls_sync.count(fd1) == 1
+        assert close_calls_sync.count(fd2) == 1
+        for fd in captured_fds_sync:
+            with pytest.raises(OSError) as fd_stat_exc:
+                os.fstat(fd)
+            assert fd_stat_exc.value.errno == errno.EBADF
+
         assert worker.worker_slots._value == before_slots
         assert list(work_dir_sync.iterdir()) == []
         assert proc_sync._closed is False
-        assert id(proc_sync) in worker._PROCESS_CLOSE_GUARDS
+        assert id(proc_sync) not in worker._PROCESS_CLOSE_GUARDS
         guard_sync = worker._get_process_close_guard(proc_sync)
         assert guard_sync is not None
         assert guard_sync._closed is False
         assert guard_sync._close_requested is True
-        assert guard_sync.is_close_error(sync_exc.value) is True
+        assert guard_sync.close_failure is not None
+        assert guard_sync.close_failure.error.errno == errno.EIO
+        assert guard_sync.close_failure.failed_fd_count == 1
+        assert guard_sync.close_failure.closed_fd_count == len(captured_fds_sync) - 1
         assert guard_sync.try_enter() is False
+        assert worker._FAILED_PROCESS_CLOSE_TOTAL == before_failed_total + 1
 
-        # Confirm FD #1 closed and FD #2 remained open after partial failure.
-        with pytest.raises(OSError) as fd1_stat_exc:
-            os.fstat(fd1)
-        assert fd1_stat_exc.value.errno == errno.EBADF
-        assert os.fstat(fd2) is not None
-
-        # Repeated request_close() re-raises recorded error instead of tripping Python Finalize no-op.
+        # Repeated request_close() materializes a fresh OSError without tripping Python Finalize no-op.
         with pytest.raises(OSError) as repeat_exc:
             guard_sync.request_close()
-        assert repeat_exc.value is sync_exc.value
+        assert repeat_exc.value is not sync_exc.value
+        assert repeat_exc.value.errno == errno.EIO
         assert proc_sync._closed is False
-        assert id(proc_sync) in worker._PROCESS_CLOSE_GUARDS
+        assert id(proc_sync) not in worker._PROCESS_CLOSE_GUARDS
+
+        # Dropping proc_sync (and pytest's ExceptionInfo holding its traceback) allows GC to collect proc_sync
+        # and auto-evict the weak-referenced failed guard.
+        proc_sync_id = id(proc_sync)
+        proc_sync_wref = weakref.ref(proc_sync)
+        del guard_sync, sync_exc, repeat_exc
+        spawned_sync.clear()
+        proc_sync = None
+        gc.collect()
+        assert proc_sync_wref() is None
+        assert proc_sync_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
     finally:
-        for fd in captured_fds_sync[1:]:
-            try:
-                orig_os_close(fd)
-            except OSError:
-                pass
         if proc_sync is None and spawned_sync:
             proc_sync = spawned_sync[0]
         if proc_sync is not None:
-            with worker._PROCESS_CLOSE_GUARDS_LOCK:
-                worker._PROCESS_CLOSE_GUARDS.pop(id(proc_sync), None)
             try:
                 if proc_sync._popen is not None:
                     proc_sync._popen.finalizer = None
@@ -2298,11 +2314,12 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
 
     assert multiprocessing.active_children() == []
 
-    # Subcase B: Deferred watchdog guard.exit() partial close_fds() OSError(EIO).
+    # Subcase B: Deferred watchdog guard.exit() partial close_fds() OSError(EIO) (inner except path).
     work_dir_def = tmp_path / "work_r4_1_partial_deferred"
     work_dir_def.mkdir()
     spawned_def = []
     captured_fds_def = []
+    close_calls_def = []
     watchdog_threads = set()
     thread_errors = []
     poll2_entered = threading.Event()
@@ -2322,6 +2339,8 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
 
     def _faulting_close_def(fd):
         nonlocal injected_def
+        if fd in captured_fds_def:
+            close_calls_def.append(fd)
         if captured_fds_def and fd == captured_fds_def[0] and not injected_def:
             injected_def = True
             orig_os_close(fd)
@@ -2409,15 +2428,24 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
 
         assert injected_def is True
         assert proc_def._closed is False
-        assert id(proc_def) in worker._PROCESS_CLOSE_GUARDS
+        assert id(proc_def) not in worker._PROCESS_CLOSE_GUARDS
         guard_def = worker._get_process_close_guard(proc_def)
         assert guard_def is not None
         assert guard_def._closed is False
-        assert isinstance(guard_def._close_error, OSError)
-        assert guard_def._close_error.errno == errno.EIO
+        assert guard_def.close_failure is not None
+        assert guard_def.close_failure.error.errno == errno.EIO
+        assert guard_def.close_failure.failed_fd_count == 1
+        assert guard_def.close_failure.closed_fd_count == len(captured_fds_def) - 1
         assert len(thread_errors) == 1
-        assert thread_errors[0] is guard_def._close_error
-        assert os.fstat(captured_fds_def[1]) is not None
+        assert isinstance(thread_errors[0], OSError)
+        assert thread_errors[0].errno == errno.EIO
+        # Both FD #1 and FD #2 closed BEFORE test teardown, each attempted strictly once.
+        assert close_calls_def.count(captured_fds_def[0]) == 1
+        assert close_calls_def.count(captured_fds_def[1]) == 1
+        for fd in captured_fds_def:
+            with pytest.raises(OSError) as def_fd_exc:
+                os.fstat(fd)
+            assert def_fd_exc.value.errno == errno.EBADF
         assert worker.worker_slots._value == before_slots
     finally:
         release_poll2.set()
@@ -2425,16 +2453,9 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
         for t in list(watchdog_threads):
             t.join(timeout=2.0)
         threading.excepthook = orig_excepthook
-        for fd in captured_fds_def[1:]:
-            try:
-                orig_os_close(fd)
-            except OSError:
-                pass
         if proc_def is None and spawned_def:
             proc_def = spawned_def[0]
         if proc_def is not None:
-            with worker._PROCESS_CLOSE_GUARDS_LOCK:
-                worker._PROCESS_CLOSE_GUARDS.pop(id(proc_def), None)
             try:
                 if proc_def._popen is not None:
                     proc_def._popen.finalizer = None
@@ -2446,13 +2467,16 @@ def test_r4_1_partial_process_close_error_preserves_failure_state_and_propagates
 
 
 def test_r4_1_dual_cleanup_failure_chaining_and_close_value_error_distinction():
-    """R5 / R4-1: Verify dual cleanup error chaining in release_worker() and exact ValueError distinction
-    between running-process close failure vs benign already-closed process."""
+    """R6 / R4-1 & R5-1: Verify dual cleanup error chaining in release_worker(), exact ValueError distinction
+    between running-process close failure vs benign already-closed process, and fresh immutable replays."""
     import errno
+    import gc
     import threading
+    import weakref
 
-    # Case 1: Both connection.close() and process.close() raise -> error chains, slot releases, guard retained.
-    conn_err = OSError(errno.EIO, "connection close failed")
+    # Case 1: Both connection.close() and process.close() raise -> native __context__ on first throw,
+    # slot released, active registry empty, weakref failed guard present and auto-evicted on GC.
+    conn_err = RuntimeError("connection close failed")
     proc_err = OSError(errno.EIO, "process close failed")
 
     class _BadConn:
@@ -2467,21 +2491,27 @@ def test_r4_1_dual_cleanup_failure_chaining_and_close_value_error_distinction():
             raise proc_err
 
     bad_proc = _BadProc()
+    bad_proc_id = id(bad_proc)
+    bad_proc_wref = weakref.ref(bad_proc)
     guard_dual = worker._register_process_close_guard(bad_proc)
     slots_dual = threading.BoundedSemaphore(1)
     assert slots_dual.acquire(blocking=False)
-    try:
-        with pytest.raises(OSError) as dual_exc:
-            worker.release_worker(bad_proc, _BadConn(), None, slots_dual)
-        assert dual_exc.value is proc_err
-        assert dual_exc.value.__context__ is conn_err
-        assert slots_dual._value == 1
-        assert guard_dual._closed is False
-        assert guard_dual.is_close_error(proc_err) is True
-        assert id(bad_proc) in worker._PROCESS_CLOSE_GUARDS
-    finally:
-        with worker._PROCESS_CLOSE_GUARDS_LOCK:
-            worker._PROCESS_CLOSE_GUARDS.pop(id(bad_proc), None)
+    with pytest.raises(OSError) as dual_exc:
+        worker.release_worker(bad_proc, _BadConn(), None, slots_dual)
+    assert dual_exc.value is proc_err
+    assert dual_exc.value.__context__ is conn_err
+    assert slots_dual._value == 1
+    assert guard_dual._closed is False
+    assert guard_dual.close_failure is not None
+    assert guard_dual.close_failure.error.errno == errno.EIO
+    assert guard_dual.close_failure.error.context is not None
+    assert guard_dual.close_failure.error.context.exc_type is RuntimeError
+    assert bad_proc_id not in worker._PROCESS_CLOSE_GUARDS
+    assert worker._get_process_close_guard(bad_proc) is guard_dual
+    del guard_dual, bad_proc, dual_exc, conn_err, proc_err
+    gc.collect()
+    assert bad_proc_wref() is None
+    assert bad_proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
 
     # Case 2: Running-process ValueError (_closed is False) must NOT be swallowed.
     running_err = ValueError("Cannot close a process while it is still running.")
@@ -2494,21 +2524,24 @@ def test_r4_1_dual_cleanup_failure_chaining_and_close_value_error_distinction():
             raise running_err
 
     running_proc = _RunningProc()
+    running_proc_id = id(running_proc)
     guard_run = worker._register_process_close_guard(running_proc)
-    try:
-        with pytest.raises(ValueError) as run_exc:
-            guard_run.request_close()
-        assert run_exc.value is running_err
-        assert guard_run._closed is False
-        assert guard_run.is_close_error(running_err) is True
-        assert guard_run.try_enter() is False
-        assert id(running_proc) in worker._PROCESS_CLOSE_GUARDS
-        with pytest.raises(ValueError) as repeat_run_exc:
-            guard_run.request_close()
-        assert repeat_run_exc.value is running_err
-    finally:
-        with worker._PROCESS_CLOSE_GUARDS_LOCK:
-            worker._PROCESS_CLOSE_GUARDS.pop(id(running_proc), None)
+    with pytest.raises(ValueError) as run_exc:
+        guard_run.request_close()
+    assert run_exc.value is running_err
+    assert guard_run._closed is False
+    assert guard_run.close_failure is not None
+    assert guard_run.close_failure.error.exc_type is ValueError
+    assert guard_run.try_enter() is False
+    assert running_proc_id not in worker._PROCESS_CLOSE_GUARDS
+    assert worker._get_process_close_guard(running_proc) is guard_run
+    with pytest.raises(ValueError) as repeat_run_exc:
+        guard_run.request_close()
+    assert repeat_run_exc.value is not running_err
+    assert str(repeat_run_exc.value) == "Cannot close a process while it is still running."
+    del guard_run, running_proc, run_exc, repeat_run_exc, running_err
+    gc.collect()
+    assert running_proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS
 
     # Case 3: Already-closed process (_closed is True) completes benignly and unregisters.
     class _AlreadyClosedProc:
@@ -2525,5 +2558,516 @@ def test_r4_1_dual_cleanup_failure_chaining_and_close_value_error_distinction():
     guard_closed = worker._register_process_close_guard(closed_proc)
     guard_closed.request_close()
     assert guard_closed._closed is True
-    assert guard_closed._close_error is None
+    assert guard_closed.close_failure is None
     assert id(closed_proc) not in worker._PROCESS_CLOSE_GUARDS
+    assert id(closed_proc) not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux FD and bounded failure stress test")
+def test_r6_r4_1_partial_close_both_fds_fail_and_repeated_failures_bounded(monkeypatch, tmp_path):
+    """R6 / R4-1 Part 2: Prove (1) when BOTH spawn finalizer FDs fail with EIO, neither is retried and
+    failed_fd_count==2; (2) repeated real-process partial-close failures with slot reuse cause ZERO FD
+    leak (/proc/self/fd), ZERO active guard leak, ZERO weakref guard leak after GC, and strictly bounded
+    diagnostic history; (3) non-weakref __slots__ stubs stay bounded at _MAX_FAILED_PROCESS_CLOSE_RECORDS;
+    (4) monkeypatching multiprocessing.util.close_fds still recovers remaining FDs."""
+    import errno
+    import gc
+    import multiprocessing
+    import multiprocessing.util as mp_util
+    import os
+    import threading
+
+    orig_process = worker.spawn_context.Process
+    orig_wait = worker.wait_for_result
+    orig_os_close = os.close
+
+    # Part 1: Both FD #1 and FD #2 fail with EIO -> each attempted strictly once, failed_fd_count == 2.
+    work_dir_both = tmp_path / "work_r6_both_fds_fail"
+    work_dir_both.mkdir()
+    captured_both = []
+    close_calls_both = []
+    spawned_both = []
+
+    def _capture_both_proc(*args, **kwargs):
+        proc = orig_process(*args, **kwargs)
+        spawned_both.append(proc)
+        return proc
+
+    def _record_both_wait(process, conn, deadline):
+        captured_both.extend(list(process._popen.finalizer._args))
+        return orig_wait(process, conn, deadline)
+
+    def _fail_both_close(fd):
+        if fd in captured_both:
+            close_calls_both.append(fd)
+            orig_os_close(fd)
+            raise OSError(errno.EIO, f"injected EIO on fd {fd}")
+        return orig_os_close(fd)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir_both))
+        mp.setattr(worker.spawn_context, "Process", _capture_both_proc)
+        mp.setattr(worker, "wait_for_result", _record_both_wait)
+        mp.setattr(mp_util.os, "close", _fail_both_close)
+
+        with pytest.raises(OSError) as both_exc:
+            run_in_worker(
+                _fast_ok_job,
+                "ok",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=256 * 1024 * 1024,
+            )
+
+    assert both_exc.value.errno == errno.EIO
+    assert len(captured_both) >= 2
+    for fd in captured_both:
+        assert close_calls_both.count(fd) == 1
+    proc_both = spawned_both[0]
+    guard_both = worker._get_process_close_guard(proc_both)
+    assert guard_both is not None and guard_both._closed is False
+    assert guard_both.close_failure is not None
+    assert guard_both.close_failure.failed_fd_count == len(captured_both)
+    assert guard_both.close_failure.closed_fd_count == 0
+    assert id(proc_both) not in worker._PROCESS_CLOSE_GUARDS
+    del guard_both, proc_both, both_exc
+    spawned_both.clear()
+    gc.collect()
+
+    # Part 2: 12 consecutive real-spawn partial-close failures with slot reuse -> 0 FD growth, 0 leaked guards.
+    gc.collect()
+    baseline_fd_count = len(os.listdir("/proc/self/fd"))
+    before_total = worker._FAILED_PROCESS_CLOSE_TOTAL
+    before_slots = worker.worker_slots._value
+    work_dir_rep = tmp_path / "work_r6_repeated_partial"
+    work_dir_rep.mkdir()
+
+    for idx in range(12):
+        iter_fds = []
+        iter_injected = False
+
+        def _rec_wait(process, conn, deadline, _fds=iter_fds):
+            _fds.extend(list(process._popen.finalizer._args))
+            return orig_wait(process, conn, deadline)
+
+        def _fault_first(fd, _fds=iter_fds):
+            nonlocal iter_injected
+            if _fds and fd == _fds[0] and not iter_injected:
+                iter_injected = True
+                orig_os_close(fd)
+                raise OSError(errno.EIO, f"repeated EIO #{idx}")
+            return orig_os_close(fd)
+
+        with monkeypatch.context() as mp:
+            mp.setattr(tempfile, "tempdir", str(work_dir_rep))
+            mp.setattr(worker, "wait_for_result", _rec_wait)
+            mp.setattr(mp_util.os, "close", _fault_first)
+            with pytest.raises(OSError) as rep_exc:
+                run_in_worker(
+                    _fast_ok_job,
+                    "ok",
+                    expected_errors=(PDFResourceLimitError,),
+                    memory_limit_bytes=256 * 1024 * 1024,
+                )
+        assert rep_exc.value.errno == errno.EIO
+        assert iter_injected is True
+        for fd in iter_fds:
+            with pytest.raises(OSError) as st_exc:
+                os.fstat(fd)
+            assert st_exc.value.errno == errno.EBADF
+        del rep_exc
+
+    gc.collect()
+    after_fd_count = len(os.listdir("/proc/self/fd"))
+    assert after_fd_count <= baseline_fd_count, f"FD leak detected: {baseline_fd_count} -> {after_fd_count}"
+    assert worker.worker_slots._value == before_slots
+    assert len(worker._PROCESS_CLOSE_GUARDS) == 0
+    assert len(worker._FAILED_PROCESS_CLOSE_GUARDS) == 0
+    assert len(worker._FAILED_PROCESS_CLOSES) <= worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
+    assert worker._FAILED_PROCESS_CLOSE_TOTAL == before_total + 12
+    assert multiprocessing.active_children() == []
+
+    # Part 3: 100 non-weakref __slots__ stub failures -> bounded fallback & diagnostic deque <= 64.
+    class _SlotsStubProc:
+        __slots__ = ("pid", "_closed")
+
+        def __init__(self, pid):
+            self.pid = pid
+            self._closed = False
+
+        def close(self):
+            raise OSError(errno.EIO, f"slots stub fail {self.pid}")
+
+    try:
+        for idx in range(100):
+            sproc = _SlotsStubProc(800000 + idx)
+            sguard = worker._register_process_close_guard(sproc)
+            with pytest.raises(OSError):
+                sguard.request_close()
+        assert len(worker._PROCESS_CLOSE_GUARDS) == 0
+        assert len(worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) <= worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
+        assert len(worker._FAILED_PROCESS_CLOSES) <= worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
+    finally:
+        with worker._PROCESS_CLOSE_GUARDS_LOCK:
+            worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.clear()
+
+    # Part 4: Replacing multiprocessing.util.close_fds before start still recovers FD #2.
+    work_dir_cb = tmp_path / "work_r6_close_fds_patch"
+    work_dir_cb.mkdir()
+    captured_cb_fds = []
+    cb_seen = []
+
+    def _custom_close_fds(*fds):
+        for fd in fds:
+            cb_seen.append(fd)
+            orig_os_close(fd)
+            if captured_cb_fds and fd == captured_cb_fds[0]:
+                raise OSError(errno.EIO, "custom close_fds EIO on fd1")
+
+    def _record_cb_wait(process, conn, deadline):
+        captured_cb_fds.extend(list(process._popen.finalizer._args))
+        return orig_wait(process, conn, deadline)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tempfile, "tempdir", str(work_dir_cb))
+        mp.setattr(mp_util, "close_fds", _custom_close_fds)
+        mp.setattr(worker, "wait_for_result", _record_cb_wait)
+        with pytest.raises(OSError) as cb_exc:
+            run_in_worker(
+                _fast_ok_job,
+                "ok",
+                expected_errors=(PDFResourceLimitError,),
+                memory_limit_bytes=256 * 1024 * 1024,
+            )
+
+    assert cb_exc.value.errno == errno.EIO
+    assert len(captured_cb_fds) >= 2
+    assert cb_seen.count(captured_cb_fds[0]) == 1
+    assert cb_seen.count(captured_cb_fds[1]) == 1
+    for fd in captured_cb_fds:
+        with pytest.raises(OSError) as st_exc:
+            os.fstat(fd)
+        assert st_exc.value.errno == errno.EBADF
+    del cb_exc
+    gc.collect()
+    assert len(worker._PROCESS_CLOSE_GUARDS) == 0
+    assert len(worker._FAILED_PROCESS_CLOSE_GUARDS) == 0
+
+
+def test_r6_r5_1_failed_close_releases_caller_frames_and_preserves_replay_cause():
+    """R6 / R5-1: Prove (1) caller-local payloads on single- and dual-failure paths are GC-collected
+    immediately after first error returns EVEN WHILE the failed process and guard remain alive;
+    (2) replaying guard.request_close() inside an unrelated active LookupError preserves the original
+    connection-close cause, does not mutate the stored failure record, produces fresh exceptions with
+    __suppress_context__=True, and keeps traceback depth strictly constant across replays."""
+    import errno
+    import gc
+    import threading
+    import traceback
+    import weakref
+
+    class _Payload:
+        pass
+
+    class _StubProc:
+        def __init__(self, pid):
+            self.pid = pid
+            self._closed = False
+
+        def close(self):
+            raise OSError(errno.EIO, "stub process close EIO")
+
+    # Part 1: Single-failure caller-local payload GC while proc & guard stay alive.
+    proc_single = _StubProc(910001)
+    guard_single = worker._register_process_close_guard(proc_single)
+
+    def _run_single_caller():
+        local_payload = _Payload()
+        wref = weakref.ref(local_payload)
+        slots = threading.BoundedSemaphore(1)
+        assert slots.acquire(blocking=False)
+        try:
+            worker.release_worker(proc_single, None, None, slots)
+        except OSError as err:
+            assert err.errno == errno.EIO
+        assert slots._value == 1
+        return wref
+
+    single_payload_wref = _run_single_caller()
+    gc.collect()
+    assert single_payload_wref() is None, "Failed guard pinned single-failure caller frame / payload"
+    assert guard_single._closed is False
+    assert worker._get_process_close_guard(proc_single) is guard_single
+
+    # Part 2: Dual-failure caller-local & connection-frame payloads GC while proc & guard stay alive,
+    # PLUS 4 replays inside an unrelated except LookupError: handler.
+    proc_dual = _StubProc(910002)
+    guard_dual = worker._register_process_close_guard(proc_dual)
+
+    def _run_dual_caller():
+        caller_payload = _Payload()
+        conn_payload_holder = []
+
+        class _FailingConn:
+            def close(self):
+                conn_local = _Payload()
+                conn_payload_holder.append(weakref.ref(conn_local))
+                raise RuntimeError("original connection close failure")
+
+        caller_wref = weakref.ref(caller_payload)
+        slots = threading.BoundedSemaphore(1)
+        assert slots.acquire(blocking=False)
+        try:
+            worker.release_worker(proc_dual, _FailingConn(), None, slots)
+        except OSError as err:
+            assert err.errno == errno.EIO
+            assert isinstance(err.__context__, RuntimeError)
+            assert str(err.__context__) == "original connection close failure"
+        assert slots._value == 1
+        return caller_wref, conn_payload_holder[0]
+
+    dual_caller_wref, dual_conn_wref = _run_dual_caller()
+    gc.collect()
+    assert dual_caller_wref() is None, "Failed guard pinned dual-failure caller frame / payload"
+    assert dual_conn_wref() is None, "Failed guard pinned connection.close() frame / payload"
+
+    snapshot_before = guard_dual.close_failure
+    assert snapshot_before is not None
+    assert snapshot_before.error.exc_type is OSError
+    assert snapshot_before.error.errno == errno.EIO
+    assert snapshot_before.error.context is not None
+    assert snapshot_before.error.context.exc_type is RuntimeError
+    assert snapshot_before.error.context.message == "original connection close failure"
+
+    replay_instances = []
+    tb_depths = []
+    for i in range(4):
+        try:
+            raise LookupError(f"unrelated active lookup error #{i}")
+        except LookupError:
+            try:
+                guard_dual.request_close()
+            except OSError as replayed:
+                replay_instances.append(replayed)
+                tb_depths.append(len(traceback.extract_tb(replayed.__traceback__)))
+                assert replayed.errno == errno.EIO
+                assert isinstance(replayed.__cause__, RuntimeError)
+                assert str(replayed.__cause__) == "original connection close failure"
+                assert replayed.__suppress_context__ is True
+
+    # Every replay is a distinct fresh instance, traceback depth is constant, stored record is untouched.
+    assert len({id(e) for e in replay_instances}) == 4
+    assert len(set(tb_depths)) == 1, f"Traceback depth grew across replays: {tb_depths}"
+    assert guard_dual.close_failure is snapshot_before
+    assert guard_dual.close_failure.error.context.exc_type is RuntimeError
+    assert guard_dual.close_failure.error.context.message == "original connection close failure"
+
+    # Part 3: 3-level cleanup chain (E3 -> E2 -> E1) preserves full depth on replay, AND explicit
+    # `raise ... from None` is respected (suppressed context is NOT resurrected on replay).
+    class _ThreeHopProc:
+        pid = 910003
+        _closed = False
+
+        def close(self):
+            raise OSError(errno.EIO, "hop3 process close")
+
+    class _Hop2Conn:
+        def close(self):
+            try:
+                raise KeyError("hop1 inner root")
+            except KeyError:
+                raise RuntimeError("hop2 connection close")
+
+    proc_hop3 = _ThreeHopProc()
+    guard_hop3 = worker._register_process_close_guard(proc_hop3)
+    slots_hop3 = threading.BoundedSemaphore(1)
+    assert slots_hop3.acquire(blocking=False)
+    with pytest.raises(OSError):
+        worker.release_worker(proc_hop3, _Hop2Conn(), None, slots_hop3)
+    assert slots_hop3._value == 1
+    try:
+        raise LookupError("unrelated")
+    except LookupError:
+        with pytest.raises(OSError) as hop3_replay:
+            guard_hop3.request_close()
+    assert hop3_replay.value.errno == errno.EIO
+    assert isinstance(hop3_replay.value.__cause__, RuntimeError)
+    assert str(hop3_replay.value.__cause__) == "hop2 connection close"
+    assert isinstance(hop3_replay.value.__cause__.__cause__, KeyError)
+    assert "hop1 inner root" in str(hop3_replay.value.__cause__.__cause__)
+
+    class _SuppressedProc:
+        pid = 910004
+        _closed = False
+
+        def close(self):
+            raise OSError(errno.EIO, "suppressed close error") from None
+
+    class _SuppressedConn:
+        def close(self):
+            raise RuntimeError("suppressed connection error")
+
+    proc_sup = _SuppressedProc()
+    guard_sup = worker._register_process_close_guard(proc_sup)
+    slots_sup = threading.BoundedSemaphore(1)
+    assert slots_sup.acquire(blocking=False)
+    with pytest.raises(OSError):
+        worker.release_worker(proc_sup, _SuppressedConn(), None, slots_sup)
+    try:
+        raise LookupError("unrelated")
+    except LookupError:
+        with pytest.raises(OSError) as sup_replay:
+            guard_sup.request_close()
+    assert sup_replay.value.errno == errno.EIO
+    assert sup_replay.value.__cause__ is None
+    assert sup_replay.value.__suppress_context__ is True
+
+    # Dropping proc_single / proc_dual / proc_hop3 / proc_sup auto-evicts all from weakref failed table.
+    id_s, id_d, id_h, id_sup = id(proc_single), id(proc_dual), id(proc_hop3), id(proc_sup)
+    del (
+        guard_single,
+        guard_dual,
+        guard_hop3,
+        guard_sup,
+        proc_single,
+        proc_dual,
+        proc_hop3,
+        proc_sup,
+        replay_instances,
+        hop3_replay,
+        sup_replay,
+    )
+    gc.collect()
+    assert id_s not in worker._FAILED_PROCESS_CLOSE_GUARDS
+    assert id_d not in worker._FAILED_PROCESS_CLOSE_GUARDS
+    assert id_h not in worker._FAILED_PROCESS_CLOSE_GUARDS
+    assert id_sup not in worker._FAILED_PROCESS_CLOSE_GUARDS
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux watchdog outer-except deferred close test")
+def test_r6_watchdog_outer_except_deferred_close_preserves_telemetry_flag(monkeypatch):
+    """R6 / Codex R5 line 48: When a deferred partial-close OSError(EIO) is raised inside _watch()'s
+    outer try block (via _safe_process_is_alive() with NO prior telemetry error), _watch()'s outer
+    except handler must re-raise EIO to threading.excepthook WITHOUT setting telemetry_failed,
+    while closing FD #2 before test teardown."""
+    import errno
+    import gc
+    import multiprocessing
+    import multiprocessing.util as mp_util
+    import os
+    import threading
+    import time
+
+    orig_process = worker.spawn_context.Process
+    orig_os_close = os.close
+    orig_start_watchdog = worker._start_posix_rss_watchdog
+
+    # Spawn a deterministically long-lived child so Step 1 and Step 2 entry never race child exit.
+    proc = orig_process(target=time.sleep, args=(10.0,), daemon=True)
+    worker._register_process_close_guard(proc)
+    proc.start()
+    captured_fds = list(proc._popen.finalizer._args)
+    assert len(captured_fds) >= 2
+
+    main_thread = threading.current_thread()
+    is_alive_entered = threading.Event()
+    release_is_alive = threading.Event()
+    thread_errors = []
+    injected = False
+    watchdog_is_alive_calls = 0
+    orig_is_alive = proc.is_alive
+
+    def _guarded_is_alive():
+        nonlocal watchdog_is_alive_calls
+        if threading.current_thread() is not main_thread:
+            watchdog_is_alive_calls += 1
+            if watchdog_is_alive_calls == 2:
+                is_alive_entered.set()
+                assert release_is_alive.wait(timeout=5.0), "Timed out releasing paused is_alive()"
+        return orig_is_alive()
+
+    def _faulting_close(fd):
+        nonlocal injected
+        if fd == captured_fds[0] and not injected:
+            injected = True
+            orig_os_close(fd)
+            raise OSError(errno.EIO, "injected outer-except deferred EIO after FD 1")
+        return orig_os_close(fd)
+
+    # Patch AFTER proc.start() (so pickling stays clean) and BEFORE _start_posix_rss_watchdog() (zero race).
+    proc.is_alive = _guarded_is_alive
+
+    stop_event = threading.Event()
+    oom_killed = threading.Event()
+    telemetry_failed = threading.Event()
+    abort_event = threading.Event()
+    orig_excepthook = threading.excepthook
+
+    def _capture_excepthook(args):
+        thread_errors.append(args.exc_value)
+
+    threading.excepthook = _capture_excepthook
+    watch_thread = None
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(worker, "RSS_POLL_INTERVAL_SECONDS", 0.005)
+            mp.setattr(mp_util.os, "close", _faulting_close)
+
+            watch_thread = orig_start_watchdog(
+                proc,
+                256 * 1024 * 1024,
+                stop_event,
+                oom_killed,
+                telemetry_failed,
+                abort_event=abort_event,
+            )
+            assert watch_thread is not None
+
+            assert is_alive_entered.wait(timeout=5.0), "Watchdog did not enter Step 2 _safe_process_is_alive()"
+
+            # Terminate and reap child, then request close while watchdog is paused inside _safe_process_is_alive()
+            # (abort_event is intentionally NOT set, proving outer except checks close error BEFORE telemetry_failed!).
+            orig_kill = proc.kill
+            orig_kill()
+            proc.join(timeout=5.0)
+            assert proc.exitcode is not None
+            guard = worker._get_process_close_guard(proc)
+            assert guard is not None
+            guard.request_close()
+            assert proc._closed is False
+
+            release_is_alive.set()
+            watch_thread.join(timeout=5.0)
+            assert not watch_thread.is_alive()
+
+        assert injected is True
+        assert telemetry_failed.is_set() is False, "Outer except spuriously set telemetry_failed on deferred close error"
+        assert len(thread_errors) == 1
+        assert isinstance(thread_errors[0], OSError)
+        assert thread_errors[0].errno == errno.EIO
+        assert proc._closed is False
+        assert id(proc) not in worker._PROCESS_CLOSE_GUARDS
+        for fd in captured_fds:
+            with pytest.raises(OSError) as st_exc:
+                os.fstat(fd)
+            assert st_exc.value.errno == errno.EBADF
+    finally:
+        release_is_alive.set()
+        stop_event.set()
+        abort_event.set()
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        if watch_thread is not None:
+            watch_thread.join(timeout=2.0)
+        threading.excepthook = orig_excepthook
+        try:
+            proc.join(timeout=2.0)
+            if proc._popen is not None:
+                proc._popen.finalizer = None
+            proc.close()
+        except Exception:
+            pass
+    del proc
+    gc.collect()
+    assert multiprocessing.active_children() == []

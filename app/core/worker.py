@@ -4,12 +4,15 @@ và giới hạn bộ nhớ ở tầng hệ điều hành (SEC-F15.2-B Layer A).
 Worker con import module này khi khởi động nên không import thư viện nặng ở top-level.
 """
 
+import collections
 import ctypes
+from dataclasses import dataclass
 import faulthandler
 import gc
 import json
 import multiprocessing
 import multiprocessing.connection
+import multiprocessing.util as _mp_util
 import os
 import pickle
 import secrets
@@ -20,6 +23,7 @@ import tempfile
 import threading
 import time
 import traceback
+import weakref
 
 from app.core.config import (
     COMPARISON_TIMEOUT_SECONDS,
@@ -242,6 +246,205 @@ def _read_posix_peak_rss_bytes(pid: int | str, *, require_hwm: bool = False) -> 
     return None
 
 
+_STDLIB_CLOSE_FDS = _mp_util.close_fds
+if sys.platform == "win32":
+    import multiprocessing.popen_spawn_win32 as _mp_popen_win32
+
+    _STDLIB_WIN_CLOSE_HANDLES = getattr(_mp_popen_win32, "_close_handles", None)
+else:
+    _mp_popen_win32 = None
+    _STDLIB_WIN_CLOSE_HANDLES = None
+
+_MAX_FAILED_PROCESS_CLOSE_RECORDS = 64
+
+
+@dataclass(frozen=True, slots=True)
+class _ExceptionSnapshot:
+    """Immutable, frame-free diagnostic summary of an exception chain."""
+
+    exc_type: type[BaseException]
+    message: str
+    errno: int | None = None
+    strerror: str | None = None
+    filename: str | None = None
+    filename2: str | None = None
+    winerror: int | None = None
+    cause: "_ExceptionSnapshot | None" = None
+    context: "_ExceptionSnapshot | None" = None
+    suppress_context: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _CloseFailureRecord:
+    """Immutable, frame-free record of a failed process.close() attempt."""
+
+    error: _ExceptionSnapshot
+    pid: int | None = None
+    failed_fd_count: int = 0
+    closed_fd_count: int = 0
+    recorded_at: float = 0.0
+
+
+def _coerce_optional_str(value) -> str | None:
+    if value is None:
+        return None
+    try:
+        return os.fsdecode(value) if isinstance(value, (bytes, os.PathLike)) else str(value)
+    except Exception:
+        return repr(value)
+
+
+def _snapshot_exception(
+    err: BaseException,
+    *,
+    max_depth: int = 8,
+    _seen: set[int] | None = None,
+) -> _ExceptionSnapshot:
+    seen = set() if _seen is None else _seen
+    seen.add(id(err))
+    try:
+        message = str(err)
+    except Exception:
+        message = repr(err)
+    errno_val = None
+    strerror_val = None
+    filename_val = None
+    filename2_val = None
+    winerror_val = None
+    if isinstance(err, OSError):
+        raw_errno = getattr(err, "errno", None)
+        if isinstance(raw_errno, int):
+            errno_val = raw_errno
+        raw_strerror = getattr(err, "strerror", None)
+        if raw_strerror is not None:
+            strerror_val = str(raw_strerror)
+        filename_val = _coerce_optional_str(getattr(err, "filename", None))
+        filename2_val = _coerce_optional_str(getattr(err, "filename2", None))
+        raw_winerror = getattr(err, "winerror", None)
+        if isinstance(raw_winerror, int):
+            winerror_val = raw_winerror
+    cause_snap = None
+    context_snap = None
+    if max_depth > 0:
+        next_seen = seen | {id(err)}
+        cause = getattr(err, "__cause__", None)
+        if isinstance(cause, BaseException) and id(cause) not in next_seen:
+            cause_snap = _snapshot_exception(cause, max_depth=max_depth - 1, _seen=next_seen)
+        context = getattr(err, "__context__", None)
+        if isinstance(context, BaseException) and id(context) not in next_seen:
+            context_snap = _snapshot_exception(context, max_depth=max_depth - 1, _seen=next_seen)
+    return _ExceptionSnapshot(
+        exc_type=type(err),
+        message=message,
+        errno=errno_val,
+        strerror=strerror_val,
+        filename=filename_val,
+        filename2=filename2_val,
+        winerror=winerror_val,
+        cause=cause_snap,
+        context=context_snap,
+        suppress_context=bool(getattr(err, "__suppress_context__", False)),
+    )
+
+
+def _materialize_exception(snap: _ExceptionSnapshot) -> BaseException:
+    exc_type = snap.exc_type
+    try:
+        if issubclass(exc_type, OSError) and (snap.errno is not None or snap.strerror is not None):
+            if snap.filename2 is not None:
+                exc = exc_type(snap.errno, snap.strerror, snap.filename, snap.winerror, snap.filename2)
+            elif snap.winerror is not None:
+                exc = exc_type(snap.errno, snap.strerror, snap.filename, snap.winerror)
+            elif snap.filename is not None:
+                exc = exc_type(snap.errno, snap.strerror, snap.filename)
+            else:
+                exc = exc_type(snap.errno, snap.strerror)
+        elif snap.message == "":
+            exc = exc_type()
+        else:
+            exc = exc_type(snap.message)
+    except Exception:
+        exc = RuntimeError(f"{exc_type.__name__}: {snap.message}")
+    origin = snap.cause if snap.cause is not None else (None if snap.suppress_context else snap.context)
+    if origin is not None:
+        exc.__cause__ = _materialize_exception(origin)
+    return exc
+
+
+def _raise_from_failure_record(record: _CloseFailureRecord) -> None:
+    fresh = _materialize_exception(record.error)
+    if fresh.__cause__ is not None:
+        raise fresh from fresh.__cause__
+    raise fresh from None
+
+
+def _is_wrappable_close_callback(callback) -> bool:
+    if callback is None:
+        return False
+    if callback is _STDLIB_CLOSE_FDS or callback is getattr(_mp_util, "close_fds", None):
+        return True
+    if sys.platform == "win32":
+        live_win_cb = getattr(_mp_popen_win32, "_close_handles", None) if _mp_popen_win32 is not None else None
+        if callback is _STDLIB_WIN_CLOSE_HANDLES or (live_win_cb is not None and callback is live_win_cb):
+            return True
+    return False
+
+
+def _close_process_resilient(process, fd_stats: dict[str, int] | None = None) -> None:
+    """Close process while isolating per-FD/per-handle failures inside stdlib Popen finalizers.
+
+    Ensures each owned descriptor is attempted strictly once (never re-closing a failed FD)
+    so remaining still-owned FDs are released even when an earlier close raises OSError,
+    while still propagating the first genuine error so process._closed stays False.
+    """
+    popen = getattr(process, "_popen", None)
+    finalizer = getattr(popen, "finalizer", None)
+    orig_cb = None
+    wrapped_cb = None
+    if (
+        finalizer is not None
+        and callable(getattr(finalizer, "still_active", None))
+        and finalizer.still_active()
+        and not getattr(finalizer, "_kwargs", None)
+        and _is_wrappable_close_callback(getattr(finalizer, "_callback", None))
+    ):
+        orig_cb = finalizer._callback
+
+        def _resilient_close(*resources):
+            first_error: BaseException | None = None
+            for res in resources:
+                try:
+                    orig_cb(res)
+                except BaseException as exc:
+                    if fd_stats is not None:
+                        fd_stats["failed"] += 1
+                    if first_error is None:
+                        first_error = exc
+                else:
+                    if fd_stats is not None:
+                        fd_stats["closed"] += 1
+            if first_error is not None:
+                raise first_error
+
+        wrapped_cb = _resilient_close
+        finalizer._callback = wrapped_cb
+    try:
+        process.close()
+    finally:
+        if wrapped_cb is not None and getattr(finalizer, "_callback", None) is wrapped_cb:
+            finalizer._callback = orig_cb
+
+
+_DEFERRED_CLOSE_ERROR_TLS = threading.local()
+
+
+def _consume_deferred_close_error(process, error: BaseException) -> bool:
+    if getattr(_DEFERRED_CLOSE_ERROR_TLS, "marker", None) == (id(process), id(error)):
+        _DEFERRED_CLOSE_ERROR_TLS.marker = None
+        return True
+    return False
+
+
 class _ProcessCloseGuard:
     """Non-blocking operation-refcount gate coordinating process.close() with concurrent watchdog ops."""
 
@@ -253,18 +456,19 @@ class _ProcessCloseGuard:
         self._close_requested = False
         self._closing = False
         self._closed = False
-        self._close_error: BaseException | None = None
+        self._close_failure: _CloseFailureRecord | None = None
+
+    @property
+    def close_failure(self) -> _CloseFailureRecord | None:
+        with self._lock:
+            return self._close_failure
 
     def try_enter(self) -> bool:
         with self._lock:
-            if self._close_requested or self._closing or self._closed or self._close_error is not None:
+            if self._close_requested or self._closing or self._closed or self._close_failure is not None:
                 return False
             self._active_ops += 1
             return True
-
-    def is_close_error(self, error: BaseException) -> bool:
-        with self._lock:
-            return self._close_error is error
 
     def exit(self) -> None:
         should_close = False
@@ -274,31 +478,37 @@ class _ProcessCloseGuard:
                 self._close_requested
                 and not self._closed
                 and not self._closing
-                and self._close_error is None
+                and self._close_failure is None
                 and self._active_ops == 0
             ):
                 self._closing = True
                 should_close = True
         if should_close:
-            self._close_process()
+            try:
+                self._close_process()
+            except BaseException as err:
+                _DEFERRED_CLOSE_ERROR_TLS.marker = (self._proc_id, id(err))
+                raise
 
     def request_close(self) -> None:
         should_close = False
-        previous_error: BaseException | None = None
+        failure_record: _CloseFailureRecord | None = None
         with self._lock:
             self._close_requested = True
-            if self._close_error is not None:
-                previous_error = self._close_error
+            if self._close_failure is not None:
+                failure_record = self._close_failure
             elif not self._closed and not self._closing and self._active_ops == 0:
                 self._closing = True
                 should_close = True
-        if previous_error is not None:
-            raise previous_error
+        if failure_record is not None:
+            _raise_from_failure_record(failure_record)
         if should_close:
             self._close_process()
 
     def _close_process(self) -> None:
         process = self._process
+        fd_stats = {"failed": 0, "closed": 0}
+        pid = None
         try:
             if process is not None and not (
                 getattr(process, "_closed", False) or getattr(process, "closed", False)
@@ -312,42 +522,117 @@ class _ProcessCloseGuard:
                         raise
                 if pid is not None:
                     try:
-                        process.close()
+                        _close_process_resilient(process, fd_stats=fd_stats)
                     except ValueError:
                         if not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
                             raise
         except BaseException as err:
+            record = _CloseFailureRecord(
+                error=_snapshot_exception(err),
+                pid=pid if isinstance(pid, int) else None,
+                failed_fd_count=fd_stats["failed"],
+                closed_fd_count=fd_stats["closed"],
+                recorded_at=time.monotonic(),
+            )
             with self._lock:
                 self._closing = False
                 self._closed = False
-                self._close_error = err
+                self._close_failure = record
+            _transition_guard_to_failed(self, process, record)
             raise
         with self._lock:
             self._closing = False
             self._closed = True
-            self._close_error = None
-        with _PROCESS_CLOSE_GUARDS_LOCK:
-            if _PROCESS_CLOSE_GUARDS.get(self._proc_id) is self:
-                _PROCESS_CLOSE_GUARDS.pop(self._proc_id, None)
-        self._process = None
+            self._close_failure = None
+        _unregister_active_guard(self)
 
 
-_PROCESS_CLOSE_GUARDS_LOCK = threading.Lock()
+_PROCESS_CLOSE_GUARDS_LOCK = threading.RLock()
 _PROCESS_CLOSE_GUARDS: dict[int, _ProcessCloseGuard] = {}
+_FAILED_PROCESS_CLOSE_GUARDS: dict[int, tuple[weakref.ref, _ProcessCloseGuard]] = {}
+_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK: collections.OrderedDict[int, tuple[object, _ProcessCloseGuard]] = (
+    collections.OrderedDict()
+)
+_FAILED_PROCESS_CLOSES: collections.deque[_CloseFailureRecord] = collections.deque(
+    maxlen=_MAX_FAILED_PROCESS_CLOSE_RECORDS
+)
+_FAILED_PROCESS_CLOSE_TOTAL = 0
+
+
+def _unregister_active_guard(guard: _ProcessCloseGuard) -> None:
+    with _PROCESS_CLOSE_GUARDS_LOCK:
+        if _PROCESS_CLOSE_GUARDS.get(guard._proc_id) is guard:
+            _PROCESS_CLOSE_GUARDS.pop(guard._proc_id, None)
+        guard._process = None
+
+
+def _transition_guard_to_failed(
+    guard: _ProcessCloseGuard,
+    process,
+    record: _CloseFailureRecord,
+) -> None:
+    global _FAILED_PROCESS_CLOSE_TOTAL
+    with _PROCESS_CLOSE_GUARDS_LOCK:
+        if _PROCESS_CLOSE_GUARDS.get(guard._proc_id) is guard:
+            _PROCESS_CLOSE_GUARDS.pop(guard._proc_id, None)
+        if process is not None:
+            proc_id = guard._proc_id
+            try:
+                def _evict(
+                    _ref,
+                    _lock=_PROCESS_CLOSE_GUARDS_LOCK,
+                    _table=_FAILED_PROCESS_CLOSE_GUARDS,
+                    _pid=proc_id,
+                    _guard=guard,
+                ):
+                    with _lock:
+                        entry = _table.get(_pid)
+                        if entry is not None and entry[1] is _guard:
+                            _table.pop(_pid, None)
+
+                _FAILED_PROCESS_CLOSE_GUARDS[proc_id] = (weakref.ref(process, _evict), guard)
+                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
+            except TypeError:
+                _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK[proc_id] = (process, guard)
+                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.move_to_end(proc_id)
+                while len(_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) > _MAX_FAILED_PROCESS_CLOSE_RECORDS:
+                    _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.popitem(last=False)
+        _FAILED_PROCESS_CLOSES.append(record)
+        _FAILED_PROCESS_CLOSE_TOTAL += 1
+        guard._process = None
 
 
 def _register_process_close_guard(process) -> _ProcessCloseGuard:
     guard = _ProcessCloseGuard(process)
+    proc_id = id(process)
     with _PROCESS_CLOSE_GUARDS_LOCK:
-        _PROCESS_CLOSE_GUARDS[id(process)] = guard
+        _PROCESS_CLOSE_GUARDS[proc_id] = guard
+        _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+        _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
     return guard
 
 
 def _get_process_close_guard(process) -> _ProcessCloseGuard | None:
     if process is None:
         return None
+    proc_id = id(process)
     with _PROCESS_CLOSE_GUARDS_LOCK:
-        return _PROCESS_CLOSE_GUARDS.get(id(process))
+        active = _PROCESS_CLOSE_GUARDS.get(proc_id)
+        if active is not None and active._process is process:
+            return active
+        failed_entry = _FAILED_PROCESS_CLOSE_GUARDS.get(proc_id)
+        if failed_entry is not None:
+            ref, guard = failed_entry
+            target = ref()
+            if target is process:
+                return guard
+            if target is None:
+                _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+        fallback_entry = _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.get(proc_id)
+        if fallback_entry is not None and fallback_entry[0] is process:
+            return fallback_entry[1]
+        return None
 
 
 def _safe_process_pid(process):
@@ -482,8 +767,7 @@ def _start_posix_rss_watchdog(
                 if stop_event.is_set():
                     return
         except Exception as exc:
-            guard = _get_process_close_guard(process)
-            if guard is not None and guard.is_close_error(exc):
+            if _consume_deferred_close_error(process, exc):
                 raise
             if require_linux_telemetry and not abort_signal.is_set():
                 if telemetry_failed is not None:
@@ -491,10 +775,10 @@ def _start_posix_rss_watchdog(
                 try:
                     kill_worker(process)
                 except Exception as kill_exc:
-                    guard = _get_process_close_guard(process)
-                    if guard is not None and guard.is_close_error(kill_exc):
+                    if _consume_deferred_close_error(process, kill_exc):
                         raise
         finally:
+            _DEFERRED_CLOSE_ERROR_TLS.marker = None
             initial_done.set()
 
     thread = threading.Thread(target=_watch, daemon=True)
@@ -866,8 +1150,13 @@ def release_worker(process, connection, temp_dir, slots, job_handle=None):
                         guard = _get_process_close_guard(process)
                         if guard is not None:
                             guard.request_close()
-                        elif process.pid is not None:
-                            process.close()
+                        elif not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
+                            try:
+                                if process.pid is not None:
+                                    _close_process_resilient(process)
+                            except ValueError:
+                                if not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
+                                    raise
     finally:
         slots.release()
 
