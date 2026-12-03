@@ -1,5 +1,17 @@
 export type NodeType = 'PREAMBLE' | 'PARAGRAPH' | 'ARTICLE' | 'CLAUSE' | 'SIGNATURE' | 'TABLE'
 export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED'
+export type ChangeType =
+  | 'ADDED'
+  | 'DELETED'
+  | 'CONTENT_MODIFIED'
+  | 'RENUMBERED'
+  | 'LABEL_CHANGED'
+  | 'MOVED'
+  | 'PARENT_CHANGED'
+  | 'FORMAT_CHANGED'
+  | 'SPLIT'
+  | 'MERGED'
+  | 'RESTRUCTURED'
 export type ReviewPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'UNASSESSED'
 
 export type SemanticStage =
@@ -17,6 +29,8 @@ export interface SourceSegment {
   raw_exact: boolean
 }
 
+export interface Span { start: number; end: number }
+
 export interface CompactNode {
   node_id: string
   node_type: NodeType
@@ -29,7 +43,16 @@ export interface CompactNode {
   body_offset: number
   raw_offsets_exact: boolean
   source_segments: SourceSegment[]
+  number_span?: Span | null
+  label_span?: Span | null
+  heading_span?: Span | null
+  body_span?: Span | null
+  table_grids?: TableGrid[]
 }
+
+export interface TableGridCell { col_index: number; span: Span }
+export interface TableGridRow { row_index: number; span: Span; cells: TableGridCell[] }
+export interface TableGrid { delimiter: string; span: Span; col_count: number; rows: TableGridRow[] }
 
 export interface CompactDocument {
   side: 'old' | 'new'
@@ -41,8 +64,23 @@ export interface CompactDocument {
   nodes: CompactNode[]
 }
 
-export interface Span { start: number; end: number }
-export interface WordChange { type: 'insert' | 'delete' | 'replace'; old_span: Span | null; new_span: Span | null }
+export interface WordChange {
+  type: 'insert' | 'delete' | 'replace'
+  old_span: Span | null
+  new_span: Span | null
+  old_anchor?: number | null
+  new_anchor?: number | null
+}
+
+export interface LabelChange {
+  old_label: string | null
+  new_label: string | null
+  old_canonical: string | null
+  new_canonical: string | null
+  old_span: Span | null
+  new_span: Span | null
+  kind: 'RENUMBERED' | 'ADDED' | 'DELETED'
+}
 
 export interface EntityEvidence {
   page: number
@@ -88,6 +126,99 @@ export interface EntityDelta {
 
 export interface Candidate { candidate_side: 'old' | 'new'; node_id: string; score: number }
 
+export interface RelationMember {
+  side: 'old' | 'new'
+  node_id: string
+  role: 'PRIMARY' | 'SOURCE' | 'TARGET' | 'PART' | 'PARAGRAPH_UNIT'
+  span?: Span | null
+  label_change?: LabelChange | null
+}
+
+export interface EvidenceRef {
+  side: 'old' | 'new'
+  node_id: string
+  span?: Span | null
+  kind: string
+  paired_with_index?: number | null
+}
+
+export interface NodeRelation {
+  relation_id: string
+  relation_type: 'ONE_TO_MANY_SPLIT' | 'MANY_TO_ONE_MERGE' | 'MANY_TO_MANY_RESTRUCTURE' | 'CROSS_TYPE_MATCH' | 'PARAGRAPH_MOVE' | 'TABLE_ROW_MOVE'
+  members: RelationMember[]
+  evidence: EvidenceRef[]
+  confidence: number
+  warnings: string[]
+  needs_review: boolean
+  review_priority: ReviewPriority
+  review_reasons: string[]
+  evidence_basis?: string | null
+}
+
+export interface RoutingDecision {
+  scope: string
+  route_class: 'EXACT_FAST_PATH' | 'CERTIFIED_SHORTCUT' | 'FULL_STRUCTURED' | 'HEURISTIC_ROUTE' | 'BUDGET_LIMITED'
+  stage1_strategy: 'EXACT_MATCH' | 'TABLE_DIFF' | 'STRUCTURED_DIFF' | 'TEXT_DIFF'
+  stage2_actions: string[]
+  reason: string
+  old_node_ids: string[]
+  new_node_ids: string[]
+}
+
+export interface RoutingMetadata {
+  processing_status: 'COMPLETE' | 'PARTIAL'
+  decisions: RoutingDecision[]
+  limitations: string[]
+}
+
+export type TableStatus = 'COMPLETE' | 'INCOMPLETE_BUDGET' | 'REFUSED_IRREGULAR'
+
+export interface TableColumnMapping {
+  old_col: number | null
+  new_col: number | null
+  old_header: string | null
+  new_header: string | null
+  status: 'MATCHED' | 'MOVED' | 'ADDED' | 'DELETED'
+}
+
+export interface TableCellDiff {
+  col_index_old: number | null
+  col_index_new: number | null
+  column_header: string | null
+  old_span: Span | null
+  new_span: Span | null
+  word_changes: WordChange[]
+  entity_deltas: EntityDelta[]
+  review_priority: ReviewPriority
+  warnings: string[]
+  needs_review: boolean
+}
+
+export interface TableRowDiff {
+  row_key: string | null
+  old_row_index: number | null
+  new_row_index: number | null
+  old_row_span: Span | null
+  new_row_span: Span | null
+  status: 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'ADDED' | 'DELETED'
+  review_priority: ReviewPriority
+  cell_diffs: TableCellDiff[]
+  warnings: string[]
+  needs_review: boolean
+}
+
+export interface TableDiffResult {
+  table_index: number
+  table_status: TableStatus
+  has_header: boolean
+  key_columns: number[]
+  columns: TableColumnMapping[]
+  rows: TableRowDiff[]
+  review_priority: ReviewPriority
+  warnings: string[]
+  needs_review: boolean
+}
+
 export interface AlignmentRow {
   old_node_id: string | null
   new_node_id: string | null
@@ -109,6 +240,13 @@ export interface AlignmentRow {
   semantic_signals: EntityDelta['signal_type'][]
   review_priority: ReviewPriority
   review_reasons: string[]
+  change_types?: ChangeType[]
+  label_change?: LabelChange | null
+  relation_ids?: string[]
+  table_diffs?: TableDiffResult[]
+  cross_type_match?: boolean
+  new_node_type?: NodeType | null
+  evidence_basis?: string | null
 }
 
 export interface StructuredResult {
@@ -122,4 +260,6 @@ export interface StructuredResult {
   entity_rules_version: string
   priority_rules_version: string
   semantic_stage?: SemanticStage
+  relations?: NodeRelation[]
+  routing_metadata?: RoutingMetadata | null
 }

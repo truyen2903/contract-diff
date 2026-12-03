@@ -32,6 +32,13 @@ the source page and the 12,000,000 to 15,000,000 VND change, then export.
 Use the two text versions `ĐIỀU 1. Giá trị hợp đồng là 100.000.000 đồng.`
 and `ĐIỀU 1. Giá trị hợp đồng là 120.000.000 đồng.` for the text demo.
 
+On the results page, switch between **Hai cột** and **Hiển thị đè**.
+The overlay includes change filters, optional review notes, and highlighted
+insertions/deletions. It preserves extracted line breaks but does not
+reproduce the original PDF's fonts, alignment, or page layout. Structured
+table and relationship overlays appear when supplied by a compatible b3-v2
+backend; the bundled b3-v1 backend continues to show text changes.
+
 Use synthetic material for the demo. An exported HTML file contains contract
 text and stays on disk until removed. The local app supports digital PDFs
 with extractable text. The research corpus remains in preparation.
