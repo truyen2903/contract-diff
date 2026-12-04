@@ -274,6 +274,13 @@ def _allocate_memory_job(megabytes: int) -> int:
     buf = bytearray(megabytes * 1024 * 1024)
     for i in range(0, len(buf), 4096):
         buf[i] = 1
+    # On POSIX the memory cap is enforced by an asynchronous parent-side RSS watchdog that polls every
+    # RSS_POLL_INTERVAL_SECONDS. Hold the allocation for several poll intervals so the control under test
+    # has a deterministic chance to observe it; the enforcement threshold itself is unchanged.
+    import time
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        time.sleep(0.05)
     return len(buf)
 
 
