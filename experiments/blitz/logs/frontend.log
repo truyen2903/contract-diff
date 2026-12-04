@@ -1,0 +1,16 @@
+
+> frontend@0.0.0 dev
+> vite --host 127.0.0.1 --port 5173
+
+
+  VITE v8.3.8  ready in 120 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+4:34:46 AM [vite] (client) hmr update /src/index.css
+4:36:07 AM [vite] (client) hmr update /src/components/DiffPane.tsx, /src/index.css
+4:36:07 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
+4:36:07 AM [vite] (client) hmr update /src/index.css
+4:36:32 AM [vite] (client) hmr update /src/App.tsx, /src/components/DiffPane.tsx, /src/index.css
+4:37:27 AM [vite] (client) hmr update /src/index.css
+4:38:13 AM [vite] (client) hmr update /src/App.tsx, /src/components/DiffPane.tsx, /src/index.css
+4:38:27 AM [vite] (client) hmr update /src/index.css

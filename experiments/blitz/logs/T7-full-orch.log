@@ -1,0 +1,47 @@
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 17%]
+........................................................................ [ 21%]
+........................................................................ [ 25%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 85%]
+.......................F...ss...s......................ss............... [ 90%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+__________ test_layer_a_os_memory_limit_enforced_before_job_execution __________
+
+    def test_layer_a_os_memory_limit_enforced_before_job_execution():
+        """Layer A + N-B3 + I-SB-1: OS Job Object memory cap rejects early allocation as PDFResourceLimitError."""
+        # 160 MiB allocation inside a worker capped at 128 MiB MUST fail cleanly with PDFResourceLimitError.
+>       with pytest.raises(PDFResourceLimitError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE PDFResourceLimitError
+
+tests/test_pdf_dos_hardening.py:448: Failed
+----------------------------- Captured stderr call -----------------------------
+/home/truien/contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+=============================== warnings summary ===============================
+../contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/truien/contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_pdf_dos_hardening.py::test_layer_a_os_memory_limit_enforced_before_job_execution
+1 failed, 1670 passed, 5 skipped, 1 warning in 76.37s (0:01:16)

@@ -36,6 +36,9 @@ CURRENCY_START = re.compile(r"^(?:USD|VND|VNĐ|VNÐ|EUR|JPY|GBP|AUD|SGD|CNY|RMB)
 NO_SPACE_CURRENCY_START = re.compile(r"^(?:USD|VND|VNĐ|VNÐ|EUR|JPY|GBP|AUD|SGD|CNY|RMB|Đồng|đồng)(?![\w])|^%")
 NO_SPACE_FILE_EXT = re.compile(r"^(?:PDF|DOC|DOCX|XLS|XLSX|JPG|PNG|TXT|XML|CSV|ZIP)(?:$|[\s.,;:!?)\]}'\"/-])")
 DANGLING_WORD = re.compile(r"\b(?:khoản|điều|mục|phần|chương|điểm|tại|theo|của|và|hoặc)$", re.IGNORECASE)
+HEADING_DANGLING_WORD = re.compile(
+    r"\b(?:xem|trừ|trong|phù hợp|tại các|theo các)\s*$", re.IGNORECASE,
+)
 ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 OPENING_MARKS = "([\"'“‘«"
 CLOSING_MARKS = ")]\"'”’»"
@@ -263,9 +266,9 @@ def numbered_clause(text):
     }
 
 
-def has_boundary(previous):
+def has_boundary(previous, *, after_table=False):
     # Ranh giới trước một Khoản đánh số: sau đầu mục, sau câu đã kết thúc, hoặc trong danh sách ngắn.
-    if previous["kind"] in ("ARTICLE", "TITLE", "SECTION"):
+    if after_table or previous["kind"] in ("ARTICLE", "TITLE", "SECTION"):
         return True
     text = previous["text"].rstrip().rstrip(CLOSING_MARKS)
     if text.endswith(TERMINAL_MARKS):
@@ -273,11 +276,35 @@ def has_boundary(previous):
     return previous["kind"] == "CLAUSE" and not DANGLING_WORD.search(text)
 
 
-def ends_article_scope(text):
-    return is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)) or SIGNATURE.match(text)
+def heading_block_start(previous, line, *, after_table=False, in_preamble=False):
+    if previous is None or after_table:
+        return True
+    text = previous["text"].rstrip().rstrip(CLOSING_MARKS).rstrip()
+    stem = text.rstrip("".join(TERMINAL_MARKS)).rstrip()
+    if DANGLING_WORD.search(stem) or HEADING_DANGLING_WORD.search(stem):
+        return False
+    follows_heading = previous["kind"] in ("ARTICLE", "TITLE", "SECTION", "SIGNATURE")
+    follows_boundary = follows_heading or text.endswith(TERMINAL_MARKS)
+    prior_line = previous["line"]
+    new_page = prior_line["page_number"] != line["page_number"]
+    blank_gap = not new_page and line["line_index"] > prior_line["line_index"] + 1
+    before, current = prior_line["bbox"], line["bbox"]
+    if before is None or current is None:
+        return follows_boundary or (in_preamble and blank_gap)
+    if not (in_preamble or follows_boundary):
+        return False
+    previous_height = before["bottom"] - before["top"]
+    current_height = current["bottom"] - current["top"]
+    height = min(previous_height, current_height)
+    return (
+        new_page or blank_gap
+        or abs(current["x0"] - before["x0"]) > INDENT_TOLERANCE
+        or (height > 0 and abs(current_height - previous_height) >= 0.2 * height)
+        or current["top"] - before["bottom"] >= 0.45 * height > 0
+    )
 
 
-def count_prefixes(content, position, heading):
+def count_prefixes(content, position, heading, table_ends):
     # Đếm tiền tố d1 của các Khoản d1.d2 qua đủ cổng nhận Khoản, trong phạm vi Điều hiện tại.
     # Đi lại các dòng với cùng cách phân loại TITLE/CLAUSE như build_nodes để ranh giới khớp nhau.
     counts = {}
@@ -290,7 +317,11 @@ def count_prefixes(content, position, heading):
             # Dòng chỉ có ký tự vô hình: không cắt quan hệ liền kề giữa đầu mục và tiêu đề.
             previous["line"] = line
             continue
-        if ends_article_scope(text):
+        after_table = index in table_ends
+        if SIGNATURE.match(text) or (
+            (is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)))
+            and heading_block_start(previous, line, after_table=after_table)
+        ):
             break
         if expecting_title:
             expecting_title = False
@@ -302,7 +333,7 @@ def count_prefixes(content, position, heading):
             candidate = None if line.get("_words") else numbered_clause(text)
             if is_heading(read_heading(EXPLICIT_CLAUSE, text)):
                 kind = "CLAUSE"
-            elif candidate and has_boundary(previous):
+            elif candidate and has_boundary(previous, after_table=after_table):
                 kind = "CLAUSE"
                 if candidate["prefix"] is not None:
                     counts[candidate["prefix"]] = counts.get(candidate["prefix"], 0) + 1
@@ -335,7 +366,7 @@ def is_title_line(text, previous_line, line):
     )
 
 
-def match_clause(text, article, previous, owner, *, multi_col=False):
+def match_clause(text, article, previous, owner, *, multi_col=False, after_table=False):
     """Trả (nhãn, số, cảnh báo của Khoản mới) nếu dòng mở Khoản; nếu không, gắn cảnh báo cho owner và trả None."""
     if POINT.match(text):
         return None
@@ -351,7 +382,7 @@ def match_clause(text, article, previous, owner, *, multi_col=False):
     if stale_prefix and article["_prefix_counts"].get(candidate["prefix"], 0) < 2:
         add_warning(owner, "NUMBERING_PARENT_MISMATCH")
         return None
-    if not has_boundary(previous):
+    if not has_boundary(previous, after_table=after_table):
         add_warning(owner, "AMBIGUOUS_CLAUSE_CANDIDATE")
         return None
     return candidate["label"], candidate["number"], ["NUMBERING_PARENT_MISMATCH"] if stale_prefix else []
@@ -391,7 +422,7 @@ def check_indent(article, clause, line):
         add_warning(clause, "CLAUSE_INDENT_MISMATCH")
 
 
-def build_nodes(content):
+def build_nodes(content, table_ends):
     nodes = []
     article = clause_number = owner = expecting_title = previous = None
     section_context = None
@@ -423,6 +454,11 @@ def build_nodes(content):
         # Sau khối ký chỉ đầu mục dạng chặt mới mở lại cấu trúc.
         opens_article = is_strict_heading(article_heading) if after_signature else is_heading(article_heading)
         opens_section = is_strict_heading(section_heading) if after_signature else is_heading(section_heading)
+        after_table = position in table_ends
+        if (opens_article or opens_section) and not heading_block_start(
+            previous, line, after_table=after_table, in_preamble=owner is None or owner["node_type"] == "PREAMBLE",
+        ):
+            opens_article = opens_section = False
 
         if opens_article:
             if (
@@ -447,7 +483,7 @@ def build_nodes(content):
             if after_signature:
                 add_warning(article, "STRUCTURE_AFTER_SIGNATURE")
             article["_number"] = number_value(article_heading["number"])
-            article["_prefix_counts"] = count_prefixes(content, position, article_heading)
+            article["_prefix_counts"] = count_prefixes(content, position, article_heading, table_ends)
             article["_lines"].append(line)
             clause_number = None
             in_signature = after_signature = False
@@ -472,12 +508,14 @@ def build_nodes(content):
             owner["_lines"].append(line)
             article = None
             in_signature = after_signature = True
-            previous = {"kind": "TEXT", "text": text, "line": line}
+            previous = {"kind": "SIGNATURE", "text": text, "line": line}
             continue
 
         kind = "TEXT"
         if article is not None:
-            clause = match_clause(text, article, previous, owner, multi_col=bool(line.get("_words")))
+            clause = match_clause(
+                text, article, previous, owner, multi_col=bool(line.get("_words")), after_table=after_table,
+            )
             if clause:
                 label, number, warnings = clause
                 owner = new_node(nodes, "CLAUSE", parent=article, number_label=label, section_context=section_context)
@@ -1606,8 +1644,6 @@ def _detect_table_grids(
     own_text: str,
     source_type: str,
     cell_budget: dict,
-    page_dims: dict[int, float] | None = None,
-    continuation_pages: set[int] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """Conservative PIPE / TAB / PDF_GEOMETRY grid detection with MAX_PARSE_TABLE_CELLS cap (M4 §3)."""
     if node["node_type"] not in ("TABLE", "ARTICLE", "CLAUSE", "PARAGRAPH") or len(node_lines) < 2:
@@ -1724,10 +1760,60 @@ def _detect_table_grids(
         cell_budget["used"] += grid_cells
         accepted.append(grid)
         prev_end = grid["span"]["end"]
-    return _join_pdf_table_panels(
-        accepted, node_lines, line_starts, own_text,
-        page_dims=page_dims, continuation_pages=continuation_pages, cell_budget=cell_budget,
-    ), extra_warnings
+    return accepted, extra_warnings
+
+
+def _aligned_row_after_page_break(grid, rows, starts):
+    previous, last = rows[-2:]
+    anchors = grid.get("_col_anchors")
+    if (
+        not anchors or not last.get("_words")
+        or last["page_number"] != previous["page_number"] + 1
+        or grid["span"]["end"] != starts[-1] - 1
+    ):
+        return False
+    # A lone row at the start of a new page cannot seed a grid. Its words
+    # still need to line up with every column of the preceding grid.
+    words = [_word_tuple(word) for word in last["_words"]]
+    lefts = sorted(word[1] for word in words)
+    rights = sorted(word[2] for word in words)
+
+    def has_edge(edges, x):
+        index = bisect_left(edges, x - 1.5)
+        return index < len(edges) and edges[index] <= x + 1.5
+
+    return all(has_edge(lefts, x0) or has_edge(rights, x1) for x0, x1 in anchors)
+
+
+def table_end_positions(content, source_type):
+    """Find grid-to-prose transitions before assigning the prose to nodes."""
+    ends = set()
+    run_start = 0
+    for position, line in enumerate(content):
+        text = line["text"]
+        if (_UNESCAPED_PIPE.search(text) or "\t" in text
+                or (source_type == "PDF_DIGITAL" and line.get("_words"))):
+            continue
+        if position - run_start >= 2:
+            text = recognition_text(text)
+            if numbered_clause(text) or ARTICLE.match(text) or SECTION.match(text):
+                rows = content[run_start:position]
+                starts = []
+                offset = 0
+                for row in rows:
+                    starts.append(offset)
+                    offset += len(row["text"]) + 1
+                own_text = "\n".join(row["text"] for row in rows)
+                grids, _ = _detect_table_grids(
+                    {"node_type": "CLAUSE"}, rows, starts, own_text, source_type, {"used": 0},
+                )
+                if grids and (
+                    grids[-1]["span"]["end"] == len(own_text)
+                    or _aligned_row_after_page_break(grids[-1], rows, starts)
+                ):
+                    ends.add(position)
+        run_start = position + 1
+    return ends
 
 
 def finalize_node(
@@ -1776,9 +1862,10 @@ def finalize_node(
     paragraph_boundaries = _compute_paragraph_boundaries(
         own_lines, line_starts, len(own_text), body_offset, page_median_heights or {},
     )
-    table_grids, grid_warnings = _detect_table_grids(
-        node, own_lines, line_starts, own_text, source_type,
-        cell_budget if cell_budget is not None else {"used": 0},
+    budget = cell_budget if cell_budget is not None else {"used": 0}
+    grids, grid_warnings = _detect_table_grids(node, own_lines, line_starts, own_text, source_type, budget)
+    table_grids = _join_pdf_table_panels(
+        grids, own_lines, line_starts, own_text, cell_budget=budget,
         page_dims=page_dims,
         continuation_pages=continuation_pages,
     )
@@ -1822,9 +1909,10 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
         if line["text"].strip() and _CONTINUATION_LINE.search(line["text"].strip())
     }
     warnings = []
+    nodes = []
     if any(is_heading(read_heading(ARTICLE, recognition_text(line["text"]))) for line in content):
-        nodes = build_nodes(content)
-    else:
+        nodes = build_nodes(content, table_end_positions(content, layout["source_type"]))
+    if not any(node["node_type"] == "ARTICLE" for node in nodes):
         nodes = []
         if content:
             paragraph = new_node(nodes, "PARAGRAPH")

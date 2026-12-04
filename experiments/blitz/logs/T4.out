@@ -1,0 +1,2 @@
+root agent idle; waiting up to 1h30m0s for 1 background task(s)
+I am running the table-diff, parser, and PDF test suites to verify the fixes before moving on to the `candidate-t4` evaluation harness.

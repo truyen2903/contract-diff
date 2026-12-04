@@ -9,7 +9,9 @@ from app.core.worker import _has_memory_error
 from app.engines.alignment_budget import AlignmentResultTooLargeError, StructureTooLargeError
 from app.engines.text_diff import diff_words, diff_words_with_meta
 from app.engines.text_mapping import build_document_text, span_to_page_locations
-from app.extractors.layout_cleaner import check_combining_mark_runs
+from app.extractors.layout_cleaner import (
+    TRAILING_PAGE_NUMBER, build_lines, check_combining_mark_runs, mask_layout_lines, recognition_text,
+)
 from app.extractors.pdf_extractor import PDFResourceLimitError, TextTooLongError, extract_pdf
 
 
@@ -30,18 +32,54 @@ def extract_pdf_file(path, max_pages, max_text_chars=None):
         raise
 
 
+def _layout_noise(pages, page_ranges):
+    lines, _, _ = build_lines(pages)
+    page_starts = {page["page_number"]: page["start"] for page in page_ranges}
+    for line in mask_layout_lines(lines, pages):
+        if line["masked"]:
+            reason = line["mask_reason"]
+            label = TRAILING_PAGE_NUMBER.sub("", recognition_text(line["text"]))
+            key = (reason, "" if reason == "PAGE_NUMBER" else label)
+            offset = page_starts[line["page_number"]]
+            yield key, offset + line["raw_start"], offset + line["raw_end"]
+
+
+def _mask_diff_text(raw, noise, common):
+    chunks = []
+    cursor = 0
+    seen = set(common)
+    for key, start, end in noise:
+        # Keep one occurrence of a label unique to this document so edits
+        # to the running text still appear in the diff.
+        if key in seen:
+            chunks.extend((raw[cursor:start], " " * (end - start)))
+            cursor = end
+        seen.add(key)
+    chunks.append(raw[cursor:])
+    return "".join(chunks)
+
+
 def compare_pdf_files_with_meta(old_path, new_path, max_pages, max_text_chars):
     deadline = _job_deadline()
     pages = {}
     data = {}
+    noise = {}
     for side, path in (("old", old_path), ("new", new_path)):
         try:
             with open(path, "rb") as file_stream:
-                pages[side] = extract_pdf(file_stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
+                extracted = extract_pdf(
+                    file_stream, max_pages, max_text_chars=max_text_chars, deadline=deadline, include_layout=True,
+                )
+            pages[side] = [
+                {"page_number": page["page_number"], "text": page["text"],
+                 "warnings": [w for w in page["warnings"] if w != "LINE_GEOMETRY_UNAVAILABLE"]}
+                for page in extracted
+            ]
             data[side] = build_document_text(pages[side])
             if len(data[side]["fulltext"]) > max_text_chars:
                 raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
             check_combining_mark_runs(data[side]["fulltext"])
+            noise[side] = list(_layout_noise(extracted, data[side]["page_ranges"]))
         except PDFResourceLimitError as error:
             error.side = side
             raise
@@ -55,10 +93,16 @@ def compare_pdf_files_with_meta(old_path, new_path, max_pages, max_text_chars):
                 raise
             raise
 
-    changes, approximated = diff_words_with_meta(data["old"]["fulltext"], data["new"]["fulltext"])
+    common_noise = {key for key, _, _ in noise["old"]} & {key for key, _, _ in noise["new"]}
+    old_text = _mask_diff_text(data["old"]["fulltext"], noise["old"], common_noise)
+    new_text = _mask_diff_text(data["new"]["fulltext"], noise["new"], common_noise)
+    changes, approximated = diff_words_with_meta(old_text, new_text)
     for change in changes:
-        change["old_locations"] = span_to_page_locations(change["old_span"], data["old"]["page_ranges"])
-        change["new_locations"] = span_to_page_locations(change["new_span"], data["new"]["page_ranges"])
+        for side in ("old", "new"):
+            span = change[f"{side}_span"]
+            change[f"{side}_locations"] = span_to_page_locations(span, data[side]["page_ranges"])
+            if span is not None:
+                change[f"{side}_text"] = data[side]["fulltext"][span["start"]:span["end"]]
     return pages["old"], pages["new"], changes, approximated
 
 

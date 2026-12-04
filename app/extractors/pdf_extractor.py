@@ -677,7 +677,10 @@ def extract_pdf(
     max_text_chars: int | None = None,
     *,
     deadline: float | None = None,
+    include_layout: bool = False,
 ) -> list[dict]:
+    if include_layout:
+        return extract_pdf_lines(file_stream, max_pages, max_text_chars, deadline=deadline)
     check_page_count(file_stream, max_pages)
     pages = []
     for page_number, text in enumerate(

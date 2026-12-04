@@ -1,0 +1,3507 @@
+OpenAI Codex v0.173.0
+--------
+workdir: /home/truien/contract-diff-table-diff
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a23df4-8992-7952-9cc6-71af152af089
+--------
+user
+You are the engine engineer on ContractDiff. Work ONLY in /home/truien/contract-diff-table-diff (branch aedd/table-diff-improvements, HEAD 1b63fca = T10). Do not git commit/push. Interpreter /home/truien/contract-diff/.venv/bin/python (never pip install). Your sandbox hangs on Starlette TestClient tests: do NOT run the full suite; run targeted tests (tests/test_table_diff*.py, tests/test_layout_cleaner.py, tests/test_contract_parser*.py, tests/test_unified_document.py, parser/alignment/change-evidence tests). STRICT: do NOT read or run anything on pairs 33-40 or experiments/blitz/real_contracts_h4/ (unseen holdout4). Harness only with `--max-pair 32 --scorer-version 2`.
+CONTEXT: An independent adversarial review of T10 (1b63fca vs 2b1bb6b) found three over-merge/over-wrap regressions (repro scripts in /tmp/claude-1000/s/042016737737/scratchpad/rv2/: s5.py s5c.py g2.py g3.py b.py; run with `R=<tree> PYTHONPATH=<tree> /home/truien/contract-diff/.venv/bin/python rv2/X.py`; compare tree /home/truien/contract-diff-int is NOT the right baseline - use `git stash`-free methods: `git worktree add /tmp/claude-1000/s/042016737737/scratchpad/wt2b1 2b1bb6b` for the pre-T10 behaviour, remove it at the end).
+TASK (T11): reproduce each with a failing test first (tests/test_table_diff_t11.py), then fix at the root cause without losing the T10 gains:
+ R1 (important): app/parsers/contract_parser.py `staggered_parts` (~:747-765, Fix 5). A one-part line (page number 'Trang 2/5', margin note, 'Cộng 600') whose y overlaps a table row (dy 0-3pt) but whose x is disjoint is fused into that row; the extra column breaks the row width, so the LAST real row is dropped from the grid: header + rows 1-3 (STT, Mô tả, Đơn giá) then 'Trang 2/5' at x=500: old grid keeps row '3 Hộp 300'; new grid drops it, and a 300->350 edit is no longer a MODIFIED table row (priority HIGH -> MEDIUM, via paragraph diff). Fix: only stagger-merge when BOTH lines are plausibly table cells (e.g. both clusters have >=2 parts, or the merged parts land on the table's established column anchors); never fuse a single isolated part outside the table's x-range or one that does not fit an anchor; keep pair 27's recovery (staggered cells of a real table).
+ R2 (important): `max_wrap_pitch` / `wrap_parts` (~:860-880, Fix 2 raised 1.25x -> 1.5x). Row '1 Khay 100' then a distinct row '1a ... 250' 13-15pt below with 10pt line height is fused into one row (cells '1|1a', '100|250'); deleting the 1a row is then reported as row 1 MODIFIED; a 1a edit becomes MODIFIED rather than DELETED+ADDED. Fix: do not wrap-merge a line that has its own non-empty id/ordinal cell in column 0 (or a numeric cell in a column the previous row already filled in the same line cluster); keep the 1.5x tolerance for genuine description wraps (pairs 25-32 fixtures must keep their gains).
+ R3 (important): `_join_pdf_table_panels` / `numbering_restarts` (~:1325-1360, Fix 1). Two distinct tables with the same header 'Mã | Mô tả | Đơn giá' separated by a ONE-line caption 'Bảng B: phụ lục' merge into one 5-row grid with duplicate keys when the first column is non-numeric (restart detection only handles STT-style ordinals). Add stronger distinct-table evidence: a caption/gap line that looks like a table title ('Bảng', 'Phụ lục', 'Điều', 'Mục', Roman/lettered section heading, title-case heading ending without a period, or a line that is not a note/'Ghi chú'/'(tiếp theo)'), restart of ids/key values, or font/indent difference; keep joining the legit cases (note line 'Ghi chú: ...' + repeated header, '(tiếp theo)', pairs 25, 26(where possible), 28-32 fixtures). Keep 2-line captions separate and dev pair 01 stage tables separate.
+ (R4 accepted as inherent: hyphen/slash wrap spacing.)
+RULES: general algorithms only, no per-pair constants; never hide numeric changes; never force a match without evidence; do not edit ground truth, existing test expectations, limits, budgets, security controls. 3 failed attempts on one cause => BLOCKERS.md and move on. GATES: harness (label candidate-t11) over pairs 01-32: DEV 01-24 micro F1 must stay >= 0.970 and no per-pair drop > 0.01 on 01-24; pairs 25-32 aggregate must stay >= 0.85 (T10: 0.8765; if a safety guard costs a little, report the exact tradeoff per pair, do not hide it). FINAL MESSAGE: per R1-R3: reproduced/fixed/file:line/tests; per-pair F1 before/after for 25-32 and 01-24 aggregate; targeted-test results; blockers.
+
+codex
+I’ll verify the checkout and repros, then add failing tests for R1–R3 before changing the parser. I’ll keep all scoring runs capped at pair 32.
+exec
+/usr/bin/zsh -lc "rg --files tests experiments -g '"'!experiments/blitz/real_contracts_h4/**'"' -g '*.py' | rg 'table_diff|layout_cleaner|contract_parser|unified_document|alignment|change_evidence|harness|score'" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+experiments/check_alignment_data.py
+experiments/aedd/harness.py
+experiments/evaluate_alignment.py
+tests/test_table_diff_t9.py
+tests/test_table_diff.py
+tests/test_alignment_evaluation.py
+tests/test_contract_parser.py
+tests/test_aedd_harness.py
+tests/test_table_diff_review.py
+tests/test_layout_cleaner.py
+tests/test_alignment_correctness.py
+tests/test_table_diff_t10.py
+tests/test_alignment_component_cache.py
+tests/test_table_diff_blitz.py
+tests/test_table_diff_real.py
+tests/test_unified_document.py
+tests/test_alignment_schema.py
+tests/test_change_evidence.py
+
+exec
+/usr/bin/zsh -lc "ls -la /tmp/claude-1000/s/042016737737/scratchpad/rv2 && rg -n 'staggered_parts|max_wrap_pitch|wrap_parts|numbering_restarts|_join_pdf_table_panels' app/parsers/contract_parser.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+total 60
+drwxrwxr-x 3 truien truien  360 Dec  4 05:08 .
+drwx------ 9 truien truien 1560 Dec  4 05:09 ..
+drwxrwxr-x 2 truien truien  120 Dec  4 05:07 __pycache__
+-rw-rw-r-- 1 truien truien 3045 Dec  4 05:06 a.py
+-rw-rw-r-- 1 truien truien 1086 Dec  4 05:06 b.py
+-rw-rw-r-- 1 truien truien 1180 Dec  4 05:06 c.py
+-rw-rw-r-- 1 truien truien 1067 Dec  4 05:06 d.py
+-rw-rw-r-- 1 truien truien 1436 Dec  4 05:06 e.py
+-rw-rw-r-- 1 truien truien  646 Dec  4 05:07 f.py
+-rw-rw-r-- 1 truien truien  722 Dec  4 05:07 g.py
+-rw-rw-r-- 1 truien truien  579 Dec  4 05:07 g2.py
+-rw-rw-r-- 1 truien truien  801 Dec  4 05:07 g3.py
+-rw-rw-r-- 1 truien truien  907 Dec  4 05:06 h.py
+-rw-rw-r-- 1 truien truien  331 Dec  4 05:08 p1.py
+-rw-rw-r-- 1 truien truien  670 Dec  4 05:08 perf.py
+-rw-rw-r-- 1 truien truien  270 Dec  4 05:07 s5.py
+-rw-rw-r-- 1 truien truien  581 Dec  4 05:07 s5b.py
+-rw-rw-r-- 1 truien truien  521 Dec  4 05:07 s5c.py
+749:    def staggered_parts(idx):
+771:        parts = staggered_parts(idx) if idx + 1 < len(node_lines) else None
+863:    def max_wrap_pitch(box):
+866:    def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
+875:        if not 0 < dy <= max_wrap_pitch(prev_box):
+946:            if wrap_parts(k, k - 1, anchors, anchor_edges, seed_cells):
+1066:                        if not wrap_parts(cur_i, cur_i - 1, anchors, anchor_edges, prev_body, row_pitch):
+1107:                continuation = wrap_parts(idx + 1, prev_line_idx, anchors, anchor_edges, cells, row_pitch)
+1114:                    and nxt_box["top"] - last_box["top"] > max_wrap_pitch(last_box)
+1155:                    continuation = wrap_parts(curr_line, prev_line, anchors, anchor_edges, {col: original})
+1193:                    continuation = wrap_parts(cont_idx, prev_h_idx, anchors, anchor_edges, bottom, row_pitch)
+1240:def _join_pdf_table_panels(
+1349:                numbering_restarts = (
+1354:                if not numbering_restarts:
+1515:    return _join_pdf_table_panels(
+
+exec
+/usr/bin/zsh -lc "git status --short --branch && git rev-parse --short HEAD && rg --files --hidden -g AGENTS.md -g '"'!.git'"' -g '"'!experiments/blitz/real_contracts_h4/**'"'" in /home/truien/contract-diff-table-diff
+ exited 1 in 0ms:
+## aedd/table-diff-improvements
+ M experiments/blitz/CHECKPOINT.md
+?? experiments/blitz/logs/T1-last.md
+?? experiments/blitz/logs/T1.out
+?? experiments/blitz/logs/T10-full-orch.log
+?? experiments/blitz/logs/T10-last.md
+?? experiments/blitz/logs/T10.out
+?? experiments/blitz/logs/T11-last.md
+?? experiments/blitz/logs/T11-prompt.md
+?? experiments/blitz/logs/T11.out
+?? experiments/blitz/logs/T2-full-orch.log
+?? experiments/blitz/logs/T2-last.md
+?? experiments/blitz/logs/T2.out
+?? experiments/blitz/logs/T3-last.md
+?? experiments/blitz/logs/T3.out
+?? experiments/blitz/logs/T4-full-orch.log
+?? experiments/blitz/logs/T4.out
+?? experiments/blitz/logs/T5a-last.md
+?? experiments/blitz/logs/T5a.out
+?? experiments/blitz/logs/T6.jsonl
+?? experiments/blitz/logs/T6.out
+?? experiments/blitz/logs/T6b.jsonl
+?? experiments/blitz/logs/T6c.jsonl
+?? experiments/blitz/logs/T7-full-orch.log
+?? experiments/blitz/logs/T7-last.md
+?? experiments/blitz/logs/T7.out
+?? experiments/blitz/logs/T8-last.md
+?? experiments/blitz/logs/T8.out
+?? experiments/blitz/logs/T9-full-orch.log
+?? experiments/blitz/logs/T9-last.md
+?? experiments/blitz/logs/T9.out
+?? experiments/blitz/logs/backend.log
+?? experiments/blitz/logs/final-base-v2.log
+?? experiments/blitz/logs/final-base.log
+?? experiments/blitz/logs/final-cand-v2.log
+?? experiments/blitz/logs/final-cand.log
+?? experiments/blitz/logs/frontend.log
+?? experiments/blitz/logs/rescore-base.log
+?? experiments/blitz/logs/rescore-cand.log
+?? experiments/blitz/logs/t4-eval-orch.log
+?? experiments/blitz/real_contracts/
+?? experiments/blitz/real_contracts_h3/03_khanhhoa_syt_1480_baogia_mangnoibo.pdf
+?? experiments/blitz/real_contracts_h3/04_nbh_cv_moibaogia_thietbi.pdf
+?? experiments/blitz/real_contracts_h3/05_hcmus_ycbg_hanghoa_cntt_2025.pdf
+?? experiments/blitz/real_contracts_h3/07_khanhhoa_snnmt_ehsmt_cntanlap.pdf
+?? experiments/blitz/real_contracts_h3/08_hcmus_ycbg_maytinh_2025.pdf
+?? experiments/blitz/real_contracts_h3/09_pnt_cv_chaogia_vpp_2026.pdf
+?? experiments/blitz/real_contracts_h3/10_smeg2_tamdao_ycbg_hcxn.pdf
+?? experiments/blitz/real_contracts_h3/11_bvdkht_cv995.pdf
+?? experiments/blitz/real_contracts_h4/04_bvninhhoa_732_cntt.pdf
+?? experiments/blitz/real_contracts_h4/05_bvdkbd_cv1697.pdf
+?? experiments/blitz/real_contracts_h4/06_laichau_syt_document.pdf
+?? experiments/blitz/real_contracts_h4/07_moj_pl01_baogia_thietbi.pdf
+?? experiments/blitz/real_contracts_h4/08_moj_pl01_baogia_phanmem.pdf
+?? experiments/blitz/real_contracts_h4/09_nghean_syngv_luutru.pdf
+?? experiments/blitz/real_contracts_h4/11_hue_med_tb1037.pdf
+?? experiments/blitz/real_contracts_h4/12_hcmus_ycbg_hanghoa3_2026.pdf
+?? experiments/blitz/real_contracts_h4/13_dost_hcm_tb6624.pdf
+1b63fca
+
+exec
+/usr/bin/zsh -lc 'cat /tmp/claude-1000/s/042016737737/scratchpad/rv2/{a,b,s5,s5c,g2,g3}.py' in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+from h import *
+def R(y,a,b,c): return (y,[(50,a),(150,b),(300,c)])
+def mk(p2price,mid):
+    return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),*mid,(200,H),R(220,"1","Hộp","300"),R(240,"2","Bình",p2price)])
+for name,mid in [("nocap",[]),("1cap",[(160,[(50,"Bảng phụ lục B")])]),("2cap",[(160,[(50,"Bảng B")]),(175,[(50,"x")])])]:
+    show("identhdr "+name,mk("400",mid),mk("450",mid))
+# restart numbering w/ non-numeric ids
+def mk2(p):
+    return doc([(100,[(50,"Mã"),(150,"Mô tả"),(300,"Đơn giá")]),R(120,"A1","Khay","100"),R(140,"A2","Cốc","200"),(160,[(50,"Bảng B")]),(200,[(50,"Mã"),(150,"Mô tả"),(300,"Đơn giá")]),R(220,"A1","Hộp","300"),R(240,"A2","Bình",p)])
+show("Mã restart 1cap",mk2("400"),mk2("450"))
+# swap table2 vs old: remove table 2 row
+def mk3(rows2): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(160,[(50,"Bảng B")]),(200,H),*rows2])
+show("t2 row deleted",mk3([R(220,"1","Hộp","300"),R(240,"2","Bình","400")]),mk3([R(220,"1","Hộp","300")]))
+# same anchors no header: stacked
+def mk4(p): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),R(165,"Tổng","","300"),(230,[(50,"Bảng giá B")]),R(250,"A","Hộp",p),R(270,"B","Bình","400")])
+show("stacked noheader",mk4("500"),mk4("550"))
+# totals table directly below
+def mk5(t): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),R(160,"","Cộng",t),R(180,"","VAT 10%","30")])
+show("totals",mk5("300"),mk5("350"))
+# two 3-col <40pt apart, different headers
+def mk6(p): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(165,[(50,"Mã"),(150,"Tên"),(300,"SL")]),R(185,"A","Hộp",p),R(205,"B","Bình","4")])
+show("two diff hdr",mk6("5"),mk6("6"))
+# signature block aligned
+def mk7(who): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(170,[(50,"ĐẠI DIỆN"),(150,"BÊN A"),(300,who)]),(190,[(50,"Giám đốc"),(150,"Nguyễn"),(300,"Trần")])])
+show("sigblock",mk7("BÊN B"),mk7("BÊN C"))
+# continuation Tiếp theo
+def mk8(p): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(160,[(50,"Tiếp theo")]),(180,H),R(200,"3","Hộp","300"),R(220,"4","Bình",p)])
+show("tiep theo",mk8("400"),mk8("450"))
+def mk9(p): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(160,[(50,"Bảng 2")]),(180,H),R(200,"3","Hộp","300"),R(220,"4","Bình",p)])
+show("new tbl same hdr seq-ordinal",mk9("400"),mk9("450"))
+# old has one table; new has two split (Bảng 2 inserted)
+old=doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200")])
+new=doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(160,[(50,"Bảng 2")]),(180,H),R(200,"1","Hộp","300")])
+show("insert table",old,new)
+# sequential ordinals but gap=0 adjacent repeated header (new table, continuing numbering by design)
+def mk10(p): return doc([(100,H),R(120,"1","Khay","100"),R(140,"2","Cốc","200"),(160,H),R(180,"3","Hộp","300"),R(200,"4","Bình",p)])
+show("nogap repeat hdr",mk10("400"),mk10("450"))
+from h import *
+def R(y,a,b,c): return (y,[(50,a),(150,b),(300,c)])
+HM=[(50,"Mã"),(150,"Mô tả"),(300,"Đơn giá")]
+def mk(r1,r2,cap="Bảng B: phụ lục"):
+    y=100; L=[(y,HM)]
+    for r in r1: y+=20; L.append(R(y,*r))
+    y+=20; L.append((y,[(50,cap)]))
+    y+=20; L.append((y,HM))
+    for r in r2: y+=20; L.append(R(y,*r))
+    return doc(L)
+t1=[("A1","Khay","100"),("A2","Cốc","200")]
+t2=[("A1","Hộp","300"),("A2","Bình","400")]
+import json
+def full(old,new):
+    from test_table_diff_blitz import _compare
+    for d in _compare(old,new):
+        print(d["table_status"],[(r.get("status"),[ (c.get('old_text'),c.get('new_text')) for c in r["cell_diffs"]]) for r in d["rows"]])
+print("-- delete table1 row A1 (table1 has 2->1 rows)")
+show("del t1 A1",mk(t1,t2),mk(t1[1:],t2)); full(mk(t1,t2),mk(t1[1:],t2))
+print("-- del t2 A1")
+full(mk(t1,t2),mk(t1,t2[1:]))
+print("-- t1 price change & t2 desc change")
+full(mk(t1,t2),mk([("A1","Khay","101"),t1[1]],[("A1","Hộp","300"),("A2","Bình","999")]))
+print("-- swap: t2 row moved to t1?")
+full(mk(t1,t2),mk(t1+[t2[0]],t2[1:]))
+from h import *
+import g
+def mk(extra,dy=3,price="300",x=500):
+    L=[(100,H),(120,[(50,"1"),(150,"Khay"),(300,"100")]),(140,[(50,"2"),(150,"Cốc"),(300,"200")]),(160,[(50,"3"),(150,"Hộp"),(300,price)])]
+    if extra: L.append((160+dy,[(x,extra)]))
+    return doc(L)
+from h import *
+import s5 as S, test_table_diff_blitz as tb, json
+old=S.mk("Trang 2/5",3,price="300",x=500); new=S.mk("Trang 2/5",3,price="350",x=500)
+res=tb.build_result(old,new)
+print("table statuses",[[r['status'] for r in d['rows']] for p in res['alignments'] for d in p.get('table_diffs',())])
+for p in res["alignments"]:
+    print({k:(str(v)[:150]) for k,v in p.items() if k not in('table_diffs',)})
+print(res['needs_review'], res['warnings'][:3])
+for d in (old,new): print([n['own_text'] for n in d['nodes']][:2])
+from h import *
+import g
+def mk(p1,p2,sub):
+    y=100; L=[(y,H)]
+    y+=p1; L.append((y,[(50,"1"),(150,"Khay"),(300,"100")]))
+    y+=p2; L.append((y,[(150,"Phụ kiện đi kèm")] if sub=="desc" else [(50,"1a"),(300,"250")]))
+    for i,(a,b,c) in enumerate([("2","Cốc","200"),("3","Hộp","300"),("4","Bình","400")]):
+        y+=p1; L.append((y,[(50,a),(150,b),(300,c)]))
+    return doc(L)
+for sub in ("desc","two"):
+  for p1 in (20,25):
+    for p2 in (12,13,14,15):
+      d=g.dump(mk(p1,p2,sub))
+      print(sub,p1,p2,[len(x) for x in d],d[0][1:3] if len(d[0])>2 else d[0])
+from h import *
+import g2
+from test_table_diff_blitz import _compare
+def mk(p2,sub,price="250"):
+    y=100; L=[(y,H)]
+    y+=20; L.append((y,[(50,"1"),(150,"Khay"),(300,"100")]))
+    if sub:
+        y+=p2; L.append((y,[(50,"1a"),(300,price)]))
+    for a,b,c in [("2","Cốc","200"),("3","Hộp","300"),("4","Bình","400")]:
+        y+=20; L.append((y,[(50,a),(150,b),(300,c)]))
+    return doc(L)
+for p2 in (13,15):
+  for name,old,new in [("delete 1a row",mk(p2,1),mk(p2,0)),("1a 250->260",mk(p2,1),mk(p2,1,"260")),("1a 250->-250",mk(p2,1),mk(p2,1,"-250"))]:
+    out=[[(r["status"],[(c.get("old_text"),c.get("new_text"),c.get("severity")) for c in r["cell_diffs"]]) for r in d["rows"] if r["status"]!="UNCHANGED"] for d in _compare(old,new)]
+    print(p2,name,[len(g['rows']) for g in grids(old)],out)
+
+exec
+/usr/bin/zsh -lc "cat tests/test_table_diff_t10.py && sed -n '680,970p' app/parsers/contract_parser.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+"""Regressions for PDF table continuation and wrapped cell text."""
+
+import pytest
+
+from app.parsers.contract_parser import parse_contract_pages
+from test_table_diff_blitz import _compare, _pdf_page
+
+
+HEADER = [(50, "STT"), (150, "Mô tả"), (300, "Đơn giá")]
+
+
+def _document(lines):
+    return parse_contract_pages([_pdf_page(1, lines)], "PDF_DIGITAL")
+
+
+def _grids(document):
+    return [grid for node in document["nodes"] for grid in node["table_grids"]]
+
+
+@pytest.mark.parametrize("caption,restart,joined", [
+    ([], False, True),
+    (["Ghi chú: Giao hàng theo đợt."], False, True),
+    (["Tiến độ thanh toán", "Áp dụng cho giai đoạn kế tiếp."], False, False),
+    (["Giai đoạn kế tiếp"], True, False),
+])
+def test_same_page_repeated_header_respects_caption_boundary(caption, restart, joined):
+    document = _document([
+        (100, HEADER),
+        (120, [(50, "1"), (150, "Khay"), (300, "100")]),
+        (140, [(50, "2"), (150, "Cốc"), (300, "200")]),
+        *((160 + 20 * i, [(50, line)]) for i, line in enumerate(caption)),
+        (200, HEADER),
+        (220, [(50, "1" if restart else "3"), (150, "Hộp"), (300, "300")]),
+        (240, [(50, "2" if restart else "4"), (150, "Bình"), (300, "400")]),
+    ])
+    grids = _grids(document)
+    if joined:
+        grid, = grids
+        assert len(grid["panel_spans"]) == 2
+        assert len(grid["rows"]) == 5
+    else:
+        assert [len(grid["rows"]) for grid in grids] == [3, 3]
+
+
+def test_thirteen_point_wrap_keeps_header_and_body_continuations():
+    document = _document([
+        (100, HEADER),
+        (113, [(300, "(1)")]),
+        (130, [(50, "1"), (150, "Khay"), (300, "100")]),
+        (143, [(150, "bằng tre")]),
+        (160, [(50, "2"), (150, "Cốc"), (300, "200")]),
+        (180, [(50, "3"), (150, "Hộp"), (300, "300")]),
+    ])
+    grid, = _grids(document)
+    assert len(grid["rows"]) == 4
+    header, first, second, _ = grid["rows"]
+    assert len(header["cells"][2]["continuation_spans"]) == 1
+    assert len(first["cells"][1]["continuation_spans"]) == 1
+    assert "continuation_spans" not in second["cells"][1]
+
+
+def test_sparse_page_continuation_keeps_full_width_and_pairs_numeric_edit():
+    header = [*HEADER, (400, "Số lượng"), (500, "Thành tiền")]
+
+    def document(price, quantity_on_second_page):
+        return parse_contract_pages([
+            _pdf_page(1, [
+                (680, header),
+                (700, [(50, "1"), (150, "Khay"), (300, "100"), (400, "2"), (500, "200")]),
+                (720, [(50, "2"), (150, "Cốc"), (300, "200"), (400, "2"), (500, "400")]),
+            ]),
+            _pdf_page(2, [
+                (100, [(50, "3"), (150, "Hộp"), (300, price), *quantity_on_second_page]),
+                (120, [(50, "4"), (150, "Bình"), (300, "400"), *quantity_on_second_page]),
+            ]),
+        ], "PDF_DIGITAL")
+
+    old = document("300", [(400, "2")])
+    new = document("350", [])
+    for parsed in (old, new):
+        grid, = _grids(parsed)
+        assert grid["col_count"] == 5
+        assert len(grid["rows"]) == 5
+    diff, = _compare(old, new)
+    assert diff["table_status"] == "COMPLETE"
+    assert len(diff["rows"]) == 4
+    edits = [cell for row in diff["rows"] for cell in row["cell_diffs"]]
+    assert [(c["col_index_old"], c["col_index_new"]) for c in edits] == [(2, 2), (3, 3), (3, 3)]
+
+
+@pytest.mark.parametrize("prefix,suffix,changed_suffix", [
+    ("AST/", "GOT", "GPT"),
+    ("P-", "100", "110"),
+])
+def test_wrap_spacing_does_not_hide_cell_edits(prefix, suffix, changed_suffix):
+    def document(value, wrapped):
+        lines = [
+            (100, HEADER),
+            (120, [(50, "1"), (150, "Thuốc thử định lượng " + (prefix if wrapped else prefix + value)),
+                   (300, "100")]),
+        ]
+        if wrapped:
+            lines.append((130, [(150, value)]))
+        lines.extend([
+            (150, [(50, "2"), (150, "Cốc"), (300, "200")]),
+            (170, [(50, "3"), (150, "Hộp"), (300, "300")]),
+        ])
+        return _document(lines)
+
+    old = document(suffix, False)
+    same, = _compare(old, document(suffix, True))
+    changed, = _compare(old, document(changed_suffix, True))
+    assert all(not row["cell_diffs"] for row in same["rows"])
+    edits = [cell for row in changed["rows"] for cell in row["cell_diffs"]]
+    assert [(c["col_index_old"], c["col_index_new"]) for c in edits] == [(1, 1)]
+
+
+def test_staggered_baselines_keep_cells_in_physical_rows():
+    header = [*HEADER, (400, "Số lượng")]
+    document = _document([
+        (100, [header[0], header[2]]),
+        (103, [header[1], header[3]]),
+        (130, [(50, "1"), (300, "100")]),
+        (133, [(150, "Khay"), (400, "2")]),
+        (160, [(150, "Cốc"), (400, "5")]),
+        (163, [(50, "2"), (300, "200")]),
+    ])
+    grid, = _grids(document)
+    node, = (node for node in document["nodes"] if node.get("table_grids"))
+    assert [[node["own_text"][cell["span"]["start"]:cell["span"]["end"]]
+             for cell in row["cells"]] for row in grid["rows"]] == [
+        ["STT", "Mô tả", "Đơn giá", "Số lượng"],
+        ["1", "Khay", "100", "2"],
+        ["2", "Cốc", "200", "5"],
+    ]
+
+
+def test_header_anchors_split_tight_cell_gap_before_sparse_row_admission():
+    document = _document([
+        (100, HEADER),
+        (125, [(50, "1"), (150, "Khay" * 7 + "x"), (300, "100")]),
+        (150, [(50, "2"), (150, "Cốc")]),
+        (175, [(50, "3"), (150, "Hộp"), (300, "300")]),
+    ])
+    grid, = _grids(document)
+    assert len(grid["rows"]) == 4
+    node, = (node for node in document["nodes"] if node.get("table_grids"))
+    price = grid["rows"][1]["cells"][2]["span"]
+    assert node["own_text"][price["start"]:price["end"]] == "100"
+    blank = grid["rows"][2]["cells"][2]["span"]
+    assert blank["start"] == blank["end"]
+    return item[0], float(item[1]), float(item[2])
+
+
+def _detect_pdf_geometry_runs(
+    node_lines: list[dict],
+    line_starts: list[int],
+    own_text: str,
+    claimed: set[int],
+) -> list[tuple[list[int], dict]]:
+    """Detect column-aligned PDF_GEOMETRY grids from per-line word x-coordinates (N4-4, M4 §3.1)."""
+    words_by_line = {
+        idx: [_word_tuple(word) for word in line["_words"]]
+        for idx, line in enumerate(node_lines)
+        if idx not in claimed and line.get("_words")
+    }
+    gaps = sorted(b[1] - a[2] for words in words_by_line.values()
+                  for a, b in zip(words, words[1:]) if b[1] - a[2] > 0.2)
+    if not gaps:
+        return []
+    heights = [box["bottom"] - box["top"] for idx in words_by_line
+               if (box := node_lines[idx]["bbox"]) and box["bottom"] > box["top"]]
+    # In tables of short values, even the lower quartile can contain mostly
+    # inter-column gaps. Bound the word-gap estimate by the local line height.
+    typical_height = median(heights) if heights else 8.0
+    gap_threshold = max(8.0, min(2.0 * gaps[len(gaps) // 4], 1.0 * typical_height))
+
+    clusters = {}
+    part_splits = {}
+    for idx, words in words_by_line.items():
+        groups = [[words[0]]]
+        for word in words[1:]:
+            if word[1] - groups[-1][-1][2] >= gap_threshold:
+                groups.append([])
+            groups[-1].append(word)
+        cursor = 0
+        line = node_lines[idx]["text"]
+        parts = []
+        for group in groups:
+            start = None
+            splits = []
+            for w, (word, x0, _) in enumerate(group):
+                pos = line.find(word, cursor)
+                if pos < 0:
+                    break
+                if start is None:
+                    start = pos
+                if w and x0 - group[w - 1][2] >= 4.0:
+                    splits.append((group[w - 1][2], cursor, x0, pos))
+                cursor = pos + len(word)
+            else:
+                offset = line_starts[idx]
+                parts.append((group[0][1], group[-1][2], {"start": offset + start, "end": offset + cursor}))
+                if splits:
+                    part_splits[offset + start] = [(x1, offset + end, x0, offset + pos) for x1, end, x0, pos in splits]
+                continue
+            break
+        else:
+            clusters[idx] = parts
+
+    # The extractor supplies line boxes for single-column lines even when it
+    # omits word boxes. These lines can extend a cell but cannot seed a table.
+    for idx, line in enumerate(node_lines):
+        box = line["bbox"]
+        if box and idx not in claimed and idx not in words_by_line:
+            start = line_starts[idx]
+            clusters[idx] = [(box["x0"], box["x1"], {"start": start, "end": start + len(line["text"])})]
+
+    # Merge staggered baselines for geometry only. The clusters retain their
+    # original text offsets even when the physical column order interleaves.
+    def staggered_parts(idx):
+        a, b = node_lines[idx], node_lines[idx + 1]
+        left, right = a["bbox"], b["bbox"]
+        first, second = clusters.get(idx), clusters.get(idx + 1)
+        if not first or not second or max(len(first), len(second)) < 2:
+            return None
+        if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+            return None
+        overlap = min(left["bottom"], right["bottom"]) - max(left["top"], right["top"])
+        height = max(left["bottom"] - left["top"], right["bottom"] - right["top"])
+        if overlap <= 0 or overlap < 0.55 * height:
+            return None
+        parts = sorted([*first, *second], key=lambda part: part[0])
+        if any(right[0] - left[1] < 2.0 for left, right in zip(parts, parts[1:])):
+            return None
+        return parts
+
+    logical_lines, logical_starts, logical_ends, source_lines, logical_clusters = [], [], [], [], {}
+    idx = 0
+    while idx < len(node_lines):
+        line = node_lines[idx]
+        first = idx
+        parts = staggered_parts(idx) if idx + 1 < len(node_lines) else None
+        if parts:
+            idx += 1
+            other = node_lines[idx]
+            a, b = line["bbox"], other["bbox"]
+            line = {
+                **line,
+                "text": " ".join(own_text[part[2]["start"]:part[2]["end"]] for part in parts),
+                "bbox": {"top": min(a["top"], b["top"]), "bottom": max(a["bottom"], b["bottom"]),
+                         "x0": parts[0][0], "x1": parts[-1][1]},
+            }
+        else:
+            parts = clusters.get(idx)
+        if parts:
+            logical_clusters[len(logical_lines)] = parts
+        logical_lines.append(line)
+        logical_starts.append(line_starts[first])
+        logical_ends.append(line_starts[idx] + len(node_lines[idx]["text"]))
+        source_lines.append((first, idx, node_lines[idx]["line_index"]))
+        idx += 1
+
+    node_lines, line_starts, clusters = logical_lines, logical_starts, logical_clusters
+
+    def adjacent(left, right):
+        a, b = node_lines[left], node_lines[right]
+        return a["page_number"] == b["page_number"] and b["line_index"] == source_lines[left][2] + 1
+
+    trusted_edges = None
+    refined = {}
+
+    def geometry_parts(idx, anchor_edges):
+        parts = clusters.get(idx, ())
+        if anchor_edges is not trusted_edges or not parts:
+            return parts
+        if idx not in refined:
+            starts = anchor_edges[0][0]
+            result = []
+            for x0, x1, span in parts:
+                start = span["start"]
+                # A tight inter-column gap can look like a word space. Split
+                # only at a leading edge supplied by the table header.
+                for left, end, right, next_start in part_splits.get(start, ()):
+                    lo = bisect_left(starts, right - 1.5)
+                    hi = bisect_right(starts, right + 1.5)
+                    if hi - lo == 1 and x0 < starts[lo] - 6:
+                        result.append((x0, left, {"start": start, "end": end}))
+                        x0, start = right, next_start
+                result.append((x0, x1, {"start": start, "end": span["end"]}))
+            refined[idx] = result
+        return refined[idx]
+
+    def project(idx, anchor_edges, anchors=None):
+        cells = {}
+        non_overlapping = (
+            anchors is not None
+            and all(anchors[c][1] < anchors[c + 1][0] for c in range(len(anchors) - 1))
+        )
+        for part in geometry_parts(idx, anchor_edges):
+            for x, (edges, columns) in zip(part, anchor_edges):
+                left = bisect_left(edges, x - 6)
+                right = bisect_right(edges, x + 6)
+                if right - left > 1:
+                    return {}
+                if right > left:
+                    col = columns[left]
+                    break
+            else:
+                if non_overlapping:
+                    hits = [
+                        c for c, anc in enumerate(anchors)
+                        if part[0] <= anc[1] + 6 and part[1] >= anc[0] - 6
+                        and (c == 0 or part[0] > anchors[c - 1][1] + 2)
+                        and (c + 1 == len(anchors) or part[1] < anchors[c + 1][0] - 2)
+                    ]
+                    if len(hits) != 1:
+                        return {}
+                    col = hits[0]
+                else:
+                    return {}
+            if cells and col <= next(reversed(cells)):
+                return {}
+            cells[col] = part[2]
+        return cells
+
+    def row(idx, cells, width):
+        start = line_starts[idx]
+        return {
+            "span": {"start": start, "end": logical_ends[idx]},
+            "cells": [{"col_index": c, "span": cells.get(c, {"start": start, "end": start})}
+                      for c in range(width)],
+        }
+
+    def max_wrap_pitch(box):
+        return 1.5 * (box["bottom"] - box["top"])
+
+    def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
+        parts = geometry_parts(idx, anchor_edges)
+        if not parts or len(parts) >= len(anchors):
+            return None
+        box, prev_box = node_lines[idx]["bbox"], node_lines[prev]["bbox"]
+        if not box or not prev_box:
+            return None
+        prev_h = prev_box["bottom"] - prev_box["top"]
+        dy = box["top"] - prev_box["top"]
+        if not 0 < dy <= max_wrap_pitch(prev_box):
+            return None
+        if row_pitch is not None and row_pitch > 1.35 * prev_h and dy > 0.80 * row_pitch:
+            return None
+        projected = project(idx, anchor_edges, anchors)
+        if not projected or len(projected) != len(parts):
+            return None
+        for (col, span), part in zip(projected.items(), parts):
+            if col not in prev_cells:
+                return None
+            if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                allow_summary_colspan = (
+                    (col + 1) not in prev_cells
+                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
+                    and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                )
+                if not allow_summary_colspan:
+                    return None
+        if len(parts) == 1:
+            col, span = next(iter(projected.items()))
+            cand_text = own_text[span["start"]:span["end"]].strip()
+            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                return None
+            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+                return None
+            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+                return None
+        return projected
+
+    def make_anchor_edges(anchors):
+        return [tuple(zip(*sorted((part[edge], col) for col, part in enumerate(anchors))))
+                for edge in (0, 1)]
+
+    def min_body_cells(width):
+        return max(2, (3 * width + 4) // 5)
+
+    found = []
+    floor = 0
+    seed = 0
+    while seed + 1 < len(node_lines):
+        s = seed
+        seed += 1
+        anchors = clusters.get(s, ())
+        width = len(anchors)
+        if width < 2:
+            continue
+        anchor_edges = make_anchor_edges(anchors)
+        seed_cells = {c: part[2] for c, part in enumerate(anchors)}
+
+        seed_labels = [own_text[part[2]["start"]:part[2]["end"]].strip() for part in anchors]
+        hdr_anchored = (
+            sum(_matches_geometry_header(lbl) for lbl in seed_labels) >= 2
+            and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
+        )
+
+        trusted_edges = anchor_edges if hdr_anchored else None
+        refined.clear()
+
+        # Look ahead past any tight wrapped continuation lines of row s to find
+        # the next body row on the same page.
+        k = s + 1
+        if not adjacent(s, k):
+            continue
+        wrap_steps = 0
+        while k < len(node_lines) and adjacent(k - 1, k) and wrap_steps < 24:
+            cand_proj = project(k, anchor_edges, anchors)
+            if len(cand_proj) >= max(2, width - 1) and (0 in cand_proj or len(cand_proj) == width - 1):
+                break
+            if wrap_parts(k, k - 1, anchors, anchor_edges, seed_cells):
+                k += 1
+                wrap_steps += 1
+            else:
+                break
+        if k >= len(node_lines) or not adjacent(k - 1, k):
+            continue
+
+        following = geometry_parts(k, anchor_edges)
+        nxt_cells = project(k, anchor_edges, anchors)
+        seed_ok = (
+            len(nxt_cells) >= max(2, width - 1)
+            and (0 in nxt_cells or len(nxt_cells) == width - 1)
+        )
+        if not seed_ok and len(following) > width:
+            # Handle a 2-row table where the first row has a blank cell and the
+            # second row has full width.
+            rev_anchors = following
+            rev_width = len(rev_anchors)
+            rev_edges = make_anchor_edges(rev_anchors)
+            rev_proj = project(s, rev_edges, rev_anchors)
+            if len(rev_proj) >= max(2, rev_width - 1) and (0 in rev_proj or len(rev_proj) == rev_width - 1):
+                anchors = rev_anchors
+                width = rev_width
+                anchor_edges = rev_edges
+
+exec
+/usr/bin/zsh -lc "sed -n '970,1390p' app/parsers/contract_parser.py && rg -n 'max-pair|scorer-version|--label|argparse' experiments/aedd/harness.py && ls -d /tmp/claude-1000/s/042016737737/scratchpad/wt2b1 && git ls-files 'experiments/blitz/*' | rg -v 'h4|("'^|[''^0-9])(3[3-9]|40)_'"' | head -70" in /home/truien/contract-diff-table-diff
+ exited 2 in 0ms:
+                anchor_edges = rev_edges
+                hdr_anchored = False
+                seed_ok = True
+        if not seed_ok and hdr_anchored and following and len(nxt_cells) == len(following):
+            nxt_is_grouped_leaf_hdr = (
+                0 not in nxt_cells
+                and sum(_matches_geometry_header(own_text[p[2]["start"]:p[2]["end"]]) for p in following) >= 2
+            )
+            if not nxt_is_grouped_leaf_hdr:
+                seed_ok = True
+        if not seed_ok:
+            continue
+
+        min_cells = min_body_cells(width)
+
+        def body_cells(idx, prev_idx=None):
+            cells = project(idx, anchor_edges, anchors)
+            if not cells:
+                return {}
+            if 0 in cells:
+                if len(cells) >= min_cells:
+                    return cells
+                if len(cells) >= 2 and _SUMMARY_ROW_PREFIX_RE.match(
+                    own_text[cells[0]["start"]:cells[0]["end"]].strip()
+                ):
+                    return cells
+            elif len(cells) >= max(2, width - 1):
+                # Allow a body row with a blank first column (e.g. col-0 rowspan)
+                # when all remaining columns are occupied.
+                return cells
+            if hdr_anchored and prev_idx is not None:
+                parts = geometry_parts(idx, anchor_edges)
+                if not parts or len(cells) != len(parts):
+                    return {}
+                b_cur, b_prev = node_lines[idx]["bbox"], node_lines[prev_idx]["bbox"]
+                if not b_cur or not b_prev or (b_cur["top"] - b_prev["bottom"]) > max(80.0, 8.0 * typical_height):
+                    return {}
+                line_txt = recognition_text(node_lines[idx]["text"])
+                if (
+                    is_heading(read_heading(ARTICLE, line_txt))
+                    or is_heading(read_heading(SECTION, line_txt))
+                    or is_heading(read_heading(EXPLICIT_CLAUSE, line_txt))
+                    or _CONTINUATION_LINE.search(line_txt)
+                    or SIGNATURE.match(line_txt)
+                ):
+                    return {}
+                if len(parts) == 1:
+                    col, span = next(iter(cells.items()))
+                    cand_text = own_text[span["start"]:span["end"]].strip()
+                    if col == 0 and _SINGLE_COL_HEADING_BREAK_RE.match(cand_text):
+                        return {}
+                    if col > 0 and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                        return {}
+                    if col == 0 and cand_text.endswith((".", ";")) and any(ch.isalpha() for ch in cand_text):
+                        return {}
+                # A sparse line that only leads (through other sparse lines) into a new
+                # header row is the caption of the next table, not a body row of this one.
+                nxt, steps = idx + 1, 0
+                while nxt < len(node_lines) and adjacent(nxt - 1, nxt) and steps < 24:
+                    parts_n = clusters.get(nxt, ())
+                    if len(parts_n) >= 2:
+                        labels = [own_text[p[2]["start"]:p[2]["end"]].strip() for p in parts_n]
+                        if (sum(_matches_geometry_header(lbl) for lbl in labels) >= 2
+                                and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in labels if lbl)):
+                            return {}
+                        if len(project(nxt, anchor_edges, anchors)) >= min_cells:
+                            break
+                    nxt += 1
+                    steps += 1
+                return cells
+            return {}
+
+        # Estimate normal inter-row pitch from adjacent non-wrap body rows near the seed.
+        pitch_samples = []
+        probe = s
+        while probe + 1 < len(node_lines) and len(pitch_samples) < 6 and adjacent(probe, probe + 1):
+            if body_cells(probe) and body_cells(probe + 1):
+                b0, b1 = node_lines[probe]["bbox"], node_lines[probe + 1]["bbox"]
+                if b0 and b1 and b1["top"] > b0["top"]:
+                    pitch_samples.append(b1["top"] - b0["top"])
+            probe += 1
+        row_pitch = median(pitch_samples) if pitch_samples else None
+
+        first = s
+        while not hdr_anchored and first > floor and adjacent(first - 1, first):
+            if body_cells(first - 1):
+                first -= 1
+                continue
+            # Scan back past 1..24 continuation lines to see if a body row precedes them.
+            back = first - 1
+            while back > floor and adjacent(back - 1, back) and first - back <= 24:
+                prev_body = body_cells(back - 1)
+                if prev_body:
+                    # Verify every intervening line is a valid continuation of prev_body.
+                    ok = True
+                    for cur_i in range(back, first):
+                        if not wrap_parts(cur_i, cur_i - 1, anchors, anchor_edges, prev_body, row_pitch):
+                            ok = False
+                            break
+                    if ok:
+                        first = back - 1
+                    break
+                back -= 1
+            else:
+                break
+            if first != back - 1:
+                break
+
+        rows = []
+        idx = first
+        prev_accepted_idx = None
+        seed_label_text = " ".join(node_lines[s]["text"].casefold().split()) if hdr_anchored else None
+        while idx < len(node_lines) and (idx == first or adjacent(idx - 1, idx)):
+            if idx != first and seed_label_text and " ".join(node_lines[idx]["text"].casefold().split()) == seed_label_text:
+                # Leave repeated headers to panel joining, which can check
+                # whether the following rows begin a distinct table.
+                break
+            cells = seed_cells if (hdr_anchored and idx == first) else body_cells(idx, prev_accepted_idx)
+            if not cells:
+                break
+            current = row(idx, cells, width)
+            prev_line_idx = idx
+            col_last_line = {c: idx for c in cells}
+            while idx + 1 < len(node_lines) and adjacent(idx, idx + 1):
+                nxt_box, prev_box = node_lines[idx + 1]["bbox"], node_lines[prev_line_idx]["bbox"]
+                prev_h = (prev_box["bottom"] - prev_box["top"]) if prev_box else 0.0
+                dy = (nxt_box["top"] - prev_box["top"]) if (nxt_box and prev_box) else 0.0
+                tight_wrap = (
+                    row_pitch is not None
+                    and prev_h > 0
+                    and row_pitch > 1.35 * prev_h
+                    and 0 < dy <= 0.80 * row_pitch
+                )
+                # Only a fully evidenced body row pre-empts a wrapped continuation; sparse
+                # rows are admitted by the outer loop after the wrap test fails.
+                if not tight_wrap and body_cells(idx + 1):
+                    break
+                continuation = wrap_parts(idx + 1, prev_line_idx, anchors, anchor_edges, cells, row_pitch)
+                if not continuation:
+                    break
+                # A wrapped fragment must sit directly under that column's previous
+                # fragment; a line one row pitch below it starts a new physical row.
+                if nxt_box and any(
+                    (last_box := node_lines[col_last_line.get(c, prev_line_idx)]["bbox"]) is not None
+                    and nxt_box["top"] - last_box["top"] > max_wrap_pitch(last_box)
+                    for c in continuation
+                ):
+                    break
+                for c, span in continuation.items():
+                    current["cells"][c].setdefault("continuation_spans", []).append(span)
+                    col_last_line[c] = idx + 1
+                current["span"]["end"] = max(current["span"]["end"], *(sp["end"] for sp in continuation.values()))
+                idx += 1
+                prev_line_idx = idx
+            rows.append(current)
+            prev_accepted_idx = prev_line_idx
+            idx += 1
+
+        # A numbered column can have its own row baselines beside a vertically
+        # merged label. Attach tightly spaced label fragments to their owner
+        # even when the next numbered row has already started in another column.
+        physical_rows = []
+        owner = step_col = step = None
+        for current in rows:
+            occupied = {cell["col_index"]: cell for cell in current["cells"]
+                        if cell["span"]["start"] < cell["span"]["end"]}
+            steps = []
+            for col, cell in occupied.items():
+                span = cell["span"]
+                match = _TABLE_STEP_RE.match(own_text[span["start"]:span["end"]])
+                if match:
+                    steps.append((col, int(match[1])))
+            if len(steps) == 1 and steps[0][1] == 1 and any(c < steps[0][0] for c in occupied):
+                step_col, step = steps[0]
+                owner = current
+            elif owner is not None and steps == [(step_col, step + 1)] and not any(c < step_col for c in occupied):
+                step += 1
+            elif owner is not None and step > 1 and not steps and len(occupied) == 1:
+                col, cell = next(iter(occupied.items()))
+                owner_cell = owner["cells"][col]
+                original = owner_cell["span"]
+                if col < step_col and original["start"] < original["end"]:
+                    parts = owner_cell.get("continuation_spans") or [original]
+                    prev_line = bisect_right(line_starts, parts[-1]["start"]) - 1
+                    curr_line = bisect_right(line_starts, cell["span"]["start"]) - 1
+                    continuation = wrap_parts(curr_line, prev_line, anchors, anchor_edges, {col: original})
+                    if continuation:
+                        owner_cell.setdefault("continuation_spans", []).extend(
+                            [cell["span"], *cell.get("continuation_spans", ())]
+                        )
+                        owner["span"]["end"] = current["span"]["end"]
+                        continue
+                owner = None
+            else:
+                owner = None
+            physical_rows.append(current)
+        rows = physical_rows
+
+        header_depth = 1
+        if hdr_anchored and len(rows) >= 2 and _is_col_index_row_spans(rows[1], own_text):
+            header_depth = 2
+        if len(rows) < (header_depth + 1 if hdr_anchored else 2):
+            continue
+        lower = first - 1
+        while (lower > floor and adjacent(lower, lower + 1)
+               and len(clusters.get(lower, ())) < width and first - lower <= 4):
+            cand_top = project(lower - 1, anchor_edges, anchors)
+            cand_bot = project(lower, anchor_edges, anchors)
+            if cand_top and cand_bot and 0 in cand_top and 0 not in cand_bot and len(cand_top.keys() | cand_bot.keys()) == width:
+                break
+            lower -= 1
+        upper = lower - 1
+        if upper >= floor and adjacent(upper, lower) and adjacent(lower, lower + 1):
+            top = project(upper, anchor_edges, anchors)
+            bottom = project(lower, anchor_edges, anchors)
+            if 0 in top and 0 not in bottom and len(top.keys() | bottom.keys()) == width:
+                header = row(lower, bottom, width)
+                prev_h_idx = lower
+                valid_cont = True
+                for cont_idx in range(lower + 1, first):
+                    if not adjacent(cont_idx - 1, cont_idx):
+                        valid_cont = False
+                        break
+                    continuation = wrap_parts(cont_idx, prev_h_idx, anchors, anchor_edges, bottom, row_pitch)
+                    if not continuation:
+                        valid_cont = False
+                        break
+                    for col, span in continuation.items():
+                        header["cells"][col].setdefault("continuation_spans", []).append(span)
+                    header["span"]["end"] = max(header["span"]["end"], *(sp["end"] for sp in continuation.values()))
+                    prev_h_idx = cont_idx
+                if valid_cont and header["span"]["end"] >= line_starts[first - 1]:
+                    top_labels = sum(
+                        _matches_geometry_header(own_text[sp["start"]:sp["end"]])
+                        for sp in top.values()
+                    )
+                    bottom_labels = sum(
+                        _matches_geometry_header(" ".join(
+                            own_text[sp["start"]:sp["end"]]
+                            for sp in [cell["span"], *cell.get("continuation_spans", ())]
+                        ))
+                        for cell in header["cells"]
+                        if cell["span"]["end"] > cell["span"]["start"]
+                    )
+                    if top_labels >= 1 and bottom_labels >= 2 and (top_labels + bottom_labels) >= 3:
+                        rows[:0] = [row(upper, top, width), header]
+                        first = upper
+                        header_depth = 2
+        for i, current in enumerate(rows):
+            current["row_index"] = i
+        found.append((list(range(source_lines[first][0], source_lines[idx - 1][1] + 1)), {
+            "delimiter": "PDF_GEOMETRY",
+            "span": {"start": rows[0]["span"]["start"], "end": max(r["span"]["end"] for r in rows)},
+            "col_count": width,
+            "rows": rows,
+            "_header_depth": header_depth,
+            "_col_anchors": [(a[0], a[1]) for a in anchors],
+        }))
+        floor = seed = idx
+    return found
+
+
+_CONTINUATION_LINE = re.compile(
+    r"^(?:tiếp theo|tiếp tục|tiếp\b|continued|continuation|cont\.)|"
+    r"(?:\(\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?)\b[^)]*\)|"
+    r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+    re.I,
+)
+
+
+def _join_pdf_table_panels(
+    grids, node_lines, line_starts, own_text, page_dims=None, continuation_pages=None, cell_budget=None,
+):
+    """Keep one logical row sequence for evidenced continuations in the same node."""
+    continuation_pages = continuation_pages or set()
+
+    def header(grid, depth):
+        return tuple(
+            tuple(" ".join(" ".join(own_text[sp["start"]:sp["end"]]
+                                    for sp in [cell["span"], *cell.get("continuation_spans", ())]).casefold().split())
+                  for cell in row["cells"])
+            for row in grid["rows"][:depth]
+        )
+
+    def looks_like_header(sig):
+        if not sig:
+            return False
+        if sum(_matches_geometry_header(label) for row in sig for label in row) >= 2:
+            return True
+        # Non-numeric label header (e.g. custom column headers) with >= 2 populated labels
+        first_row = sig[0]
+        non_empty = [c for c in first_row if c]
+        return len(non_empty) >= 2 and not any(_GEOM_NUM_CELL_RE.fullmatch(c) for c in non_empty)
+
+    def anchors_align(left, right):
+        return (
+            left is not None and right is not None and len(left) == len(right)
+            and all(abs(a[0] - b[0]) <= 6.0 or abs(a[1] - b[1]) <= 6.0 for a, b in zip(left, right))
+        )
+
+    def anchor_mapping(previous, current):
+        if not previous or not current or len(current) > len(previous):
+            return None
+        if anchors_align(previous, current):
+            return list(range(len(current)))
+        if len(previous) == len(current):
+            return None
+        mapping = []
+        for x0, x1 in current:
+            hits = [c for c, (left, right) in enumerate(previous)
+                    if abs(left - x0) <= 6.0 or abs(right - x1) <= 6.0]
+            if len(hits) != 1 or (mapping and hits[0] <= mapping[-1]):
+                return None
+            mapping.append(hits[0])
+        return mapping
+
+    def ordinal(row):
+        span = row["cells"][0]["span"]
+        return own_text[span["start"]:span["end"]].strip().rstrip(".)")
+
+    def consecutive_ordinals(previous, current):
+        if not previous.isdecimal() or not current.isdecimal():
+            return False
+        try:
+            return int(current) == int(previous) + 1
+        except ValueError:
+            return False
+
+    def append_panel(previous, grid, depth, mapping=None):
+        extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+        if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+            return False
+        if extra and cell_budget is not None:
+            cell_budget["used"] += extra
+        previous.setdefault("panel_spans", [dict(previous["span"])]).append(dict(grid["span"]))
+        previous["span"]["end"] = grid["span"]["end"]
+        for row in grid["rows"][depth:]:
+            if extra:
+                start = row["span"]["start"]
+                padded = [{"col_index": c, "span": {"start": start, "end": start}}
+                          for c in range(previous["col_count"])]
+                for col, cell in zip(mapping, row["cells"]):
+                    padded[col] = {**cell, "col_index": col}
+                row["cells"] = padded
+            row["row_index"] = len(previous["rows"])
+            previous["rows"].append(row)
+        return True
+
+    merged = []
+    previous_header = None
+    previous_anchors = None
+    for grid in grids:
+        depth = grid.pop("_header_depth", 0)
+        col_anchors = grid.pop("_col_anchors", None)
+        label_depth = depth - 1 if depth == 2 and _is_col_index_row_spans(grid["rows"][1], own_text) else depth
+        signature = header(grid, label_depth) if label_depth else ()
+        if signature and not looks_like_header(signature):
+            signature = ()
+        if merged and previous_anchors and col_anchors:
+            previous = merged[-1]
+            end_line = bisect_left(line_starts, previous["span"]["end"]) - 1
+            start_line = bisect_left(line_starts, grid["span"]["start"])
+            gap = node_lines[end_line + 1:start_line]
+            end_page = node_lines[end_line]["page_number"]
+            start_page = node_lines[start_line]["page_number"]
+            repeated = signature and signature == previous_header and len(grid["rows"]) > depth
+            first_is_hdr = sum(_matches_geometry_header(lbl) for lbl in header(grid, 1)[0]) >= 2
+            mapping = anchor_mapping(previous_anchors, col_anchors) if previous_header and not first_is_hdr else None
+            end_box = node_lines[end_line].get("bbox")
+            start_box = node_lines[start_line].get("bbox")
+            prev_ord = ordinal(previous["rows"][-1])
+            next_ord = ordinal(grid["rows"][depth if repeated else 0])
+            sequential = consecutive_ordinals(prev_ord, next_ord)
+            if start_page == end_page:
+                physically_adjacent = (
+                    end_box and start_box
+                    and start_box["top"] - end_box["bottom"]
+                    <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                )
+                numbering_restarts = (
+                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
+                    and next_ord == "1" and prev_ord.isdigit()
+                    and (mapping is None or mapping[0] == 0)
+                )
+                if not numbering_restarts:
+                    if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
+                            and append_panel(previous, grid, depth)):
+                        continue
+                    # Consecutive text lines can still sit far apart on the page.
+                    if not gap and mapping is not None and physically_adjacent and append_panel(previous, grid, 0, mapping):
+                        continue
+            elif start_page == end_page + 1:
+                gap_on_start_page = all(line["page_number"] == start_page for line in gap)
+                has_explicit_marker = gap_on_start_page and len(gap) <= 2 and (
+                    any(_CONTINUATION_LINE.search(line["text"].strip()) for line in gap)
+                    or start_page in continuation_pages
+                )
+                has_page_overflow = False
+                if not gap:
+                    if page_dims:
+                        prev_h = page_dims.get(end_page)
+                        start_h = page_dims.get(start_page)
+                        if prev_h and start_h and end_box and start_box:
+                            has_page_overflow = (
+                                end_box["bottom"] >= 0.70 * prev_h
+                                and start_box["top"] <= 0.25 * start_h
+                            )
+                    if not has_page_overflow and len(previous["rows"]) >= 2 and len(grid["rows"]) > depth:
+                        has_page_overflow = sequential
+                if has_explicit_marker or has_page_overflow:
+                    if repeated and append_panel(previous, grid, depth):
+                        continue
+                    if mapping is not None and append_panel(previous, grid, 0, mapping):
+                        continue
+        merged.append(grid)
+        previous_header = signature
+        previous_anchors = col_anchors
+    return merged
+
+
+def _detect_table_grids(
+16:import argparse
+262:    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+ls: cannot access '/tmp/claude-1000/s/042016737737/scratchpad/wt2b1': No such file or directory
+
+exec
+/usr/bin/zsh -lc "sed -n '827,950p' app/parsers/contract_parser.py; sed -n '960,1040p' app/parsers/contract_parser.py; rg -n 'GEOM_NUM_CELL|SINGLE_COL_HEADING' app/parsers/contract_parser.py; rg -n 'def (_pdf_page|_compare|build_result)' tests/test_table_diff_blitz.py; cat /tmp/claude-1000/s/042016737737/scratchpad/rv2/h.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+        )
+        for part in geometry_parts(idx, anchor_edges):
+            for x, (edges, columns) in zip(part, anchor_edges):
+                left = bisect_left(edges, x - 6)
+                right = bisect_right(edges, x + 6)
+                if right - left > 1:
+                    return {}
+                if right > left:
+                    col = columns[left]
+                    break
+            else:
+                if non_overlapping:
+                    hits = [
+                        c for c, anc in enumerate(anchors)
+                        if part[0] <= anc[1] + 6 and part[1] >= anc[0] - 6
+                        and (c == 0 or part[0] > anchors[c - 1][1] + 2)
+                        and (c + 1 == len(anchors) or part[1] < anchors[c + 1][0] - 2)
+                    ]
+                    if len(hits) != 1:
+                        return {}
+                    col = hits[0]
+                else:
+                    return {}
+            if cells and col <= next(reversed(cells)):
+                return {}
+            cells[col] = part[2]
+        return cells
+
+    def row(idx, cells, width):
+        start = line_starts[idx]
+        return {
+            "span": {"start": start, "end": logical_ends[idx]},
+            "cells": [{"col_index": c, "span": cells.get(c, {"start": start, "end": start})}
+                      for c in range(width)],
+        }
+
+    def max_wrap_pitch(box):
+        return 1.5 * (box["bottom"] - box["top"])
+
+    def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
+        parts = geometry_parts(idx, anchor_edges)
+        if not parts or len(parts) >= len(anchors):
+            return None
+        box, prev_box = node_lines[idx]["bbox"], node_lines[prev]["bbox"]
+        if not box or not prev_box:
+            return None
+        prev_h = prev_box["bottom"] - prev_box["top"]
+        dy = box["top"] - prev_box["top"]
+        if not 0 < dy <= max_wrap_pitch(prev_box):
+            return None
+        if row_pitch is not None and row_pitch > 1.35 * prev_h and dy > 0.80 * row_pitch:
+            return None
+        projected = project(idx, anchor_edges, anchors)
+        if not projected or len(projected) != len(parts):
+            return None
+        for (col, span), part in zip(projected.items(), parts):
+            if col not in prev_cells:
+                return None
+            if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                allow_summary_colspan = (
+                    (col + 1) not in prev_cells
+                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
+                    and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                )
+                if not allow_summary_colspan:
+                    return None
+        if len(parts) == 1:
+            col, span = next(iter(projected.items()))
+            cand_text = own_text[span["start"]:span["end"]].strip()
+            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                return None
+            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+                return None
+            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+                return None
+        return projected
+
+    def make_anchor_edges(anchors):
+        return [tuple(zip(*sorted((part[edge], col) for col, part in enumerate(anchors))))
+                for edge in (0, 1)]
+
+    def min_body_cells(width):
+        return max(2, (3 * width + 4) // 5)
+
+    found = []
+    floor = 0
+    seed = 0
+    while seed + 1 < len(node_lines):
+        s = seed
+        seed += 1
+        anchors = clusters.get(s, ())
+        width = len(anchors)
+        if width < 2:
+            continue
+        anchor_edges = make_anchor_edges(anchors)
+        seed_cells = {c: part[2] for c, part in enumerate(anchors)}
+
+        seed_labels = [own_text[part[2]["start"]:part[2]["end"]].strip() for part in anchors]
+        hdr_anchored = (
+            sum(_matches_geometry_header(lbl) for lbl in seed_labels) >= 2
+            and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
+        )
+
+        trusted_edges = anchor_edges if hdr_anchored else None
+        refined.clear()
+
+        # Look ahead past any tight wrapped continuation lines of row s to find
+        # the next body row on the same page.
+        k = s + 1
+        if not adjacent(s, k):
+            continue
+        wrap_steps = 0
+        while k < len(node_lines) and adjacent(k - 1, k) and wrap_steps < 24:
+            cand_proj = project(k, anchor_edges, anchors)
+            if len(cand_proj) >= max(2, width - 1) and (0 in cand_proj or len(cand_proj) == width - 1):
+                break
+            if wrap_parts(k, k - 1, anchors, anchor_edges, seed_cells):
+                k += 1
+                wrap_steps += 1
+            else:
+                break
+        if not seed_ok and len(following) > width:
+            # Handle a 2-row table where the first row has a blank cell and the
+            # second row has full width.
+            rev_anchors = following
+            rev_width = len(rev_anchors)
+            rev_edges = make_anchor_edges(rev_anchors)
+            rev_proj = project(s, rev_edges, rev_anchors)
+            if len(rev_proj) >= max(2, rev_width - 1) and (0 in rev_proj or len(rev_proj) == rev_width - 1):
+                anchors = rev_anchors
+                width = rev_width
+                anchor_edges = rev_edges
+                hdr_anchored = False
+                seed_ok = True
+        if not seed_ok and hdr_anchored and following and len(nxt_cells) == len(following):
+            nxt_is_grouped_leaf_hdr = (
+                0 not in nxt_cells
+                and sum(_matches_geometry_header(own_text[p[2]["start"]:p[2]["end"]]) for p in following) >= 2
+            )
+            if not nxt_is_grouped_leaf_hdr:
+                seed_ok = True
+        if not seed_ok:
+            continue
+
+        min_cells = min_body_cells(width)
+
+        def body_cells(idx, prev_idx=None):
+            cells = project(idx, anchor_edges, anchors)
+            if not cells:
+                return {}
+            if 0 in cells:
+                if len(cells) >= min_cells:
+                    return cells
+                if len(cells) >= 2 and _SUMMARY_ROW_PREFIX_RE.match(
+                    own_text[cells[0]["start"]:cells[0]["end"]].strip()
+                ):
+                    return cells
+            elif len(cells) >= max(2, width - 1):
+                # Allow a body row with a blank first column (e.g. col-0 rowspan)
+                # when all remaining columns are occupied.
+                return cells
+            if hdr_anchored and prev_idx is not None:
+                parts = geometry_parts(idx, anchor_edges)
+                if not parts or len(cells) != len(parts):
+                    return {}
+                b_cur, b_prev = node_lines[idx]["bbox"], node_lines[prev_idx]["bbox"]
+                if not b_cur or not b_prev or (b_cur["top"] - b_prev["bottom"]) > max(80.0, 8.0 * typical_height):
+                    return {}
+                line_txt = recognition_text(node_lines[idx]["text"])
+                if (
+                    is_heading(read_heading(ARTICLE, line_txt))
+                    or is_heading(read_heading(SECTION, line_txt))
+                    or is_heading(read_heading(EXPLICIT_CLAUSE, line_txt))
+                    or _CONTINUATION_LINE.search(line_txt)
+                    or SIGNATURE.match(line_txt)
+                ):
+                    return {}
+                if len(parts) == 1:
+                    col, span = next(iter(cells.items()))
+                    cand_text = own_text[span["start"]:span["end"]].strip()
+                    if col == 0 and _SINGLE_COL_HEADING_BREAK_RE.match(cand_text):
+                        return {}
+                    if col > 0 and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+                        return {}
+                    if col == 0 and cand_text.endswith((".", ";")) and any(ch.isalpha() for ch in cand_text):
+                        return {}
+                # A sparse line that only leads (through other sparse lines) into a new
+                # header row is the caption of the next table, not a body row of this one.
+                nxt, steps = idx + 1, 0
+                while nxt < len(node_lines) and adjacent(nxt - 1, nxt) and steps < 24:
+                    parts_n = clusters.get(nxt, ())
+                    if len(parts_n) >= 2:
+                        labels = [own_text[p[2]["start"]:p[2]["end"]].strip() for p in parts_n]
+                        if (sum(_matches_geometry_header(lbl) for lbl in labels) >= 2
+                                and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in labels if lbl)):
+                            return {}
+                        if len(project(nxt, anchor_edges, anchors)) >= min_cells:
+                            break
+                    nxt += 1
+                    steps += 1
+                return cells
+            return {}
+68:_SINGLE_COL_HEADING_BREAK_RE = re.compile(
+71:_GEOM_NUM_CELL_RE = re.compile(
+898:            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+930:            and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
+1019:                    if col == 0 and _SINGLE_COL_HEADING_BREAK_RE.match(cand_text):
+1021:                    if col > 0 and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+1033:                                and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in labels if lbl)):
+1262:        return len(non_empty) >= 2 and not any(_GEOM_NUM_CELL_RE.fullmatch(c) for c in non_empty)
+8:def _pdf_page(number, lines):
+24:def _compare(old, new):
+import sys,os
+R=os.environ['R']
+sys.path[:0]=[R,R+'/tests']
+from app.parsers.contract_parser import parse_contract_pages
+from test_table_diff_blitz import _pdf_page,_compare
+H=[(50,"STT"),(150,"Mô tả"),(300,"Đơn giá")]
+def doc(lines,page=1): return parse_contract_pages([_pdf_page(page,lines)],"PDF_DIGITAL")
+def docs(pages): return parse_contract_pages([_pdf_page(i+1,l) for i,l in enumerate(pages)],"PDF_DIGITAL")
+def grids(d): return [g for n in d["nodes"] for g in n["table_grids"]]
+def show(name,old,new):
+    go,gn=grids(old),grids(new)
+    out=[]
+    try:
+        for d in _compare(old,new):
+            out.append((d["table_status"],[(r.get("status") or r.get("row_status"),len(r["cell_diffs"]),r.get("severity")) for r in d["rows"]]))
+    except Exception as e: out.append(repr(e))
+    print(f"{name}: grids old={[len(g['rows']) for g in go]} new={[len(g['rows']) for g in gn]} diffs={out}")
+
+exec
+/usr/bin/zsh -lc 'git diff --stat 2b1bb6b 1b63fca -- app tests && ls -l experiments/blitz/results/candidate-t10.md && for f in AGENTS.md app/AGENTS.md app/parsers/AGENTS.md tests/AGENTS.md; do if test -f "$f"; then cat "$f"; fi; done' in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+ app/engines/table_diff.py      |  33 ++++--
+ app/parsers/contract_parser.py | 223 +++++++++++++++++++++++++++++++++--------
+ tests/test_table_diff_t10.py   | 151 ++++++++++++++++++++++++++++
+ 3 files changed, 358 insertions(+), 49 deletions(-)
+-rw-rw-r-- 1 truien truien 3321 Dec  4 05:04 experiments/blitz/results/candidate-t10.md
+
+exec
+/usr/bin/zsh -lc "sed -n '1,110p' app/parsers/contract_parser.py; sed -n '1,75p' tests/test_table_diff_blitz.py; rg -n 'def build_result' tests app; rg -n 'TestClient|real_contracts_h4' tests/test_table_diff*.py tests/test_layout_cleaner.py tests/test_contract_parser*.py tests/test_unified_document.py tests/test_*align*.py tests/test_change_evidence.py; sed -n '435,530p' experiments/blitz/run_eval.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+"""Phân đoạn hợp đồng tiếng Việt thành cây PREAMBLE / ARTICLE / CLAUSE / PARAGRAPH / SIGNATURE.
+
+Máy trạng thái duyệt các dòng không trắng, không bị mask. Mỗi dòng thuộc đúng một node;
+khi không chắc một dòng là đầu mục, giữ nó trong node đang mở và gắn cảnh báo.
+Quy tắc: docs/implementation/reviews/phase-b1/round3-consensus.md.
+"""
+
+from bisect import bisect_left, bisect_right
+import re
+from statistics import median
+
+from app.engines.similarity import body_start
+from app.extractors.layout_cleaner import (EDGE_ZONE_RATIO, QUALITY_WARNINGS, REVIEW_PAGE_WARNINGS, clean_layout,
+                                           recognition_text)
+
+
+# Số hiệu dài hơn mức này không phải đầu mục (và không bao giờ được đổi sang int).
+MAX_NUMBER_DIGITS = 6
+INDENT_TOLERANCE = 4.0
+MAX_PARSE_TABLE_CELLS = 4_000
+MAX_PARAGRAPH_BOUNDARIES = 256
+
+ARTICLE = re.compile(r"^(?P<word>Điều|ĐIỀU)[ \t]+(?P<number>[0-9]+[a-zA-Z]?|[IVXLCDM]+)(?!\w|\.[0-9])(?P<rest>.*)$")
+EXPLICIT_CLAUSE = re.compile(r"^(?P<word>Khoản|KHOẢN)[ \t]+(?P<number>[0-9]+)(?!\w|\.[0-9])(?P<rest>.*)$")
+SECTION = re.compile(
+    r"^(?P<word>PHẦN|Phần|CHƯƠNG|Chương|PHỤ LỤC|Phụ lục)[ \t]+(?P<number>[0-9]+|[IVXLCDM]+)(?!\w|\.[0-9])(?P<rest>.*)$"
+)
+SIMPLE_CLAUSE = re.compile(r"^(?P<number>[0-9]+)(?P<delim>[.)])(?P<sep>[ \t]*)(?P<body>\S.*)$")
+DOTTED_CLAUSE = re.compile(r"^(?P<prefix>[0-9]+)\.(?P<number>[0-9]+)(?![0-9]|\.[0-9])(?P<delim>\.?)(?P<sep>[ \t]*)(?P<body>\S.*)$")
+POINT = re.compile(r"^(?:[a-zđ][.)]|[0-9]+(?:\.[0-9]+){2,}\.?)[ \t]")
+SIGNATURE = re.compile(r"^ĐẠI DIỆN\b")
+ROMAN = re.compile(r"M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})")
+# Possessive quantifiers eliminate ReDoS backtracking on adversarial whitespace runs (M4 §1.1).
+DELIMITED_REST = re.compile(r"^[ \t]*+[.:\-–—][ \t]*+(?P<title>.*)$")
+CURRENCY_START = re.compile(r"^(?:USD|VND|VNĐ|VNÐ|EUR|JPY|GBP|AUD|SGD|CNY|RMB)\b|^%")
+NO_SPACE_CURRENCY_START = re.compile(r"^(?:USD|VND|VNĐ|VNÐ|EUR|JPY|GBP|AUD|SGD|CNY|RMB|Đồng|đồng)(?![\w])|^%")
+NO_SPACE_FILE_EXT = re.compile(r"^(?:PDF|DOC|DOCX|XLS|XLSX|JPG|PNG|TXT|XML|CSV|ZIP)(?:$|[\s.,;:!?)\]}'\"/-])")
+DANGLING_WORD = re.compile(r"\b(?:khoản|điều|mục|phần|chương|điểm|tại|theo|của|và|hoặc)$", re.IGNORECASE)
+ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+OPENING_MARKS = "([\"'“‘«"
+CLOSING_MARKS = ")]\"'”’»"
+TERMINAL_MARKS = (".", ";", ":", "!", "?", "…")
+
+_VI_ABBREVIATIONS = frozenset({
+    "tp.", "q.", "p.", "tnhh.", "cp.", "v.v.", "stt.", "số.",
+    "mr.", "ms.", "mrs.", "dr.", "qđ.", "nđ.", "tt.", "blds.",
+})
+_INLINE_HEADING_DELIMS = (": ", " — ", " – ", ". ")
+_UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+_MD_TABLE_SEP = re.compile(r"^[\s|:-]+$")
+_SIG_GRID_CUES = re.compile(
+    r"(?:đại\s+diện\s+bên|\bbên\s+[ab]\b|ký,\s*ghi\s+rõ\s+họ\s+tên|tổng\s+giám\s+đốc|\bgiám\s+đốc\b)",
+    re.I,
+)
+_TABLE_HEADER_LEXEMES = frozenset({
+    "stt", "mã", "tên", "hạng mục", "mô tả", "đơn vị", "đvt", "số lượng", "sl",
+    "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
+    "item", "code", "description", "unit", "qty", "quantity", "price", "amount", "total", "notes",
+})
+
+_GEOMETRY_HEADER_LEXEMES = _TABLE_HEADER_LEXEMES | {
+    "tt", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
+    "nội dung", "danh mục", "thông số", "tiêu chí", "mức độ", "tài liệu",
+    "minh chứng", "bảo hành", "chiết khấu", "thuế", "xuất xứ", "địa điểm",
+    "ngày", "tổng mức",
+}
+_COL_INDEX_CELL_RE = re.compile(r"^\(?\s*0*(?P<num>\d+)\s*\)?(?:\s*=\s*\S+)?$")
+_SINGLE_COL_HEADING_BREAK_RE = re.compile(
+    r"^(?:[A-Z][.)]\s+\S|[IVX]+[.)]\s+\S|(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM)\b)"
+)
+_GEOM_NUM_CELL_RE = re.compile(
+    r"^(?:[+\-−–]?\s*\d+(?:[.,\s]\d+)*(?:\s*[%‰])?|\(\s*\d+(?:[.,\s]\d+)*(?:\s*[%‰])?\s*\))$"
+)
+_GROUP_HEADING_RE = re.compile(
+    r"^(?:[A-Z][.)]\s+\S|[IVX]+[.)]\s+\S|\d+[.)]\s+[A-ZÀ-Ỹ]|"
+    r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+)
+_SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
+_TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+_SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+
+
+def _matches_geometry_header(text: str) -> bool:
+    s = " ".join(text.casefold().split())
+    if not s:
+        return False
+    if s in _GEOMETRY_HEADER_LEXEMES:
+        return True
+    for lex in _GEOMETRY_HEADER_LEXEMES:
+        if (
+            s.startswith(lex + " ")
+            or s.startswith(lex + "(")
+            or s.startswith(lex + ".")
+            or s.startswith(lex + "[")
+            or s.startswith(lex + ":")
+        ):
+            return True
+    return False
+
+
+def _is_col_index_row_spans(row_obj: dict, own_text: str) -> bool:
+    cells = row_obj.get("cells") or ()
+    if len(cells) < 3:
+        return False
+    for idx, cell in enumerate(cells, start=1):
+        spans = [cell["span"], *cell.get("continuation_spans", ())]
+        txt = " ".join(own_text[sp["start"]:sp["end"]].strip() for sp in spans).strip()
+        m = _COL_INDEX_CELL_RE.fullmatch(txt)
+        if not m or int(m.group("num")) != idx:
+            return False
+"""Regression cases for the BLITZ table-diff failure modes."""
+
+from app.engines.compact_alignment import build_result
+from app.parsers.contract_parser import parse_contract_pages
+from app.schemas.alignment import StructuredComparisonResponse, serialize_structured_response
+
+
+def _pdf_page(number, lines):
+    text, boxes, words = [], [], []
+    for y, cells in lines:
+        parts = []
+        for x, cell in cells:
+            for token in cell.split():
+                end = x + 5 * len(token)
+                parts.append((token, x, end))
+                x = end + 3
+        text.append(" ".join(token for token, _, _ in parts))
+        boxes.append({"x0": parts[0][1], "x1": parts[-1][2], "top": y, "bottom": y + 10})
+        words.append(parts if len(cells) > 1 else None)
+    return {"page_number": number, "text": "\n".join(text), "width": 600, "height": 800,
+            "line_boxes": boxes, "line_words": words}
+
+
+def _compare(old, new):
+    result = build_result(old, new)
+    serialize_structured_response(StructuredComparisonResponse.model_validate(result))
+    return [diff for pair in result["alignments"] for diff in pair.get("table_diffs", ())]
+
+
+def _text(text):
+    return parse_contract_pages([{"page_number": 1, "text": text}], "PLAIN_TEXT")
+
+
+def test_geometry_preserves_columns_through_blanks_and_wrapping():
+    def document(wrapped, price):
+        lines = [(100, [(50, "Điều 1. Bảng giá")]),
+                 (120, [(50, "Mã"), (150, "Mô tả"), (300, "Đơn giá")]),
+                 (140, [(50, "A1"), (150, "Khay tre"), (300, "100")]),
+                 (160, [(50, "A2"), (300, "200")]),
+                 (180, [(50, "A3"), (150, "Khay" if wrapped else "Khay gốm"), (300, price)])]
+        if wrapped:
+            lines.append((190, [(150, "gốm")]))
+        lines.append((210, [(50, "A4"), (150, "Hộp mây"), (300, "400")]))
+        return parse_contract_pages([_pdf_page(1, lines)], "PDF_DIGITAL")
+
+    old, new = document(False, "300"), document(True, "350")
+    for document_tree in (old, new):
+        grid, = document_tree["nodes"][0]["table_grids"]
+        assert len(grid["rows"]) == 5
+        blank = grid["rows"][2]["cells"][1]["span"]
+        assert blank["start"] == blank["end"]
+    diff, = _compare(old, new)
+    changed = [cell for row in diff["rows"] for cell in row["cell_diffs"]]
+    assert [(cell["col_index_old"], cell["col_index_new"]) for cell in changed] == [(2, 2)]
+
+
+def test_grouped_header_aligns_reordered_columns_by_leaf_label():
+    old = _text("Điều 1. Bảng giá\n| 2025 |  |  |\nMã | Đơn giá | Số lượng\nA1 | 100 | 2\nA2 | 120 | 4")
+    new = _text("Điều 1. Bảng giá\n| 2025 |  |  |\nMã | Số lượng | Đơn giá\nA1 | 3 | 110\nA2 | 5 | 130")
+
+    diff, = _compare(old, new)
+    assert diff["has_header"]
+    assert [(col["old_col"], col["new_col"]) for col in diff["columns"]] == [(0, 0), (1, 2), (2, 1)]
+    assert len(diff["rows"]) == 2
+    assert all(len(row["cell_diffs"]) == 2 for row in diff["rows"])
+
+
+def test_repeated_page_header_keeps_a_row_moved_across_the_break():
+    def document(first, second):
+        header = [(50, "Mã"), (150, "Mô tả"), (300, "Đơn giá")]
+        data = {"A1": ("Khay", "100"), "A2": ("Cốc", "200"),
+                "A3": ("Hộp", "300"), "A4": ("Bình", "400")}
+
+        def rows(keys):
+            return [(140 + 20 * i, [(50, key), (150, data[key][0]), (300, data[key][1])])
+app/engines/compact_alignment.py:506:def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False, diff_max_gap_steps=None):
+tests/test_change_evidence.py:11:from fastapi.testclient import TestClient
+tests/test_change_evidence.py:325:    with TestClient(app) as client:
+tests/test_unified_document.py:9:from fastapi.testclient import TestClient
+tests/test_unified_document.py:402:    client = TestClient(app)
+tests/test_unified_document.py:575:    client = TestClient(app)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tree", type=Path, required=True)
+    parser.add_argument("--label")
+    parser.add_argument("--dev-only", action="store_true", help="run only pairs with holdout: false")
+    parser.add_argument("--max-pair", type=int, help="run only pairs at or below this numeric fixture prefix")
+    parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
+    parser.add_argument("--timeout", type=float, default=90)
+    parser.add_argument("--scorer-version", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    tree = args.tree.resolve()
+    if not (tree / "app" / "core" / "jobs.py").is_file():
+        parser.error(f"missing app/core/jobs.py in {tree}")
+    if args.worker:
+        worker(args.worker, tree, args.scorer_version)
+        return
+    if not args.label or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.label):
+        parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
+    paths = sorted((ROOT / "ground_truth").glob("*.json"))
+    if args.max_pair is not None:
+        paths = [path for path in paths if (prefix := path.stem.partition("-")[0]).isdigit()
+                 and int(prefix) <= args.max_pair]
+    if args.dev_only:
+        paths = [path for path in paths if not load_truth(path)["holdout"]]
+    if not paths:
+        parser.error("no ground truth files found; run gen_pairs.py first")
+    pairs = [run_pair(path, tree, args.timeout, args.scorer_version) for path in paths]
+    revision = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], cwd=ROOT,
+                              text=True, capture_output=True)
+    result = {"schema_version": 1, "scorer_version": args.scorer_version, "label": args.label, "tree": str(tree),
+              "git_head": revision.stdout.strip() if revision.returncode == 0 else None,
+              "aggregate": {split: aggregate(subset) for split, subset in (
+                  ("all", pairs), ("dev", [p for p in pairs if not p["holdout"]]),
+                  ("holdout", [p for p in pairs if p["holdout"]]))}, "pairs": pairs}
+    visible_pairs = [p for p in pairs if not p["holdout"]] if args.aggregate_holdout else pairs
+    result["pairs"] = visible_pairs
+    output = ROOT / "results"
+    output.mkdir(exist_ok=True)
+    (output / f"{args.label}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    summary = render_summary(args.label, visible_pairs)
+    if args.aggregate_holdout:
+        summary += "\n| Split | Precision | Recall | F1 |\n| --- | ---: | ---: | ---: |\n"
+        for split in ("dev", "holdout"):
+            m = result["aggregate"][split]["micro"]
+            summary += f"| {split} | {m['precision']:.6f} | {m['recall']:.6f} | {m['f1']:.6f} |\n"
+    (output / f"{args.label}.md").write_text(summary, encoding="utf-8")
+    print(summary, end="")
+
+
+if __name__ == "__main__":
+    main()
+
+exec
+/usr/bin/zsh -lc 'baseline=$(mktemp -d /tmp/contractdiff-t11-pre-t10.XXXXXX) && git archive 2b1bb6b app tests | tar -x -C "$baseline" && print -r -- "$baseline" && scratch=/tmp/claude-1000/s/042016737737/scratchpad/rv2 && for tree in "$PWD" "$baseline"; do for repro in s5 s5c g2 g3 b; do R="$tree" PYTHONPATH="$tree" /home/truien/contract-diff/.venv/bin/python -B "$scratch/$repro.py"; done; done' in /home/truien/contract-diff-table-diff
+ succeeded in 1309ms:
+/tmp/contractdiff-t11-pre-t10.5as492
+table statuses [['UNCHANGED', 'UNCHANGED']]
+{'old_node_id': 'n0001', 'new_node_id': 'n0001', 'node_type': 'PARAGRAPH', 'alignment_stage': 'STAGE1_BLOCK', 'category': 'MODIFIED', 'parent_status': 'None', 'parent_changed': 'None', 'similarity_score': '0.8772841961287025', 'alignment_confidence': '0.8772841961287025', 'second_best_gap': '0.8772841961287025', 'alternative_candidates': '[]', 'warnings': "['UNEXPLAINED_NUMBER_CHANGE']", 'needs_review': 'True', 'change_types': "['CONTENT_MODIFIED']", 'label_change': 'None', 'word_changes': "[{'type': 'replace', 'old_span': {'start': 45, 'end': 48}, 'new_span': {'start': 45, 'end': 48}}]", 'old_entities': '[]', 'new_entities': '[]', 'entity_deltas': '[]', 'semantic_signals': "['TEXT_EDIT']", 'review_priority': 'MEDIUM', 'review_reasons': "['TEXT_EDIT', 'UNEXPLAINED_NUMBER_CHANGE']"}
+True ['NO_STRUCTURE_DETECTED', 'UNEXPLAINED_NUMBER_CHANGE']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 300\nTrang 2/5']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 350\nTrang 2/5']
+desc 20 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 13 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 14 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 15 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 13 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 14 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 15 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+two 20 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 13 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 14 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 15 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 13 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 14 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 15 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+desc 20 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 13 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 14 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 15 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 13 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 14 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 15 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+two 20 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 13 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 14 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 15 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 13 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 14 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 15 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+13 delete 1a row [5] [[('MODIFIED', [(None, None, None), (None, None, None)])]]
+13 1a 250->260 [5] [[('MODIFIED', [(None, None, None)])]]
+13 1a 250->-250 [5] [[('MODIFIED', [(None, None, None)])]]
+15 delete 1a row [5] [[('MODIFIED', [(None, None, None), (None, None, None)])]]
+15 1a 250->260 [5] [[('MODIFIED', [(None, None, None)])]]
+15 1a 250->-250 [5] [[('MODIFIED', [(None, None, None)])]]
+-- delete table1 row A1 (table1 has 2->1 rows)
+del t1 A1: grids old=[5] new=[4] diffs=[('COMPLETE', [('DELETED', 0, None), ('UNCHANGED', 0, None), ('UNCHANGED', 0, None), ('UNCHANGED', 0, None)])]
+COMPLETE [('DELETED', []), ('UNCHANGED', []), ('UNCHANGED', []), ('UNCHANGED', [])]
+-- del t2 A1
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', []), ('DELETED', []), ('UNCHANGED', [])]
+-- t1 price change & t2 desc change
+COMPLETE [('MODIFIED', [(None, None)]), ('UNCHANGED', []), ('UNCHANGED', []), ('MODIFIED', [(None, None)])]
+-- swap: t2 row moved to t1?
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', []), ('UNCHANGED', []), ('UNCHANGED', [])]
+table statuses [['UNCHANGED', 'UNCHANGED', 'MODIFIED']]
+{'old_node_id': 'n0001', 'new_node_id': 'n0001', 'node_type': 'PARAGRAPH', 'alignment_stage': 'STAGE1_BLOCK', 'category': 'MODIFIED', 'parent_status': 'None', 'parent_changed': 'None', 'similarity_score': '0.8772841961287025', 'alignment_confidence': '0.8772841961287025', 'second_best_gap': '0.8772841961287025', 'alternative_candidates': '[]', 'warnings': "['UNEXPLAINED_NUMBER_CHANGE']", 'needs_review': 'True', 'change_types': "['CONTENT_MODIFIED']", 'label_change': 'None', 'word_changes': "[{'type': 'replace', 'old_span': {'start': 45, 'end': 48}, 'new_span': {'start': 45, 'end': 48}}]", 'old_entities': '[]', 'new_entities': '[]', 'entity_deltas': '[]', 'semantic_signals': "['TEXT_EDIT']", 'review_priority': 'HIGH', 'review_reasons': "['TEXT_EDIT', 'UNEXPLAINED_NUMBER_CHANGE']"}
+True ['NO_STRUCTURE_DETECTED', 'UNEXPLAINED_NUMBER_CHANGE']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 300\nTrang 2/5']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 350\nTrang 2/5']
+desc 20 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 13 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 20 14 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 20 15 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 13 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 14 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 15 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+two 20 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 13 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 20 14 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 20 15 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 13 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 14 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 15 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+desc 20 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 20 13 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 20 14 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 20 15 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 12 [5] [['1', 'Khay|Phụ kiện đi kèm', '100'], ['2', 'Cốc', '200']]
+desc 25 13 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 14 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+desc 25 15 [6] [['1', 'Khay', '100'], ['', 'Phụ kiện đi kèm', '']]
+two 20 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 20 13 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 20 14 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 20 15 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 12 [5] [['1|1a', 'Khay', '100|250'], ['2', 'Cốc', '200']]
+two 25 13 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 14 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+two 25 15 [6] [['1', 'Khay', '100'], ['1a', '', '250']]
+13 delete 1a row [6] [[('DELETED', [])]]
+13 1a 250->260 [6] [[('DELETED', []), ('ADDED', [])]]
+13 1a 250->-250 [6] [[('DELETED', []), ('ADDED', [])]]
+15 delete 1a row [6] [[('DELETED', [])]]
+15 1a 250->260 [6] [[('DELETED', []), ('ADDED', [])]]
+15 1a 250->-250 [6] [[('DELETED', []), ('ADDED', [])]]
+-- delete table1 row A1 (table1 has 2->1 rows)
+del t1 A1: grids old=[3, 3] new=[2, 3] diffs=[('COMPLETE', [('DELETED', 0, None), ('UNCHANGED', 0, None)]), ('COMPLETE', [('UNCHANGED', 0, None), ('UNCHANGED', 0, None)])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', [])]
+-- del t2 A1
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', [])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+-- t1 price change & t2 desc change
+COMPLETE [('MODIFIED', [(None, None)]), ('UNCHANGED', [])]
+COMPLETE [('UNCHANGED', []), ('MODIFIED', [(None, None)])]
+-- swap: t2 row moved to t1?
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', []), ('ADDED', [])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+
+exec
+/usr/bin/zsh -lc "cat > tests/test_table_diff_t11.py <<'EOF'
+\"\"\"Regression coverage for PDF table boundaries and physical rows.\"\"\"
+
+import pytest
+
+from test_table_diff_blitz import _compare, build_result
+from test_table_diff_t10 import HEADER, _document, _grids
+
+
+def _row(y, key, description, price):
+    return y, [(50, key), (150, description), (300, price)]
+
+
+@pytest.mark.parametrize(\"label,x,dy\", [
+    (\"Trang 2/5\", 500, 3),
+    (\"Cộng 600\", 400, 0),
+    (\"Kiểm tra\", 250, 2),
+])
+def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+    def document(price):
+        return _document([
+            (100, HEADER),
+            _row(120, \"1\", \"Khay\", \"100\"),
+            _row(140, \"2\", \"Cốc\", \"200\"),
+            _row(160, \"3\", \"Hộp\", price),
+            (160 + dy, [(x, label)]),
+        ])
+
+    old, new = document(\"300\"), document(\"350\")
+    for parsed in (old, new):
+        grid, = _grids(parsed)
+        assert grid[\"col_count\"] == 3
+        assert len(grid[\"rows\"]) == 4
+    diff, = _compare(old, new)
+    assert [row[\"status\"] for row in diff[\"rows\"]] == [\"UNCHANGED\", \"UNCHANGED\", \"MODIFIED\"]
+    cell, = diff[\"rows\"][-1][\"cell_diffs\"]
+    assert (cell[\"col_index_old\"], cell[\"col_index_new\"]) == (2, 2)
+    assert build_result(old, new)[\"alignments\"][0][\"review_priority\"] == \"HIGH\"
+
+
+def _closely_spaced_rows(dy, detail):
+    y = 120 + (dy if detail else 0)
+    return _document([
+        (100, HEADER),
+        _row(120, \"1\", \"Khay\", \"100\"),
+        *([(y, detail)] if detail else []),
+        _row(y + 20, \"2\", \"Cốc\", \"200\"),
+        _row(y + 40, \"3\", \"Hộp\", \"300\"),
+        _row(y + 60, \"4\", \"Bình\", \"400\"),
+    ])
+
+
+@pytest.mark.parametrize(\"dy\", [13, 15])
+@pytest.mark.parametrize(\"new_price,statuses\", [
+    (None, [\"DELETED\"]),
+    (\"260\", [\"DELETED\", \"ADDED\"]),
+    (\"-250\", [\"DELETED\", \"ADDED\"]),
+])
+def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+    old = _closely_spaced_rows(dy, [(50, \"1a\"), (300, \"250\")])
+    new = _closely_spaced_rows(dy, [(50, \"1a\"), (300, new_price)] if new_price else [])
+    diff, = _compare(old, new)
+    assert diff[\"rows\"][0][\"status\"] == \"UNCHANGED\"
+    assert [row[\"status\"] for row in diff[\"rows\"] if row[\"status\"] "'!= "UNCHANGED"] == statuses
+    grid, = _grids(old)
+    assert len(grid["rows"]) == 6
+
+
+@pytest.mark.parametrize("detail", [
+    [(50, "1a")],
+    [(150, "Phụ kiện"), (300, "250")],
+])
+def test_tight_sparse_row_with_own_key_or_price_is_kept(detail):
+    grid, = _grids(_closely_spaced_rows(14, detail))
+    assert len(grid["rows"]) == 6
+    assert all("continuation_spans" not in cell for cell in grid["rows"][1]["cells"])
+
+
+def _panels(captions, keys, price="400"):
+    header = [(50, "Mã"), *HEADER[1:]]
+    return _document([
+        (100, header),
+        _row(120, "A1", "Khay", "100"),
+        _row(140, "A2", "Cốc", "200"),
+        *[(160 + i * 20, [(50, caption)]) for i, caption in enumerate(captions)],
+        (200, header),
+        _row(220, keys[0], "Hộp", "300"),
+        _row(240, keys[1], "Bình", price),
+    ])
+
+
+@pytest.mark.parametrize("captions,keys,joined", [
+    (["Bảng B: phụ lục"], ("A1", "A2"), False),
+    (["Phụ lục B"], ("A3", "A4"), False),
+    (["B. Đợt giao hàng"], ("A3", "A4"), False),
+    (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+    (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+    ([], ("A1", "A2"), False),
+    (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+    (["(tiếp theo)"], ("A3", "A4"), True),
+])
+def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+    old, new = _panels(captions, keys), _panels(captions, keys, "450")
+    assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+    diffs = _compare(old, new)
+    assert len(diffs) == (1 if joined else 2)
+    assert [[row["status"] for row in diff["rows"]] for diff in diffs] == (
+        [["UNCHANGED", "UNCHANGED", "UNCHANGED", "MODIFIED"]] if joined
+        else [["UNCHANGED", "UNCHANGED"], ["UNCHANGED", "MODIFIED"]]
+    )
+EOF
+/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff_t11.py' in /home/truien/contract-diff-table-diff
+ exited 1 in 225ms:
+FFFFFFFFFFFFFFF....                                                      [100%]
+=================================== FAILURES ===================================
+_ test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[Trang 2/5-500-3] _
+
+label = 'Trang 2/5', x = 500, dy = 3
+
+    @pytest.mark.parametrize("label,x,dy", [
+        ("Trang 2/5", 500, 3),
+        ("Cộng 600", 400, 0),
+        ("Kiểm tra", 250, 2),
+    ])
+    def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+        def document(price):
+            return _document([
+                (100, HEADER),
+                _row(120, "1", "Khay", "100"),
+                _row(140, "2", "Cốc", "200"),
+                _row(160, "3", "Hộp", price),
+                (160 + dy, [(x, label)]),
+            ])
+    
+        old, new = document("300"), document("350")
+        for parsed in (old, new):
+            grid, = _grids(parsed)
+            assert grid["col_count"] == 3
+>           assert len(grid["rows"]) == 4
+E           AssertionError: assert 3 == 4
+E            +  where 3 = len([{'span': {'start': 0, 'end': 17}, 'cells': [{'col_index': 0, 'span': {'start': 0, 'end': 3}}, {'col_index': 1, 'span'...col_index': 1, 'span': {'start': 31, 'end': 34}}, {'col_index': 2, 'span': {'start': 35, 'end': 38}}], 'row_index': 2}])
+
+tests/test_table_diff_t11.py:32: AssertionError
+_ test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[C\u1ed9ng 600-400-0] _
+
+label = 'Cộng 600', x = 400, dy = 0
+
+    @pytest.mark.parametrize("label,x,dy", [
+        ("Trang 2/5", 500, 3),
+        ("Cộng 600", 400, 0),
+        ("Kiểm tra", 250, 2),
+    ])
+    def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+        def document(price):
+            return _document([
+                (100, HEADER),
+                _row(120, "1", "Khay", "100"),
+                _row(140, "2", "Cốc", "200"),
+                _row(160, "3", "Hộp", price),
+                (160 + dy, [(x, label)]),
+            ])
+    
+        old, new = document("300"), document("350")
+        for parsed in (old, new):
+            grid, = _grids(parsed)
+            assert grid["col_count"] == 3
+>           assert len(grid["rows"]) == 4
+E           AssertionError: assert 3 == 4
+E            +  where 3 = len([{'span': {'start': 0, 'end': 17}, 'cells': [{'col_index': 0, 'span': {'start': 0, 'end': 3}}, {'col_index': 1, 'span'...col_index': 1, 'span': {'start': 31, 'end': 34}}, {'col_index': 2, 'span': {'start': 35, 'end': 38}}], 'row_index': 2}])
+
+tests/test_table_diff_t11.py:32: AssertionError
+_ test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[Ki\u1ec3m tra-250-2] _
+
+label = 'Kiểm tra', x = 250, dy = 2
+
+    @pytest.mark.parametrize("label,x,dy", [
+        ("Trang 2/5", 500, 3),
+        ("Cộng 600", 400, 0),
+        ("Kiểm tra", 250, 2),
+    ])
+    def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+        def document(price):
+            return _document([
+                (100, HEADER),
+                _row(120, "1", "Khay", "100"),
+                _row(140, "2", "Cốc", "200"),
+                _row(160, "3", "Hộp", price),
+                (160 + dy, [(x, label)]),
+            ])
+    
+        old, new = document("300"), document("350")
+        for parsed in (old, new):
+            grid, = _grids(parsed)
+            assert grid["col_count"] == 3
+>           assert len(grid["rows"]) == 4
+E           AssertionError: assert 3 == 4
+E            +  where 3 = len([{'span': {'start': 0, 'end': 17}, 'cells': [{'col_index': 0, 'span': {'start': 0, 'end': 3}}, {'col_index': 1, 'span'...col_index': 1, 'span': {'start': 31, 'end': 34}}, {'col_index': 2, 'span': {'start': 35, 'end': 38}}], 'row_index': 2}])
+
+tests/test_table_diff_t11.py:32: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[None-statuses0-13] ___
+
+dy = 13, new_price = None, statuses = ['DELETED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[None-statuses0-15] ___
+
+dy = 15, new_price = None, statuses = ['DELETED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[260-statuses1-13] ____
+
+dy = 13, new_price = '260', statuses = ['DELETED', 'ADDED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[260-statuses1-15] ____
+
+dy = 15, new_price = '260', statuses = ['DELETED', 'ADDED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[-250-statuses2-13] ___
+
+dy = 13, new_price = '-250', statuses = ['DELETED', 'ADDED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+___ test_tight_detail_row_is_independent_of_preceding_row[-250-statuses2-15] ___
+
+dy = 15, new_price = '-250', statuses = ['DELETED', 'ADDED']
+
+    @pytest.mark.parametrize("dy", [13, 15])
+    @pytest.mark.parametrize("new_price,statuses", [
+        (None, ["DELETED"]),
+        ("260", ["DELETED", "ADDED"]),
+        ("-250", ["DELETED", "ADDED"]),
+    ])
+    def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+        old = _closely_spaced_rows(dy, [(50, "1a"), (300, "250")])
+        new = _closely_spaced_rows(dy, [(50, "1a"), (300, new_price)] if new_price else [])
+        diff, = _compare(old, new)
+>       assert diff["rows"][0]["status"] == "UNCHANGED"
+E       AssertionError: assert 'MODIFIED' == 'UNCHANGED'
+E         
+E         - UNCHANGED
+E         + MODIFIED
+
+tests/test_table_diff_t11.py:62: AssertionError
+_________ test_tight_sparse_row_with_own_key_or_price_is_kept[detail0] _________
+
+detail = [(50, '1a')]
+
+    @pytest.mark.parametrize("detail", [
+        [(50, "1a")],
+        [(150, "Phụ kiện"), (300, "250")],
+    ])
+    def test_tight_sparse_row_with_own_key_or_price_is_kept(detail):
+        grid, = _grids(_closely_spaced_rows(14, detail))
+>       assert len(grid["rows"]) == 6
+E       AssertionError: assert 5 == 6
+E        +  where 5 = len([{'span': {'start': 0, 'end': 17}, 'cells': [{'col_index': 0, 'span': {'start': 0, 'end': 3}}, {'col_index': 1, 'span'...col_index': 1, 'span': {'start': 54, 'end': 58}}, {'col_index': 2, 'span': {'start': 59, 'end': 62}}], 'row_index': 4}])
+
+tests/test_table_diff_t11.py:74: AssertionError
+_________ test_tight_sparse_row_with_own_key_or_price_is_kept[detail1] _________
+
+detail = [(150, 'Phụ kiện'), (300, '250')]
+
+    @pytest.mark.parametrize("detail", [
+        [(50, "1a")],
+        [(150, "Phụ kiện"), (300, "250")],
+    ])
+    def test_tight_sparse_row_with_own_key_or_price_is_kept(detail):
+        grid, = _grids(_closely_spaced_rows(14, detail))
+>       assert len(grid["rows"]) == 6
+E       AssertionError: assert 5 == 6
+E        +  where 5 = len([{'span': {'start': 0, 'end': 17}, 'cells': [{'col_index': 0, 'span': {'start': 0, 'end': 3}}, {'col_index': 1, 'span'...col_index': 1, 'span': {'start': 64, 'end': 68}}, {'col_index': 2, 'span': {'start': 69, 'end': 72}}], 'row_index': 4}])
+
+tests/test_table_diff_t11.py:74: AssertionError
+_ test_same_page_repeated_header_respects_title_and_key_restart[captions0-keys0-False] _
+
+captions = ['Bảng B: phụ lục'], keys = ('A1', 'A2'), joined = False
+
+    @pytest.mark.parametrize("captions,keys,joined", [
+        (["Bảng B: phụ lục"], ("A1", "A2"), False),
+        (["Phụ lục B"], ("A3", "A4"), False),
+        (["B. Đợt giao hàng"], ("A3", "A4"), False),
+        (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+        (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+        ([], ("A1", "A2"), False),
+        (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+        (["(tiếp theo)"], ("A3", "A4"), True),
+    ])
+    def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+        old, new = _panels(captions, keys), _panels(captions, keys, "450")
+>       assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+E       assert [5] == [3, 3]
+E         
+E         At index 0 diff: 5 != 3
+E         Right contains one more item: 3
+E         Use -v to get more diff
+
+tests/test_table_diff_t11.py:103: AssertionError
+_ test_same_page_repeated_header_respects_title_and_key_restart[captions1-keys1-False] _
+
+captions = ['Phụ lục B'], keys = ('A3', 'A4'), joined = False
+
+    @pytest.mark.parametrize("captions,keys,joined", [
+        (["Bảng B: phụ lục"], ("A1", "A2"), False),
+        (["Phụ lục B"], ("A3", "A4"), False),
+        (["B. Đợt giao hàng"], ("A3", "A4"), False),
+        (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+        (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+        ([], ("A1", "A2"), False),
+        (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+        (["(tiếp theo)"], ("A3", "A4"), True),
+    ])
+    def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+        old, new = _panels(captions, keys), _panels(captions, keys, "450")
+>       assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+E       assert [5] == [3, 3]
+E         
+E         At index 0 diff: 5 != 3
+E         Right contains one more item: 3
+E         Use -v to get more diff
+
+tests/test_table_diff_t11.py:103: AssertionError
+_ test_same_page_repeated_header_respects_title_and_key_restart[captions2-keys2-False] _
+
+captions = ['B. Đợt giao hàng'], keys = ('A3', 'A4'), joined = False
+
+    @pytest.mark.parametrize("captions,keys,joined", [
+        (["Bảng B: phụ lục"], ("A1", "A2"), False),
+        (["Phụ lục B"], ("A3", "A4"), False),
+        (["B. Đợt giao hàng"], ("A3", "A4"), False),
+        (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+        (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+        ([], ("A1", "A2"), False),
+        (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+        (["(tiếp theo)"], ("A3", "A4"), True),
+    ])
+    def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+        old, new = _panels(captions, keys), _panels(captions, keys, "450")
+>       assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+E       assert [5] == [3, 3]
+E         
+E         At index 0 diff: 5 != 3
+E         Right contains one more item: 3
+E         Use -v to get more diff
+
+tests/test_table_diff_t11.py:103: AssertionError
+_ test_same_page_repeated_header_respects_title_and_key_restart[captions3-keys3-False] _
+
+captions = ['Danh Sách Phụ Kiện'], keys = ('A3', 'A4'), joined = False
+
+    @pytest.mark.parametrize("captions,keys,joined", [
+        (["Bảng B: phụ lục"], ("A1", "A2"), False),
+        (["Phụ lục B"], ("A3", "A4"), False),
+        (["B. Đợt giao hàng"], ("A3", "A4"), False),
+        (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+        (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+        ([], ("A1", "A2"), False),
+        (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+        (["(tiếp theo)"], ("A3", "A4"), True),
+    ])
+    def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+        old, new = _panels(captions, keys), _panels(captions, keys, "450")
+>       assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+E       assert [5] == [3, 3]
+E         
+E         At index 0 diff: 5 != 3
+E         Right contains one more item: 3
+E         Use -v to get more diff
+
+tests/test_table_diff_t11.py:103: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_table_diff_t11.py::test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[Trang 2/5-500-3]
+FAILED tests/test_table_diff_t11.py::test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[C\u1ed9ng 600-400-0]
+FAILED tests/test_table_diff_t11.py::test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit[Ki\u1ec3m tra-250-2]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[None-statuses0-13]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[None-statuses0-15]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[260-statuses1-13]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[260-statuses1-15]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[-250-statuses2-13]
+FAILED tests/test_table_diff_t11.py::test_tight_detail_row_is_independent_of_preceding_row[-250-statuses2-15]
+FAILED tests/test_table_diff_t11.py::test_tight_sparse_row_with_own_key_or_price_is_kept[detail0]
+FAILED tests/test_table_diff_t11.py::test_tight_sparse_row_with_own_key_or_price_is_kept[detail1]
+FAILED tests/test_table_diff_t11.py::test_same_page_repeated_header_respects_title_and_key_restart[captions0-keys0-False]
+FAILED tests/test_table_diff_t11.py::test_same_page_repeated_header_respects_title_and_key_restart[captions1-keys1-False]
+FAILED tests/test_table_diff_t11.py::test_same_page_repeated_header_respects_title_and_key_restart[captions2-keys2-False]
+FAILED tests/test_table_diff_t11.py::test_same_page_repeated_header_respects_title_and_key_restart[captions3-keys3-False]
+15 failed, 4 passed in 0.15s
+
+exec
+/usr/bin/zsh -lc "sed -i 's/(200, header),/(200 if captions else 160, header),/' tests/test_table_diff_t11.py
+/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff_t11.py -k 'keys5'" in /home/truien/contract-diff-table-diff
+ exited 1 in 160ms:
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_same_page_repeated_header_respects_title_and_key_restart[captions5-keys5-False] _
+
+captions = [], keys = ('A1', 'A2'), joined = False
+
+    @pytest.mark.parametrize("captions,keys,joined", [
+        (["Bảng B: phụ lục"], ("A1", "A2"), False),
+        (["Phụ lục B"], ("A3", "A4"), False),
+        (["B. Đợt giao hàng"], ("A3", "A4"), False),
+        (["Danh Sách Phụ Kiện"], ("A3", "A4"), False),
+        (["Bảng B", "Đợt giao hàng thứ hai"], ("A3", "A4"), False),
+        ([], ("A1", "A2"), False),
+        (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+        (["(tiếp theo)"], ("A3", "A4"), True),
+    ])
+    def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+        old, new = _panels(captions, keys), _panels(captions, keys, "450")
+>       assert [len(grid["rows"]) for grid in _grids(old)] == ([5] if joined else [3, 3])
+E       assert [5] == [3, 3]
+E         
+E         At index 0 diff: 5 != 3
+E         Right contains one more item: 3
+E         Use -v to get more diff
+
+tests/test_table_diff_t11.py:103: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_table_diff_t11.py::test_same_page_repeated_header_respects_title_and_key_restart[captions5-keys5-False]
+1 failed, 18 deselected in 0.09s
+
+codex
+The new tests reproduced all three regressions on T10. The Git metadata is read-only, so I used a source archive of `2b1bb6b` to verify the pre-T10 behavior. It kept the final price row, treated the `1a` row independently, and kept the captioned tables separate.
+apply patch
+patch: completed
+/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py
+diff --git a/app/parsers/contract_parser.py b/app/parsers/contract_parser.py
+index d2110c937bcb502401688e8cda019e772586491b..ee542629f1e46310d6cf425b32eb0315bb2f45d2
+--- a/app/parsers/contract_parser.py
++++ b/app/parsers/contract_parser.py
+@@ -76,6 +76,9 @@
+     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+ )
+ _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
++_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
++_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
++_TABLE_KEY_HEADERS = _TABLE_ORDINAL_HEADERS | {"mã", "mã hàng", "mã số", "code", "id", "sku"}
+ _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+ _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+ 
+@@ -750,7 +753,7 @@
+         a, b = node_lines[idx], node_lines[idx + 1]
+         left, right = a["bbox"], b["bbox"]
+         first, second = clusters.get(idx), clusters.get(idx + 1)
+-        if not first or not second or max(len(first), len(second)) < 2:
++        if not first or not second or min(len(first), len(second)) < 2:
+             return None
+         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+             return None
+@@ -882,11 +885,21 @@
+         for (col, span), part in zip(projected.items(), parts):
+             if col not in prev_cells:
+                 return None
++            cand_text = own_text[span["start"]:span["end"]].strip()
++            prev_span = prev_cells[col]
++            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
++            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
++                return None
++            if col == 0:
++                anchor_span = anchors[0][2]
++                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
++                if (_TABLE_ORDINAL_RE.fullmatch(cand_text) and _TABLE_ORDINAL_RE.fullmatch(prev_text)
++                        or label in _TABLE_KEY_HEADERS and _SHORT_CODE_RE.fullmatch(cand_text)):
++                    return None
+             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                 allow_summary_colspan = (
+                     (col + 1) not in prev_cells
+-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
++                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
+                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                 )
+                 if not allow_summary_colspan:
+@@ -895,8 +908,6 @@
+             col, span = next(iter(projected.items()))
+             cand_text = own_text[span["start"]:span["end"]].strip()
+             prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+-                return None
+             if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+                 return None
+             if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+@@ -1235,6 +1246,12 @@
+     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+     re.I,
+ )
++_TABLE_PANEL_TITLE_RE = re.compile(
++    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
++    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
++    re.I,
++)
++_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+ def _join_pdf_table_panels(
+@@ -1295,6 +1312,12 @@
+         except ValueError:
+             return False
+ 
++    def is_panel_caption(line):
++        caption = line["text"].strip()
++        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
++            return False
++        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
++
+     def append_panel(previous, grid, depth, mapping=None):
+         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+@@ -1346,13 +1369,19 @@
+                     and start_box["top"] - end_box["bottom"]
+                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                 )
++                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
+                 numbering_restarts = (
+-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
++                    key_label in _TABLE_ORDINAL_HEADERS
+                     and next_ord == "1" and prev_ord.isdigit()
+                     and (mapping is None or mapping[0] == 0)
+                 )
+-                if not numbering_restarts:
++                key_restarts = (
++                    repeated and key_label in _TABLE_KEY_HEADERS and next_ord and not sequential
++                    and any(ordinal(row).casefold() == next_ord.casefold() for row in previous["rows"])
++                )
++                if not numbering_restarts and not key_restarts:
+                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.
+
+exec
+/usr/bin/zsh -lc '/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff_t11.py tests/test_table_diff_t10.py' in /home/truien/contract-diff-table-diff
+ succeeded in 224ms:
+.............................                                            [100%]
+29 passed in 0.15s
+
+exec
+/usr/bin/zsh -lc "sed -n '300,327p' tests/test_change_evidence.py; sed -n '385,405p;553,578p' tests/test_unified_document.py; rg --files tests | rg 'parser|align|change_evidence' ; cat experiments/blitz/results/candidate-t10.md" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+    assert set(added_row.change_types) == {"ADDED", "SPLIT"}
+
+
+# ── 3. Zero-Length Opposite-Side Anchors & Wire-Exact Serializer (SDM-2) ─
+
+def test_zero_length_anchors_and_wire_exact_http_serialization():
+    """Insert emits old_anchor, delete emits new_anchor, replace omits both; HTTP wire == serializer."""
+    old = "Điều 1: Mở hộp\n1. Bên trông mẫu được mở hộp sau khi ghi sổ."
+    new = "Điều 1: Mở hộp\n1. Bên trông mẫu không được mở hộp ghi sổ."
+    res = compare_structured_texts(old, new)
+    clause = next(r for r in res["alignments"] if r["node_type"] == "CLAUSE")
+    ins = next(wc for wc in clause["word_changes"] if wc["type"] == "insert")
+    dels = next(wc for wc in clause["word_changes"] if wc["type"] == "delete")
+    assert isinstance(ins["old_anchor"], int) and ins.get("new_anchor") is None
+    assert isinstance(dels["new_anchor"], int) and dels.get("old_anchor") is None
+
+    # Replace opcodes MUST omit "old_anchor":null / "new_anchor":null on wire!
+    rep_old = "Điều 1: Giá\n1. Giá là 10 triệu đồng."
+    rep_new = "Điều 1: Giá\n1. Giá là 20 triệu đồng."
+    expected_bytes = serialize_structured_response(compare_structured_texts(rep_old, rep_new))
+    assert b'"old_anchor":null' not in expected_bytes
+    assert b'"new_anchor":null' not in expected_bytes
+    assert b'"label_change":null' not in expected_bytes
+    assert b'"relations":[]' not in expected_bytes
+
+    with TestClient(app) as client:
+        resp = client.post("/api/v1/comparisons/structured/text", json={"old_text": rep_old, "new_text": rep_new})
+        assert resp.status_code == 200
+    assert t_2500 < 0.5, f"2,500-line page_line_words too slow: {t_2500:.3f}s"
+    ratio = t_2500 / max(t_1250, 1e-4)
+    assert ratio <= 2.6, f"page_line_words doubling ratio looks super-linear: {ratio:.2f}x ({t_1250:.4f}s -> {t_2500:.4f}s)"
+    # Memory rule preserved: only line 0 (column-sized gap) retains tuples; prose lines stay None
+    assert out_2500[0] is not None and len(out_2500[0]) == 13
+    assert all(entry is None for entry in out_2500[1:])
+
+    # 3. Real 2,400-line single-page PDF (Claude F-M4-1 exact counterexample) -> HTTP 200 well under 30s
+    dense_pdf = _build_dense_single_page_pdf(n_lines=2400)
+    assert len(dense_pdf) < 250_000
+    t0 = time.monotonic()
+    pages = extract_pdf_lines(io.BytesIO(dense_pdf), max_pages=100, max_text_chars=500_000)
+    extract_elapsed = time.monotonic() - t0
+    assert len(pages) == 1
+    assert "LINE_GEOMETRY_UNAVAILABLE" not in pages[0]["warnings"]
+    assert extract_elapsed < 8.0, f"single 2,400-line PDF extract_pdf_lines too slow: {extract_elapsed:.2f}s"
+
+    client = TestClient(app)
+    t_http = time.monotonic()
+    resp = client.post(
+        "/api/v1/comparisons/structured/pdf",
+        for _ in range(3):
+            t0 = time.perf_counter()
+            out = page_line_words(boxes, words)
+            runs.append(time.perf_counter() - t0)
+            assert out is not None and out[1] is not None
+        return sorted(runs)[1]
+
+    _bench_overlap(200)  # warmup
+    t_2500 = _bench_overlap(2500)
+    t_5000 = _bench_overlap(5000)
+    assert t_2500 < 0.8, f"2,500-line overlapping tall-box page_line_words too slow: {t_2500:.3f}s"
+    ratio = t_5000 / max(t_2500, 1e-4)
+    assert ratio <= 2.5, f"Overlapping tall-box doubling ratio too high: {ratio:.2f}x ({t_2500:.4f}s -> {t_5000:.4f}s)"
+
+    # 3. Claude F-M4-2 real 3,200-line tall-glyph PDF -> HTTP 200 comfortably faster than base 17.5s!
+    tall_pdf = _build_overlapping_tall_glyph_pdf(n_lines=3200)
+    t_ext = time.monotonic()
+    pages = extract_pdf_lines(io.BytesIO(tall_pdf), max_pages=100, max_text_chars=500_000)
+    ext_elapsed = time.monotonic() - t_ext
+    assert len(pages) == 1
+    assert ext_elapsed < 8.0, f"Single tall-glyph PDF extract_pdf_lines too slow: {ext_elapsed:.2f}s"
+
+    client = TestClient(app)
+    t_http = time.monotonic()
+    resp = client.post(
+        "/api/v1/comparisons/structured/pdf",
+tests/test_alignment_evaluation.py
+tests/test_contract_parser.py
+tests/test_alignment_correctness.py
+tests/test_alignment_component_cache.py
+tests/test_alignment_schema.py
+tests/test_change_evidence.py
+tests/test_clause_aligner.py
+## candidate-t10
+
+| Pair | Split | Job | Verdict | Tables | Rows | Cols | Cell TP / FP / FN | F1 | Wall s | Peak MiB |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01-khoi-luong-tram-bom | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.56 | 64.5 |
+| 02-bao-gia-hvac | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.56 | 64.5 |
+| 03-tien-do-cau | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.58 | 64.6 |
+| 04-duong-ong | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.55 | 64.5 |
+| 05-bao-tri-dien | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.57 | 64.7 |
+| 06-holdout-mat-duong | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.56 | 64.7 |
+| 07-holdout-may-phat | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.55 | 64.6 |
+| 08-holdout-tien-do-xuong | dev | OK | FAIL | 3/3 | 32/32 | 20/20 | 70 / 2 / 0 | 0.986 | 0.57 | 64.6 |
+| 09-hieu-chuan | dev | OK | PASS | 1/1 | 4/4 | 3/3 | 0 / 0 / 0 | 0.000 | 0.26 | 61.8 |
+| 10-giao-nhan | dev | OK | PASS | 2/2 | 9/9 | 10/10 | 21 / 0 / 0 | 1.000 | 0.30 | 62.2 |
+| 11-du-tru-kho | dev | OK | FAIL | 4/4 | 12/14 | 16/16 | 2 / 0 / 0 | 1.000 | 0.45 | 63.5 |
+| 12-doi-soat | dev | OK | PASS | 4/4 | 12/12 | 25/25 | 28 / 0 / 0 | 1.000 | 0.36 | 62.3 |
+| 13-thiet-bi-do | dev | OK | PASS | 5/5 | 15/15 | 19/19 | 4 / 0 / 0 | 1.000 | 0.34 | 62.6 |
+| 14-lay-mau | dev | OK | PASS | 1/1 | 24/24 | 5/5 | 4 / 0 / 0 | 1.000 | 0.44 | 62.7 |
+| 15-ban-giao | dev | OK | PASS | 2/2 | 8/8 | 7/7 | 2 / 0 / 0 | 1.000 | 0.30 | 58.5 |
+| 16-nghiem-thu-vat-tu | dev | OK | PASS | 7/7 | 21/21 | 32/32 | 26 / 0 / 0 | 1.000 | 0.41 | 58.5 |
+| 17-lai-chau-ha-tang | dev | OK | PASS | 1/1 | 15/15 | 7/7 | 18 / 0 / 0 | 1.000 | 0.29 | 58.4 |
+| 18-lai-chau-vat-lieu | dev | OK | FAIL | 1/1 | 11/14 | 9/9 | 40 / 0 / 0 | 1.000 | 0.29 | 58.6 |
+| 19-lang-son-hoa-canh | dev | OK | PASS | 1/1 | 34/34 | 9/9 | 59 / 0 / 0 | 1.000 | 0.94 | 61.8 |
+| 20-lang-son-tieu-chi | dev | OK | FAIL | 1/1 | 4/5 | 4/4 | 9 / 3 / 2 | 0.783 | 0.28 | 57.9 |
+| 21-nghe-an-bao-gia-kiosk | dev | OK | PASS | 1/1 | 6/6 | 7/7 | 22 / 0 / 0 | 1.000 | 0.30 | 58.5 |
+| 22-nghe-an-chuc-nang-kiosk | dev | OK | PASS | 1/1 | 67/67 | 4/4 | 35 / 0 / 0 | 1.000 | 0.64 | 60.5 |
+| 23-khanh-hoa-chao-gia | dev | OK | FAIL | 1/1 | 3/5 | 9/9 | 12 / 18 / 14 | 0.429 | 0.25 | 58.1 |
+| 24-khanh-hoa-may-tinh | dev | OK | PASS | 1/1 | 47/47 | 3/3 | 16 / 0 / 0 | 1.000 | 0.40 | 59.3 |
+| 25-van-phong-pham | holdout | OK | PASS | 1/1 | 44/44 | 7/7 | 50 / 0 / 0 | 1.000 | 0.57 | 62.5 |
+| 26-hoa-chat-xet-nghiem | holdout | OK | FAIL | 1/1 | 35/51 | 10/10 | 59 / 61 / 12 | 0.618 | 0.68 | 63.3 |
+| 27-hang-hoa-sinh-pham | holdout | OK | FAIL | 1/1 | 32/33 | 13/13 | 82 / 0 / 2 | 0.988 | 0.77 | 65.1 |
+| 28-yeu-cau-ky-thuat-may-than | holdout | OK | FAIL | 1/1 | 26/31 | 4/4 | 23 / 13 / 6 | 0.708 | 0.44 | 59.1 |
+| 29-hang-hoa-cntt | holdout | OK | FAIL | 1/1 | 40/40 | 12/12 | 105 / 1 / 1 | 0.991 | 0.72 | 63.1 |
+| 30-thiet-bi-mang-noi-bo | holdout | OK | PASS | 1/1 | 15/15 | 6/6 | 39 / 0 / 0 | 1.000 | 0.32 | 59.1 |
+| 31-chi-phi-khac | holdout | OK | FAIL | 1/1 | 11/13 | 7/7 | 38 / 17 / 8 | 0.752 | 0.28 | 58.8 |
+| 32-may-tinh-xach-tay | holdout | OK | FAIL | 1/1 | 6/7 | 12/12 | 44 / 1 / 2 | 0.967 | 0.35 | 59.5 |
+
+exec
+/usr/bin/zsh -lc '/home/truien/contract-diff/.venv/bin/python -B experiments/blitz/run_eval.py --tree "$PWD" --label candidate-t11 --max-pair 32 --scorer-version 2 > /tmp/contractdiff-t11-eval.log' in /home/truien/contract-diff-table-diff
+exec
+/usr/bin/zsh -lc "/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff*.py tests/test_layout_cleaner.py tests/test_contract_parser*.py tests/test_unified_document.py tests/test_clause_aligner.py tests/test_alignment*.py tests/test_change_evidence.py -k 'not test_f_m4_1_page_line_words_subquadratic_and_2400_line_single_page_pdf and not test_f_m4_2_and_f_m4_3_overlapping_tall_boxes_exact_parity_and_real_tall_glyph_pdf and not test_zero_length_anchors_and_wire_exact_http_serialization'" in /home/truien/contract-diff-table-diff
+ succeeded in 3725ms:
+........................................................................ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 70%]
+........................................................................ [ 94%]
+..................                                                       [100%]
+=============================== warnings summary ===============================
+../contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/truien/contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+306 passed, 3 deselected, 1 warning in 3.48s
+
+exec
+/usr/bin/zsh -lc 'git diff -- app/parsers/contract_parser.py' in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+diff --git a/app/parsers/contract_parser.py b/app/parsers/contract_parser.py
+index d2110c9..ee54262 100644
+--- a/app/parsers/contract_parser.py
++++ b/app/parsers/contract_parser.py
+@@ -76,6 +76,9 @@ _GROUP_HEADING_RE = re.compile(
+     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+ )
+ _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
++_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
++_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
++_TABLE_KEY_HEADERS = _TABLE_ORDINAL_HEADERS | {"mã", "mã hàng", "mã số", "code", "id", "sku"}
+ _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+ _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+ 
+@@ -750,7 +753,7 @@ def _detect_pdf_geometry_runs(
+         a, b = node_lines[idx], node_lines[idx + 1]
+         left, right = a["bbox"], b["bbox"]
+         first, second = clusters.get(idx), clusters.get(idx + 1)
+-        if not first or not second or max(len(first), len(second)) < 2:
++        if not first or not second or min(len(first), len(second)) < 2:
+             return None
+         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+             return None
+@@ -882,11 +885,21 @@ def _detect_pdf_geometry_runs(
+         for (col, span), part in zip(projected.items(), parts):
+             if col not in prev_cells:
+                 return None
++            cand_text = own_text[span["start"]:span["end"]].strip()
++            prev_span = prev_cells[col]
++            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
++            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
++                return None
++            if col == 0:
++                anchor_span = anchors[0][2]
++                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
++                if (_TABLE_ORDINAL_RE.fullmatch(cand_text) and _TABLE_ORDINAL_RE.fullmatch(prev_text)
++                        or label in _TABLE_KEY_HEADERS and _SHORT_CODE_RE.fullmatch(cand_text)):
++                    return None
+             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                 allow_summary_colspan = (
+                     (col + 1) not in prev_cells
+-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
++                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
+                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                 )
+                 if not allow_summary_colspan:
+@@ -895,8 +908,6 @@ def _detect_pdf_geometry_runs(
+             col, span = next(iter(projected.items()))
+             cand_text = own_text[span["start"]:span["end"]].strip()
+             prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+-                return None
+             if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+                 return None
+             if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+@@ -1235,6 +1246,12 @@ _CONTINUATION_LINE = re.compile(
+     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+     re.I,
+ )
++_TABLE_PANEL_TITLE_RE = re.compile(
++    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
++    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
++    re.I,
++)
++_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+ def _join_pdf_table_panels(
+@@ -1295,6 +1312,12 @@ def _join_pdf_table_panels(
+         except ValueError:
+             return False
+ 
++    def is_panel_caption(line):
++        caption = line["text"].strip()
++        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
++            return False
++        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
++
+     def append_panel(previous, grid, depth, mapping=None):
+         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+@@ -1346,13 +1369,19 @@ def _join_pdf_table_panels(
+                     and start_box["top"] - end_box["bottom"]
+                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                 )
++                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
+                 numbering_restarts = (
+-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
++                    key_label in _TABLE_ORDINAL_HEADERS
+                     and next_ord == "1" and prev_ord.isdigit()
+                     and (mapping is None or mapping[0] == 0)
+                 )
+-                if not numbering_restarts:
++                key_restarts = (
++                    repeated and key_label in _TABLE_KEY_HEADERS and next_ord and not sequential
++                    and any(ordinal(row).casefold() == next_ord.casefold() for row in previous["rows"])
++                )
++                if not numbering_restarts and not key_restarts:
+                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.
+
+exec
+/usr/bin/zsh -lc "tail -12 /tmp/contractdiff-t11-eval.log; sed -n '1,100p' tests/test_table_diff_real.py; ls -l experiments/blitz/results/candidate-t10.json; git diff --check" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+"""Regressions for real tender tables and the BLITZ scorer."""
+
+from pathlib import Path
+
+import pytest
+
+from app.core.jobs import compare_structured_pdf_files
+from app.parsers.contract_parser import parse_contract_pages
+from experiments.blitz import run_eval
+from test_table_diff_blitz import _compare, _pdf_page
+
+
+def _truth(pair):
+    return run_eval.load_truth(next((run_eval.ROOT / "ground_truth").glob(f"{pair}-*.json")))
+
+
+def _compare_fixture(pair):
+    folder = run_eval.ROOT / "pairs" / _truth(pair)["pair"]
+    result = compare_structured_pdf_files(folder / "old.pdf", folder / "new.pdf")
+    diff, = (diff for alignment in result["alignments"] for diff in alignment.get("table_diffs", ()))
+    return result, diff
+
+
+def _cell_changes(result, diff):
+    texts = []
+    for side in ("old", "new"):
+        node, = (node for node in result[f"{side}_document"]["nodes"] if node.get("table_grids"))
+        texts.append(node["own_text"])
+    return {
+        tuple(text[cell[f"{side}_span"]["start"]:cell[f"{side}_span"]["end"]]
+              for side, text in zip(("old", "new"), texts))
+        for row in diff["rows"] for cell in row["cell_diffs"]
+    }
+
+
+def test_pdf_fragment_keeps_first_body_row_above_numeric_rows():
+    def parsed(spec):
+        return parse_contract_pages([_pdf_page(1, [
+            (80, [(50, "Ống dẫn"), (200, spec)]),
+            (100, [(50, "Vòng đệm"), (200, "10")]),
+            (120, [(50, "Khớp nối"), (200, "15")]),
+        ])], "PDF_DIGITAL")
+
+    diff, = _compare(parsed("Thép mạ"), parsed("Thép phủ"))
+    assert not diff["has_header"]
+    first, *rest = diff["rows"]
+    assert (first["old_row_index"], first["new_row_index"]) == (0, 0)
+    assert [(c["col_index_old"], c["col_index_new"]) for c in first["cell_diffs"]] == [(1, 1)]
+    assert all(row["status"] == "UNCHANGED" for row in rest)
+
+
+def test_repeated_panel_header_can_omit_column_numbering():
+    header = [(50, "STT"), (150, "Mô tả"), (300, "Đơn giá")]
+    index = [(50, "1"), (150, "2"), (300, "3")]
+    pages = [
+        _pdf_page(1, [(100, header), (120, index),
+                      (140, [(50, "1"), (150, "Khay"), (300, "100")]),
+                      (160, [(50, "2"), (150, "Hộp"), (300, "200")])]),
+        _pdf_page(2, [(100, header),
+                      (120, [(50, "3"), (150, "Cốc"), (300, "300")]),
+                      (140, [(50, "4"), (150, "Đĩa"), (300, "400")])]),
+    ]
+    parsed = parse_contract_pages(pages, "PDF_DIGITAL")
+    grid, = (grid for node in parsed["nodes"] for grid in node["table_grids"])
+    assert len(grid["panel_spans"]) == 2
+    assert len(grid["rows"]) == 6
+
+
+def test_specs_with_section_banners_keep_numeric_edits_on_the_same_row():
+    result, diff = _compare_fixture("24")
+    changes = _cell_changes(result, diff)
+    assert {("10", "12"), ("12", "16"), ("8GB (2 x 4GB)", "16GB (2 x 8GB)")} <= changes
+    assert ("HD (1366 x 768)", "FHD (1920 x 1080)") in changes
+    old_node, = (node for node in result["old_document"]["nodes"] if node.get("table_grids"))
+    banner = next(row for row in diff["rows"] if row["old_row_span"] and
+                  old_node["own_text"][row["old_row_span"]["start"]:row["old_row_span"]["end"]] == "Màn hình")
+    assert banner["new_row_span"] is not None
+    assert banner["cell_diffs"] == []
+
+
+def test_wrapped_rowspan_owns_its_text_and_steps_keep_their_group():
+    result, diff = _compare_fixture("22")
+    old_node, = (node for node in result["old_document"]["nodes"] if node.get("table_grids"))
+    old_grid, = old_node["table_grids"]
+    text = old_node["own_text"]
+    deleted = [row for row in diff["rows"] if row["status"] == "DELETED"]
+    step = "6. Công dân nộp hồ sơ thành công."
+    assert sum(text[r["old_row_span"]["start"]:r["old_row_span"]["end"]] == step for r in deleted) == 1
+    assert (step, "6. Công dân nhận mã theo dõi khi nộp hồ sơ thành công.") in _cell_changes(result, diff)
+    owner = next(row for row in old_grid["rows"] if row["cells"][0]["span"]["start"] < row["cells"][0]["span"]["end"]
+                 and text[row["cells"][0]["span"]["start"]:row["cells"][0]["span"]["end"]] == "13")
+    next_row = old_grid["rows"][owner["row_index"] + 1]
+    label, next_label = owner["cells"][1], next_row["cells"][1]
+    assert next_label["span"]["start"] == next_label["span"]["end"]
+    assert any(part["start"] > next_row["span"]["start"] for part in label["continuation_spans"])
+
+
+def test_distinct_columns_and_unobservable_row_identity_keep_structural_changes():
+    _, diff = _compare_fixture("23")
+    assert [(col["old_header"], col["new_header"], col["status"]) for col in diff["columns"]
+-rw-rw-r-- 1 truien truien 1337700 Dec  4 05:04 experiments/blitz/results/candidate-t10.json
+
+ succeeded in 14849ms:
+exec
+/usr/bin/zsh -lc "/home/truien/contract-diff/.venv/bin/python -B - <<'PY'
+import json
+from pathlib import Path
+root = Path(\"experiments/blitz/results\")
+old, new = [json.loads((root / f\"candidate-t{n}.json\").read_text()) for n in (10, 11)]
+for data in (old, new):
+    print(data[\"label\"], data[\"scorer_version\"], {split: data[\"aggregate\"][split][\"micro\"] for split in (\"dev\", \"holdout\")})
+print({k: v for k, v in new[\"pairs\"][0].items() if not isinstance(v, (list, dict))})
+for a,b in zip(old[\"pairs\"], new[\"pairs\"], strict=True):
+    print(a[\"pair\"], a.get(\"metrics\",{}).keys()) if a is old[\"pairs\"][0] else None
+PY
+tail -10 /tmp/contractdiff-t11-eval.log" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+candidate-t10 2 {'dev': {'tp': 858, 'fp': 37, 'fn': 16, 'precision': 0.958659217877095, 'recall': 0.9816933638443935, 'f1': 0.9700395703787451}, 'holdout': {'tp': 440, 'fp': 93, 'fn': 31, 'precision': 0.8255159474671669, 'recall': 0.9341825902335457, 'f1': 0.8764940239043825}}
+candidate-t11 2 {'dev': {'tp': 858, 'fp': 37, 'fn': 16, 'precision': 0.958659217877095, 'recall': 0.9816933638443935, 'f1': 0.9700395703787451}, 'holdout': {'tp': 436, 'fp': 103, 'fn': 35, 'precision': 0.8089053803339518, 'recall': 0.9256900212314225, 'f1': 0.8633663366336634}}
+{'success': True, 'job_wall_seconds': 0.24741341899971303, 'candidate_pairs': 4, 'expected_non_changes': 198, 'non_change_fp': 2, 'expected_formatting_only': 4, 'formatting_only_fp': 0, 'peak_rss_kib': 63976, 'pair': '01-khoi-luong-tram-bom', 'holdout': False, 'renderer': 'cairo', 'truth_sha256': '0468ca62b1376487cebaf34b8e483b12fc2638be801bd250a09dc3adf1557284', 'wall_seconds': 0.5335702079992188, 'pass': False}
+01-khoi-luong-tram-bom dict_keys([])
+| 23-khanh-hoa-chao-gia | dev | OK | FAIL | 1/1 | 3/5 | 9/9 | 12 / 18 / 14 | 0.429 | 0.29 | 59.8 |
+| 24-khanh-hoa-may-tinh | dev | OK | PASS | 1/1 | 47/47 | 3/3 | 16 / 0 / 0 | 1.000 | 0.40 | 61.0 |
+| 25-van-phong-pham | holdout | OK | PASS | 1/1 | 44/44 | 7/7 | 50 / 0 / 0 | 1.000 | 0.58 | 63.4 |
+| 26-hoa-chat-xet-nghiem | holdout | OK | FAIL | 1/1 | 35/51 | 10/10 | 59 / 61 / 12 | 0.618 | 0.69 | 64.2 |
+| 27-hang-hoa-sinh-pham | holdout | OK | FAIL | 1/1 | 32/33 | 13/13 | 82 / 0 / 2 | 0.988 | 0.79 | 66.2 |
+| 28-yeu-cau-ky-thuat-may-than | holdout | OK | FAIL | 1/1 | 19/31 | 4/4 | 19 / 23 / 10 | 0.535 | 0.44 | 60.9 |
+| 29-hang-hoa-cntt | holdout | OK | FAIL | 1/1 | 40/40 | 12/12 | 105 / 1 / 1 | 0.991 | 0.72 | 64.4 |
+| 30-thiet-bi-mang-noi-bo | holdout | OK | PASS | 1/1 | 15/15 | 6/6 | 39 / 0 / 0 | 1.000 | 0.33 | 60.6 |
+| 31-chi-phi-khac | holdout | OK | FAIL | 1/1 | 11/13 | 7/7 | 38 / 17 / 8 | 0.752 | 0.29 | 60.4 |
+| 32-may-tinh-xach-tay | holdout | OK | FAIL | 1/1 | 6/7 | 12/12 | 44 / 1 / 2 | 0.967 | 0.35 | 61.1 |
+
+exec
+/usr/bin/zsh -lc 'baseline=$(mktemp -d /tmp/contractdiff-t11-t10.XXXXXX) && git archive 1b63fca app | tar -x -C "$baseline" && print -r -- "$baseline"
+rg -n '"'28-|Pair 28|pair 28' experiments/blitz/results/layer_attribution_25-32.md
+rg -n 'continuation_pages|font_size' app/parsers/contract_parser.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+/tmp/contractdiff-t11-t10.d0L5LS
+13:| 28-yeu-cau-ky-thuat-may-than | 29 | 13 | 0 | 2 | 12 | 2 | 0 | 0 | 16 |
+29:| 28-yeu-cau-ky-thuat-may-than | 29 | 13 | 0 | 4 | 16 | 8 | 0 | 0 | 28 |
+119:| 28-yeu-cau-ky-thuat-may-than | 16 | 1 | 1 | 0 | 10 | 0 |
+132:| 28-yeu-cau-ky-thuat-may-than | 29 | 14 | 9 | 6 | 1 |
+148:| 28-yeu-cau-ky-thuat-may-than | old | 54 | 54 (100%) | 54 (100%) | 0  |
+149:| 28-yeu-cau-ky-thuat-may-than | new | 64 | 64 (100%) | 64 (100%) | 0  |
+169:| 28-yeu-cau-ky-thuat-may-than | old | 1/3 (multi-page spec) | 2 (2/0) | 27/27 | 2 | 2/2 | 54/54 | 0 | 0 |
+170:| 28-yeu-cau-ky-thuat-may-than | new | 1/3 (multi-page spec) | 2 (2/0) | 28/28 | 5 | 4/4 | 57/64 | 0 | 7 |
+187:| 28-yeu-cau-ky-thuat-may-than | 1/1 | {'COMPLETE': 1, 'REFUSED_IRREGULAR': 1} | 1/2 | {'eats_first_body_row': 0, 'header_row_kept_as_body': 0, 'ok': 1, 'unknown': 0} | 10/14/21 | 4/0/0 |
+201:- 28-yeu-cau-ky-thuat-may-than page={'old': 2, 'new': 2} old='Thời gian bảo hành: ≥ 24 tháng kể từ khi nghiệm thu thiết bị đưa vào sử dụng, Bên bán phải thực hiện bảo trì/hiệu' new='Thời gian bảo hành: ≥ 36 tháng kể từ khi nghiệm thu thiết bị đưa vào sử dụng, Bên bán phải thực hiện bảo trì/hiệu' addr_old=('spec', 'r25', 'req') addr_new=('spec', 'r25', 'req') -- new grid cell wrongtext: 'Thời gian bảo hành: ≥ 36 tháng kể từ khi nghiệm thu thiết bị đưa vào sử dụng, Bên bán phải thực hiện bảo trì/hiệu'
+208:- 28-yeu-cau-ky-thuat-may-than page={'old': 1, 'new': 1} old='Tay quay bơm máu: 01 Cái' new='Tay quay bơm máu: 02 Cái' addr_old=('spec', 'r12', 'req') addr_new=('spec', 'r12', 'req') -- REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired
+212:- 28-yeu-cau-ky-thuat-may-than page={'old': 1, 'new': 1} old='Nguồn điện cung cấp: 220V ±≤10%, 50/60Hz ±≤10%' new='Nguồn điện cung cấp: 220V ±≤5%, 50/60Hz ±≤5%' addr_old=('spec', 'r02', 'req') addr_new=('spec', 'r02', 'req') -- row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)
+217:- 28-yeu-cau-ky-thuat-may-than page=None old=None new='ứng' addr_old=None addr_new=('spec', '@new:n0001:0:119', 'level') -- new address ungrounded (grid fragment/unmapped col or row): ('spec', '@new:n0001:0:119', 'level')
+223:- 28-yeu-cau-ky-thuat-may-than page=None old='3' new=None addr_old=('spec', 'r10', 'id') addr_new=None -- counterpart row ('spec', 'r10') sits in a new grid that is not paired with this row's grid
+228:- 28-yeu-cau-ky-thuat-may-than page=None old='2' new=None addr_old=('spec', 'r02', 'id') addr_new=None -- row pair (('spec', 'r02'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)
+303:**Next (NEW class, not patched, biggest single remainder): 27 new, vertically misaligned cell baselines.** `extract_pdf_lines` produces two interleaved staggered lines per physical row; a merge of consecutive lines whose y extents overlap and whose x ranges are disjoint into one row-line (in the extractor or at the top of `_detect_pdf_geometry_runs`, `:683`) would recover table detection (84 FN, 0 FP now). Also NEW: L4 key selection when the key is the edited free-text column (28 FN 6/FP 8, 31 FN 8/FP 17; `table_diff.py:928-1066`).
+1258:    grids, node_lines, line_starts, own_text, page_dims=None, continuation_pages=None, cell_budget=None,
+1261:    continuation_pages = continuation_pages or set()
+1394:                    or start_page in continuation_pages
+1427:    continuation_pages: set[int] | None = None,
+1546:        page_dims=page_dims, continuation_pages=continuation_pages, cell_budget=cell_budget,
+1552:    page_median_heights=None, cell_budget=None, page_dims=None, continuation_pages=None,
+1600:        continuation_pages=continuation_pages,
+1636:    continuation_pages = {
+1669:            continuation_pages=continuation_pages,
+
+exec
+/usr/bin/zsh -lc "cat >/tmp/contractdiff-t11-inspect.py <<'PY'
+from pathlib import Path
+from app.core.jobs import compare_structured_pdf_files
+folder, = Path(\"experiments/blitz/pairs\").glob(\"28-*\")
+result = compare_structured_pdf_files(folder / \"old.pdf\", folder / \"new.pdf\")
+for side in (\"old\", \"new\"):
+    print(side)
+    for node in result[f\"{side}_document\"][\"nodes\"]:
+        for g in node[\"table_grids\"]:
+            text = node[\"own_text\"]
+            print(\"GRID\", g[\"span\"], g.get(\"panel_spans\"), len(g[\"rows\"]), g[\"col_count\"])
+            for row in g[\"rows\"]:
+                parts = []
+                for cell in row[\"cells\"]:
+                    raw = \"|\".join(text[s[\"start\"]:s[\"end\"]] for s in [cell[\"span\"], *cell.get(\"continuation_spans\", [])])
+                    parts.append(raw if len(raw) < 140 else raw[:125] + \"…\" + raw[-15:])
+                print(row[\"span\"][\"start\"], *parts, sep=\" :: \")
+PY
+for tree in /tmp/contractdiff-t11-t10.d0L5LS \""'$PWD"; do PYTHONPATH="$tree" /home/truien/contract-diff/.venv/bin/python -B /tmp/contractdiff-t11-inspect.py > "/tmp/${tree##*/}.pair28"; done
+diff -u /tmp/contractdiff-t11-t10.d0L5LS.pair28 /tmp/contract-diff-table-diff.pair28' in /home/truien/contract-diff-table-diff
+ exited 1 in 558ms:
+--- /tmp/contractdiff-t11-t10.d0L5LS.pair28	2026-12-04 05:11:14.596245178 +0700
++++ /tmp/contract-diff-table-diff.pair28	2026-12-04 05:11:14.893251705 +0700
+@@ -1,5 +1,5 @@
+ old
+-GRID {'start': 68, 'end': 1817} [{'start': 68, 'end': 820}, {'start': 901, 'end': 1012}, {'start': 1099, 'end': 1817}] 28 2
++GRID {'start': 68, 'end': 1012} [{'start': 68, 'end': 820}, {'start': 901, 'end': 1012}] 20 2
+ 68 :: STT :: NỘI DUNG YÊU CẦU
+ 89 :: I :: YÊU CẦU CHUNG
+ 105 :: 1 :: Năm sản xuất: Năm 2026 trở về sau, mới 100%
+@@ -20,6 +20,8 @@
+ 752 :: 9 :: Hệ thống đường ống, dây nguồn, dây dẫn nước cấp, nước thải : 01 bộ
+ 922 :: 10 :: Tài liệu hướng dẫn sử dụng tiếng Anh và tiếng Việt: 01 bộ
+ 983 :: III :: YÊU CẦU CHỈ TIÊU KỸ THUẬT
++GRID {'start': 1099, 'end': 1817} None 9 2
++1099 :: STT :: NỘI DUNG YÊU CẦU
+ 1120 :: 1 :: Hệ thống dịch lọc Máy sử dụng được cả 2 loại dịch: Acetate và Bicarbonate Dải cài đặt nhiệt độ dịch lọc khoảng từ ≤
+ 1238 :: 2 :: Vòng tuần hoàn: Bơm máu: Bơm máu tối thiểu 2 trục lăn Tốc độ bơm máu: ≤ 50 - ≥ 600 ml/phút đối với dây máu đường kính
+ 1358 :: 3 :: Chức năng an toàn và hiển thị: Hệ thống báo động bằng âm thanh và đèn báo hiệu Chương trình tự kiểm tra an toàn ngay
+
+exec
+/usr/bin/zsh -lc 'PYTHONPATH="$PWD" /home/truien/contract-diff/.venv/bin/python -B - <<'"'PY'
+from pathlib import Path
+from app.core.jobs import compare_structured_pdf_files
+folder, = Path(\"experiments/blitz/pairs\").glob(\"28-*\")
+res = compare_structured_pdf_files(folder / \"old.pdf\", folder / \"new.pdf\")
+for node in res[\"old_document\"][\"nodes\"]:
+    if node[\"table_grids\"]:
+        print(repr(node[\"own_text\"][740:1140]))
+PY
+rg -n 'def recognition_text' app/extractors/layout_cleaner.py
+rg -n 'def test_' tests/test_table_diff*.py | tail -36" in /home/truien/contract-diff-table-diff
+ succeeded in 204ms:
+'yền: 01 cái\n9 Hệ thống đường ống, dây nguồn, dây dẫn nước cấp, nước thải : 01 bộ\nBẢNG MÔ TẢ YÊU CẦU CẤU HÌNH, TÍNH NĂNG KỸ THUẬT - Máy thận nhân tạo (tiếp theo)\nSTT NỘI DUNG YÊU CẦU\n10 Tài liệu hướng dẫn sử dụng tiếng Anh và tiếng Việt: 01 bộ\nIII YÊU CẦU CHỈ TIÊU KỸ THUẬT\nCác yêu cầu trên là mức tối thiểu; nhà thầu có thể chào thiết bị có cấu hình cao hơn.\nSTT NỘI DUNG YÊU CẦU\n1 Hệ thống dịch lọc '
+120:def recognition_text(text):
+tests/test_table_diff_blitz.py:34:def test_geometry_preserves_columns_through_blanks_and_wrapping():
+tests/test_table_diff_blitz.py:57:def test_grouped_header_aligns_reordered_columns_by_leaf_label():
+tests/test_table_diff_blitz.py:68:def test_repeated_page_header_keeps_a_row_moved_across_the_break():
+tests/test_table_diff_blitz.py:95:def test_swapped_schedules_pair_by_evidence_and_identical_candidates_are_refused():
+tests/test_table_diff_blitz.py:111:def test_duplicate_business_keys_use_other_cells_and_keep_ambiguous_rows_unpaired():
+tests/test_table_diff_t11.py:18:def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+tests/test_table_diff_t11.py:58:def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+tests/test_table_diff_t11.py:72:def test_tight_sparse_row_with_own_key_or_price_is_kept(detail):
+tests/test_table_diff_t11.py:101:def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+tests/test_table_diff.py:24:def test_r5_m8_1_cases_a_b_c_d_whole_line_and_unchanged_crossref():
+tests/test_table_diff.py:113:def test_mandatory_i_m8_1_part1_case_e_deleted_currency_tab_column_stays_critical():
+tests/test_table_diff.py:137:def test_mandatory_i_m8_1_part2_17_money_columns_overflow_isolated_from_prose():
+tests/test_table_diff.py:174:def test_r4_m8_1_and_r4_m8_2_header_percent_deleted_price_col_and_modality_cell():
+tests/test_table_diff.py:231:def test_r4_m8_3_whitespace_safe_validate_edits_across_delimiters():
+tests/test_table_diff.py:256:def test_scale_30_row_300_row_single_edit_300_row_entity_overflow_and_450_row_cell_overflow():
+tests/test_table_diff.py:331:def test_refused_irregular_numeric_key_swap_added_row_h3a8_cell_guard_and_dev_table_reorder():
+tests/test_table_diff_t10.py:26:def test_same_page_repeated_header_respects_caption_boundary(caption, restart, joined):
+tests/test_table_diff_t10.py:45:def test_thirteen_point_wrap_keeps_header_and_body_continuations():
+tests/test_table_diff_t10.py:62:def test_sparse_page_continuation_keeps_full_width_and_pairs_numeric_edit():
+tests/test_table_diff_t10.py:95:def test_wrap_spacing_does_not_hide_cell_edits(prefix, suffix, changed_suffix):
+tests/test_table_diff_t10.py:118:def test_staggered_baselines_keep_cells_in_physical_rows():
+tests/test_table_diff_t10.py:138:def test_header_anchors_split_tight_cell_gap_before_sparse_row_admission():
+tests/test_table_diff_review.py:47:def test_finding_a_singleton_non_identifier_key_requires_row_evidence():
+tests/test_table_diff_review.py:70:def test_finding_b_pure_num_regex_does_not_match_letters():
+tests/test_table_diff_review.py:84:def test_finding_c_wrap_cell_does_not_fold_group_heading_or_lone_amount():
+tests/test_table_diff_review.py:122:def test_finding_d_multiline_cell_wrapped_over_three_or_more_lines():
+tests/test_table_diff_review.py:143:def test_finding_e_negative_sign_alone_does_not_pair_unrelated_credits():
+tests/test_table_diff_review.py:156:def test_finding_f_captionless_tables_and_page2_header_edits():
+tests/test_table_diff_review.py:232:def test_finding_h_duplicate_key_unique_subgroup_and_edited_description_row():
+tests/test_table_diff_review.py:257:def test_finding_i_merged_multiline_table_with_no_adjacent_equal_width_lines():
+tests/test_table_diff_review.py:283:def test_generalization_three_page_table_and_accounting_negatives():
+tests/test_table_diff_review.py:318:def test_generalization_many_near_identical_tables_pair_by_distinctive_features():
+tests/test_table_diff_review.py:343:def test_generalization_appendix_paragraph_table_numbered_rows_and_repeated_grouped_leaves():
+tests/test_table_diff_review.py:379:def test_generalization_three_page_top_table_header_not_masked_by_layout_cleaner():
+tests/test_table_diff_review.py:404:def test_t6_f2_replaced_item_not_paired_via_unit_key_or_step3b_and_numeric_edits_kept():
+tests/test_table_diff_review.py:474:def test_t6_f3_renamed_group_heading_between_rows_restores_high_priority_and_review():
+
+codex
+The first candidate passed both F1 gates, but pair 28 dropped. I traced that drop to the new key-restart check splitting a numbered subsection after its section heading. I’ll keep the new duplicate-key check for business IDs and retain the existing restart rule for ordinal columns.
+apply patch
+patch: completed
+/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py
+diff --git a/app/parsers/contract_parser.py b/app/parsers/contract_parser.py
+index d2110c937bcb502401688e8cda019e772586491b..adfc4db4d876320eff19def2655c86e35b8a7d4f
+--- a/app/parsers/contract_parser.py
++++ b/app/parsers/contract_parser.py
+@@ -76,6 +76,11 @@
+     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+ )
+ _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
++_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
++_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
++_TABLE_CODE_HEADERS = {"mã", "mã hàng", "mã số", "code", "id", "sku"}
++_TABLE_KEY_HEADERS = _TABLE_ORDINAL_HEADERS | _TABLE_CODE_HEADERS
++_TABLE_CODE_RE = re.compile(r"^[^\W_][\w./-]*$")
+ _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+ _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+ 
+@@ -746,11 +751,12 @@
+ 
+     # Merge staggered baselines for geometry only. The clusters retain their
+     # original text offsets even when the physical column order interleaves.
++    # Require cell evidence on both lines before column anchors are established.
+     def staggered_parts(idx):
+         a, b = node_lines[idx], node_lines[idx + 1]
+         left, right = a["bbox"], b["bbox"]
+         first, second = clusters.get(idx), clusters.get(idx + 1)
+-        if not first or not second or max(len(first), len(second)) < 2:
++        if not first or not second or min(len(first), len(second)) < 2:
+             return None
+         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+             return None
+@@ -882,26 +888,34 @@
+         for (col, span), part in zip(projected.items(), parts):
+             if col not in prev_cells:
+                 return None
++            cand_text = own_text[span["start"]:span["end"]].strip()
++            prev_span = prev_cells[col]
++            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
++            # A second numeric value or a new row key starts its own row,
++            # even when the baseline is close enough for a description wrap.
++            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
++                return None
++            if col == 0:
++                anchor_span = anchors[0][2]
++                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
++                if (_TABLE_ORDINAL_RE.fullmatch(cand_text)
++                        and (label in _TABLE_ORDINAL_HEADERS or _TABLE_ORDINAL_RE.fullmatch(prev_text))):
++                    return None
++                if label in _TABLE_CODE_HEADERS and _TABLE_CODE_RE.fullmatch(cand_text):
++                    return None
++                if len(parts) == 1 and _GROUP_HEADING_RE.match(cand_text):
++                    return None
++                if (len(parts) == 1 and row_pitch is not None and row_pitch <= 1.35 * prev_h
++                        and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
++                    return None
+             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                 allow_summary_colspan = (
+                     (col + 1) not in prev_cells
+-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
++                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
+                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                 )
+                 if not allow_summary_colspan:
+                     return None
+-        if len(parts) == 1:
+-            col, span = next(iter(projected.items()))
+-            cand_text = own_text[span["start"]:span["end"]].strip()
+-            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+-                return None
+-            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+-                return None
+-            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+-                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+-                return None
+         return projected
+ 
+     def make_anchor_edges(anchors):
+@@ -1235,6 +1249,12 @@
+     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+     re.I,
+ )
++_TABLE_PANEL_TITLE_RE = re.compile(
++    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
++    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
++    re.I,
++)
++_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+ def _join_pdf_table_panels(
+@@ -1295,6 +1315,15 @@
+         except ValueError:
+             return False
+ 
++    def is_panel_caption(line):
++        caption = line["text"].strip()
++        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
++            return False
++        _, paren, suffix = caption.rpartition("(")
++        if paren and _CONTINUATION_LINE.fullmatch(paren + suffix):
++            return False
++        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
++
+     def append_panel(previous, grid, depth, mapping=None):
+         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+@@ -1346,13 +1375,22 @@
+                     and start_box["top"] - end_box["bottom"]
+                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                 )
++                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
+                 numbering_restarts = (
+-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
++                    key_label in _TABLE_ORDINAL_HEADERS
+                     and next_ord == "1" and prev_ord.isdigit()
+                     and (mapping is None or mapping[0] == 0)
+                 )
+-                if not numbering_restarts:
++                # Ordinal values can repeat across numbered subsections.
++                # Business identifiers repeating at a panel boundary signal a restart.
++                next_key = next_ord.casefold()
++                key_restarts = (
++                    repeated and key_label in _TABLE_CODE_HEADERS and next_key and not sequential
++                    and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
++                )
++                if not numbering_restarts and not key_restarts:
+                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.
+
+apply patch
+patch: completed
+/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py
+diff --git a/app/parsers/contract_parser.py b/app/parsers/contract_parser.py
+index d2110c937bcb502401688e8cda019e772586491b..27f354919e02c929105dd054e4f879121c30eeb4
+--- a/app/parsers/contract_parser.py
++++ b/app/parsers/contract_parser.py
+@@ -76,6 +76,10 @@
+     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+ )
+ _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
++_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
++_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
++_TABLE_CODE_HEADERS = {"mã", "mã hàng", "mã số", "code", "id", "sku"}
++_TABLE_CODE_RE = re.compile(r"^[^\W_][\w./-]*$")
+ _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+ _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+ 
+@@ -746,11 +750,12 @@
+ 
+     # Merge staggered baselines for geometry only. The clusters retain their
+     # original text offsets even when the physical column order interleaves.
++    # Require cell evidence on both lines before column anchors are established.
+     def staggered_parts(idx):
+         a, b = node_lines[idx], node_lines[idx + 1]
+         left, right = a["bbox"], b["bbox"]
+         first, second = clusters.get(idx), clusters.get(idx + 1)
+-        if not first or not second or max(len(first), len(second)) < 2:
++        if not first or not second or min(len(first), len(second)) < 2:
+             return None
+         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+             return None
+@@ -882,26 +887,34 @@
+         for (col, span), part in zip(projected.items(), parts):
+             if col not in prev_cells:
+                 return None
++            cand_text = own_text[span["start"]:span["end"]].strip()
++            prev_span = prev_cells[col]
++            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
++            # A second numeric value or a new row key starts its own row,
++            # even when the baseline is close enough for a description wrap.
++            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
++                return None
++            if col == 0:
++                anchor_span = anchors[0][2]
++                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
++                if (_TABLE_ORDINAL_RE.fullmatch(cand_text)
++                        and (label in _TABLE_ORDINAL_HEADERS or _TABLE_ORDINAL_RE.fullmatch(prev_text))):
++                    return None
++                if label in _TABLE_CODE_HEADERS and _TABLE_CODE_RE.fullmatch(cand_text):
++                    return None
++                if len(parts) == 1 and _GROUP_HEADING_RE.match(cand_text):
++                    return None
++                if (len(parts) == 1 and row_pitch is not None and row_pitch <= 1.35 * prev_h
++                        and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
++                    return None
+             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                 allow_summary_colspan = (
+                     (col + 1) not in prev_cells
+-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
++                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
+                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                 )
+                 if not allow_summary_colspan:
+                     return None
+-        if len(parts) == 1:
+-            col, span = next(iter(projected.items()))
+-            cand_text = own_text[span["start"]:span["end"]].strip()
+-            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+-                return None
+-            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+-                return None
+-            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+-                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+-                return None
+         return projected
+ 
+     def make_anchor_edges(anchors):
+@@ -1235,6 +1248,12 @@
+     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+     re.I,
+ )
++_TABLE_PANEL_TITLE_RE = re.compile(
++    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
++    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
++    re.I,
++)
++_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+ def _join_pdf_table_panels(
+@@ -1295,6 +1314,15 @@
+         except ValueError:
+             return False
+ 
++    def is_panel_caption(line):
++        caption = line["text"].strip()
++        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
++            return False
++        _, paren, suffix = caption.rpartition("(")
++        if paren and _CONTINUATION_LINE.fullmatch(paren + suffix):
++            return False
++        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
++
+     def append_panel(previous, grid, depth, mapping=None):
+         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+@@ -1346,13 +1374,22 @@
+                     and start_box["top"] - end_box["bottom"]
+                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                 )
++                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
+                 numbering_restarts = (
+-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
++                    key_label in _TABLE_ORDINAL_HEADERS
+                     and next_ord == "1" and prev_ord.isdigit()
+                     and (mapping is None or mapping[0] == 0)
+                 )
+-                if not numbering_restarts:
++                # Ordinal values can repeat across numbered subsections.
++                # Business identifiers repeating at a panel boundary signal a restart.
++                next_key = next_ord.casefold()
++                key_restarts = (
++                    repeated and key_label in _TABLE_CODE_HEADERS and next_key and not sequential
++                    and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
++                )
++                if not numbering_restarts and not key_restarts:
+                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.
+
+apply patch
+patch: completed
+/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py
+diff --git a/app/parsers/contract_parser.py b/app/parsers/contract_parser.py
+index d2110c937bcb502401688e8cda019e772586491b..27f354919e02c929105dd054e4f879121c30eeb4
+--- a/app/parsers/contract_parser.py
++++ b/app/parsers/contract_parser.py
+@@ -76,6 +76,10 @@
+     r"(?:Phần|PHẦN|Mục|MỤC|Nhóm|NHÓM|Tổng\s+cộng|TỔNG\s+CỘNG|Tổng|TỔNG|Cộng|CỘNG|Total|TOTAL|Subtotal|SUBTOTAL)(?:\b|:))"
+ )
+ _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
++_TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
++_TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
++_TABLE_CODE_HEADERS = {"mã", "mã hàng", "mã số", "code", "id", "sku"}
++_TABLE_CODE_RE = re.compile(r"^[^\W_][\w./-]*$")
+ _TABLE_STEP_RE = re.compile(r"^([0-9]{1,6})[.)]\s+\S")
+ _SUMMARY_ROW_PREFIX_RE = re.compile(r"^(?:tổng|cộng|total)\b", re.I)
+ 
+@@ -746,11 +750,12 @@
+ 
+     # Merge staggered baselines for geometry only. The clusters retain their
+     # original text offsets even when the physical column order interleaves.
++    # Require cell evidence on both lines before column anchors are established.
+     def staggered_parts(idx):
+         a, b = node_lines[idx], node_lines[idx + 1]
+         left, right = a["bbox"], b["bbox"]
+         first, second = clusters.get(idx), clusters.get(idx + 1)
+-        if not first or not second or max(len(first), len(second)) < 2:
++        if not first or not second or min(len(first), len(second)) < 2:
+             return None
+         if not left or not right or a["page_number"] != b["page_number"] or b["line_index"] != a["line_index"] + 1:
+             return None
+@@ -882,26 +887,34 @@
+         for (col, span), part in zip(projected.items(), parts):
+             if col not in prev_cells:
+                 return None
++            cand_text = own_text[span["start"]:span["end"]].strip()
++            prev_span = prev_cells[col]
++            prev_text = own_text[prev_span["start"]:prev_span["end"]].strip()
++            # A second numeric value or a new row key starts its own row,
++            # even when the baseline is close enough for a description wrap.
++            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
++                return None
++            if col == 0:
++                anchor_span = anchors[0][2]
++                label = own_text[anchor_span["start"]:anchor_span["end"]].strip().casefold().rstrip(".")
++                if (_TABLE_ORDINAL_RE.fullmatch(cand_text)
++                        and (label in _TABLE_ORDINAL_HEADERS or _TABLE_ORDINAL_RE.fullmatch(prev_text))):
++                    return None
++                if label in _TABLE_CODE_HEADERS and _TABLE_CODE_RE.fullmatch(cand_text):
++                    return None
++                if len(parts) == 1 and _GROUP_HEADING_RE.match(cand_text):
++                    return None
++                if (len(parts) == 1 and row_pitch is not None and row_pitch <= 1.35 * prev_h
++                        and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
++                    return None
+             if col + 1 < len(anchors) and part[1] >= anchors[col + 1][0] - 2:
+-                prev_txt = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+                 allow_summary_colspan = (
+                     (col + 1) not in prev_cells
+-                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_txt))
++                    and bool(_SUMMARY_ROW_PREFIX_RE.match(prev_text))
+                     and all(part[1] < anchors[nc][0] - 2 for nc in prev_cells if nc > col)
+                 )
+                 if not allow_summary_colspan:
+                     return None
+-        if len(parts) == 1:
+-            col, span = next(iter(projected.items()))
+-            cand_text = own_text[span["start"]:span["end"]].strip()
+-            prev_text = own_text[prev_cells[col]["start"]:prev_cells[col]["end"]].strip()
+-            if _GEOM_NUM_CELL_RE.fullmatch(prev_text) and _GEOM_NUM_CELL_RE.fullmatch(cand_text):
+-                return None
+-            if col == 0 and _GROUP_HEADING_RE.match(cand_text):
+-                return None
+-            if (col == 0 and row_pitch is not None and row_pitch <= 1.35 * prev_h
+-                    and dy >= 0.85 * row_pitch and _SHORT_CODE_RE.fullmatch(prev_text)):
+-                return None
+         return projected
+ 
+     def make_anchor_edges(anchors):
+@@ -1235,6 +1248,12 @@
+     r"[-–—:]\s*(?:tiếp theo|tiếp tục|tiếp|continued|cont\.?))\s*\.?$",
+     re.I,
+ )
++_TABLE_PANEL_TITLE_RE = re.compile(
++    r"^(?:(?:bảng|phụ\s+lục|điều|mục|phần|chương|table|appendix|section)\b|"
++    r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
++    re.I,
++)
++_TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+ def _join_pdf_table_panels(
+@@ -1295,6 +1314,15 @@
+         except ValueError:
+             return False
+ 
++    def is_panel_caption(line):
++        caption = line["text"].strip()
++        if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
++            return False
++        _, paren, suffix = caption.rpartition("(")
++        if paren and _CONTINUATION_LINE.fullmatch(paren + suffix):
++            return False
++        return bool(_TABLE_PANEL_TITLE_RE.match(caption)) or not caption.endswith((".", "!", "?", "…"))
++
+     def append_panel(previous, grid, depth, mapping=None):
+         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
+         if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+@@ -1346,13 +1374,22 @@
+                     and start_box["top"] - end_box["bottom"]
+                     <= 2 * max(end_box["bottom"] - end_box["top"], start_box["bottom"] - start_box["top"])
+                 )
++                key_label = previous_header[0][0].rstrip(".") if previous_header else ""
+                 numbering_restarts = (
+-                    previous_header and previous_header[0][0].rstrip(".") in {"stt", "tt", "no", "#", "số thứ tự"}
++                    key_label in _TABLE_ORDINAL_HEADERS
+                     and next_ord == "1" and prev_ord.isdigit()
+                     and (mapping is None or mapping[0] == 0)
+                 )
+-                if not numbering_restarts:
++                # Ordinal values can repeat across numbered subsections.
++                # Business identifiers repeating at a panel boundary signal a restart.
++                next_key = next_ord.casefold()
++                key_restarts = (
++                    repeated and key_label in _TABLE_CODE_HEADERS and next_key and not sequential
++                    and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
++                )
++                if not numbering_restarts and not key_restarts:
+                     if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.
+diff --git a/tests/test_table_diff_t11.py b/tests/test_table_diff_t11.py
+index d3baf2108cf8f97a365d642724f2edebc662b349..7a3e4fffdb19742af25e13c29c2ade88aef78571
+--- a/tests/test_table_diff_t11.py
++++ b/tests/test_table_diff_t11.py
+@@ -97,6 +97,7 @@
+     ([], ("A1", "A2"), False),
+     (["Ghi chú: Giao hàng theo đợt."], ("A3", "A4"), True),
+     (["(tiếp theo)"], ("A3", "A4"), True),
++    (["Bảng đơn giá (tiếp theo)"], ("A3", "A4"), True),
+ ])
+ def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+     old, new = _panels(captions, keys), _panels(captions, keys, "450")
+@@ -107,3 +108,18 @@
+         [["UNCHANGED", "UNCHANGED", "UNCHANGED", "MODIFIED"]] if joined
+         else [["UNCHANGED", "UNCHANGED"], ["UNCHANGED", "MODIFIED"]]
+     )
++
++
++def test_numbered_subsection_continues_after_a_prose_note_and_repeated_header():
++    grid, = _grids(_document([
++        (100, HEADER),
++        _row(120, "1", "Khay", "100"),
++        _row(140, "2", "Cốc", "200"),
++        (160, [(50, "II"), (150, "Phụ kiện")]),
++        (180, [(50, "Hàng hóa phải phù hợp với quy cách đã nêu.")]),
++        (200, HEADER),
++        _row(220, "1", "Hộp", "300"),
++        _row(240, "2", "Bình", "400"),
++    ]))
++    assert len(grid["panel_spans"]) == 2
++    assert len(grid["rows"]) == 6
+
+exec
+/usr/bin/zsh -lc '/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff_t11.py tests/test_table_diff_t10.py' in /home/truien/contract-diff-table-diff
+ succeeded in 227ms:
+...............................                                          [100%]
+31 passed in 0.15s
+
+exec
+/usr/bin/zsh -lc "git diff --check && git status --short -- app/parsers/contract_parser.py tests/test_table_diff_t11.py experiments/blitz/results/candidate-t11.md experiments/blitz/results/candidate-t11.json && rg -n 'def staggered_parts|def wrap_parts|def is_panel_caption|key_restarts =|"'^def test_'"' app/parsers/contract_parser.py tests/test_table_diff_t11.py" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+ M app/parsers/contract_parser.py
+?? experiments/blitz/results/candidate-t11.json
+?? experiments/blitz/results/candidate-t11.md
+?? tests/test_table_diff_t11.py
+tests/test_table_diff_t11.py:18:def test_overlapping_non_cell_preserves_last_row_and_high_priority_price_edit(label, x, dy):
+tests/test_table_diff_t11.py:58:def test_tight_detail_row_is_independent_of_preceding_row(dy, new_price, statuses):
+tests/test_table_diff_t11.py:72:def test_tight_sparse_row_with_own_key_or_price_is_kept(detail):
+tests/test_table_diff_t11.py:102:def test_same_page_repeated_header_respects_title_and_key_restart(captions, keys, joined):
+tests/test_table_diff_t11.py:113:def test_numbered_subsection_continues_after_a_prose_note_and_repeated_header():
+app/parsers/contract_parser.py:754:    def staggered_parts(idx):
+app/parsers/contract_parser.py:871:    def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
+app/parsers/contract_parser.py:1317:    def is_panel_caption(line):
+app/parsers/contract_parser.py:1386:                key_restarts = (
+
+exec
+/usr/bin/zsh -lc '/home/truien/contract-diff/.venv/bin/python -B experiments/blitz/run_eval.py --tree "$PWD" --label candidate-t11 --max-pair 32 --scorer-version 2 > /tmp/contractdiff-t11-eval.log' in /home/truien/contract-diff-table-diff
+exec
+/usr/bin/zsh -lc "/home/truien/contract-diff/.venv/bin/python -B -m pytest -q tests/test_table_diff*.py tests/test_layout_cleaner.py tests/test_contract_parser*.py tests/test_unified_document.py tests/test_clause_aligner.py tests/test_alignment*.py tests/test_change_evidence.py -k 'not test_f_m4_1_page_line_words_subquadratic_and_2400_line_single_page_pdf and not test_f_m4_2_and_f_m4_3_overlapping_tall_boxes_exact_parity_and_real_tall_glyph_pdf and not test_zero_length_anchors_and_wire_exact_http_serialization'" in /home/truien/contract-diff-table-diff
+ succeeded in 3698ms:
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................................ [ 70%]
+........................................................................ [ 93%]
+....................                                                     [100%]
+=============================== warnings summary ===============================
+../contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/truien/contract-diff/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+308 passed, 3 deselected, 1 warning in 3.49s
+
+exec
+/usr/bin/zsh -lc 'git check-ignore experiments/blitz/results/candidate-t11.md experiments/blitz/results/candidate-t11.json; git diff --stat -- app/parsers/contract_parser.py; ls -d /tmp/claude-1000/s/042016737737/scratchpad/wt2b1' in /home/truien/contract-diff-table-diff
+ exited 2 in 0ms:
+ app/parsers/contract_parser.py | 69 ++++++++++++++++++++++++++++++++----------
+ 1 file changed, 53 insertions(+), 16 deletions(-)
+ls: cannot access '/tmp/claude-1000/s/042016737737/scratchpad/wt2b1': No such file or directory
+
+exec
+/usr/bin/zsh -lc 'R="$PWD" PYTHONPATH="$PWD" /home/truien/contract-diff/.venv/bin/python -B /tmp/claude-1000/s/042016737737/scratchpad/rv2/s5c.py && R="$PWD" PYTHONPATH="$PWD" /home/truien/contract-diff/.venv/bin/python -B /tmp/claude-1000/s/042016737737/scratchpad/rv2/b.py' in /home/truien/contract-diff-table-diff
+ succeeded in 159ms:
+table statuses [['UNCHANGED', 'UNCHANGED', 'MODIFIED']]
+{'old_node_id': 'n0001', 'new_node_id': 'n0001', 'node_type': 'PARAGRAPH', 'alignment_stage': 'STAGE1_BLOCK', 'category': 'MODIFIED', 'parent_status': 'None', 'parent_changed': 'None', 'similarity_score': '0.8772841961287025', 'alignment_confidence': '0.8772841961287025', 'second_best_gap': '0.8772841961287025', 'alternative_candidates': '[]', 'warnings': "['UNEXPLAINED_NUMBER_CHANGE']", 'needs_review': 'True', 'change_types': "['CONTENT_MODIFIED']", 'label_change': 'None', 'word_changes': "[{'type': 'replace', 'old_span': {'start': 45, 'end': 48}, 'new_span': {'start': 45, 'end': 48}}]", 'old_entities': '[]', 'new_entities': '[]', 'entity_deltas': '[]', 'semantic_signals': "['TEXT_EDIT']", 'review_priority': 'HIGH', 'review_reasons': "['TEXT_EDIT', 'UNEXPLAINED_NUMBER_CHANGE']"}
+True ['NO_STRUCTURE_DETECTED', 'UNEXPLAINED_NUMBER_CHANGE']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 300\nTrang 2/5']
+['STT Mô tả Đơn giá\n1 Khay 100\n2 Cốc 200\n3 Hộp 350\nTrang 2/5']
+-- delete table1 row A1 (table1 has 2->1 rows)
+del t1 A1: grids old=[3, 3] new=[2, 3] diffs=[('COMPLETE', [('DELETED', 0, None), ('UNCHANGED', 0, None)]), ('COMPLETE', [('UNCHANGED', 0, None), ('UNCHANGED', 0, None)])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', [])]
+-- del t2 A1
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', [])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+-- t1 price change & t2 desc change
+COMPLETE [('MODIFIED', [(None, None)]), ('UNCHANGED', [])]
+COMPLETE [('UNCHANGED', []), ('MODIFIED', [(None, None)])]
+-- swap: t2 row moved to t1?
+COMPLETE [('UNCHANGED', []), ('UNCHANGED', []), ('ADDED', [])]
+COMPLETE [('DELETED', []), ('UNCHANGED', [])]
+
+exec
+/usr/bin/zsh -lc "tail -4 /tmp/contractdiff-t11-eval.log
+/home/truien/contract-diff/.venv/bin/python -B - <<'PY'
+from pathlib import Path
+import json
+root = Path(\"experiments/blitz/results\")
+baseline = json.loads((root / \"candidate-t10.json\").read_text())
+print([(k, v) for k, v in baseline[\"pairs\"][24].items() if isinstance(v, dict) and \"f1\" in v])
+PY
+rm -r /tmp/contractdiff-t11-pre-t10.5as492 /tmp/contractdiff-t11-t10.d0L5LS" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+[('tables', {'tp': 1, 'fp': 0, 'fn': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0}), ('rows', {'tp': 44, 'fp': 0, 'fn': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0}), ('columns', {'tp': 7, 'fp': 0, 'fn': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0})]
+
+ succeeded in 14824ms:
+exec
+/usr/bin/zsh -lc "/home/truien/contract-diff/.venv/bin/python -B - <<'PY'
+import json
+from pathlib import Path
+root = Path(\"experiments/blitz/results\")
+before, after = (json.loads((root / f\"candidate-t{run}.json\").read_text()) for run in (10, 11))
+assert before[\"scorer_version\"] == after[\"scorer_version\"] == 2
+assert [int(p[\"pair\"].split(\"-\")[0]) for p in after[\"pairs\"]] == list(range(1, 33))
+
+def counts(pair):
+    return tuple(sum(cells[k] for cells in pair[\"cells\"].values() if isinstance(cells, dict) and k in cells) for k in (\"tp\", \"fp\", \"fn\"))
+
+print(\"cell fields:\", list(after[\"pairs\"][0][\"cells\"]))
+for split in (\"dev\", \"holdout\"):
+    print(split, *(run[\"aggregate\"][split][\"micro\"][\"f1\"] for run in (before, after)))
+PY
+tail -9 /tmp/contractdiff-t11-eval.log
+git diff --check
+git rev-parse --short HEAD" in /home/truien/contract-diff-table-diff
+ succeeded in 0ms:
+cell fields: ['micro', 'categories']
+dev 0.9700395703787451 0.9700395703787451
+holdout 0.8764940239043825 0.8764940239043825
+| 24-khanh-hoa-may-tinh | dev | OK | PASS | 1/1 | 47/47 | 3/3 | 16 / 0 / 0 | 1.000 | 0.40 | 60.9 |
+| 25-van-phong-pham | holdout | OK | PASS | 1/1 | 44/44 | 7/7 | 50 / 0 / 0 | 1.000 | 0.58 | 63.6 |
+| 26-hoa-chat-xet-nghiem | holdout | OK | FAIL | 1/1 | 35/51 | 10/10 | 59 / 61 / 12 | 0.618 | 0.69 | 64.3 |
+| 27-hang-hoa-sinh-pham | holdout | OK | FAIL | 1/1 | 32/33 | 13/13 | 82 / 0 / 2 | 0.988 | 0.78 | 66.2 |
+| 28-yeu-cau-ky-thuat-may-than | holdout | OK | FAIL | 1/1 | 26/31 | 4/4 | 23 / 13 / 6 | 0.708 | 0.44 | 61.1 |
+| 29-hang-hoa-cntt | holdout | OK | FAIL | 1/1 | 40/40 | 12/12 | 105 / 1 / 1 | 0.991 | 0.73 | 64.0 |
+| 30-thiet-bi-mang-noi-bo | holdout | OK | PASS | 1/1 | 15/15 | 6/6 | 39 / 0 / 0 | 1.000 | 0.33 | 61.0 |
+| 31-chi-phi-khac | holdout | OK | FAIL | 1/1 | 11/13 | 7/7 | 38 / 17 / 8 | 0.752 | 0.29 | 60.2 |
+| 32-may-tinh-xach-tay | holdout | OK | FAIL | 1/1 | 6/7 | 12/12 | 44 / 1 / 2 | 0.967 | 0.36 | 61.3 |
+1b63fca
+
+exec
+/usr/bin/zsh -lc "/home/truien/contract-diff/.venv/bin/python -B - <<'PY'
+import json
+from pathlib import Path
+root = Path(\"experiments/blitz/results\")
+before, after = (json.loads((root / f\"candidate-t{run}.json\").read_text()) for run in (10, 11))
+assert len(before[\"pairs\"]) == len(after[\"pairs\"]) == 32
+for p, q in zip(before[\"pairs\"], after[\"pairs\"], strict=True):
+    assert p[\"pair\"] == q[\"pair\"] and q[\"success\"] and p[\"truth_sha256\"] == q[\"truth_sha256\"]
+    a, b = (x[\"cells\"][\"micro\"][\"f1\"] for x in (p, q))
+    assert a == b, (p[\"pair\"], a, b)
+    if q[\"holdout\"]:
+        print(f'{q[\"pair\"][:2]} {a:.6f} {b:.6f}')
+pair01 = after[\"pairs\"][0]
+print(\"Pair 01 tables\", pair01[\"tables\"])
+PY
+R=\""'$PWD" PYTHONPATH="$PWD" /home/truien/contract-diff/.venv/bin/python -B /tmp/claude-1000/s/042016737737/scratchpad/rv2/g3.py | tail -6
+rg -n '"'def _join_pdf_table_panels|def staggered_parts|def wrap_parts|def is_panel_caption' app/parsers/contract_parser.py" in /home/truien/contract-diff-table-diff
+ succeeded in 57ms:
+25 1.000000 1.000000
+26 0.617801 0.617801
+27 0.987952 0.987952
+28 0.707692 0.707692
+29 0.990566 0.990566
+30 1.000000 1.000000
+31 0.752475 0.752475
+32 0.967033 0.967033
+Pair 01 tables {'tp': 3, 'fp': 0, 'fn': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0}
+13 delete 1a row [6] [[('DELETED', [])]]
+13 1a 250->260 [6] [[('DELETED', []), ('ADDED', [])]]
+13 1a 250->-250 [6] [[('DELETED', []), ('ADDED', [])]]
+15 delete 1a row [6] [[('DELETED', [])]]
+15 1a 250->260 [6] [[('DELETED', []), ('ADDED', [])]]
+15 1a 250->-250 [6] [[('DELETED', []), ('ADDED', [])]]
+754:    def staggered_parts(idx):
+871:    def wrap_parts(idx, prev, anchors, anchor_edges, prev_cells, row_pitch=None):
+1259:def _join_pdf_table_panels(
+1317:    def is_panel_caption(line):
+
+codex
+T11 fixes all three reproduced regressions and passes both scoring gates. Every pair from 01–32 retained its exact T10 cell F1.
+
+- **R1 — Staggered lines.** An overlapping page number, margin note, or total could eject the final table row. Staggered merging now requires multiple cell parts on both lines. The `300 → 350` edit is again a `MODIFIED` table row with `HIGH` review priority. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:754) · [Regression test](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:18)
+- **R2 — Tight row spacing.** A `1a` row 13–15 pt below row `1` could be absorbed into it. The wrap check now recognizes independent row keys and repeated numeric cells while preserving the 1.5× tolerance for description wraps. Deleting `1a` yields `DELETED`. Editing its price yields `DELETED` + `ADDED`, with row `1` unchanged. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:871) · [Regression tests](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:58)
+- **R3 — Repeated headers.** A one-line caption between tables with the same headers could produce one grid with duplicate keys. Captions and business-key restarts now keep those tables separate. Notes, continuation markers, and numbered subsections still join where supported. Pair 01 retained all three separate tables. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:1317) · [Regression tests](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:102)
+
+| Pairs | T10 F1 | T11 F1 |
+|---|---:|---:|
+| **01–24 micro** | **0.970040** | **0.970040** |
+| 25 | 1.000000 | 1.000000 |
+| 26 | 0.617801 | 0.617801 |
+| 27 | 0.987952 | 0.987952 |
+| 28 | 0.707692 | 0.707692 |
+| 29 | 0.990566 | 0.990566 |
+| 30 | 1.000000 | 1.000000 |
+| 31 | 0.752475 | 0.752475 |
+| 32 | 0.967033 | 0.967033 |
+| **25–32 micro** | **0.876494** | **0.876494** |
+
+**Verification.** 308 targeted tests passed, including 21 T11 cases. Three Starlette `TestClient` tests were excluded. The `candidate-t11` harness ran with `--max-pair 32 --scorer-version 2`. [Harness report](/home/truien/contract-diff-table-diff/experiments/blitz/results/candidate-t11.md)
+
+**Blockers.** None remaining. Read-only Git metadata prevented creating the baseline worktree, so I verified the repros against a temporary source archive of `2b1bb6b` and removed it afterward. HEAD remains `1b63fca`.
+tokens used
+76,481
+T11 fixes all three reproduced regressions and passes both scoring gates. Every pair from 01–32 retained its exact T10 cell F1.
+
+- **R1 — Staggered lines.** An overlapping page number, margin note, or total could eject the final table row. Staggered merging now requires multiple cell parts on both lines. The `300 → 350` edit is again a `MODIFIED` table row with `HIGH` review priority. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:754) · [Regression test](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:18)
+- **R2 — Tight row spacing.** A `1a` row 13–15 pt below row `1` could be absorbed into it. The wrap check now recognizes independent row keys and repeated numeric cells while preserving the 1.5× tolerance for description wraps. Deleting `1a` yields `DELETED`. Editing its price yields `DELETED` + `ADDED`, with row `1` unchanged. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:871) · [Regression tests](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:58)
+- **R3 — Repeated headers.** A one-line caption between tables with the same headers could produce one grid with duplicate keys. Captions and business-key restarts now keep those tables separate. Notes, continuation markers, and numbered subsections still join where supported. Pair 01 retained all three separate tables. [Parser](/home/truien/contract-diff-table-diff/app/parsers/contract_parser.py:1317) · [Regression tests](/home/truien/contract-diff-table-diff/tests/test_table_diff_t11.py:102)
+
+| Pairs | T10 F1 | T11 F1 |
+|---|---:|---:|
+| **01–24 micro** | **0.970040** | **0.970040** |
+| 25 | 1.000000 | 1.000000 |
+| 26 | 0.617801 | 0.617801 |
+| 27 | 0.987952 | 0.987952 |
+| 28 | 0.707692 | 0.707692 |
+| 29 | 0.990566 | 0.990566 |
+| 30 | 1.000000 | 1.000000 |
+| 31 | 0.752475 | 0.752475 |
+| 32 | 0.967033 | 0.967033 |
+| **25–32 micro** | **0.876494** | **0.876494** |
+
+**Verification.** 308 targeted tests passed, including 21 T11 cases. Three Starlette `TestClient` tests were excluded. The `candidate-t11` harness ran with `--max-pair 32 --scorer-version 2`. [Harness report](/home/truien/contract-diff-table-diff/experiments/blitz/results/candidate-t11.md)
+
+**Blockers.** None remaining. Read-only Git metadata prevented creating the baseline worktree, so I verified the repros against a temporary source archive of `2b1bb6b` and removed it afterward. HEAD remains `1b63fca`.

@@ -1,0 +1,15 @@
+Implemented the fixes on `aedd/modes-fixes`. No commits or pushes.
+
+| Defect | Status | Implementation and tests |
+|---|---|---|
+| D3 | Done | Swapped money and percentages emit `ORDER_CHANGED` deltas at CRITICAL. [Pairing](/home/truien/contract-diff-modes/app/engines/entity_delta.py:80) · [Tests](/home/truien/contract-diff-modes/tests/test_modes_p2.py:23) |
+| D4 | Partial | Detected negation changes, conservative antonym substitutions, and directed party swaps reach HIGH. Format-only edits within a matched clause stay LOW. The supplied lowercase repro still changes clause boundaries in the parser. [Priority rules](/home/truien/contract-diff-modes/app/engines/review_priority.py:38) · [Tests](/home/truien/contract-diff-modes/tests/test_modes_p2.py:44) |
+| D5 | Done | Currency prefixes, bare scales, and common spelled amounts are recognized. Unmatched numeric edits near an amount cue reach HIGH. [Extraction](/home/truien/contract-diff-modes/app/engines/entity_extractor.py:258) · [Tests](/home/truien/contract-diff-modes/tests/test_modes_p2.py:67) |
+| D6 | Partial | Added named references and renumbering review evidence at HIGH. The supplied PDF confirmed two affected heading rows and two reference rows at HIGH. Structural `RENUMBERED` remains blocked because the parser supplies unnumbered paragraph nodes and the aligner can pair them by position. [Target tracking](/home/truien/contract-diff-modes/app/engines/compact_alignment.py:274) · [Tests](/home/truien/contract-diff-modes/tests/test_modes_p2.py:90) |
+| D7 | Implemented, unverified in Vitest | Export headings include article and section context. The cap retains rows by priority, renders them in document order, and reports omissions by priority. CSP and escaping are unchanged. [Export](/home/truien/contract-diff-modes/frontend/src/report.ts:90) · [Tests](/home/truien/contract-diff-modes/frontend/src/report.test.ts:293) |
+| D8–D9 | Out of scope | No defects were specified. |
+| D10 | Backend verified, frontend unverified in Vitest | Citation and contact identifiers no longer produce false duration changes. Shared trailing punctuation stays outside replacement highlights. [Extraction](/home/truien/contract-diff-modes/app/engines/entity_extractor.py:430) · [Highlights](/home/truien/contract-diff-modes/frontend/src/evidence.ts:118) · [Tests](/home/truien/contract-diff-modes/tests/test_modes_p2.py:140) |
+
+**Verification** — 89 targeted Python tests passed. One HTTP serialization test repeatedly timed out in Starlette `TestClient.__enter__` and was excluded from the passing run. Vitest was skipped because `frontend/node_modules` is absent. `git diff --check` passed.
+
+[BLOCKERS-T15.md](/home/truien/contract-diff-modes/BLOCKERS-T15.md) records the parser and alignment blockers, the test timeouts, and the exact existing test that requires six ambiguous `không` compounds to remain MEDIUM.
