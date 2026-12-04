@@ -1,0 +1,29 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_500_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_500_new.pdf",
+ "raised": {},
+ "import_s": 0.05223854699579533,
+ "ok": false,
+ "error_type": "PDFPageLimitError",
+ "error_code": null,
+ "error": "T\u1ec7p PDF v\u01b0\u1ee3t qu\u00e1 100 trang",
+ "error_side": "old",
+ "wall_s": 0.05552043599891476,
+ "stages_s": {
+  "extract_pdf_lines": 0.055
+ },
+ "budget_used": null,
+ "peak_rss_mb_self": 47.91015625,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23998160,
+  "peak_rss_mb_sampled": 0.0
+ },
+ "tag": "real_500.prod_direct",
+ "pair": "real_500",
+ "selfcompare": false,
+ "profiled": false
+}

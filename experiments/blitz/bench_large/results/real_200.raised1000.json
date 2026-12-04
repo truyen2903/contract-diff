@@ -1,0 +1,164 @@
+{
+ "mode": "raised1000",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_200_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_200_new.pdf",
+ "raised": {
+  "MAX_ACTIVE_WORKERS": 40,
+  "MAX_ALIGNMENT_PAIRS": 50000000,
+  "MAX_ASSIGNMENT_CUBIC": 1073741824,
+  "MAX_ASSIGNMENT_DIMENSION": 1024,
+  "MAX_B3_ENTITIES_PER_NODE": 64000,
+  "MAX_B3_ENTITIES_TOTAL": 512000,
+  "MAX_B3_HTML_BYTES": 4194304000,
+  "MAX_B3_PAIR_CANDIDATES": 256000,
+  "MAX_B3_PAIR_CANDIDATES_TOTAL": 100000000,
+  "MAX_B3_TOKEN_OPERATIONS": 20000000,
+  "MAX_CHANGE_OPCODES": 50000000,
+  "MAX_COMBINING_MARKS_PER_CHAR": 16,
+  "MAX_COMPACT_BYTES": 268435456,
+  "MAX_DIFF_PAIR_WORK": 2000000000,
+  "MAX_DIFF_TOTAL_WORK": 10000000000,
+  "MAX_INDEX_POSTINGS": 2000000000,
+  "MAX_LIS_WORK": 1000000000,
+  "MAX_PDF_PAGES": 2000,
+  "MAX_PDF_PAGE_DECODED_CHARS": 4000000,
+  "MAX_PDF_PAGE_OPS": 2000000,
+  "MAX_PDF_STREAM_BYTES": 671088640,
+  "MAX_PDF_TOTAL_OPS": 30000000,
+  "MAX_PDF_TOTAL_STREAM_BYTES": 1342177280,
+  "MAX_PDF_XOBJECT_CALLS": 200000,
+  "MAX_PDF_XOBJECT_DEPTH": 320,
+  "MAX_RECOVERY_WORK": 500000000,
+  "MAX_REQUEST_BODY_BYTES": 650117120,
+  "MAX_SCORE_WORK": 5000000000,
+  "MAX_STRUCTURE_NODES": 60000,
+  "MAX_TABLE_CELLS_TOTAL": 4000000,
+  "MAX_TABLE_ENTITIES_TOTAL": 2048000,
+  "MAX_TEXT_CHARS": 50000000,
+  "MAX_UPLOAD_FILE_BYTES": 314572800,
+  "MAX_WORKER_AS_BYTES": 32212254720,
+  "MAX_WORKER_MEMORY_BYTES": 16106127360,
+  "MAX_WORKER_RESULT_BYTES": 671088640,
+  "COMPARISON_TIMEOUT_SECONDS": 7200.0
+ },
+ "import_s": 0.05289963500399608,
+ "ok": true,
+ "processing_status": "COMPLETE",
+ "limitations": [],
+ "semantic_stage": {
+  "status": "COMPLETE",
+  "error": null
+ },
+ "budget_limited": [],
+ "n_old_nodes": 597,
+ "n_new_nodes": 579,
+ "n_alignments": 602,
+ "n_relations": 0,
+ "alignment_types": {
+  "?": 602
+ },
+ "n_changed_rows": 48,
+ "wall_s": 56.190252461005,
+ "stages_s": {
+  "extract_pdf_lines": 49.625,
+  "parse_contract_pages": 0.387,
+  "route_stage1": 0.0,
+  "align_documents": 4.899,
+  "compact_document": 0.029,
+  "evaluate_table_diffs": 0.059,
+  "add_local_changes": 0.008,
+  "add_semantic_entities": 0.32,
+  "detect_paragraph_moves": 0.018,
+  "recover_relationships": 0.556,
+  "check_compact_size": 0.254
+ },
+ "budget_used": {
+  "score_work": 32793660,
+  "index_postings": 2105974,
+  "pairs": 55370,
+  "cubic": 51285,
+  "lis": 2673,
+  "table_cells": 1078,
+  "diff_total": 33137,
+  "b3_token_ops": 183718,
+  "b3_entities": 1645,
+  "b3_pair_candidates_total": 31610,
+  "recovery_work": 775315
+ },
+ "peak_rss_mb_self": 1007.48828125,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23126096,
+  "peak_rss_mb_sampled": 1002.1796875
+ },
+ "tag": "real_200.raised1000",
+ "pair": "real_200",
+ "selfcompare": false,
+ "profiled": false,
+ "accuracy": {
+  "deleted_pages": [
+   {
+    "page": 2,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 47,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 4
+   },
+   {
+    "page": 80,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 101,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 0
+   },
+   {
+    "page": 116,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 0
+   },
+   {
+    "page": 152,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 167,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 185,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   }
+  ],
+  "probe_recall_deleted": 0.25,
+  "probe_recall_deleted_or_modified": 0.7083333333333334,
+  "alignment_categories": {
+   "UNCHANGED": 554,
+   "MODIFIED": 15,
+   "DELETED": 23,
+   "MOVED": 5,
+   "ADDED": 5
+  },
+  "relations": {},
+  "note": "page-level truth only (public PDFs cannot be edited in-place); swapped pages have no direct matcher"
+ },
+ "result_bytes_pickle": 1870435
+}

@@ -1,0 +1,36 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_50_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_50_new.pdf",
+ "raised": {},
+ "import_s": 0.05735153500427259,
+ "ok": false,
+ "error_type": "AlignmentBudgetError",
+ "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+ "error": "STAGE1_ARTICLE: score_work 5000144 > 5000000",
+ "error_side": null,
+ "wall_s": 13.866089258001011,
+ "stages_s": {
+  "extract_pdf_lines": 13.33,
+  "parse_contract_pages": 0.082,
+  "route_stage1": 0.0,
+  "align_documents": 0.447
+ },
+ "budget_used": {
+  "score_work": 4991984,
+  "index_postings": 96191,
+  "pairs": 2536
+ },
+ "peak_rss_mb_self": 497.15234375,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23513484,
+  "peak_rss_mb_sampled": 491.05078125
+ },
+ "tag": "real_50.prod_direct",
+ "pair": "real_50",
+ "selfcompare": false,
+ "profiled": false
+}

@@ -1,0 +1,27 @@
+{
+ "mode": "prod_worker",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_100_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_100_new.pdf",
+ "raised": {},
+ "import_s": 0.053297506005037576,
+ "ok": false,
+ "error_type": "AlignmentBudgetError",
+ "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+ "error": "STAGE1_ARTICLE: score_work 5002325 > 5000000",
+ "error_side": null,
+ "wall_s": 21.935010313995008,
+ "stages_s": {},
+ "budget_used": null,
+ "peak_rss_mb_self": 61.8203125,
+ "peak_rss_mb_children": 592.640625,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23419004,
+  "peak_rss_mb_sampled": 61.99609375
+ },
+ "tag": "real_100.prod_worker",
+ "pair": "real_100",
+ "selfcompare": false,
+ "profiled": false
+}

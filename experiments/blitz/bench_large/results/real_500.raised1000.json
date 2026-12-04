@@ -1,0 +1,240 @@
+{
+ "mode": "raised1000",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_500_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/real_500_new.pdf",
+ "raised": {
+  "MAX_ACTIVE_WORKERS": 40,
+  "MAX_ALIGNMENT_PAIRS": 50000000,
+  "MAX_ASSIGNMENT_CUBIC": 1073741824,
+  "MAX_ASSIGNMENT_DIMENSION": 1024,
+  "MAX_B3_ENTITIES_PER_NODE": 64000,
+  "MAX_B3_ENTITIES_TOTAL": 512000,
+  "MAX_B3_HTML_BYTES": 4194304000,
+  "MAX_B3_PAIR_CANDIDATES": 256000,
+  "MAX_B3_PAIR_CANDIDATES_TOTAL": 100000000,
+  "MAX_B3_TOKEN_OPERATIONS": 20000000,
+  "MAX_CHANGE_OPCODES": 50000000,
+  "MAX_COMBINING_MARKS_PER_CHAR": 16,
+  "MAX_COMPACT_BYTES": 268435456,
+  "MAX_DIFF_PAIR_WORK": 2000000000,
+  "MAX_DIFF_TOTAL_WORK": 10000000000,
+  "MAX_INDEX_POSTINGS": 2000000000,
+  "MAX_LIS_WORK": 1000000000,
+  "MAX_PDF_PAGES": 2000,
+  "MAX_PDF_PAGE_DECODED_CHARS": 4000000,
+  "MAX_PDF_PAGE_OPS": 2000000,
+  "MAX_PDF_STREAM_BYTES": 671088640,
+  "MAX_PDF_TOTAL_OPS": 30000000,
+  "MAX_PDF_TOTAL_STREAM_BYTES": 1342177280,
+  "MAX_PDF_XOBJECT_CALLS": 200000,
+  "MAX_PDF_XOBJECT_DEPTH": 320,
+  "MAX_RECOVERY_WORK": 500000000,
+  "MAX_REQUEST_BODY_BYTES": 650117120,
+  "MAX_SCORE_WORK": 5000000000,
+  "MAX_STRUCTURE_NODES": 60000,
+  "MAX_TABLE_CELLS_TOTAL": 4000000,
+  "MAX_TABLE_ENTITIES_TOTAL": 2048000,
+  "MAX_TEXT_CHARS": 50000000,
+  "MAX_UPLOAD_FILE_BYTES": 314572800,
+  "MAX_WORKER_AS_BYTES": 32212254720,
+  "MAX_WORKER_MEMORY_BYTES": 16106127360,
+  "MAX_WORKER_RESULT_BYTES": 671088640,
+  "COMPARISON_TIMEOUT_SECONDS": 7200.0
+ },
+ "import_s": 0.052586753001378383,
+ "ok": true,
+ "processing_status": "COMPLETE",
+ "limitations": [],
+ "semantic_stage": {
+  "status": "COMPLETE",
+  "error": null
+ },
+ "budget_limited": [],
+ "n_old_nodes": 1471,
+ "n_new_nodes": 1431,
+ "n_alignments": 1473,
+ "n_relations": 1,
+ "alignment_types": {
+  "?": 1473
+ },
+ "n_changed_rows": 119,
+ "wall_s": 142.9871328299996,
+ "stages_s": {
+  "extract_pdf_lines": 103.63,
+  "parse_contract_pages": 0.945,
+  "route_stage1": 0.0,
+  "align_documents": 34.943,
+  "compact_document": 0.067,
+  "evaluate_table_diffs": 0.145,
+  "add_local_changes": 0.056,
+  "add_semantic_entities": 1.223,
+  "detect_paragraph_moves": 0.226,
+  "recover_relationships": 1.092,
+  "check_compact_size": 0.578
+ },
+ "budget_used": {
+  "score_work": 384719067,
+  "index_postings": 16069560,
+  "pairs": 350905,
+  "cubic": 39030749,
+  "lis": 7993,
+  "table_cells": 3332,
+  "table_entities": 1,
+  "diff_total": 139598,
+  "b3_token_ops": 452961,
+  "b3_entities": 4012,
+  "b3_pair_candidates_total": 58009,
+  "recovery_work": 1928194
+ },
+ "peak_rss_mb_self": 2356.64453125,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 21842676,
+  "peak_rss_mb_sampled": 2355.3828125
+ },
+ "tag": "real_500.raised1000",
+ "pair": "real_500",
+ "selfcompare": false,
+ "profiled": false,
+ "accuracy": {
+  "deleted_pages": [
+   {
+    "page": 23,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 44,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 53,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 71,
+    "probes": 5,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 5
+   },
+   {
+    "page": 86,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 98,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 107,
+    "probes": 6,
+    "in_deleted": 1,
+    "in_deleted_or_modified": 1
+   },
+   {
+    "page": 110,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 0
+   },
+   {
+    "page": 125,
+    "probes": 6,
+    "in_deleted": 2,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 143,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 191,
+    "probes": 3,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 3
+   },
+   {
+    "page": 203,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 263,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 275,
+    "probes": 2,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 2
+   },
+   {
+    "page": 293,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 377,
+    "probes": 6,
+    "in_deleted": 0,
+    "in_deleted_or_modified": 3
+   },
+   {
+    "page": 473,
+    "probes": 6,
+    "in_deleted": 1,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 476,
+    "probes": 3,
+    "in_deleted": 3,
+    "in_deleted_or_modified": 3
+   },
+   {
+    "page": 491,
+    "probes": 6,
+    "in_deleted": 6,
+    "in_deleted_or_modified": 6
+   },
+   {
+    "page": 497,
+    "probes": 6,
+    "in_deleted": 2,
+    "in_deleted_or_modified": 6
+   }
+  ],
+  "probe_recall_deleted": 0.3577981651376147,
+  "probe_recall_deleted_or_modified": 0.8715596330275229,
+  "alignment_categories": {
+   "UNCHANGED": 1354,
+   "MODIFIED": 36,
+   "DELETED": 42,
+   "MOVED": 35,
+   "MOVED_AND_MODIFIED": 4,
+   "ADDED": 2
+  },
+  "relations": {
+   "PARAGRAPH_MOVE": 1
+  },
+  "note": "page-level truth only (public PDFs cannot be edited in-place); swapped pages have no direct matcher"
+ },
+ "result_bytes_pickle": 4606723
+}

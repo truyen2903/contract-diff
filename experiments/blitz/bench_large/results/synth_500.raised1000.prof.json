@@ -1,0 +1,12 @@
+{
+ "harness": {
+  "killed": "harness timeout 3000s",
+  "elapsed_s": 4491.573013544083,
+  "min_mem_avail_kb": 23957328,
+  "peak_rss_mb_sampled": 125.78125
+ },
+ "tag": "synth_500.raised1000.prof",
+ "pair": "synth_500",
+ "selfcompare": false,
+ "profiled": true
+}

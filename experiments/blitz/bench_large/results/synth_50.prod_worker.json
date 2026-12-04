@@ -1,0 +1,27 @@
+{
+ "mode": "prod_worker",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/synth_50_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/synth_50_new.pdf",
+ "raised": {},
+ "import_s": 0.05884621900622733,
+ "ok": false,
+ "error_type": "AlignmentBudgetError",
+ "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+ "error": "STAGE1_ARTICLE: score_work 5000585 > 5000000",
+ "error_side": null,
+ "wall_s": 7.288858719999553,
+ "stages_s": {},
+ "budget_used": null,
+ "peak_rss_mb_self": 61.58984375,
+ "peak_rss_mb_children": 143.62109375,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23802328,
+  "peak_rss_mb_sampled": 61.73046875
+ },
+ "tag": "synth_50.prod_worker",
+ "pair": "synth_50",
+ "selfcompare": false,
+ "profiled": false
+}

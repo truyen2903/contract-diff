@@ -1,0 +1,27 @@
+{
+ "mode": "prod_worker",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/synth_200_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/synth_200_new.pdf",
+ "raised": {},
+ "import_s": 0.055851931996585336,
+ "ok": false,
+ "error_type": "PDFPageLimitError",
+ "error_code": null,
+ "error": "T\u1ec7p PDF v\u01b0\u1ee3t qu\u00e1 100 trang",
+ "error_side": "old",
+ "wall_s": 0.3493969089977327,
+ "stages_s": {},
+ "budget_used": null,
+ "peak_rss_mb_self": 61.80078125,
+ "peak_rss_mb_children": 61.84375,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 23905644,
+  "peak_rss_mb_sampled": 0.0
+ },
+ "tag": "synth_200.prod_worker",
+ "pair": "synth_200",
+ "selfcompare": false,
+ "profiled": false
+}
