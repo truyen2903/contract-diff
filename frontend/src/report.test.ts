@@ -290,6 +290,56 @@ describe('HTML report', () => {
     expect(html).toContain('giới hạn 4 MiB')
   })
 
+  it('includes the parent article and section context in clause headings', () => {
+    const base = makeResult()
+    const clause = { ...base.old_document.nodes[0], title: null, parent_id: 'parent', section_context: 'Chương II' }
+    const parent = { ...clause, node_id: 'parent', node_type: 'ARTICLE' as const, number_label: 'Điều 7', parent_id: null }
+    const html = buildHtmlReport({ ...base, old_document: { ...base.old_document, nodes: [parent, clause] } })
+    expect(html).toContain('<h2>Chương II · Điều 7, khoản 1</h2>')
+  })
+
+  it('leaves shared sentence punctuation outside replacement highlights', () => {
+    const base = makeResult()
+    const oldNode = { ...base.old_document.nodes[0], own_text: 'buổi sáng.' }
+    const newNode = { ...base.new_document.nodes[0], own_text: 'buổi chiều.' }
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes: [oldNode] },
+      new_document: { ...base.new_document, nodes: [newNode] },
+      alignments: [{
+        ...base.alignments[0],
+        word_changes: [{ type: 'replace', old_span: { start: 5, end: 10 }, new_span: { start: 5, end: 11 } }],
+      }],
+    })
+    expect(html).toContain('<mark class="diff-mark modified">sáng</mark>.')
+    expect(html).toContain('<mark class="diff-mark modified">chiều</mark>.')
+  })
+
+  it('selects rows by priority under the cap and renders them in document order', () => {
+    const base = makeResult()
+    const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'HIGH', 'UNASSESSED'] as const
+    const nodes = priorities.map((_, index) => ({
+      ...base.old_document.nodes[0],
+      node_id: `row-${index}`,
+      title: `Heading ${index}`,
+      own_text: index === 2 || index === 3 ? 'Nội dung ngắn.' : 'x'.repeat(MAX_B3_HTML_BYTES / 2),
+    }))
+    const alignments = nodes.map((node, index) => ({
+      ...base.alignments[0], old_node_id: node.node_id, new_node_id: node.node_id,
+      word_changes: [], review_priority: priorities[index],
+    }))
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes },
+      new_document: { ...base.new_document, nodes },
+      alignments,
+    })
+    const report = new DOMParser().parseFromString(html, 'text/html')
+    expect(Array.from(report.querySelectorAll('article h2'), (heading) => heading.textContent)).toEqual(['khoản 1 · Heading 2', 'khoản 1 · Heading 3'])
+    expect(report.querySelector('.warnings')?.textContent).toContain('CRITICAL 0 · HIGH 1 · MEDIUM 1 · LOW 1 · UNASSESSED 1')
+    expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+  })
+
   it('defers URL.revokeObjectURL instead of revoking synchronously during download', () => {
     vi.useFakeTimers()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)

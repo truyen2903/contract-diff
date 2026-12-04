@@ -1,5 +1,6 @@
 """Bounded, deterministic pairing of semantic entities across one alignment edge."""
 
+from collections import Counter
 import unicodedata
 
 from app.core import config
@@ -74,6 +75,28 @@ def _delta(old, new, status):
     return {"signal_type": _SIGNAL[kind], "old_entity": old, "new_entity": new,
             "is_value_changed": value_changed, "summary": _summary(old, new, status),
             "pairing_status": pairing}
+
+
+def _ordered_value_changes(old, new):
+    """Find permutations by entity position, ignoring contextual percentage qualifiers."""
+    for kind in ("MONEY", "PERCENTAGE", "CROSS_REF"):
+        left = sorted((i for i, entity in enumerate(old)
+                       if entity["signal_type"] == kind and entity.get("evidence_scope") != "UNRESOLVED"),
+                      key=lambda i: old[i]["char_start"])
+        right = sorted((j for j, entity in enumerate(new)
+                        if entity["signal_type"] == kind and entity.get("evidence_scope") != "UNRESOLVED"),
+                       key=lambda j: new[j]["char_start"])
+        if len(left) < 2 or len(left) != len(right):
+            continue
+        before = [_key(old[i]) for i in left]
+        after = [_key(new[j]) for j in right]
+        if kind == "PERCENTAGE":
+            before = [key[:3] + key[-1:] for key in before]
+            after = [key[:3] + key[-1:] for key in after]
+        if before != after and Counter(before) == Counter(after):
+            for i, j, a, b in zip(left, right, before, after):
+                if a != b:
+                    yield i, j
 
 
 def _hungarian_min_int(cost: list[list[int]]) -> list[tuple[int, int]]:
@@ -203,13 +226,20 @@ def pair_entities(old_entities, new_entities, changes, *, max_candidates=config.
         raise AlignmentResultTooLargeError("B3 entity pairing limit exceeded")
     used_old, used_new, result = set(), set(), []
 
+    for i, j in _ordered_value_changes(old, new):
+        used_old.add(i)
+        used_new.add(j)
+        result.append(_delta(old[i], new[j], "ORDER_CHANGED"))
+
     # Step 1: Reversal-invariant exact-key group matching (minimizes sum |p_i - q_j| + symmetric tie-break)
     old_by_key: dict[tuple, list[int]] = {}
     new_by_key: dict[tuple, list[int]] = {}
     for i, ent in enumerate(old):
-        old_by_key.setdefault(_key(ent), []).append(i)
+        if i not in used_old:
+            old_by_key.setdefault(_key(ent), []).append(i)
     for j, ent in enumerate(new):
-        new_by_key.setdefault(_key(ent), []).append(j)
+        if j not in used_new:
+            new_by_key.setdefault(_key(ent), []).append(j)
     for key, o_idxs in old_by_key.items():
         n_idxs = new_by_key.get(key)
         if not n_idxs:

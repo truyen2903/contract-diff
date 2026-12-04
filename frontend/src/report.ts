@@ -2,9 +2,10 @@ import { formatEntityValue } from './entityFormat'
 import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
 import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, priorityLabel, reasonLabel, rowReviewItems } from './semanticStage'
 import { buildTableViews, type TableDiffCellView } from './tableDiff'
-import type { AlignmentRow, CompactNode, EntityDelta, StructuredResult, TableDiffResult } from './types'
+import type { AlignmentRow, CompactNode, EntityDelta, ReviewPriority, StructuredResult, TableDiffResult } from './types'
 
 export const MAX_B3_HTML_BYTES = 4 * 1024 * 1024
+const reportPriorities = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNASSESSED'] as const
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] ?? character))
@@ -86,8 +87,16 @@ function indexNodes(nodes: CompactNode[]): Map<string, CompactNode> {
   return new Map(nodes.map((node) => [node.node_id, node]))
 }
 
-function rowLabel(row: AlignmentRow, oldNode: CompactNode | null, newNode: CompactNode | null): string {
-  return oldNode?.title ?? newNode?.title ?? oldNode?.number_label ?? newNode?.number_label ?? row.node_type
+function rowLabel(node: CompactNode, nodes: Map<string, CompactNode>): string {
+  const parent = node.parent_id ? nodes.get(node.parent_id) : undefined
+  const article = parent?.node_type === 'ARTICLE' ? parent : undefined
+  const section = node.section_context || article?.section_context
+  const number = node.node_type === 'CLAUSE' && node.number_label
+    ? `khoản ${node.number_label}`
+    : node.number_label
+  const label = [article?.number_label, number].filter(Boolean).join(', ')
+  const title = node.title === node.number_label || node.title === label || node.title === section ? null : node.title
+  return [section, label === section ? null : label, title].filter(Boolean).join(' · ') || node.node_type
 }
 
 function pageLabel(node: CompactNode | null): string {
@@ -114,6 +123,7 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
   const emptyListMessage = hasResultWarningsOrReview(result)
     ? '<p>Không có bản ghi điều khoản để đối chiếu; vui lòng kiểm tra các cảnh báo tài liệu và trang ở trên.</p>'
     : '<p>Hai phiên bản không có thay đổi và không có mục cần xem lại.</p>'
+  const encoder = new TextEncoder()
   const articleChunks = rows.map((row) => {
     const oldNode = row.old_node_id ? oldNodes.get(row.old_node_id) ?? null : null
     const newNode = row.new_node_id ? newNodes.get(row.new_node_id) ?? null : null
@@ -125,27 +135,37 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
     const typeNote = row.category === 'UNCHANGED' && rowChangeTypes.length > 0
       ? ` (${rowChangeTypes.join(', ')})`
       : ''
-    return `<article><h2>${escapeHtml(rowLabel(row, oldNode, newNode))}</h2><p><strong>${escapeHtml(row.category + typeNote)}</strong> · ${escapeHtml(priorityLabel(row.review_priority))}${row.needs_review ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row.table_diffs, oldNode, newNode)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    const label = oldNode ? rowLabel(oldNode, oldNodes) : newNode ? rowLabel(newNode, newNodes) : row.node_type
+    const html = `<article><h2>${escapeHtml(label)}</h2><p><strong>${escapeHtml(row.category + typeNote)}</strong> · ${escapeHtml(priorityLabel(row.review_priority))}${row.needs_review ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row.table_diffs, oldNode, newNode)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    return { html, bytes: encoder.encode(html).length, priority: row.review_priority, kept: false }
   })
   const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#172033}article{border:1px solid #e4e8ef;border-radius:12px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#9a5a00;font-weight:600}.disclaimer,.warnings{background:#fff7e8;border:1px solid #f1dfb7;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fff4ed;border:1px solid #f4decd;border-radius:6px;padding:8px 10px;font-size:13px;color:#8d5c27}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #edf0f5;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#34445d}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fbe4e5;color:#8e3f42;text-decoration:line-through}.diff-mark.inserted{background:#e2f4e6;color:#2c6840}.diff-mark.modified{background:#fff0d1;color:#865d1c}.diff-mark.label{background:#e8f1fb;color:#2c5684;font-weight:600}.diff-mark.format{background:#eef3fa;color:#4a5d75;border-bottom:1px dashed #8da1bb}.diff-mark.move,.diff-mark.split-merge{background:#eeeafe;color:#5c4da5}.diff-anchor{display:inline-block;color:#2f6fed;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${isSemanticIncomplete(result) ? `<p class="disclaimer">${escapeHtml(incompleteSemanticMessage)}</p>` : ''}${warningsHtml}`
   const suffix = `<footer><small>Entity rules ${escapeHtml(result.entity_rules_version)} · Priority rules ${escapeHtml(result.priority_rules_version)}</small></footer></body></html>`
-  const encoder = new TextEncoder()
-  const truncationNotice = '<p class="warnings">Báo cáo HTML đã đạt giới hạn 4 MiB; một số điều khoản phía sau đã được rút gọn. Vui lòng xem chi tiết trực tiếp trên giao diện.</p>'
-  const baseBytes = encoder.encode(prefix).length + encoder.encode(suffix).length + encoder.encode(truncationNotice).length
-  const kept: string[] = []
-  let usedBytes = baseBytes
-  let truncated = false
-  for (const chunk of articleChunks) {
-    const chunkBytes = encoder.encode(chunk).length
-    if (usedBytes + chunkBytes > MAX_B3_HTML_BYTES) {
-      truncated = true
-      break
-    }
-    kept.push(chunk)
-    usedBytes += chunkBytes
+  if (!articleChunks.length) return `${prefix}${emptyListMessage}${suffix}`
+
+  const availableBytes = MAX_B3_HTML_BYTES - encoder.encode(prefix).length - encoder.encode(suffix).length
+  if (articleChunks.reduce((size, chunk) => size + chunk.bytes, 0) <= availableBytes) {
+    return `${prefix}${articleChunks.map(({ html }) => html).join('')}${suffix}`
   }
-  const body = articleChunks.length ? `${kept.join('')}${truncated ? truncationNotice : ''}` : emptyListMessage
-  return `${prefix}${body}${suffix}`
+
+  const omitted: Record<ReviewPriority, number> = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, UNASSESSED: 0 }
+  const truncationNotice = () => {
+    const counts = reportPriorities.map((priority) => `${priority} ${omitted[priority]}`).join(' · ')
+    return `<p class="warnings">Báo cáo HTML đã đạt giới hạn 4 MiB. Số mục bị lược bỏ theo mức ưu tiên: ${counts}. Vui lòng xem chi tiết trực tiếp trên giao diện.</p>`
+  }
+  for (const chunk of articleChunks) omitted[chunk.priority]++
+  // Reserve space using the largest possible count for each priority.
+  let remainingBytes = availableBytes - encoder.encode(truncationNotice()).length
+  for (const priority of reportPriorities) {
+    for (const chunk of articleChunks) {
+      if (chunk.priority !== priority || chunk.bytes > remainingBytes) continue
+      chunk.kept = true
+      remainingBytes -= chunk.bytes
+      omitted[priority]--
+    }
+    if (omitted[priority]) break
+  }
+  return `${prefix}${articleChunks.filter(({ kept }) => kept).map(({ html }) => html).join('')}${truncationNotice()}${suffix}`
 }
 
 export function downloadHtmlReport(result: StructuredResult): void {

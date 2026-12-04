@@ -1,6 +1,7 @@
 """Compact own_text spans and their piecewise mapping to the B1 line ledger."""
 
 from bisect import bisect_left, bisect_right
+from collections import Counter
 import re
 
 from app.core import config
@@ -9,10 +10,12 @@ from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
-from app.engines.entity_extractor import _mask_excluded_spans, extract_direct_modalities, extract_entities
+from app.engines.entity_extractor import (
+    _mask_excluded_spans, canonical_cross_ref, extract_direct_modalities, extract_entities, named_headings,
+)
 from app.engines.legal_tokens import _TOKEN_RE, tokenize_legal_spans
 from app.engines.relationship_recovery import recover_relationships
-from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority
+from app.engines.review_priority import PRIORITY_RANK, classify_pair, max_priority, prose_risk_codes
 import unicodedata
 from app.engines.similarity import (
     BENIGN_FORMAT_PUNCT as _BENIGN_SENTENCE_PUNCT,
@@ -248,9 +251,41 @@ def _compute_change_types(row, old_node, new_node, *, body_format_only: bool) ->
     return sorted(types), label_change
 
 
-def _build_renumbered_targets(records, old, new) -> dict[str, str]:
+def _named_target_identities(nodes):
+    headings = []
+    label_counts = Counter()
+    for node_id, node in nodes.items():
+        text = node["own_text"]
+        matches = list(named_headings(text))
+        for index, match in enumerate(matches):
+            label = canonical_cross_ref(match["label"])
+            label_counts[label] += 1
+            kind = label.rsplit(" ", 1)[0]
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+            title = match["rest"].strip(" \t:.)–—-")
+            identity = " ".join(unicodedata.normalize("NFC", title or text[match.end():end]).casefold().split())
+            if identity:
+                headings.append(((kind, identity), label, node_id))
+    identity_counts = Counter(identity for identity, _, _ in headings)
+    return {identity: (label, node_id) for identity, label, node_id in headings
+            if identity_counts[identity] == label_counts[label] == 1}
+
+
+def _build_renumbered_targets(records, old, new, *, heading_nodes=None) -> dict[str, str]:
     """F-07.3, F-07.4, F-07.5: Canonical target map across ALL renumbered rows (no self-maps, no double prefix)."""
-    renumbered_targets: dict[str, str] = {}
+    # Section headings may be embedded in unnumbered paragraphs. Match unique headings by
+    # title (or body for a bare heading) so a reordered annex can be found across alignment rows.
+    old_headings, new_headings = _named_target_identities(old), _named_target_identities(new)
+    renumbered_targets = {}
+    for identity, (old_label, old_id) in old_headings.items():
+        if identity not in new_headings:
+            continue
+        new_label, new_id = new_headings[identity]
+        if old_label != new_label:
+            renumbered_targets[old_label] = new_label
+            if heading_nodes is not None:
+                heading_nodes[0].add(old_id)
+                heading_nodes[1].add(new_id)
     for item in records:
         if "RENUMBERED" not in item.get("change_types", ()):
             continue
@@ -323,7 +358,8 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
         ct, lc = _compute_change_types(row, old_node, new_node, body_format_only=False)
         row["change_types"] = ct
         row["label_change"] = lc
-    renumbered_targets = _build_renumbered_targets(records, old, new)
+    old_heading_ids, new_heading_ids = set(), set()
+    renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_heading_ids, new_heading_ids))
 
     def target_article(target: str) -> str | None:
         match = re.search(r"\bĐIỀU\s+\d+(?:\.\d+)?", target.upper())
@@ -405,18 +441,11 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") and not tinfo
             else False
         )
-        classification = classify_pair(
-            row["category"],
-            row["node_type"],
-            row.get("parent_changed"),
-            row["warnings"],
-            deltas,
-            row["old_entities"],
-            row["new_entities"],
-            parent_status=row.get("parent_status"),
-            body_format_only=residue_format_only if row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") else None,
+        case_or_spacing_only = (
+            old_node and new_node and not tinfo
+            and unicodedata.normalize("NFC", old_scan[old_node["body_offset"]:]).casefold().split()
+            == unicodedata.normalize("NFC", new_scan[new_node["body_offset"]:]).casefold().split()
         )
-        row.update(classification)
         guard_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
             prose_changes = _filter_opcodes_outside_spans(row["word_changes"], ex_old, ex_new)
@@ -429,9 +458,20 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
                     old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
                     new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
                 )
-                row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
-                row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
-                row["needs_review"] = bool(row["warnings"])
+                if not residue_format_only or guard_codes:
+                    guard_codes += prose_risk_codes(
+                        old_scan, old_node["body_offset"], new_scan, new_node["body_offset"],
+                        prose_changes, row["old_entities"], row["new_entities"], guard_codes,
+                    )
+        classification = classify_pair(
+            row["category"], row["node_type"], row.get("parent_changed"),
+            set(row["warnings"]) | set(guard_codes), deltas, row["old_entities"], row["new_entities"],
+            parent_status=row.get("parent_status"),
+            body_format_only=((residue_format_only or case_or_spacing_only) and not guard_codes)
+            if row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") else None,
+        )
+        row.update(classification)
+        row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
         # M3 §1.3 Invariant S8 (R4-M3-1): Production unpaired baseline priority floor on F-02 recovery pairs.
         if row.get("_via_recovery_gate") and old_node and new_node:
             del_op = (
@@ -472,11 +512,17 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["needs_review"] = True
             if row["review_priority"] == "LOW":
                 row["review_priority"] = "HIGH"
-        if any(target_was_renumbered(entity) for entity in cross_refs):
-            row["warnings"] = sorted(set(row["warnings"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
-            row["review_reasons"] = sorted(set(row["review_reasons"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
+        references_renumbering = any(target_was_renumbered(entity) for entity in cross_refs)
+        contains_renumbering = row["old_node_id"] in old_heading_ids or row["new_node_id"] in new_heading_ids
+        if references_renumbering or contains_renumbering:
+            codes = {"CROSS_REFERENCE_TARGET_RENUMBERED"}
+            if references_renumbering:
+                codes.add("INTERNAL_CROSS_REFERENCE_RISK")
+                row["semantic_signals"] = sorted(set(row["semantic_signals"]) | {"INTERNAL_CROSS_REFERENCE_RISK"})
+            row["warnings"] = sorted(set(row["warnings"]) | codes)
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | codes)
             row["needs_review"] = True
-            row["review_priority"] = "HIGH" if row["review_priority"] != "CRITICAL" else row["review_priority"]
+            row["review_priority"] = max_priority(row["review_priority"], "HIGH")
         # M9-1 / N4-1 (Invariants S3 & S8): Coarse diff approximation forces HIGH floor + DIFF_SEGMENT_APPROXIMATED + needs_review.
         if row.get("_diff_approximated"):
             row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED"})
