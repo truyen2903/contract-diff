@@ -374,7 +374,7 @@ class EntityDelta(CompactModel):
     new_entity: NormalizedEntityValue | None = None
     is_value_changed: bool
     summary: str
-    pairing_status: Literal["PAIRED", "ADDED", "DELETED", "AMBIGUOUS"]
+    pairing_status: Literal["PAIRED", "ADDED", "DELETED", "AMBIGUOUS", "ORDER_CHANGED"]
 
 
 class TableCellRef(CompactModel):

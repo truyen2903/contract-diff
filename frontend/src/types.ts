@@ -136,7 +136,7 @@ export interface EntityDelta {
   new_entity: Entity | null
   is_value_changed: boolean
   summary: string
-  pairing_status: 'PAIRED' | 'ADDED' | 'DELETED' | 'AMBIGUOUS'
+  pairing_status: 'PAIRED' | 'ADDED' | 'DELETED' | 'AMBIGUOUS' | 'ORDER_CHANGED'
 }
 
 export interface Candidate { candidate_side: 'old' | 'new'; node_id: string; score: number }

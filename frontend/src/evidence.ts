@@ -75,6 +75,7 @@ export function buildEvidenceSegments(
   const utf16 = codePointToUtf16Offsets(node.own_text)
   const maxCp = utf16.length - 1
   const sliceCp = (s: number, e: number) => node.own_text.slice(utf16[s], utf16[e])
+  let oppositeUtf16: number[] | undefined
 
   const ranges: RawRange[] = []
   const anchors: RawAnchor[] = []
@@ -113,7 +114,24 @@ export function buildEvidenceSegments(
       } else {
         kind = change.type === 'insert' ? 'insert' : 'replace'
       }
-      ranges.push({ kind, start: span.start, end: span.end, priority: 2 })
+      let end = span.end
+      const oppositeSpan = side === 'old' ? change.new_span : change.old_span
+      if (change.type === 'replace' && oppositeNode && /[.,!?;…]/u.test(sliceCp(end - 1, end))) {
+        oppositeUtf16 ??= codePointToUtf16Offsets(oppositeNode.own_text)
+        if (validNonEmptySpan(oppositeSpan, oppositeUtf16.length - 1)) {
+          let shared = 0
+          const length = Math.min(span.end - span.start, oppositeSpan.end - oppositeSpan.start)
+          while (shared < length) {
+            const character = sliceCp(end - shared - 1, end - shared)
+            const oppositeEnd = oppositeSpan.end - shared
+            if (!/[.,!?;…]/u.test(character)
+                || character !== oppositeNode.own_text.slice(oppositeUtf16[oppositeEnd - 1], oppositeUtf16[oppositeEnd])) break
+            shared++
+          }
+          if (shared < length) end -= shared
+        }
+      }
+      ranges.push({ kind, start: span.start, end, priority: 2 })
     } else if (side === 'old' && change.type === 'insert' && validAnchor(change.old_anchor, maxCp)) {
       anchors.push({ offset: change.old_anchor, tooltip: 'Vị trí chèn thêm ở phiên bản mới' })
     } else if (side === 'new' && change.type === 'delete' && validAnchor(change.new_anchor, maxCp)) {

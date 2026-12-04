@@ -1,6 +1,7 @@
 """Bounded, conservative semantic extraction for a compact alignment node."""
 
 import re
+from bisect import bisect_right
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -13,11 +14,13 @@ _NUMBER_SEPARATORS = ".,．，"
 _ORDINAL_LABELS = {"đợt", "lần", "kỳ", "mục", "tháng", "quý", "năm", "khoản", "điểm", "điều",
                    "giai đoạn", "bước", "phụ lục", "số"}
 _RANGE_SEPARATOR = re.compile(r"\s*(?:(?P<scale>tỷ|triệu|nghìn|ngàn)\s*)?(?:[-−–—]|đến|tới)\s*", re.I)
+_CURRENCY_SUFFIX = r"(?:VNĐ|VND|đồng|đ|USD|EUR|JPY)\b"
 _MONEY = re.compile(
-    r"(?:\s*+(?P<scale>tỷ|triệu|nghìn|ngàn))?\s*+"
-    r"(?P<currency>VNĐ|VND|đồng|đ|USD|EUR|JPY)\b",
-    re.IGNORECASE,
+    rf"(?:\s*+(?P<scale>tỷ|triệu|nghìn|ngàn)\b(?:\s*+(?P<scaled_currency>{_CURRENCY_SUFFIX}))?"
+    rf"|\s*+(?P<currency>{_CURRENCY_SUFFIX}))",
+    re.I,
 )
+_MONEY_PREFIX = re.compile(r"(?P<currency>\b(?:VNĐ|VND|đồng|USD|EUR|JPY)\b|\$)\s*$", re.I)
 _DATE_NUMERIC = re.compile(r"\b(?P<day>\d{1,2})[/-](?P<month>\d{1,2})[/-](?P<year>\d{4})\b")
 _DATE_WORDS = re.compile(r"\bngày\s+(?P<day>\d{1,2})\s+tháng\s+(?P<month>\d{1,2})\s+năm\s+(?P<year>\d{4})\b", re.I)
 _PERCENT = re.compile(
@@ -27,13 +30,20 @@ _PERCENT = re.compile(
     re.I,
 )
 _DURATION = re.compile(
-    r"\s*+(?P<unit>giờ|ngày|tuần|tháng|năm)"
-    r"(?:\s+(?P<calendar>lịch|dương\s+lịch|theo\s+lịch|làm\s+việc|làm\s+các\s+ngày))?",
+    r"\s*+(?P<unit>giờ|ngày|tuần|tháng|năm)\b"
+    r"(?:\s+(?P<calendar>lịch|dương\s+lịch|theo\s+lịch|làm\s+việc|làm\s+các\s+ngày)\b)?",
     re.I,
 )
+_NAMED_TARGET = r"(?:phụ[^\S\r\n]+lục|mục|bảng|chương|phần)\s+(?:\d+(?:\.\d+)*[a-z]?|[ivxlcdm]+|[a-z])\b"
+_NAMED_HEADING = re.compile(
+    rf"^[ \t]*(?P<label>{_NAMED_TARGET})(?P<rest>(?:[ \t]*[:.)–—-][ \t]*(?=\S)[^\n]*)?)[ \t]*$",
+    re.I | re.M,
+)
+_REFERENCE_LEAD_IN = re.compile(r"\b(?:theo|tại|ở|của|xem)\s*$", re.I)
 _CROSS_REF = re.compile(
     r"\b(?:điểm\s+[a-zđ]\s+)?(?:khoản\s+\d+(?:\.\d+)?\s+)?điều\s+\d+(?:\.\d+)?|"
-    r"\b(?:khoản|điểm|điều)\s+(?:nêu\s+trên|nói\s+trên|này|trên\s+đây)\b",
+    r"\b(?:khoản|điểm|điều)\s+(?:nêu\s+trên|nói\s+trên|này|trên\s+đây)\b|"
+    rf"\b{_NAMED_TARGET}",
     re.I,
 )
 
@@ -42,12 +52,27 @@ _MODALITY = (
     ("OBLIGATION", re.compile(r"\bcó\s+nghĩa\s+vụ\b|\bphải\b|\bcam\s+kết\b|\bchịu\s+trách\s+nhiệm\b", re.I)),
     ("PERMISSION", re.compile(r"\bđược\s+quyền\b|\bđược\s+phép\b|\bcó\s+quyền\b", re.I)),
 )
-_CURRENCY = {"vnđ": "VND", "vnd": "VND", "đồng": "VND", "đ": "VND",
+_CURRENCY = {"vnđ": "VND", "vnd": "VND", "đồng": "VND", "đ": "VND", "$": "USD",
              "usd": "USD", "eur": "EUR", "jpy": "JPY"}
 _UNIT = {"giờ": "HOUR", "ngày": "DAY", "tuần": "WEEK", "tháng": "MONTH", "năm": "YEAR"}
 _SCALE = {"nghìn": 3, "ngàn": 3, "triệu": 6, "tỷ": 9}
 _NUMBER_WORD = re.compile(r"\b(?:một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|nghìn|triệu|tỷ)\b", re.I)
 _SPELLED = re.compile(r"\bbằng\s++chữ\b[^.;\n]*+", re.I)
+_DIGIT_WORDS = dict(zip("một hai ba bốn năm sáu bảy tám chín".split(), range(1, 10)))
+_DIGIT = "|".join(_DIGIT_WORDS)
+_SPELLED_MONEY = re.compile(
+    rf"\b(?=(?:{_DIGIT}|mười)\s)(?:(?P<hundreds>{_DIGIT})\s+trăm\s+)?"
+    rf"(?:(?:(?P<tens>{_DIGIT})\s+mươi|(?P<teen>mười))(?:\s+(?P<units>{_DIGIT}|mốt|tư|lăm))?"
+    rf"|(?P<single>{_DIGIT}))?\s*"
+    rf"(?P<scale>tỷ|triệu|nghìn|ngàn)\s+(?P<currency>{_CURRENCY_SUFFIX})", re.I,
+)
+_SPELLED_AMOUNT_PREFIX = re.compile(r"\b(?:mươi|mười|trăm|linh|lẻ|triệu|tỷ|nghìn|ngàn)\s+$", re.I)
+_NON_MONEY_SCALE = re.compile(r"\b(?:triệu\s+tập|tỷ\s+(?:lệ|số|trọng))\b", re.I)
+_CONTACT_ID = re.compile(
+    r"\b(?:mã\s+số\s+thuế|mst|điện\s+thoại|tel|hotline)\s*[:=]?\s*"
+    r"(?P<number>\+?\d(?:[. \t-]*\d){6,14})(?!\d)", re.I,
+)
+_ATTACHED_CODE = re.compile(r"(?:\b[A-Z]{2,}|[/.-][a-zA-Z]{1,8})$")
 _VI_ABBREVIATIONS = frozenset({
     "tp.", "q.", "p.", "tnhh.", "cp.", "v.v.", "stt.", "số.",
     "mr.", "ms.", "mrs.", "dr.", "qđ.", "nđ.", "tt.", "blds.",
@@ -59,6 +84,16 @@ _TRIGGER_KW = re.compile(r"\b(?:khi|sau\s+khi|trễ\s+hạn|quá\s+hạn)\s+", r
 
 def _normalize_wraps(text: str) -> str:
     return text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def named_headings(text):
+    for match in _NAMED_HEADING.finditer(text):
+        if not _REFERENCE_LEAD_IN.search(text[max(0, match.start() - 40):match.start()]):
+            yield match
+
+
+def canonical_cross_ref(text):
+    return " ".join(text.upper().split())
 
 
 def _is_sentence_period(text: str, dot_idx: int) -> bool:
@@ -206,8 +241,7 @@ def _number_matches(matcher, text, tokens):
         if match:
             number = text[start:end]
             separator = _RANGE_SEPARATOR.fullmatch(text, previous[1], start) if previous else None
-            if (separator and not _ordinal_number(text, *previous)
-                    and (not separator["scale"] or matcher is _MONEY)):
+            if separator and not separator["scale"] and not _ordinal_number(text, *previous):
                 start = previous[0]
             yield start, number, match
         previous = start, end
@@ -219,6 +253,34 @@ def _number_ambiguity(number, value):
     if number.startswith(("-", "−", "+")):
         return "SIGNED_NUMBER"
     return "INVALID_NUMBER_FORMAT" if value is None else None
+
+
+def _money_matches(text, tokens):
+    previous = None
+    previous_money_end = 0
+    for start, end in tokens:
+        suffix = _MONEY.match(text, end)
+        if suffix and suffix["scale"] and not suffix["scaled_currency"] and _NON_MONEY_SCALE.match(text, suffix.start("scale")):
+            suffix = None
+        prefix = _MONEY_PREFIX.search(text, max(0, start - 24), start)
+        if prefix and (prefix.start() < previous_money_end or previous and prefix.start() == previous[1]):
+            prefix = None
+        if suffix or prefix:
+            if (prefix and not suffix and end - start > 1
+                    and text[end - 1] in ".," and text[end - 2].isdecimal()):
+                end -= 1
+            number = text[start:end]
+            separator = _RANGE_SEPARATOR.fullmatch(text, previous[1], start) if previous and not prefix else None
+            is_range = bool(separator and not _ordinal_number(text, *previous))
+            money_start = prefix.start() if prefix else previous[0] if is_range else start
+            scale = suffix["scale"] if suffix else None
+            currency = prefix["currency"] if prefix else suffix["scaled_currency"] or suffix["currency"]
+            # In "USD 5,000 VND 50,000", leave the second prefix with its own number.
+            if prefix and suffix and not scale:
+                suffix = None
+            previous_money_end = suffix.end() if suffix else end
+            yield money_start, previous_money_end, number, scale, currency, is_range, bool(prefix)
+        previous = start, end
 
 
 def _spelled_amount(tail):
@@ -326,6 +388,13 @@ def _entity_at(node, signal_type, start, end, **values):
             "source_evidence": _evidence(node, start, end), **values}
 
 
+def _money_entity(node, start, end, amount, currency, *, number=None, spelled=None, ambiguity=None):
+    normalized = " ".join(part for part in (amount, currency) if part) if amount is not None else None
+    return _entity_at(node, "MONEY", start, end, money_amount=amount, money_currency=currency,
+                      money_numeric_raw=number, money_spelled_raw=spelled, normalized_value=normalized,
+                      is_ambiguous=bool(ambiguity), ambiguity_reason=ambiguity)
+
+
 def _overlaps(start, end, entities):
     return any(start < item["char_end"] and item["char_start"] < end for item in entities)
 
@@ -375,6 +444,12 @@ def extract_entities(
     text = _mask_excluded_spans(raw_text_full, exclude_spans) if exclude_spans else raw_text_full
     entities = []
     claimed = []
+    identifier_spans = [match.span("number") for match in _CONTACT_ID.finditer(text)]
+    identifier_ends = [end for _, end in identifier_spans]
+
+    def overlaps_identifier(start, end):
+        index = bisect_right(identifier_ends, start)
+        return index < len(identifier_spans) and identifier_spans[index][0] < end
 
     def add(item):
         if not _overlaps(item["char_start"], item["char_end"], claimed):
@@ -385,18 +460,20 @@ def extract_entities(
 
     for matcher in (_DATE_WORDS, _DATE_NUMERIC):
         for match in matcher.finditer(text):
-            if not _overlaps(*match.span(), claimed):
+            if (not _overlaps(*match.span(), claimed)
+                    and not overlaps_identifier(*match.span())):
                 add(_date_entity(node, match, []))
 
     reference_start = node.get("body_offset", 0)
+    heading_starts = {match.start("label") for match in named_headings(text)}
     for match in _CROSS_REF.finditer(text, reference_start):
         start, end = match.span()
-        if _overlaps(start, end, claimed):
+        if start in heading_starts or _overlaps(start, end, claimed):
             continue
         raw = match.group(0)
-        lowered = raw.lower()
+        lowered = " ".join(raw.lower().split())
         unresolved = any(term in lowered for term in ("nêu trên", "nói trên", "này", "trên đây"))
-        target = None if unresolved else " ".join(raw.split()).upper()
+        target = None if unresolved else canonical_cross_ref(raw)
         add(_entity_at(node, "CROSS_REF", start, end, cross_ref_target=target,
                     normalized_value=target, evidence_scope="UNRESOLVED" if unresolved else "EXPLICIT",
                     is_ambiguous=unresolved, ambiguity_reason="RELATIVE_REFERENCE" if unresolved else None))
@@ -407,35 +484,44 @@ def extract_entities(
                                            for start, end in barriers if end > reference_start]
     numeric_tokens = list(_numeric_tokens(text, barriers))
 
-    for start, number, match in _number_matches(_MONEY, text, numeric_tokens):
+    for start, end, number, scale, raw_currency, is_range, has_prefix in _money_matches(text, numeric_tokens):
         value = _decimal(number)
-        scale = match.group("scale")
         if scale and value is not None:
             # Shift exactly: Decimal multiplication can round long contract amounts.
             sign, digits, exponent = value.as_tuple()
             value = Decimal((sign, digits, exponent + _SCALE[scale.lower()]))
-        raw_currency = match.group("currency")
+        currency = _CURRENCY[raw_currency.lower()] if raw_currency else None
         ambiguity = _number_ambiguity(number, value)
         grouping_number = number.lstrip("-−+")
         if grouping_number.endswith("."):
             grouping_number = grouping_number[:-1]
         if value is not None and ((not scale and grouping_number.count(".") == 1
                                   and _grouped_integer(grouping_number, "."))
-                                 or (grouping_number.count(",") == 1
+                                 or (not (has_prefix and currency in {"USD", "JPY"}) and grouping_number.count(",") == 1
                                      and _grouped_integer(grouping_number, ","))):
             ambiguity = "GROUPING_SEPARATOR_AMBIGUOUS"
-        if text[start:match.start()] != number:
+        if is_range:
             ambiguity = "RANGE_NUMBER"
-        tail = text[match.end():match.end() + 24]
+        tail = text[end:end + 24]
         spelled = _spelled_amount(tail)
         amount = canonical_decimal(value) if value is not None else None
-        item = _entity_at(node, "MONEY", start, match.end(), money_amount=amount,
-                       money_currency=_CURRENCY[raw_currency.lower()], money_numeric_raw=number,
-                       money_spelled_raw=spelled,
-                       normalized_value=f"{amount} {_CURRENCY[raw_currency.lower()]}" if amount is not None else None,
-                       is_ambiguous=bool(ambiguity or spelled),
-                       ambiguity_reason=ambiguity or ("NUMERIC_SPELLED_CONFLICT" if spelled else None))
-        add(item)
+        add(_money_entity(node, start, end, amount, currency, number=number, spelled=spelled,
+                          ambiguity=ambiguity or ("NUMERIC_SPELLED_CONFLICT" if spelled else None)))
+
+    for match in _SPELLED_MONEY.finditer(text, reference_start):
+        start, end = match.span()
+        if _SPELLED_AMOUNT_PREFIX.search(text[max(reference_start, start - 24):start]):
+            continue
+        if any(item.get("money_spelled_raw") and 0 <= start - item["char_end"] <= 24
+               and match.group() in item["money_spelled_raw"] for item in claimed):
+            continue
+        parts = {key: value.lower() for key, value in match.groupdict().items() if value}
+        units = {**_DIGIT_WORDS, "mốt": 1, "tư": 4, "lăm": 5}
+        hundred = _DIGIT_WORDS.get(parts.get("hundreds"), 0)
+        tens = _DIGIT_WORDS.get(parts.get("tens"), int("teen" in parts))
+        value = hundred * 100 + tens * 10 + units.get(parts.get("units") or parts.get("single"), 0)
+        amount = str(value * 10 ** _SCALE[parts["scale"]])
+        add(_money_entity(node, start, end, amount, _CURRENCY[parts["currency"]]))
 
     for start, number, match in _number_matches(_PERCENT, text, numeric_tokens):
         if _overlaps(start, match.end(), claimed):
@@ -464,7 +550,9 @@ def extract_entities(
                     is_ambiguous=bool(ambiguity), ambiguity_reason=ambiguity))
 
     for start, number, match in _number_matches(_DURATION, text, numeric_tokens):
-        if _overlaps(start, match.end(), claimed):
+        if (_overlaps(start, match.end(), claimed)
+                or _ATTACHED_CODE.search(text, max(0, start - 24), start)
+                or overlaps_identifier(start, match.start())):
             continue
         value = _decimal(number, decimal_comma=True)
         ambiguity = _number_ambiguity(number, value)
