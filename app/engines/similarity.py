@@ -4,6 +4,8 @@ import math
 import re
 import unicodedata
 from collections import Counter
+from itertools import repeat
+from operator import mul
 
 
 _LABEL_PREFIX = re.compile(r"^(?:điều|khoản|mục|phần|chương|phụ\s+lục)\s+", re.I)
@@ -269,7 +271,9 @@ def fit_lexical(texts):
 def cosine(left, right):
     if len(left) > len(right):
         left, right = right, left
-    return min(1.0, math.fsum(value * right.get(term, 0) for term, value in left.items()))
+    # These dictionaries already hold unit-normalized sparse vectors. Walk the
+    # smaller support, preserving individually rounded products and fsum.
+    return min(1.0, math.fsum(map(mul, left.values(), map(right.get, left, repeat(0.0)))))
 
 
 def lexical_similarity(left, right):
@@ -280,6 +284,10 @@ def lexical_similarity(left, right):
 
 def title_similarity(left, right, one_sided="omit"):
     left, right = (content_key(value or "").lower() for value in (left, right))
+    return normalized_title_similarity(left, right, one_sided)
+
+
+def normalized_title_similarity(left, right, one_sided):
     if not left or not right:
         return {"omit": None, "half": .5, "zero": 0.0}[one_sided] if left or right else None
     if left == right:
@@ -290,13 +298,30 @@ def title_similarity(left, right, one_sided="omit"):
         return jaccard
     if len(left) > len(right):
         left, right = right, left
-    previous = list(range(len(left) + 1))
-    for i, char in enumerate(right, 1):
-        row = [i]
-        for j, other in enumerate(left, 1):
-            row.append(min(previous[j] + 1, row[-1] + 1, previous[j - 1] + (char != other)))
-        previous = row
-    return .5 * jaccard + .5 * (1 - previous[-1] / len(right))
+    return .5 * jaccard + .5 * (1 - _levenshtein(left, right) / len(right))
+
+
+def _levenshtein(left, right):
+    """Myers bit-vector edit distance. Each bit is a cell in the short dimension."""
+    masks = {}
+    for index, char in enumerate(left):
+        masks[char] = masks.get(char, 0) | (1 << index)
+    last = 1 << (len(left) - 1)
+    width = (last << 1) - 1
+    vertical_up, vertical_down = width, 0
+    distance = len(left)
+    for char in right:
+        equal = masks.get(char, 0)
+        vertical = equal | vertical_down
+        horizontal = (((equal & vertical_up) + vertical_up) ^ vertical_up) | equal
+        horizontal_down = vertical_down | ~(horizontal | vertical_up)
+        horizontal_up = vertical_up & horizontal
+        distance += bool(horizontal_down & last) - bool(horizontal_up & last)
+        horizontal_down = (horizontal_down << 1) | 1
+        horizontal_up <<= 1
+        vertical_up = (horizontal_up | ~(vertical | horizontal_down)) & width
+        vertical_down = horizontal_down & vertical
+    return distance
 
 
 def position_similarity(i, m, j, n):
@@ -305,14 +330,13 @@ def position_similarity(i, m, j, n):
 
 
 def combine_scores(lexical, title, position):
-    if title is None and position is None:
-        return lexical
-    terms = [(.65, lexical)]
-    if title is not None:
-        terms.append((.25, title))
-    if position is not None:
-        terms.append((.10, position))
-    return math.fsum(w * score for w, score in terms) / math.fsum(w for w, _ in terms)
+    if title is None:
+        if position is None:
+            return lexical
+        return math.fsum((.65 * lexical, .10 * position)) / .75
+    if position is None:
+        return math.fsum((.65 * lexical, .25 * title)) / .90
+    return math.fsum((.65 * lexical, .25 * title, .10 * position))
 
 
 # Benign sentence punctuation ONLY — NEVER strip () [] or sign/polarity chars +-−–± (M2-3 / M2-B1).
