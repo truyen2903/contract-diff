@@ -1,0 +1,2842 @@
+{
+ "environment": {
+  "candidate": "contract-diff-table-diff HEAD fd14bc2 (frozen worktree) backend :8100 + vite :5273",
+  "baseline": "contract-diff-int HEAD cfee62a backend :8200 + vite :5373",
+  "browser": "Playwright chromium headless --no-sandbox"
+ },
+ "pairs": {
+  "01-text-semantic": {
+   "cand": {
+    "pair": "01-text-semantic",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 2.1,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 128,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 6,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0127:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0128:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 110,
+      "MODIFIED": 18
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 18
+     },
+     "changed_by_priority": {
+      "CRITICAL": 11,
+      "HIGH": 7
+     },
+     "n_changed": 18,
+     "n_needs_review": 18,
+     "entity_delta_by_signal": {
+      "MONEY_CHANGE": 1,
+      "PERCENTAGE_CHANGE": 6,
+      "DATE_DURATION_CHANGE": 5,
+      "MODALITY_SIGNAL_CHANGE": 5
+     },
+     "numeric_value_changes_nodes": 12,
+     "table_nodes_with_diffs": 2,
+     "tables": 2,
+     "table_status": {
+      "COMPLETE": 2
+     },
+     "table_rows_listed": 8,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 18
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "2.900.000.000": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MONEY_CHANGE"
+       ]
+      },
+      "tạm ứng 10%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "0,01%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "18% giá hợp đồng": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "0,5%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "Bên A được tự ý": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "có thể bố trí": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "không phải ký": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "không có quyền đơn phương": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "30/03/2027": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "90 ngày": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "12 tháng": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "10 ngày kể từ khi": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "VIAC": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "02 bản": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "thanh toán đợt cuối 0%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      }
+     }
+    },
+    "ui_tree_rows": 128,
+    "ui_summary": "Thay đổi 18 Semantic 17 Cần review 18",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false,
+     "m4_navigation": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 27276,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 2,
+     "links": 0,
+     "broken": [],
+     "text_len": 11248,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "01-text-semantic",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 128,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 4,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 110,
+      "MODIFIED": 18
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 18
+     },
+     "changed_by_priority": {
+      "CRITICAL": 11,
+      "HIGH": 6,
+      "MEDIUM": 1
+     },
+     "n_changed": 18,
+     "n_needs_review": 18,
+     "entity_delta_by_signal": {
+      "MONEY_CHANGE": 1,
+      "PERCENTAGE_CHANGE": 6,
+      "DATE_DURATION_CHANGE": 5,
+      "MODALITY_SIGNAL_CHANGE": 5
+     },
+     "numeric_value_changes_nodes": 12,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 18
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "2.900.000.000": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MONEY_CHANGE"
+       ]
+      },
+      "tạm ứng 10%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "0,01%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "18% giá hợp đồng": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "0,5%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "Bên A được tự ý": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "có thể bố trí": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "không phải ký": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "không có quyền đơn phương": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "30/03/2027": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "90 ngày": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "12 tháng": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "10 ngày kể từ khi": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "VIAC": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "02 bản": {
+       "cat": "MODIFIED",
+       "prio": "MEDIUM",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "thanh toán đợt cuối 0%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      }
+     }
+    },
+    "ui_tree_rows": 128,
+    "ui_summary": "Thay đổi 18 Semantic 17 Cần review 18",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m4_navigation": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 19207,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 7952,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "02-structured-moves": {
+   "cand": {
+    "pair": "02-structured-moves",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 131,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 9,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0127:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0128:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "stage3:rel-merge-0001",
+       "HEURISTIC_ROUTE",
+       "STRUCTURED_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 71,
+      "RENUMBERED": 42,
+      "MODIFIED": 8,
+      "MOVED": 5,
+      "DELETED": 2,
+      "ADDED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 48,
+      "ARTICLE": 12
+     },
+     "changed_by_priority": {
+      "LOW": 42,
+      "HIGH": 10,
+      "CRITICAL": 4,
+      "MEDIUM": 4
+     },
+     "n_changed": 60,
+     "n_needs_review": 23,
+     "entity_delta_by_signal": {
+      "CROSS_REF_CHANGE": 4,
+      "PERCENTAGE_CHANGE": 2,
+      "DATE_DURATION_CHANGE": 3,
+      "MODALITY_SIGNAL_CHANGE": 2
+     },
+     "numeric_value_changes_nodes": 5,
+     "table_nodes_with_diffs": 2,
+     "tables": 2,
+     "table_status": {
+      "COMPLETE": 2
+     },
+     "table_rows_listed": 8,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 1,
+     "change_types": {
+      "RENUMBERED": 48,
+      "CONTENT_MODIFIED": 8,
+      "MOVED": 5,
+      "PARENT_CHANGED": 4,
+      "DELETED": 2,
+      "MERGED": 2,
+      "ADDED": 3
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "đủ nhân lực để": {
+       "cat": "MODIFIED",
+       "prio": "MEDIUM",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "đủ thiết bị thi công": {
+       "cat": "ADDED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "45 ngày": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "bảo hiểm mọi rủi ro": {
+       "cat": "ADDED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE",
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "Mã tham chiếu nội bộ của nội dung này là HS-": {
+       "cat": "MOVED",
+       "prio": "HIGH",
+       "signals": []
+      }
+     }
+    },
+    "ui_tree_rows": 131,
+    "ui_summary": "Thay đổi 60 Semantic 11 Cần review 23",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false,
+     "m4_navigation": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 63082,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 2,
+     "links": 0,
+     "broken": [],
+     "text_len": 29506,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "02-structured-moves",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 131,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 8,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "stage3:rel-merge-0001",
+       "HEURISTIC_ROUTE",
+       "STRUCTURED_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 71,
+      "RENUMBERED": 42,
+      "MODIFIED": 8,
+      "MOVED": 5,
+      "DELETED": 2,
+      "ADDED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 48,
+      "ARTICLE": 12
+     },
+     "changed_by_priority": {
+      "LOW": 42,
+      "HIGH": 10,
+      "CRITICAL": 4,
+      "MEDIUM": 4
+     },
+     "n_changed": 60,
+     "n_needs_review": 23,
+     "entity_delta_by_signal": {
+      "CROSS_REF_CHANGE": 4,
+      "PERCENTAGE_CHANGE": 2,
+      "DATE_DURATION_CHANGE": 3,
+      "MODALITY_SIGNAL_CHANGE": 2
+     },
+     "numeric_value_changes_nodes": 5,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 1,
+     "change_types": {
+      "RENUMBERED": 48,
+      "CONTENT_MODIFIED": 8,
+      "MOVED": 5,
+      "PARENT_CHANGED": 4,
+      "DELETED": 2,
+      "MERGED": 2,
+      "ADDED": 3
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "đủ nhân lực để": {
+       "cat": "MODIFIED",
+       "prio": "MEDIUM",
+       "signals": [
+        "TEXT_EDIT"
+       ]
+      },
+      "đủ thiết bị thi công": {
+       "cat": "ADDED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE"
+       ]
+      },
+      "45 ngày": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "bảo hiểm mọi rủi ro": {
+       "cat": "ADDED",
+       "prio": "CRITICAL",
+       "signals": [
+        "MODALITY_SIGNAL_CHANGE",
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "Mã tham chiếu nội bộ của nội dung này là HS-": {
+       "cat": "MOVED",
+       "prio": "HIGH",
+       "signals": []
+      }
+     }
+    },
+    "ui_tree_rows": 131,
+    "ui_summary": "Thay đổi 60 Semantic 11 Cần review 23",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m4_navigation": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 52050,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 23964,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "03-table-heavy-noise": {
+   "cand": {
+    "pair": "03-table-heavy-noise",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.1,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 2,
+     "new_pages": 2,
+     "result_warnings": 5,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ],
+      [
+       "table:n0001:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {
+      "PERCENTAGE_CHANGE": 1
+     },
+     "numeric_value_changes_nodes": 1,
+     "table_nodes_with_diffs": 1,
+     "tables": 1,
+     "table_status": {
+      "COMPLETE": 1
+     },
+     "table_rows_listed": 25,
+     "table_rows_modified": 14,
+     "table_rows_added": 5,
+     "table_rows_deleted": 6,
+     "table_rows_moved": 1,
+     "table_cells_changed": 55,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {
+      "HIGH": 21,
+      "MEDIUM": 3,
+      "CRITICAL": 1
+     },
+     "table_rows_with_number_date_warning": 11,
+     "moved_relations": 1,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 1 Cần review 1",
+    "ui_table_views_default": 1,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "badge badge-critical",
+     "tab2": "badge badge-high",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 84764,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 1,
+     "links": 0,
+     "broken": [],
+     "text_len": 28878,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "03-table-heavy-noise",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 2,
+     "new_pages": 2,
+     "result_warnings": 4,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 5,
+      "MONEY_CHANGE": 2,
+      "PERCENTAGE_CHANGE": 1
+     },
+     "numeric_value_changes_nodes": 8,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 8 Cần review 1",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "document-text",
+     "tab2": "document-text",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 30277,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 12572,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "04-mixed-annex-moved": {
+   "cand": {
+    "pair": "04-mixed-annex-moved",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 129,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 9,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0017:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0025:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0044:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0060:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0095:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 14,
+      "UNCHANGED": 115
+     },
+     "changed_by_node_type": {
+      "PREAMBLE": 1,
+      "CLAUSE": 11,
+      "PARAGRAPH": 2
+     },
+     "changed_by_priority": {
+      "HIGH": 8,
+      "MEDIUM": 1,
+      "CRITICAL": 5
+     },
+     "n_changed": 14,
+     "n_needs_review": 14,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 1,
+      "CROSS_REF_CHANGE": 3,
+      "PERCENTAGE_CHANGE": 5
+     },
+     "numeric_value_changes_nodes": 6,
+     "table_nodes_with_diffs": 9,
+     "tables": 9,
+     "table_status": {
+      "COMPLETE": 7,
+      "REFUSED_IRREGULAR": 2
+     },
+     "table_rows_listed": 24,
+     "table_rows_modified": 4,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 5,
+     "table_cell_numeric_changes": 2,
+     "table_changed_rows_by_priority": {
+      "HIGH": 3,
+      "CRITICAL": 1
+     },
+     "table_rows_with_number_date_warning": 4,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 14
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "ngày 05 tháng 07": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "0,2%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "tạm ứng 20%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      }
+     }
+    },
+    "ui_tree_rows": 129,
+    "ui_summary": "Thay đổi 14 Semantic 9 Cần review 14",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false,
+     "m4_navigation": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 38020,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 7,
+     "links": 0,
+     "broken": [],
+     "text_len": 14333,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "04-mixed-annex-moved",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 124,
+     "schema": "b3-v2",
+     "old_pages": 6,
+     "new_pages": 6,
+     "result_warnings": 8,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0017:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0024:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0042:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0057:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0091:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 14,
+      "UNCHANGED": 108,
+      "DELETED": 1,
+      "ADDED": 1
+     },
+     "changed_by_node_type": {
+      "PREAMBLE": 1,
+      "CLAUSE": 13,
+      "PARAGRAPH": 2
+     },
+     "changed_by_priority": {
+      "HIGH": 6,
+      "MEDIUM": 5,
+      "CRITICAL": 5
+     },
+     "n_changed": 16,
+     "n_needs_review": 16,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 1,
+      "PERCENTAGE_CHANGE": 5
+     },
+     "numeric_value_changes_nodes": 6,
+     "table_nodes_with_diffs": 7,
+     "tables": 7,
+     "table_status": {
+      "COMPLETE": 5,
+      "REFUSED_IRREGULAR": 2
+     },
+     "table_rows_listed": 13,
+     "table_rows_modified": 4,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 5,
+     "table_cell_numeric_changes": 2,
+     "table_changed_rows_by_priority": {
+      "HIGH": 3,
+      "CRITICAL": 1
+     },
+     "table_rows_with_number_date_warning": 4,
+     "moved_relations": 2,
+     "change_types": {
+      "CONTENT_MODIFIED": 14,
+      "RENUMBERED": 1,
+      "SPLIT": 2,
+      "MERGED": 2,
+      "DELETED": 1,
+      "ADDED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0,
+     "key_changes": {
+      "ngày 05 tháng 07": {
+       "cat": "MODIFIED",
+       "prio": "HIGH",
+       "signals": [
+        "DATE_DURATION_CHANGE"
+       ]
+      },
+      "0,2%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      },
+      "tạm ứng 20%": {
+       "cat": "MODIFIED",
+       "prio": "CRITICAL",
+       "signals": [
+        "PERCENTAGE_CHANGE"
+       ]
+      }
+     }
+    },
+    "ui_tree_rows": 124,
+    "ui_summary": "Thay đổi 16 Semantic 6 Cần review 16",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m4_navigation": false
+    },
+    "table_node_clicked_but_no_grid_view": true,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 24339,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 12687,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "05-long-contract": {
+   "cand": {
+    "pair": "05-long-contract",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 6.2,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 482,
+     "schema": "b3-v2",
+     "old_pages": 31,
+     "new_pages": 31,
+     "result_warnings": 3,
+     "semantic_stage": "INCOMPLETE_BUDGET",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0056:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0083:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0161:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0216:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0243:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 337,
+      "MODIFIED": 23,
+      "RENUMBERED": 119,
+      "MOVED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 133,
+      "ARTICLE": 6,
+      "PARAGRAPH": 6
+     },
+     "changed_by_priority": {
+      "UNASSESSED": 145
+     },
+     "n_changed": 145,
+     "n_needs_review": 482,
+     "entity_delta_by_signal": {},
+     "numeric_value_changes_nodes": 0,
+     "table_nodes_with_diffs": 20,
+     "tables": 20,
+     "table_status": {
+      "COMPLETE": 20
+     },
+     "table_rows_listed": 256,
+     "table_rows_modified": 15,
+     "table_rows_added": 3,
+     "table_rows_deleted": 7,
+     "table_rows_moved": 0,
+     "table_cells_changed": 15,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {
+      "HIGH": 22,
+      "CRITICAL": 3
+     },
+     "table_rows_with_number_date_warning": 15,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 23,
+      "RENUMBERED": 125,
+      "MOVED": 3,
+      "PARENT_CHANGED": 2
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 482,
+    "ui_summary": "Thay đổi 145 Semantic chưa đánh giá — Cần review 482",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false,
+     "m4_navigation": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 603169,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 20,
+     "links": 0,
+     "broken": [],
+     "text_len": 311671,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "05-long-contract",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 6.7,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 482,
+     "schema": "b3-v2",
+     "old_pages": 31,
+     "new_pages": 31,
+     "result_warnings": 3,
+     "semantic_stage": "INCOMPLETE_BUDGET",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0056:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0083:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0216:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0243:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0293:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 337,
+      "MODIFIED": 23,
+      "RENUMBERED": 119,
+      "MOVED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 133,
+      "ARTICLE": 6,
+      "PARAGRAPH": 6
+     },
+     "changed_by_priority": {
+      "UNASSESSED": 145
+     },
+     "n_changed": 145,
+     "n_needs_review": 482,
+     "entity_delta_by_signal": {},
+     "numeric_value_changes_nodes": 0,
+     "table_nodes_with_diffs": 12,
+     "tables": 12,
+     "table_status": {
+      "COMPLETE": 11,
+      "REFUSED_IRREGULAR": 1
+     },
+     "table_rows_listed": 11,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 23,
+      "RENUMBERED": 125,
+      "MOVED": 3,
+      "PARENT_CHANGED": 2
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 482,
+    "ui_summary": "Thay đổi 145 Semantic chưa đánh giá — Cần review 482",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m4_navigation": false
+    },
+    "table_node_clicked_but_no_grid_view": true,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 465040,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 259657,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "06-table-borderless-multipage": {
+   "cand": {
+    "pair": "06-table-borderless-multipage",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 2,
+     "new_pages": 3,
+     "result_warnings": 6,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ],
+      [
+       "table:n0001:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 1
+     },
+     "numeric_value_changes_nodes": 1,
+     "table_nodes_with_diffs": 1,
+     "tables": 1,
+     "table_status": {
+      "COMPLETE": 1
+     },
+     "table_rows_listed": 51,
+     "table_rows_modified": 10,
+     "table_rows_added": 6,
+     "table_rows_deleted": 4,
+     "table_rows_moved": 5,
+     "table_cells_changed": 10,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {
+      "CRITICAL": 7,
+      "HIGH": 10,
+      "MEDIUM": 8
+     },
+     "table_rows_with_number_date_warning": 7,
+     "moved_relations": 5,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 1 Cần review 1",
+    "ui_table_views_default": 1,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "badge badge-critical",
+     "tab2": "badge badge-high",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 71695,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 1,
+     "links": 0,
+     "broken": [],
+     "text_len": 20319,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "06-table-borderless-multipage",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 1.1,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 2,
+     "new_pages": 3,
+     "result_warnings": 5,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 1,
+      "MONEY_CHANGE": 7,
+      "PERCENTAGE_CHANGE": 7
+     },
+     "numeric_value_changes_nodes": 15,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 15 Cần review 1",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "document-text",
+     "tab2": "document-text",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 29854,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 10534,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "07-table-wide-14col": {
+   "cand": {
+    "pair": "07-table-wide-14col",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 1,
+     "new_pages": 1,
+     "result_warnings": 6,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ],
+      [
+       "table:n0001:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {},
+     "numeric_value_changes_nodes": 0,
+     "table_nodes_with_diffs": 1,
+     "tables": 1,
+     "table_status": {
+      "COMPLETE": 1
+     },
+     "table_rows_listed": 8,
+     "table_rows_modified": 4,
+     "table_rows_added": 4,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 28,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {
+      "HIGH": 4,
+      "MEDIUM": 1,
+      "CRITICAL": 3
+     },
+     "table_rows_with_number_date_warning": 3,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 0 Cần review 1",
+    "ui_table_views_default": 1,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "badge badge-critical",
+     "tab2": "badge badge-high",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 29742,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 1,
+     "links": 0,
+     "broken": [],
+     "text_len": 5615,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "07-table-wide-14col",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 1,
+     "new_pages": 1,
+     "result_warnings": 5,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 2,
+      "MONEY_CHANGE": 2,
+      "PERCENTAGE_CHANGE": 2
+     },
+     "numeric_value_changes_nodes": 6,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 6 Cần review 1",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "document-text",
+     "tab2": "",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 8601,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 2482,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "08-table-grouped-header": {
+   "cand": {
+    "pair": "08-table-grouped-header",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.6,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 1,
+     "schema": "b3-v2",
+     "old_pages": 1,
+     "new_pages": 2,
+     "result_warnings": 7,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ],
+      [
+       "table:n0001:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "MODIFIED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 1
+     },
+     "changed_by_priority": {
+      "CRITICAL": 1
+     },
+     "n_changed": 1,
+     "n_needs_review": 1,
+     "entity_delta_by_signal": {},
+     "numeric_value_changes_nodes": 0,
+     "table_nodes_with_diffs": 1,
+     "tables": 1,
+     "table_status": {
+      "COMPLETE": 1
+     },
+     "table_rows_listed": 21,
+     "table_rows_modified": 2,
+     "table_rows_added": 18,
+     "table_rows_deleted": 1,
+     "table_rows_moved": 0,
+     "table_cells_changed": 20,
+     "table_cell_numeric_changes": 5,
+     "table_changed_rows_by_priority": {
+      "CRITICAL": 18,
+      "HIGH": 3
+     },
+     "table_rows_with_number_date_warning": 3,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 1,
+    "ui_summary": "Thay đổi 1 Semantic 0 Cần review 1",
+    "ui_table_views_default": 1,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "badge badge-critical",
+     "tab2": "badge badge-high",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 55365,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 1,
+     "links": 0,
+     "broken": [],
+     "text_len": 10960,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "08-table-grouped-header",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 0.5,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 2,
+     "schema": "b3-v2",
+     "old_pages": 1,
+     "new_pages": 2,
+     "result_warnings": 4,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "TEXT_DIFF"
+      ]
+     ],
+     "by_category": {
+      "DELETED": 1,
+      "ADDED": 1
+     },
+     "changed_by_node_type": {
+      "PARAGRAPH": 2
+     },
+     "changed_by_priority": {
+      "LOW": 1,
+      "CRITICAL": 1
+     },
+     "n_changed": 2,
+     "n_needs_review": 2,
+     "entity_delta_by_signal": {
+      "DATE_DURATION_CHANGE": 1,
+      "MONEY_CHANGE": 8,
+      "PERCENTAGE_CHANGE": 18
+     },
+     "numeric_value_changes_nodes": 27,
+     "table_nodes_with_diffs": 0,
+     "tables": 0,
+     "table_status": {},
+     "table_rows_listed": 0,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "DELETED": 1,
+      "ADDED": 1
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 2,
+    "ui_summary": "Thay đổi 2 Semantic 27 Cần review 2",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false
+    },
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 9851,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 5370,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  },
+  "09-long-20pages-complete": {
+   "cand": {
+    "pair": "09-long-20pages-complete",
+    "system": "cand",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 4.1,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 212,
+     "schema": "b3-v2",
+     "old_pages": 20,
+     "new_pages": 20,
+     "result_warnings": 10,
+     "semantic_stage": "COMPLETE",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0026:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0038:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0071:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0096:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0108:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 142,
+      "MODIFIED": 23,
+      "RENUMBERED": 44,
+      "MOVED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 58,
+      "ARTICLE": 6,
+      "PARAGRAPH": 6
+     },
+     "changed_by_priority": {
+      "HIGH": 14,
+      "CRITICAL": 7,
+      "LOW": 44,
+      "MEDIUM": 5
+     },
+     "n_changed": 70,
+     "n_needs_review": 33,
+     "entity_delta_by_signal": {
+      "MONEY_CHANGE": 1,
+      "CROSS_REF_CHANGE": 2,
+      "PERCENTAGE_CHANGE": 2,
+      "MODALITY_SIGNAL_CHANGE": 4,
+      "DATE_DURATION_CHANGE": 2
+     },
+     "numeric_value_changes_nodes": 5,
+     "table_nodes_with_diffs": 20,
+     "tables": 20,
+     "table_status": {
+      "COMPLETE": 20
+     },
+     "table_rows_listed": 260,
+     "table_rows_modified": 15,
+     "table_rows_added": 2,
+     "table_rows_deleted": 6,
+     "table_rows_moved": 0,
+     "table_cells_changed": 15,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {
+      "HIGH": 19,
+      "CRITICAL": 4
+     },
+     "table_rows_with_number_date_warning": 15,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 23,
+      "RENUMBERED": 50,
+      "MOVED": 3,
+      "PARENT_CHANGED": 2
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 212,
+    "ui_summary": "Thay đổi 70 Semantic 11 Cần review 33",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d3_table_grid": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m3_table_grid": false,
+     "m4_navigation": false
+    },
+    "ui_table_cards_after_click": 1,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 215547,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 20,
+     "links": 0,
+     "broken": [],
+     "text_len": 95117,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   },
+   "base": {
+    "pair": "09-long-20pages-complete",
+    "system": "base",
+    "api": [
+     {
+      "url": "/v1/comparisons/structured/pdf",
+      "status": 200
+     }
+    ],
+    "analysis_seconds": 3.7,
+    "ui_result_shown": true,
+    "metrics": {
+     "n_alignments": 212,
+     "schema": "b3-v2",
+     "old_pages": 20,
+     "new_pages": 20,
+     "result_warnings": 3,
+     "semantic_stage": "INCOMPLETE_BUDGET",
+     "routing": [
+      [
+       "document",
+       "FULL_STRUCTURED",
+       "STRUCTURED_DIFF"
+      ],
+      [
+       "table:n0026:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0038:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0071:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0096:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ],
+      [
+       "table:n0108:0",
+       "FULL_STRUCTURED",
+       "TABLE_DIFF"
+      ]
+     ],
+     "by_category": {
+      "UNCHANGED": 142,
+      "MODIFIED": 23,
+      "RENUMBERED": 44,
+      "MOVED": 3
+     },
+     "changed_by_node_type": {
+      "CLAUSE": 58,
+      "ARTICLE": 6,
+      "PARAGRAPH": 6
+     },
+     "changed_by_priority": {
+      "UNASSESSED": 70
+     },
+     "n_changed": 70,
+     "n_needs_review": 212,
+     "entity_delta_by_signal": {},
+     "numeric_value_changes_nodes": 0,
+     "table_nodes_with_diffs": 12,
+     "tables": 12,
+     "table_status": {
+      "COMPLETE": 12
+     },
+     "table_rows_listed": 12,
+     "table_rows_modified": 0,
+     "table_rows_added": 0,
+     "table_rows_deleted": 0,
+     "table_rows_moved": 0,
+     "table_cells_changed": 0,
+     "table_cell_numeric_changes": 0,
+     "table_changed_rows_by_priority": {},
+     "table_rows_with_number_date_warning": 0,
+     "moved_relations": 0,
+     "change_types": {
+      "CONTENT_MODIFIED": 23,
+      "RENUMBERED": 50,
+      "MOVED": 3,
+      "PARENT_CHANGED": 2
+     },
+     "table_nodes_old_doc": 0,
+     "table_nodes_new_doc": 0
+    },
+    "ui_tree_rows": 212,
+    "ui_summary": "Thay đổi 70 Semantic chưa đánh giá — Cần review 212",
+    "ui_table_views_default": 0,
+    "overflow_x": {
+     "d1_overview": false,
+     "d2_evidence": false,
+     "d2b_evidence_panes": false,
+     "d4_navigation": false,
+     "m1_overview": false,
+     "m2_evidence": false,
+     "m2b_evidence_panes": false,
+     "m4_navigation": false
+    },
+    "table_node_clicked_but_no_grid_view": true,
+    "keyboard": {
+     "first_focus": "tree-content",
+     "after_ArrowDown": "<button class=\"tree-content\"><span class=\"tree-line\"><strong",
+     "tab1": "tree-toggle",
+     "tab2": "tree-content",
+     "selected_after_enter": 1,
+     "key_j_changes_selection": false,
+     "key_n_changes_selection": false,
+     "key_ArrowDown_changes_selection": false
+    },
+    "dialogs": [
+     "Báo cáo HTML chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?"
+    ],
+    "export_file": "contractdiff-report.html",
+    "export_bytes": 216984,
+    "export_overflow_x": {
+     "d": false,
+     "m": false
+    },
+    "export_info": {
+     "tables": 0,
+     "links": 0,
+     "broken": [],
+     "text_len": 122599,
+     "title": "ContractDiff · Báo cáo so sánh"
+    },
+    "export_errors": [],
+    "console": [],
+    "request_failed": []
+   }
+  }
+ },
+ "errors": {
+  "cand/1440/corrupt": {
+   "alerts": [
+    "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "cand/1440/empty0byte": {
+   "alerts": [
+    "empty.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "cand/1440/wrongmime_txt": {
+   "alerts": [
+    "note.txt: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "cand/1440/truncated": {
+   "alerts": [
+    "trunc.pdf: Tệp PDF hỏng hoặc cần mật khẩu (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "cand/1440/toobig16MB": {
+   "alerts": [
+    "Phiên bản cũ vượt quá giới hạn 15 MiB."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/1440/only_old": {
+   "alerts": [
+    "Chọn phiên bản mới."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/1440/none": {
+   "alerts": [
+    "Chọn phiên bản cũ."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/1440/same_file": {
+   "alerts": [],
+   "api_status": [
+    200
+   ],
+   "result_page": true,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/390/corrupt": {
+   "alerts": [
+    "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "cand/390/only_old": {
+   "alerts": [
+    "Chọn phiên bản mới."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/390/none": {
+   "alerts": [
+    "Chọn phiên bản cũ."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "cand/1440/text_empty": {
+   "alerts": [
+    "Nhập đủ nội dung phiên bản cũ và phiên bản mới."
+   ]
+  },
+  "cand/1440/text_mode_ok": {
+   "result_page": true,
+   "summary": "Thay đổi 2 Semantic 3 Cần review 2"
+  },
+  "base/1440/corrupt": {
+   "alerts": [
+    "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "base/1440/empty0byte": {
+   "alerts": [
+    "empty.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "base/1440/wrongmime_txt": {
+   "alerts": [
+    "note.txt: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "base/1440/truncated": {
+   "alerts": [
+    "trunc.pdf: Tệp PDF hỏng hoặc cần mật khẩu (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "base/1440/toobig16MB": {
+   "alerts": [
+    "Phiên bản cũ vượt quá giới hạn 15 MiB."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/1440/only_old": {
+   "alerts": [
+    "Chọn phiên bản mới."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/1440/none": {
+   "alerts": [
+    "Chọn phiên bản cũ."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/1440/same_file": {
+   "alerts": [],
+   "api_status": [
+    200
+   ],
+   "result_page": true,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/390/corrupt": {
+   "alerts": [
+    "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+   ],
+   "api_status": [
+    400
+   ],
+   "result_page": false,
+   "overflow_x": false,
+   "console": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+   ]
+  },
+  "base/390/only_old": {
+   "alerts": [
+    "Chọn phiên bản mới."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/390/none": {
+   "alerts": [
+    "Chọn phiên bản cũ."
+   ],
+   "api_status": [],
+   "result_page": false,
+   "overflow_x": false,
+   "console": []
+  },
+  "base/1440/text_empty": {
+   "alerts": [
+    "Nhập đủ nội dung phiên bản cũ và phiên bản mới."
+   ]
+  },
+  "base/1440/text_mode_ok": {
+   "result_page": true,
+   "summary": "Thay đổi 2 Semantic 3 Cần review 2"
+  }
+ }
+}
