@@ -419,11 +419,25 @@ def test_f_m4_1_page_line_words_subquadratic_and_2400_line_single_page_pdf():
 
     # Warmup + measure
     _bench(100)
-    t_1250, out_1250 = _bench(1250)
     t_2500, out_2500 = _bench(2500)
     assert t_2500 < 0.5, f"2,500-line page_line_words too slow: {t_2500:.3f}s"
-    ratio = t_2500 / max(t_1250, 1e-4)
-    assert ratio <= 2.6, f"page_line_words doubling ratio looks super-linear: {ratio:.2f}x ({t_1250:.4f}s -> {t_2500:.4f}s)"
+    # Scaling check made jitter-robust (measured, not arbitrary): single 16-44 ms samples at a 2x step varied
+    # 2.2-3.1x on this host, so a 2.6x bound failed intermittently. Compare a 4x size step instead, using the
+    # minimum of 7 runs with the GC off: an O(n log n) scan gives 5.6-6.9x (20 trials), a quadratic scan 16x, so
+    # the bound of 10 still fails a quadratic regression while normal noise cannot reach it.
+    import gc
+
+    def _best(n_lines: int) -> float:
+        gc.collect()
+        gc.disable()
+        try:
+            return min(_bench(n_lines)[0] for _ in range(7))
+        finally:
+            gc.enable()
+
+    t_1250, t_5000 = _best(1250), _best(5000)
+    ratio = t_5000 / max(t_1250, 1e-4)
+    assert ratio <= 10.0, f"page_line_words 4x-size ratio looks super-linear: {ratio:.2f}x ({t_1250:.4f}s -> {t_5000:.4f}s)"
     # Memory rule preserved: only line 0 (column-sized gap) retains tuples; prose lines stay None
     assert out_2500[0] is not None and len(out_2500[0]) == 13
     assert all(entry is None for entry in out_2500[1:])
