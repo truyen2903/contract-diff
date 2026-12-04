@@ -1,0 +1,80 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_10_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_10_old.pdf",
+ "raised": {},
+ "import_s": 0.07567828000173904,
+ "ok": true,
+ "processing_status": "COMPLETE",
+ "limitations": [],
+ "semantic_stage": {
+  "status": "COMPLETE",
+  "error": null
+ },
+ "budget_limited": [],
+ "n_old_nodes": 139,
+ "n_new_nodes": 139,
+ "node_types_old": {
+  "ARTICLE": 22,
+  "CLAUSE": 116,
+  "PARAGRAPH": 1
+ },
+ "node_types_new": {
+  "ARTICLE": 22,
+  "CLAUSE": 116,
+  "PARAGRAPH": 1
+ },
+ "warnings_top": {
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 8
+ },
+ "table_status": {
+  "COMPLETE": 6
+ },
+ "n_alignments": 139,
+ "n_relations": 0,
+ "alignment_types": {
+  "?": 139
+ },
+ "n_changed_rows": 0,
+ "wall_s": 1.520138190004218,
+ "stages_s": {
+  "extract_pdf_lines": 1.323,
+  "parse_contract_pages": 0.04,
+  "route_stage1": 0.003,
+  "compact_document": 0.009,
+  "evaluate_table_diffs": 0.012,
+  "add_local_changes": 0.0,
+  "add_semantic_entities": 0.028,
+  "check_compact_size": 0.1
+ },
+ "budget_used": {
+  "score_work": 509,
+  "table_cells": 812,
+  "cubic": 8,
+  "b3_token_ops": 9210,
+  "b3_entities": 414,
+  "b3_pair_candidates_total": 1325
+ },
+ "prune_work": 0,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtNew",
+ "peak_rss_mb_self": 67.05859375,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 19615972,
+  "peak_rss_mb_sampled": 49.6796875
+ },
+ "tag": "final-new-synth_10.prod_direct.self",
+ "tree": "new",
+ "pair": "synth_10",
+ "selfcompare": true,
+ "profiled": false,
+ "selfcompare_changes": {
+  "changed_alignment_rows": 0,
+  "changed_table_rows": 0,
+  "relations": 0,
+  "total_changes": 0
+ },
+ "result_bytes_pickle": 260690
+}

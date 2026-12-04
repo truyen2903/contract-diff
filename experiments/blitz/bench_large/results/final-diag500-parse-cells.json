@@ -1,0 +1,260 @@
+{
+ "final500.old.parse_cells=default(4000)": {
+  "wall_s": 207.19140669800254,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 193,
+   "REFUSED_IRREGULAR": 6
+  },
+  "table_numeric": [
+   39,
+   160
+  ],
+  "row_ops": [
+   13,
+   50
+  ],
+  "prose": [
+   [
+    120,
+    120
+   ],
+   [
+    70,
+    70
+   ]
+  ],
+  "miss_causes": {
+   "node_paired_no_table_diff": 94,
+   "table_complete_row_missing_in_diff": 14,
+   "table_complete_row_present_status_UNCHANGED": 8,
+   "table_refused:REFUSED_IRREGULAR": 3,
+   "table_complete_row_present_status_MODIFIED": 1,
+   "table_complete_row_present_status_DELETED": 1,
+   "row:table_refused:REFUSED_IRREGULAR": 2,
+   "row:table_complete_row_missing_in_diff": 6,
+   "row:node_paired_no_table_diff": 29
+  },
+  "fp_clause_rows": 75
+ },
+ "final500.old.parse_cells=4000000": {
+  "wall_s": 222.35922215799656,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 348,
+   "REFUSED_IRREGULAR": 10
+  },
+  "table_numeric": [
+   70,
+   160
+  ],
+  "row_ops": [
+   22,
+   50
+  ],
+  "prose": [
+   [
+    120,
+    120
+   ],
+   [
+    70,
+    70
+   ]
+  ],
+  "miss_causes": {
+   "node_paired_no_table_diff": 42,
+   "table_complete_row_missing_in_diff": 26,
+   "table_refused:REFUSED_IRREGULAR": 6,
+   "table_complete_row_present_status_UNCHANGED": 15,
+   "table_complete_row_present_status_DELETED": 1,
+   "row:table_refused:REFUSED_IRREGULAR": 3,
+   "row:table_complete_row_missing_in_diff": 12,
+   "row:node_paired_no_table_diff": 13
+  },
+  "fp_clause_rows": 41
+ },
+ "final500.new.parse_cells=default(4000)": {
+  "wall_s": 170.36018815100397,
+  "status": "PARTIAL",
+  "table_status": {
+   "COMPLETE": 60,
+   "REFUSED_IRREGULAR": 2
+  },
+  "table_numeric": [
+   44,
+   160
+  ],
+  "row_ops": [
+   16,
+   50
+  ],
+  "prose": [
+   [
+    113,
+    120
+   ],
+   [
+    62,
+    70
+   ]
+  ],
+  "miss_causes": {
+   "table_node_unpaired:DELETED": 25,
+   "node_paired_no_table_diff": 83,
+   "table_refused:REFUSED_IRREGULAR": 2,
+   "table_complete_row_present_status_UNCHANGED": 5,
+   "table_complete_row_present_status_MODIFIED": 1,
+   "row:node_paired_no_table_diff": 24,
+   "row:table_node_unpaired:DELETED": 10
+  },
+  "fp_clause_rows": 85
+ },
+ "final500.new.parse_cells=4000000": {
+  "wall_s": 170.79796784399514,
+  "status": "PARTIAL",
+  "table_status": {
+   "COMPLETE": 165,
+   "REFUSED_IRREGULAR": 35
+  },
+  "table_numeric": [
+   130,
+   160
+  ],
+  "row_ops": [
+   40,
+   50
+  ],
+  "prose": [
+   [
+    113,
+    120
+   ],
+   [
+    62,
+    70
+   ]
+  ],
+  "miss_causes": {
+   "table_node_unpaired:DELETED": 25,
+   "table_complete_row_present_status_UNCHANGED": 4,
+   "table_complete_row_present_status_MODIFIED": 1,
+   "row:table_node_unpaired:DELETED": 10
+  },
+  "fp_clause_rows": 20
+ },
+ "earlier500.old.parse_cells=default(4000)": {
+  "wall_s": 312.2351907689954,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 72
+  },
+  "table_numeric": [
+   17,
+   50
+  ],
+  "row_ops": [
+   16,
+   50
+  ],
+  "prose": [
+   [
+    100,
+    100
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "miss_causes": {
+   "node_paired_no_table_diff": 33,
+   "row:node_paired_no_table_diff": 34
+  },
+  "fp_clause_rows": 43
+ },
+ "earlier500.old.parse_cells=4000000": {
+  "wall_s": 343.6879844120049,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 200
+  },
+  "table_numeric": [
+   50,
+   50
+  ],
+  "row_ops": [
+   50,
+   50
+  ],
+  "prose": [
+   [
+    100,
+    100
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "miss_causes": {},
+  "fp_clause_rows": 3
+ },
+ "earlier500.new.parse_cells=default(4000)": {
+  "wall_s": 241.68686908100062,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 72
+  },
+  "table_numeric": [
+   17,
+   50
+  ],
+  "row_ops": [
+   16,
+   50
+  ],
+  "prose": [
+   [
+    100,
+    100
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "miss_causes": {
+   "node_paired_no_table_diff": 33,
+   "row:node_paired_no_table_diff": 34
+  },
+  "fp_clause_rows": 43
+ },
+ "earlier500.new.parse_cells=4000000": {
+  "wall_s": 234.62515282999811,
+  "status": "COMPLETE",
+  "table_status": {
+   "COMPLETE": 200
+  },
+  "table_numeric": [
+   50,
+   50
+  ],
+  "row_ops": [
+   50,
+   50
+  ],
+  "prose": [
+   [
+    100,
+    100
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "miss_causes": {},
+  "fp_clause_rows": 3
+ }
+}

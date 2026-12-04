@@ -1,0 +1,67 @@
+{
+ "mode": "prod_worker",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_25_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_25_new.pdf",
+ "raised": {},
+ "import_s": 0.06776154600083828,
+ "ok": true,
+ "processing_status": "PARTIAL",
+ "limitations": [
+  "SEMANTIC_ANALYSIS_INCOMPLETE"
+ ],
+ "semantic_stage": {
+  "status": "INCOMPLETE_BUDGET",
+  "error": {
+   "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+   "detail": "B3 extraction: b3_entities 520 > 512"
+  }
+ },
+ "budget_limited": [
+  "B3 extraction: b3_entities 520 > 512"
+ ],
+ "n_old_nodes": 343,
+ "n_new_nodes": 343,
+ "node_types_old": {
+  "ARTICLE": 50,
+  "CLAUSE": 291,
+  "PARAGRAPH": 2
+ },
+ "node_types_new": {
+  "ARTICLE": 50,
+  "CLAUSE": 291,
+  "PARAGRAPH": 2
+ },
+ "warnings_top": {
+  "SEMANTIC_ANALYSIS_INCOMPLETE": 346,
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 47,
+  "CROSS_ARTICLE_CLAUSE_MOVE": 1
+ },
+ "table_status": {
+  "COMPLETE": 17,
+  "REFUSED_IRREGULAR": 2
+ },
+ "n_alignments": 346,
+ "n_relations": 1,
+ "alignment_types": {
+  "?": 346
+ },
+ "n_changed_rows": 23,
+ "wall_s": 4.342607676000625,
+ "stages_s": {},
+ "budget_used": null,
+ "prune_work": null,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtOld",
+ "peak_rss_mb_self": 64.546875,
+ "peak_rss_mb_children": 102.8203125,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 19802700,
+  "peak_rss_mb_sampled": 64.62890625
+ },
+ "tag": "final-old-synth_25.prod_worker",
+ "tree": "old",
+ "pair": "synth_25",
+ "selfcompare": false,
+ "profiled": false
+}

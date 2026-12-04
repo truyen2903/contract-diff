@@ -1,0 +1,87 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_100_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_100_old.pdf",
+ "raised": {},
+ "import_s": 0.059920273000898305,
+ "ok": true,
+ "processing_status": "PARTIAL",
+ "limitations": [
+  "SEMANTIC_ANALYSIS_INCOMPLETE"
+ ],
+ "semantic_stage": {
+  "status": "INCOMPLETE_BUDGET",
+  "error": {
+   "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+   "detail": "B3 extraction: b3_entities 514 > 512"
+  }
+ },
+ "budget_limited": [
+  "B3 extraction: b3_entities 514 > 512"
+ ],
+ "n_old_nodes": 1392,
+ "n_new_nodes": 1392,
+ "node_types_old": {
+  "ARTICLE": 195,
+  "CLAUSE": 1193,
+  "PARAGRAPH": 4
+ },
+ "node_types_new": {
+  "ARTICLE": 195,
+  "CLAUSE": 1193,
+  "PARAGRAPH": 4
+ },
+ "warnings_top": {
+  "SEMANTIC_ANALYSIS_INCOMPLETE": 1392,
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 231
+ },
+ "table_status": {
+  "COMPLETE": 80
+ },
+ "n_alignments": 1392,
+ "n_relations": 0,
+ "alignment_types": {
+  "?": 1392
+ },
+ "n_changed_rows": 0,
+ "wall_s": 12.918472171004396,
+ "stages_s": {
+  "extract_pdf_lines": 11.302,
+  "parse_contract_pages": 0.41,
+  "route_stage1": 0.152,
+  "compact_document": 0.375,
+  "evaluate_table_diffs": 0.035,
+  "add_local_changes": 0.0,
+  "add_semantic_entities": 0.024,
+  "check_compact_size": 0.557
+ },
+ "budget_used": {
+  "table_cells": 2884,
+  "cubic": 364,
+  "b3_token_ops": 11098,
+  "b3_entities": 512,
+  "b3_pair_candidates_total": 522
+ },
+ "prune_work": null,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtOld",
+ "peak_rss_mb_self": 126.77734375,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 20186156,
+  "peak_rss_mb_sampled": 101.14453125
+ },
+ "tag": "final-old-synth_100.prod_direct.self",
+ "tree": "old",
+ "pair": "synth_100",
+ "selfcompare": true,
+ "profiled": false,
+ "selfcompare_changes": {
+  "changed_alignment_rows": 0,
+  "changed_table_rows": 0,
+  "relations": 0,
+  "total_changes": 0
+ },
+ "result_bytes_pickle": 1651078
+}

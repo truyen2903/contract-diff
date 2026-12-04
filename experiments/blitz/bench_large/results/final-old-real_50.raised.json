@@ -1,0 +1,160 @@
+{
+ "mode": "raised",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/real_50_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/real_50_new.pdf",
+ "raised": {
+  "MAX_ACTIVE_WORKERS": 40,
+  "MAX_ALIGNMENT_PAIRS": 50000000,
+  "MAX_ASSIGNMENT_CUBIC": 1073741824,
+  "MAX_ASSIGNMENT_DIMENSION": 1024,
+  "MAX_B3_ENTITIES_PER_NODE": 64000,
+  "MAX_B3_ENTITIES_TOTAL": 512000,
+  "MAX_B3_HTML_BYTES": 4194304000,
+  "MAX_B3_PAIR_CANDIDATES": 256000,
+  "MAX_B3_PAIR_CANDIDATES_TOTAL": 100000000,
+  "MAX_B3_TOKEN_OPERATIONS": 20000000,
+  "MAX_CHANGE_OPCODES": 50000000,
+  "MAX_COMBINING_MARKS_PER_CHAR": 16,
+  "MAX_COMPACT_BYTES": 268435456,
+  "MAX_DIFF_PAIR_WORK": 2000000000,
+  "MAX_DIFF_TOTAL_WORK": 10000000000,
+  "MAX_INDEX_POSTINGS": 2000000000,
+  "MAX_LIS_WORK": 1000000000,
+  "MAX_PDF_PAGES": 2000,
+  "MAX_PDF_PAGE_DECODED_CHARS": 4000000,
+  "MAX_PDF_PAGE_OPS": 2000000,
+  "MAX_PDF_STREAM_BYTES": 671088640,
+  "MAX_PDF_TOTAL_OPS": 30000000,
+  "MAX_PDF_TOTAL_STREAM_BYTES": 1342177280,
+  "MAX_PDF_XOBJECT_CALLS": 200000,
+  "MAX_PDF_XOBJECT_DEPTH": 320,
+  "MAX_RECOVERY_WORK": 500000000,
+  "MAX_REQUEST_BODY_BYTES": 650117120,
+  "MAX_SCORE_WORK": 5000000000,
+  "MAX_STRUCTURE_NODES": 60000,
+  "MAX_TABLE_CELLS_TOTAL": 4000000,
+  "MAX_TABLE_ENTITIES_TOTAL": 2048000,
+  "MAX_TEXT_CHARS": 50000000,
+  "MAX_UPLOAD_FILE_BYTES": 314572800,
+  "MAX_WORKER_AS_BYTES": 32212254720,
+  "MAX_WORKER_MEMORY_BYTES": 16106127360,
+  "MAX_WORKER_RESULT_BYTES": 671088640,
+  "COMPARISON_TIMEOUT_SECONDS": 7200.0
+ },
+ "import_s": 0.06145387099968502,
+ "ok": true,
+ "processing_status": "COMPLETE",
+ "limitations": [],
+ "semantic_stage": {
+  "status": "COMPLETE",
+  "error": null
+ },
+ "budget_limited": [],
+ "n_old_nodes": 151,
+ "n_new_nodes": 147,
+ "node_types_old": {
+  "PREAMBLE": 1,
+  "PARAGRAPH": 47,
+  "ARTICLE": 56,
+  "CLAUSE": 45,
+  "SIGNATURE": 2
+ },
+ "node_types_new": {
+  "PREAMBLE": 1,
+  "PARAGRAPH": 46,
+  "ARTICLE": 54,
+  "CLAUSE": 44,
+  "SIGNATURE": 2
+ },
+ "warnings_top": {
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 10,
+  "UNEXPLAINED_NUMBER_CHANGE": 5,
+  "DATE_OR_DURATION_CHANGE": 5,
+  "CRITICAL_PRIORITY_CHANGE": 5,
+  "AMBIGUOUS_ENTITY": 4,
+  "UNRESOLVED_CROSS_REFERENCE": 3,
+  "INTERNAL_CROSS_REFERENCE_RISK": 3,
+  "UNEXPLAINED_NEGATION_CHANGE": 3
+ },
+ "table_status": {
+  "COMPLETE": 1
+ },
+ "n_alignments": 151,
+ "n_relations": 0,
+ "alignment_types": {
+  "?": 151
+ },
+ "n_changed_rows": 9,
+ "wall_s": 9.394333199998073,
+ "stages_s": {
+  "extract_pdf_lines": 8.204,
+  "parse_contract_pages": 0.063,
+  "route_stage1": 0.0,
+  "align_documents": 0.738,
+  "compact_document": 0.009,
+  "evaluate_table_diffs": 0.001,
+  "add_local_changes": 0.008,
+  "add_semantic_entities": 0.099,
+  "detect_paragraph_moves": 0.025,
+  "recover_relationships": 0.154,
+  "check_compact_size": 0.087
+ },
+ "budget_used": {
+  "score_work": 7948867,
+  "index_postings": 143054,
+  "pairs": 4463,
+  "cubic": 84,
+  "lis": 543,
+  "table_cells": 24,
+  "diff_total": 4810,
+  "b3_token_ops": 50841,
+  "b3_entities": 327,
+  "b3_pair_candidates_total": 2703,
+  "recovery_work": 167521
+ },
+ "prune_work": null,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtOld",
+ "peak_rss_mb_self": 122.8359375,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 20029748,
+  "peak_rss_mb_sampled": 123.0546875
+ },
+ "tag": "final-old-real_50.raised",
+ "tree": "old",
+ "pair": "real_50",
+ "selfcompare": false,
+ "profiled": false,
+ "accuracy": {
+  "deleted": {
+   "pages": 2,
+   "probes": 16,
+   "strict": 16,
+   "strict_or_modified": 16
+  },
+  "duplicated": {
+   "pages": 2,
+   "probes": 16,
+   "strict": 0,
+   "strict_or_modified": 16
+  },
+  "swapped": {
+   "pages": 2,
+   "probes": 11,
+   "strict": 11,
+   "strict_or_modified": 11
+  },
+  "changed_rows": 9,
+  "changed_rows_not_near_affected_pages": 4,
+  "relations": {},
+  "alignment_categories": {
+   "UNCHANGED": 142,
+   "MODIFIED": 5,
+   "DELETED": 4
+  },
+  "note": "page-level truth only; 'not near affected pages' is a precision proxy (lines >=30 chars, +/-1 page margin)"
+ },
+ "result_bytes_pickle": 394926
+}

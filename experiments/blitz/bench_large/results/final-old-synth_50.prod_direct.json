@@ -1,0 +1,39 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_50_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_50_new.pdf",
+ "raised": {},
+ "import_s": 0.06645252499583876,
+ "ok": false,
+ "error_type": "AlignmentBudgetError",
+ "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+ "error": "STAGE1_ARTICLE: score_work 5000841 > 5000000",
+ "error_side": null,
+ "wall_s": 7.502520298003219,
+ "stages_s": {
+  "extract_pdf_lines": 6.332,
+  "parse_contract_pages": 0.232,
+  "route_stage1": 0.0,
+  "align_documents": 0.919
+ },
+ "budget_used": {
+  "score_work": 4999869,
+  "index_postings": 24938,
+  "pairs": 10951
+ },
+ "prune_work": null,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtOld",
+ "peak_rss_mb_self": 110.328125,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 19772964,
+  "peak_rss_mb_sampled": 110.28515625
+ },
+ "tag": "final-old-synth_50.prod_direct",
+ "tree": "old",
+ "pair": "synth_50",
+ "selfcompare": false,
+ "profiled": false
+}

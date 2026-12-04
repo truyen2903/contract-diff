@@ -1,0 +1,123 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/real_50_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/real_50_new.pdf",
+ "raised": {},
+ "import_s": 0.07726476500101853,
+ "ok": true,
+ "processing_status": "PARTIAL",
+ "limitations": [
+  "SEMANTIC_ANALYSIS_INCOMPLETE"
+ ],
+ "semantic_stage": {
+  "status": "INCOMPLETE_BUDGET",
+  "error": {
+   "error_code": "RESULT_TOO_LARGE",
+   "detail": "B3 entity limit exceeded"
+  }
+ },
+ "budget_limited": [
+  "B3 entity limit exceeded"
+ ],
+ "n_old_nodes": 45,
+ "n_new_nodes": 44,
+ "node_types_old": {
+  "PREAMBLE": 1,
+  "PARAGRAPH": 19,
+  "ARTICLE": 7,
+  "CLAUSE": 16,
+  "SIGNATURE": 2
+ },
+ "node_types_new": {
+  "PREAMBLE": 1,
+  "PARAGRAPH": 19,
+  "ARTICLE": 7,
+  "CLAUSE": 15,
+  "SIGNATURE": 2
+ },
+ "warnings_top": {
+  "SEMANTIC_ANALYSIS_INCOMPLETE": 45
+ },
+ "table_status": {
+  "COMPLETE": 31,
+  "REFUSED_IRREGULAR": 2
+ },
+ "n_alignments": 45,
+ "n_relations": 0,
+ "alignment_types": {
+  "?": 45
+ },
+ "n_changed_rows": 6,
+ "wall_s": 9.90804231799848,
+ "stages_s": {
+  "extract_pdf_lines": 9.325,
+  "parse_contract_pages": 0.137,
+  "route_stage1": 0.0,
+  "align_documents": 0.186,
+  "compact_document": 0.006,
+  "evaluate_table_diffs": 0.031,
+  "add_local_changes": 0.018,
+  "add_semantic_entities": 0.012,
+  "detect_paragraph_moves": 0.084,
+  "recover_relationships": 0.0,
+  "check_compact_size": 0.098
+ },
+ "budget_used": {
+  "score_work": 1030022,
+  "index_postings": 16661,
+  "pairs": 409,
+  "cubic": 129,
+  "lis": 51,
+  "table_cells": 462,
+  "table_entities": 4,
+  "diff_total": 7443,
+  "b3_token_ops": 7981,
+  "b3_entities": 8,
+  "b3_pair_candidates_total": 6
+ },
+ "prune_work": 0,
+ "repo": "/tmp/claude-1000/s/042016737737/scratchpad/wtNew",
+ "peak_rss_mb_self": 121.77734375,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 19321416,
+  "peak_rss_mb_sampled": 122.6171875
+ },
+ "tag": "final-new-real_50.prod_direct",
+ "tree": "new",
+ "pair": "real_50",
+ "selfcompare": false,
+ "profiled": false,
+ "accuracy": {
+  "deleted": {
+   "pages": 2,
+   "probes": 16,
+   "strict": 8,
+   "strict_or_modified": 16
+  },
+  "duplicated": {
+   "pages": 2,
+   "probes": 16,
+   "strict": 0,
+   "strict_or_modified": 16
+  },
+  "swapped": {
+   "pages": 2,
+   "probes": 11,
+   "strict": 11,
+   "strict_or_modified": 11
+  },
+  "changed_rows": 6,
+  "changed_rows_not_near_affected_pages": 3,
+  "relations": {},
+  "alignment_categories": {
+   "UNCHANGED": 39,
+   "MODIFIED": 5,
+   "DELETED": 1
+  },
+  "note": "page-level truth only; 'not near affected pages' is a precision proxy (lines >=30 chars, +/-1 page margin)"
+ },
+ "result_bytes_pickle": 301533
+}
