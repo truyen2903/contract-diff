@@ -52,6 +52,8 @@ _SIG_GRID_CUES = re.compile(
     r"(?:đại\s+diện\s+bên|\bbên\s+[ab]\b|ký,\s*ghi\s+rõ\s+họ\s+tên|tổng\s+giám\s+đốc|\bgiám\s+đốc\b)",
     re.I,
 )
+_SIGNATURE_PARTY_RE = re.compile(r"bên\s+(?:bán|mua|giao|nhận|cho\s+thuê|thuê)", re.I)
+_FOOTER_YEAR_RE = re.compile(r"(?:19|20)\d{2}")
 _TABLE_HEADER_LEXEMES = frozenset({
     "stt", "mã", "tên", "hạng mục", "mô tả", "miêu tả", "đơn vị", "đvt", "số lượng", "sl",
     "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
@@ -1121,7 +1123,7 @@ def _detect_pdf_geometry_runs(
                 # column zero, and a prose line cannot seed a body row.
                 parts = geometry_parts(idx, anchor_edges)
                 key = part_text(parts[0]) if 0 in cells else ""
-                if _FORM_ROW_ORDINAL_RE.fullmatch(key):
+                if _FORM_ROW_ORDINAL_RE.fullmatch(key) and (len(parts) > 1 or len(key) > 1 or key.isdecimal()):
                     return cells
                 if len(cells) < 2:
                     return {}
@@ -1134,7 +1136,19 @@ def _detect_pdf_geometry_runs(
                         or _TABLE_PANEL_TITLE_RE.match(line_text)
                         or _CONTINUATION_LINE.search(line_text) or SIGNATURE.match(line_text)):
                     return {}
-                if any(_GEOM_NUM_CELL_RE.fullmatch(part_text(part)) for part in parts[1:]):
+                labels = [part_text(part) for part in parts]
+                if (any(_SIG_GRID_CUES.fullmatch(label.strip("() ")) for label in labels)
+                        or all(_SIGNATURE_PARTY_RE.fullmatch(label) for label in labels)):
+                    return {}
+                # A location and standalone year in the far-right column
+                # are a dateline when the ordinal and other columns are blank.
+                place = labels[0].rstrip(",").split()
+                if (len(labels) == 2 and width - 1 in cells and _FOOTER_YEAR_RE.fullmatch(labels[1])
+                        and not _SUMMARY_ROW_PREFIX_RE.match(labels[0])
+                        and 1 <= len(place) <= 4
+                        and all(word.isalpha() and word[0].isupper() for word in place)):
+                    return {}
+                if any(_GEOM_NUM_CELL_RE.fullmatch(label) for label in labels[1:]):
                     return cells
                 # Let the wrap check see text-only fragments before
                 # accepting them as a new row in the outer loop.
@@ -1400,7 +1414,8 @@ _TABLE_PANEL_TITLE_RE = re.compile(
     re.I,
 )
 _TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
-_PANEL_ROW_RESIDUE_RE = re.compile(r"^(?:\d+[a-z]?[.)]?|[IVXLCDM]+[.)]?)\s+\S")
+_PANEL_ROW_RESIDUE_RE = re.compile(r"^(?:\d+[a-z]?[.)]?|[IVXLCDM]+[.)]?)\s+(?P<label>\S.*)$")
+_PANEL_PARTY_CLAUSE_RE = re.compile(r"^(?:bên\s+(?:[ab]|mua|bán|giao|nhận)|(?:hai|các)\s+bên)\s", re.I)
 
 
 def _join_pdf_table_panels(
@@ -1463,8 +1478,14 @@ def _join_pdf_table_panels(
 
     def is_row_residue(line, anchors):
         box = line.get("bbox")
-        return (box and abs(box["x0"] - anchors[0][0]) <= 1.5
-                and _PANEL_ROW_RESIDUE_RE.match(line["text"].strip()))
+        if not box or abs(box["x0"] - anchors[0][0]) > 1.5:
+            return False
+        match = _PANEL_ROW_RESIDUE_RE.fullmatch(line["text"].strip())
+        if not match:
+            return False
+        label = match["label"]
+        return (len(label.split()) <= 6 and not any(mark in label for mark in TERMINAL_MARKS)
+                and not _PANEL_PARTY_CLAUSE_RE.match(label))
 
     def is_panel_caption(line):
         caption = line["text"].strip()

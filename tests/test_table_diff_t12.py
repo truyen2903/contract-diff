@@ -5,7 +5,7 @@ from collections import Counter
 import pytest
 
 from app.engines.alignment_budget import AlignmentBudget
-from app.engines.table_diff import _business_key_pairs, _cell_token_similarity, _pair_grids
+from app.engines.table_diff import _business_key_pairs, _cell_text, _cell_token_similarity, _pair_grids
 from test_table_diff_blitz import _compare, _text
 from test_table_diff_t10 import HEADER, _document, _grids
 
@@ -91,12 +91,16 @@ def test_duplicate_key_uses_only_a_unique_equal_ordinal(decoy_ordinal, expected)
 def test_fused_header_splits_only_into_recognized_labels(last_label, gap, expected_width):
     # "Số lượng" ends at x=238. The rightmost header alone establishes the extra column.
     body = [(120, "Cốc"), (200, "2")]
-    grid, = _grids(_document([
+    doc = _document([
         (100, [(50, "STT"), (120, "Mô tả"), (200, "Số lượng"), (238 + gap, last_label)]),
         (120, [(50, "1"), *body]),
         (140, [(50, "2"), *body]),
-    ]))
+    ])
+    node = next(node for node in doc["nodes"] if node["table_grids"])
+    grid, = node["table_grids"]
     assert grid["col_count"] == expected_width
+    expected = ["Số lượng", last_label] if expected_width == 4 else [f"Số lượng {last_label}"]
+    assert [_cell_text(node["own_text"], cell) for cell in grid["rows"][0]["cells"]] == ["STT", "Mô tả", *expected]
 
 
 def test_numbered_captions_disambiguate_reordered_grids():

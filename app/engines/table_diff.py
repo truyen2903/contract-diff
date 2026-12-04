@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
+from functools import lru_cache
 import re
 import unicodedata
 
@@ -578,6 +579,13 @@ def _negative_number(value: str) -> bool:
     )
 
 
+@lru_cache(maxsize=8192)
+def _folded_cell_tokens(value: str) -> frozenset[str]:
+    decomposed = unicodedata.normalize("NFD", value.casefold()).replace("đ", "d")
+    folded = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return frozenset(folded.split())
+
+
 def _cell_token_similarity(left: str, right: str) -> float:
     if not left or not right:
         return 0.0
@@ -589,16 +597,11 @@ def _cell_token_similarity(left: str, right: str) -> float:
     if not lt or not rt:
         return 0.0
     sim = len(lt & rt) / len(lt | rt)
-    if sim < 0.50 and any(not value.isascii() for value in (left, right)):
-        def folded(tokens):
-            return {
-                "".join(c for c in unicodedata.normalize("NFD", token)
-                        if not unicodedata.combining(c)).replace("đ", "d")
-                for token in tokens
-            } - {""}
-
-        lf, rf = folded(lt), folded(rt)
-        if lf and rf:
+    if sim <= 0.50 and (not left.isascii() or not right.isascii()):
+        lf, rf = _folded_cell_tokens(left), _folded_cell_tokens(right)
+        if lf and lf == rf:
+            return 1.0
+        if sim < 0.50 and lf and rf:
             sim = max(sim, len(lf & rf) / len(lf | rf))
     return sim if sim >= 0.50 else 0.0
 
@@ -2131,6 +2134,10 @@ def _panel_exclude_spans(grid: dict, changed_panel_indices: set[int]) -> list[tu
 
 
 _NUMBERED_TABLE_CAPTION_RE = re.compile(r"^(bảng|biểu|table)\s+(?:số\s+)?(\d+)\b")
+_GRID_MATCH_THRESHOLD = 0.35
+_GRID_MATCH_MARGIN = 0.05
+_GRID_CAPTION_BONUS = 2 * _GRID_MATCH_MARGIN
+_GRID_ORDINAL_RE = re.compile(r"(?:\d+(?:\.\d+)*[a-z]?[.)]?|[IVXLCDM]+[.)]?)")
 
 
 def _numbered_table_caption(lines):
@@ -2191,7 +2198,8 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
                     variants[2] = content_profile(raw_rows, rows, 2)
             caption_lines = [_norm_cell(line) for line in text[previous_end:grid["span"]["start"]].splitlines()
                              if line.strip()][-2:]
-            caption_tokens = {tok for line in caption_lines for tok in line.split()}
+            caption_tokens = {tok for line in caption_lines
+                              for tok in _NUMBERED_TABLE_CAPTION_RE.sub("", line).lstrip(" .:)-").split()}
             yield raw_rows, depth, variants, caption_lines, caption_tokens
             previous_end = grid["span"]["end"]
 
@@ -2208,6 +2216,7 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
     new_label_counts = Counter(new_labels)
     unique_labels = {label for label, count in Counter(old_labels).items()
                      if label and count == new_label_counts[label] == 1}
+    numbered_scope = multi and all(old_labels) and all(new_labels)
     old_feat_freq = Counter(f for _, depth, variants, _, _ in old for f in variants[depth][3]) if multi else Counter()
     new_feat_freq = Counter(f for _, depth, variants, _, _ in new for f in variants[depth][3]) if multi else Counter()
     old_cap_freq = Counter(t for _, _, _, _, toks in old for t in toks) if multi else Counter()
@@ -2221,7 +2230,24 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
         den = sum(1.0 / max(freq_l.get(item, 0), freq_r.get(item, 0), 1) for item in union)
         return num / den if den > 0 else 0.0
 
+    def descriptions(rows, depth):
+        first_body = rows[depth:]
+        ordinal = (_ORDINAL_HEADER_RE.fullmatch(rows[0][0].strip()) if depth else
+                   all(not row[0] or _GRID_ORDINAL_RE.fullmatch(row[0].strip()) for row in first_body))
+        start = 1 if ordinal else 0
+        return {_norm_cell(value) for row in first_body for value in row[start:]
+                if any(c.isalpha() for c in value)}
+
+    old_desc = [descriptions(rows, depth) for rows, depth, *_ in old] if numbered_scope else []
+    new_desc = [descriptions(rows, depth) for rows, depth, *_ in new] if numbered_scope else []
+    old_desc_freq = Counter(value for desc in old_desc for value in desc)
+    new_desc_freq = Counter(value for desc in new_desc for value in desc)
+
+    def description_weight(values):
+        return sum(1.0 / max(old_desc_freq[value], new_desc_freq[value]) for value in values)
+
     scores: dict[tuple[int, int], float] = {}
+    content_scores: dict[tuple[int, int], float] = {}
     for oi, (orows, od, oprofiles, ocap_lines, ocap_toks) in enumerate(old):
         for ni, (nrows, nd, nprofiles, ncap_lines, ncap_toks) in enumerate(new):
             ov, oh, _, _ = oprofiles[od]
@@ -2245,6 +2271,18 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
                 and not (hdr_tok_ov >= 0.50 and shared_labels >= 1 and body >= 0.10)
             ):
                 continue
+            if (not multi and old_node["table_grids"][oi]["delimiter"] == "PDF_GEOMETRY"
+                    and new_node["table_grids"][ni]["delimiter"] == "PDF_GEOMETRY"
+                    and _has_numbered_form_header(orows, old_depth)
+                    and _has_numbered_form_header(nrows, new_depth)):
+                # Shared form headers and slot numbers alone cannot establish
+                # identity between different forms in the same state.
+                obody, nbody = orows[old_depth:], nrows[new_depth:]
+                if _is_sparse_form_template(obody) == _is_sparse_form_template(nbody):
+                    old_details = descriptions(orows, old_depth)
+                    new_details = descriptions(nrows, new_depth)
+                    if (old_details or new_details) and not old_details & new_details:
+                        continue
             if multi:
                 w_body = weighted_overlap(ofeat, nfeat, old_feat_freq, new_feat_freq)
                 eff_body = 0.4 * body + 0.6 * w_body
@@ -2253,20 +2291,50 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
             else:
                 eff_body = body
                 cap_bonus = 0.15 if ocap_lines and ocap_lines[-1] == (ncap_lines[-1] if ncap_lines else "") else 0.0
-            score = 0.7 * eff_body + 0.3 * eff_headers + cap_bonus
+            content = 0.7 * eff_body + 0.3 * eff_headers
             if shared_labels >= 2 and eff_headers >= 0.40:
-                score = max(score, 0.55 * eff_headers + 0.25 * eff_body + cap_bonus)
-            if multi and old_labels[oi] and new_labels[ni]:
-                old_label, new_label = old_labels[oi], new_labels[ni]
-                if old_label == new_label and old_label in unique_labels:
-                    score += 0.2
-                elif old_label != new_label and (old_label in unique_labels or new_label in unique_labels):
-                    score -= 0.4
-            if score >= 0.35:
+                content = max(content, 0.55 * eff_headers + 0.25 * eff_body)
+            if numbered_scope and old_desc[oi] and new_desc[ni]:
+                left, right = old_desc[oi], new_desc[ni]
+                shared = description_weight(left & right)
+                if not shared and not w_body:
+                    continue
+                # Compare descriptive cells independently of column positions.
+                # A sparse grid can retain its labels while dropping its header
+                # or gaining new columns in the other document.
+                coverage = shared / min(description_weight(left), description_weight(right))
+                content = 0.55 * coverage + 0.20 * eff_body + 0.25 * eff_headers
+            score = content if numbered_scope else content + cap_bonus
+            if score >= _GRID_MATCH_THRESHOLD:
                 scores[(oi, ni)] = score
+                if unique_labels:
+                    content_scores[(oi, ni)] = content
+
+    if unique_labels:
+        best_old, best_new = defaultdict(float), defaultdict(float)
+        for (oi, ni), score in content_scores.items():
+            best_old[oi] = max(best_old[oi], score)
+            best_new[ni] = max(best_new[ni], score)
+        for (oi, ni), score in content_scores.items():
+            label = old_labels[oi]
+            if (label in unique_labels and label == new_labels[ni]
+                    and max(best_old[oi], best_new[ni]) - score < _GRID_MATCH_MARGIN):
+                scores[(oi, ni)] += _GRID_CAPTION_BONUS
+
+    if numbered_scope and scores and max(len(old), len(new)) <= budget.max_dimension:
+        # A bounded global assignment lets another grid claim a good second
+        # choice when its best candidate is spoken for.
+        scale = 1 + _GRID_CAPTION_BONUS
+        threshold = _GRID_MATCH_THRESHOLD / scale
+        matrix = [[scores.get((oi, ni), 0.0) / scale for ni in range(len(new))] for oi in range(len(old))]
+        try:
+            return solve_assignment(matrix, threshold=threshold, alpha=threshold / 2,
+                                    budget=budget, stage="TABLE_GRID_ALIGN")
+        except AlignmentBudgetError:
+            pass
 
     def unambiguous(choices):
-        if choices and (len(choices) == 1 or choices[0][0] - choices[1][0] >= 0.05):
+        if choices and (len(choices) == 1 or choices[0][0] - choices[1][0] >= _GRID_MATCH_MARGIN):
             return choices[0][1]
         return None
 
