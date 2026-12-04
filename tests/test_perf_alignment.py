@@ -59,11 +59,12 @@ def _nodes(specs, side, *, with_clauses=True):
     return nodes
 
 
-def _compare(old, new, monkeypatch, **config):
-    def budget():
-        return AlignmentBudget(max_pairs=1_000_000, max_score_work=100_000_000)
+def _raised_budget():
+    return AlignmentBudget(max_pairs=1_000_000, max_score_work=100_000_000, max_index_postings=100_000_000)
 
-    opt_budget = budget()
+
+def _compare(old, new, monkeypatch, **config):
+    opt_budget = _raised_budget()
     optimized = aligner.align_documents(old, new, config, opt_budget)
     with monkeypatch.context() as original:
         original.setattr(similarity, "cosine", _original_cosine)
@@ -71,7 +72,7 @@ def _compare(old, new, monkeypatch, **config):
         original.setattr(aligner, "combine_scores", _original_combine)
         original.setattr(aligner, "title_similarity", _original_title)
         exhaustive = aligner.align_documents(
-            old, new, config, budget(), enable_pruning=False, enable_e5=False,
+            old, new, config, _raised_budget(), enable_pruning=False, enable_e5=False,
         )
     assert optimized == exhaustive
     return optimized, opt_budget
@@ -106,16 +107,109 @@ def test_dense_boilerplate_empty_and_out_of_band_moves(monkeypatch):
     assert moved["category"] == "MOVED_AND_MODIFIED"
 
 
-def test_article_block_reduces_full_scores_and_keeps_pair_guard(monkeypatch):
+def test_article_block_preserves_pair_charges_and_guard(monkeypatch):
     specs = [(f"Terms {i % 4}", f"Repeated contract boilerplate obligations apply to arrangement {i}.")
              for i in range(80)]
     old, new = (_nodes(specs, side, with_clauses=False) for side in ("old", "new"))
     _, opt_budget = _compare(old, new, monkeypatch)
-    budget = AlignmentBudget()
-    aligner.align_documents(old, new, budget=budget, observe=lambda *args: None)
-    assert opt_budget.used["pairs"] < budget.used["pairs"]
+    baseline = _raised_budget()
+    aligner.align_documents(old, new, budget=baseline, observe=lambda *args: None)
+    assert opt_budget.prune_work > 0
+    assert opt_budget.used["pairs"] == baseline.used["pairs"]
     with pytest.raises(AlignmentBudgetError, match="STAGE1_ARTICLE: pairs"):
         aligner.align_documents(old, new, budget=AlignmentBudget(max_pairs=100))
+
+
+def test_article_block_fallback_completes_the_seed_title():
+    bodies = [f"Repeated contract boilerplate obligations apply to arrangement {i}." for i in range(64)]
+    old_title, new_title = "x" * 100_000, "y" * 100_000
+    old = _nodes([(old_title, body) for body in bodies], "old", with_clauses=False)
+    new = _nodes([(new_title, body) for body in bodies], "new", with_clauses=False)
+    optimized = AlignmentBudget(max_score_work=1_000_000_000)
+    reference = AlignmentBudget(max_score_work=1_000_000_000)
+    rows = aligner.align_documents(old, new, budget=optimized)
+    assert optimized.prune_work == 64 * 63  # Classified the pairs and fell back at the first title.
+    assert rows == aligner.align_documents(old, new, budget=reference, enable_pruning=False, enable_e5=False)
+
+
+def test_anchored_articles_keep_second_alternative_with_two_sparse_seeds(monkeypatch):
+    rng = random.Random(721)
+    words = ["".join(rng.choices("abcdefghijklmnopqrstuvw", k=9)) for _ in range(97)]
+    boilerplate = " ".join(words[:25])
+    old_specs = [(None, f"{boilerplate} {word}") for word in words[25:]]
+    new_specs = old_specs[:]
+    old_specs[8] = new_specs[8] = (None, "invoice delivery copper warranty shipping undertakings")
+    old_specs[63] = new_specs[63] = (None, "invoice delivery copper liability obligations remedies")
+    old_specs[62] = (None, "delivery invoice transfer")
+    old_specs[64] = (None, "invoice delivery copper liability obligations remedies transfers")
+    new_specs[7] = (None, "delivery invoice reimbursement")
+    new_specs[9] = (None, "invoice delivery copper warranty shipping undertakings charges")
+    old = _nodes(old_specs, "old", with_clauses=False)
+    new = _nodes(new_specs, "new", with_clauses=False)
+    block = aligner.MatchingLevel._block_article_candidates
+    seed_scores = {}
+
+    def inspect_seeds(level, candidates, *args):
+        remaining = list(block(level, candidates, *args))
+        assert len(remaining) < len(candidates)
+        assert level.matches["old-8"][2] == level.matches["old-63"][2] == aligner.ANCHOR
+        assert set(level.scores["old-8"]) == {"new-7", "new-9"}
+        assert set(level.reverse["new-63"]) == {"old-62", "old-64"}
+        seed_scores.update({v: score for v, (score, _, _, _) in level.scores["old-8"].items()})
+        yield from remaining
+
+    monkeypatch.setattr(aligner.MatchingLevel, "_block_article_candidates", inspect_seeds)
+    rows, _ = _compare(old, new, monkeypatch)
+    row = next(row for row in rows if row["old_node_id"] == "old-8")
+    best, second = row["alternative_candidates"]
+    assert best["node_id"] == "new-9"
+    assert (second["candidate_side"], second["node_id"]) == ("new", "new-63")
+    assert seed_scores["new-9"] > second["score"] > seed_scores["new-7"]
+
+
+def _sparse_documents(seed, size, *, removed, with_clauses, max_terms=22):
+    rng = random.Random(seed)
+    vocabulary = ["".join(rng.choices("abcdefghijklmnopqrstuvw", k=7)) for _ in range(180)]
+    titles = [None] + [" ".join(rng.sample(vocabulary, 3)) for _ in range(8)]
+    old_specs = [(rng.choice(titles), rng.sample(vocabulary, rng.randint(3, max_terms))) for _ in range(size)]
+    new_specs = []
+    for title, words in old_specs:
+        if rng.random() < .37:
+            words = words[:-2] + rng.sample(vocabulary, 2)
+        new_specs.append((title, words))
+    for _ in range(removed):
+        del new_specs[rng.randrange(len(new_specs))]
+    for _ in range(size // 8):
+        new_specs.insert(rng.randrange(len(new_specs)), new_specs.pop(rng.randrange(len(new_specs))))
+    return tuple(
+        _nodes([(title, " ".join(words)) for title, words in specs], side, with_clauses=with_clauses)
+        for side, specs in (("old", old_specs), ("new", new_specs))
+    )
+
+
+def _assert_budget_at_most(optimized, reference):
+    for resource in optimized.used.keys() | reference.used.keys():
+        assert optimized.used.get(resource, 0) <= reference.used.get(resource, 0), resource
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_sparse_anchored_documents_match_exhaustive_and_reference_budget(seed, monkeypatch):
+    old, new = _sparse_documents(seed, 64 + seed % 13, removed=seed % 3, with_clauses=seed % 2 == 0)
+    config = {"one_sided_title": ("omit", "half", "zero")[seed % 3]}
+    rows, optimized = _compare(old, new, monkeypatch, **config)
+    baseline = _raised_budget()
+    assert rows == aligner.align_documents(old, new, config, baseline, observe=lambda *args: None)
+    _assert_budget_at_most(optimized, baseline)
+
+
+def test_large_sparse_article_block_fits_reference_production_budget():
+    old, new = _sparse_documents(209, 249, removed=2, with_clauses=False, max_terms=19)
+    baseline = AlignmentBudget()
+    expected = aligner.align_documents(old, new, budget=baseline, observe=lambda *args: None)
+    optimized = AlignmentBudget()
+    assert aligner.align_documents(old, new, budget=optimized) == expected
+    assert optimized.prune_work > 0
+    _assert_budget_at_most(optimized, baseline)
 
 
 def test_title_cache_reuses_normalized_pair_and_preserves_work_charge(monkeypatch):

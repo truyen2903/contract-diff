@@ -1,0 +1,11 @@
+Fixed all nine T15 regressions. The targeted suite passed with **1,146 passed and 1 deselected**, including 23 new regression cases. The nine original failures also passed in a separate run.
+
+| Original failing cases | Root cause and fix |
+|---|---|
+| Scaled ranges with `-`, ` – `, `—`, and ` tới ` (4) | Bare-scale extraction claimed the lower bound first. Explicit money ranges now claim the whole span before the newer patterns run. [entity_extractor.py](/home/truien/contract-diff-table-diff/app/engines/entity_extractor.py:522) |
+| `Mục 1.` → `Mục 2.` before an unchanged amount (1) | Named-reference matching treated a leading label as a reference. It now requires a reference cue or inline prose context and checks for a heading delimiter. [entity_extractor.py](/home/truien/contract-diff-table-diff/app/engines/entity_extractor.py:577) |
+| Seeded entity differential (1) | New patterns could claim existing spans, and stricter duration boundaries dropped earlier matches. Existing extractors now run first, and the duration filter targets citation codes. Every pre-T15 entity was preserved across 8,384 generated inputs. [entity_extractor.py](/home/truien/contract-diff-table-diff/app/engines/entity_extractor.py:552) |
+| `không được` → `không phải` (1) | A changed modal tail could trigger the negation floor, and guard warnings could affect classification. The priority rule now compares negation tokens by clause, and guard warnings are appended after classification. [review_priority.py](/home/truien/contract-diff-table-diff/app/engines/review_priority.py:41), [compact_alignment.py](/home/truien/contract-diff-table-diff/app/engines/compact_alignment.py:467) |
+| Swapped amounts and percentages (2) | `ORDER_CHANGED` deltas masked the swapped numbers from the guard. Both swaps now retain `UNEXPLAINED_NUMBER_CHANGE` in warnings and review reasons alongside the order-change deltas and priority escalation. [change_guard.py](/home/truien/contract-diff-table-diff/app/engines/change_guard.py:418) |
+
+The requested HTTP serialization test was deselected. No files matched `tests/test_compact_alignment*.py` in this checkout. Existing test expectations were preserved, and nothing was committed or pushed. No blockers.

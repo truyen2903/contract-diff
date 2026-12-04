@@ -150,14 +150,12 @@ def weighted_lis(edges, m, n):
 def _push_top3(store: dict[str, list[float]], key: str, value: float) -> None:
     arr = store.setdefault(key, [])
     arr.append(value)
+    arr.sort(reverse=True)
     if len(arr) > 3:
-        arr.sort(reverse=True)
-        del arr[3:]
-    elif len(arr) == 3:
-        arr.sort(reverse=True)
+        arr.pop()
 
 
-def _rare_term_bounds(left_ids, right_ids, old_vecs, new_vecs, budget, stage):
+def _rare_term_bounds(left_ids, right_ids, old_vecs, new_vecs):
     """For each channel, bound cosine by common-weight norms when rare supports are disjoint."""
     right_bits = {v: 1 << j for j, v in enumerate(right_ids)}
     left_bounds = {u: [] for u in left_ids}
@@ -170,7 +168,6 @@ def _rare_term_bounds(left_ids, right_ids, old_vecs, new_vecs, budget, stage):
         rare_postings = defaultdict(int)
         for v, bit in right_bits.items():
             vec = new_vecs[v][channel]
-            budget.charge("score_work", len(vec), stage)
             squares = []
             for term, weight in vec.items():
                 if term in common:
@@ -180,16 +177,13 @@ def _rare_term_bounds(left_ids, right_ids, old_vecs, new_vecs, budget, stage):
             right_bounds[v].append(math.sqrt(math.fsum(squares)))
         for u in left_ids:
             vec = old_vecs[u][channel]
-            budget.charge("score_work", len(vec), stage)
-            mask = visits = 0
+            mask = 0
             squares = []
             for term, weight in vec.items():
                 if term in common:
                     squares.append(weight * weight)
                 elif term in rare_postings:
                     mask |= rare_postings[term]
-                    visits += counts[term]
-            budget.charge("index_postings", visits, stage)
             left_bounds[u].append((mask, math.sqrt(math.fsum(squares))))
     return left_bounds, right_bounds, right_bits
 
@@ -443,9 +437,7 @@ class MatchingLevel:
             lex = cache.get(y[0])
             if lex is not None:
                 return lex
-        work = min(len(x[2]), len(y[2]))
-        if word_cosine is None:
-            work += min(len(x[1]), len(y[1]))
+        work = min(len(x[2]), len(y[2])) + min(len(x[1]), len(y[1]))
         self.budget.charge("score_work", work, stage)
         lex = lexical_similarity(x, y) if word_cosine is None else .60 * word_cosine + .40 * cosine(x[2], y[2])
         if cache is not None:
@@ -460,7 +452,7 @@ class MatchingLevel:
             self._normalized_titles[title] = norm
             return norm
 
-    def _compute_title(self, u: str, v: str, stage: str):
+    def _compute_title(self, u: str, v: str, stage: str, *, charge_work=True):
         a, b = self.old[u]["title"], self.new[v]["title"]
         a_norm, b_norm = self._title_key(a), self._title_key(b)
         if a and b and a != b:
@@ -468,7 +460,8 @@ class MatchingLevel:
             title_work = prod if prod <= MAX_TITLE_LEVENSHTEIN_WORK else (len(a_norm) + len(b_norm))
         else:
             title_work = 0
-        self.budget.charge("score_work", title_work, stage)
+        if charge_work:
+            self.budget.charge("score_work", title_work, stage)
         if title_similarity is not _ORIG_TITLE_SIMILARITY:
             return title_similarity(a, b, self.config["one_sided_title"])
         return self._normalized_title_score(a_norm, b_norm)
@@ -517,38 +510,71 @@ class MatchingLevel:
         anchor_left = set(self.matches)
         anchor_right = {v for v, _, _ in self.matches.values()}
         top_left, top_right = {}, {}
-        residue = []
+        seeds, residue = [], []
         floor = self.config["tau_lex_floor"]
+        mode = self.config["one_sided_title"]
+        old_vecs, new_vecs = self.vectors
+        repeated_left, repeated_right = self._repeated_keys
+
+        # Admit the optional pass against an estimate of avoidable character
+        # scoring. Repeated/equal keys receive no credit for cached/no-op work.
+        savings_limit = 0
         for pair in candidates:
             u, v = pair
             i, j = old_pos[u], new_pos[v]
             title = left_titles[u]
             same_rare_title = title and title == right_titles[v] and title_counts[title] <= band
-            if not same_rare_title and abs(i * (n_right - 1) - j * (n_left - 1)) > band * (n_left - 1):
+            if same_rare_title or abs(i * (n_right - 1) - j * (n_left - 1)) <= band * (n_left - 1):
+                seeds.append(pair)
+            else:
                 residue.append(pair)
-                continue
-            self.budget.charge("pairs", 1, ARTICLE)
-            pos = position_similarity(i, n_left, j, n_right)
-            score, lex = self.score(u, v, pos, ARTICLE)
-            eligible = lex >= floor
-            self.scores[u][v] = self.reverse[v][u] = (score, eligible, threshold, ARTICLE)
-            if eligible:
-                _push_top3(top_left, u, score)
-                _push_top3(top_right, v, score)
+                a, _, x = old_vecs[u]
+                b, _, y = new_vecs[v]
+                if a != b and a not in repeated_left and b not in repeated_right:
+                    savings_limit += min(len(x), len(y))
 
-        if not top_left or not residue:
-            self.budget.charge("pairs", len(residue), ARTICLE)
-            yield from ((u, v, None) for u, v in residue)
-            return
-        old_vecs, new_vecs = self.vectors
-        left_bounds, right_bounds, right_bits = _rare_term_bounds(
-            left, right, old_vecs, new_vecs, self.budget, ARTICLE,
-        )
-        self.budget.charge("score_work", 6 * len(residue), ARTICLE)
-        mode = self.config["one_sided_title"]
         titles = set(left_titles.values()).union(right_titles.values())
-        self.budget.charge("score_work", sum(map(len, titles)), ARTICLE)
+        work = len(candidates)
+        bound_work = sum(map(len, titles)) + 6 * len(residue)
+        bound_work += sum(len(old_vecs[u][1]) + len(old_vecs[u][2]) for u in left)
+        bound_work += 2 * sum(len(new_vecs[v][1]) + len(new_vecs[v][2]) for v in right)
+        if not seeds or not residue or work + bound_work > savings_limit:
+            yield from ((u, v, None) for u, v in candidates)
+            return
+
+        for u, v in seeds:
+            lex = self._compute_lex(u, v, ARTICLE)
+            a, b = left_titles[u], right_titles[v]
+            self.similarities[u, v] = lex, None
+            if lex < floor:
+                continue
+            old_title, new_title = self.old[u]["title"], self.new[v]["title"]
+            if old_title and new_title and old_title != new_title:
+                # E5 still decides whether this pair incurs a title charge,
+                # including when the optional pass falls back at this seed.
+                self.title_pending.add((u, v))
+            if a and b and a != b and (a, b) not in self._title_by_pair:
+                cost = len(a) + len(b)
+                if work + cost + bound_work > savings_limit:
+                    self.budget.prune_work += work
+                    yield from ((u, v, None) for u, v in candidates)
+                    return
+                work += cost
+            title = self._normalized_title_score(a, b)
+            if (u, v) not in self.title_pending:
+                self.similarities[u, v] = lex, title
+            pos = position_similarity(old_pos[u], n_left, new_pos[v], n_right)
+            score = combine_scores(lex, title, pos)
+            self.scores[u][v] = self.reverse[v][u] = (score, True, threshold, ARTICLE)
+            _push_top3(top_left, u, score)
+            _push_top3(top_right, v, score)
+
+        work += bound_work
+        left_bounds, right_bounds, right_bits = _rare_term_bounds(left, right, old_vecs, new_vecs)
         title_words = {title: set(title.split()) for title in titles}
+        unresolved = []
+        omitted = []
+        refined_omissions = []
         for pair in residue:
             u, v = pair
             old_key, old_word, _ = old_vecs[u]
@@ -566,6 +592,7 @@ class MatchingLevel:
                 char_upper = 1.0 if char_mask & bit else char_norm * right_char_norm
                 lex = .60 * word_upper + .40 * char_upper
             if lex + _PRUNE_EPS < floor:
+                omitted.append(pair)
                 continue
 
             fixed_u, fixed_v = u in anchor_left, v in anchor_right
@@ -581,7 +608,11 @@ class MatchingLevel:
                     title = self._title_by_pair.get((a, b))
                     if title is None:
                         words, other = title_words[a], title_words[b]
-                        self.budget.charge("score_work", min(len(words), len(other)), ARTICLE)
+                        cost = min(len(words), len(other))
+                        if work + cost > savings_limit:
+                            unresolved.append((u, v, None))
+                            continue
+                        work += cost
                         shared = len(words & other)
                         title = shared / (len(words) + len(other) - shared)
                         if len(a) * len(b) <= MAX_TITLE_LEVENSHTEIN_WORK:
@@ -592,17 +623,52 @@ class MatchingLevel:
                 if not fixed_u and not fixed_v:
                     cutoff = min(cutoff, threshold)
                 if combine_scores(lex, title, pos) + _PRUNE_EPS < cutoff:
+                    omitted.append(pair)
                     continue
-                # Refine an inconclusive bound using the smaller word channel.
-                # Reuse this cosine if the expensive character channel is needed.
-                if old_key != new_key and combine_scores(.40 * char_upper, title, pos) < cutoff:
-                    self.budget.charge("score_work", min(len(old_word), len(new_word)), ARTICLE)
+                # For unique key pairs the reference always pays for this
+                # cosine. Reuse it for full scoring, even if the plan falls back.
+                if (
+                    old_key != new_key
+                    and old_key not in repeated_left and new_key not in repeated_right
+                    and combine_scores(.40 * char_upper, title, pos) < cutoff
+                ):
                     word_cosine = cosine(old_word, new_word)
                     lex = .60 * word_cosine + .40 * char_upper
                     if lex + _PRUNE_EPS < floor or combine_scores(lex, title, pos) + _PRUNE_EPS < cutoff:
+                        omitted.append(pair)
+                        refined_omissions.append((pair, word_cosine))
                         continue
-            self.budget.charge("pairs", 1, ARTICLE)
-            yield u, v, word_cosine
+            unresolved.append((u, v, word_cosine))
+
+        self.budget.prune_work += work
+        saved = 0
+        for u, v in omitted:
+            a, _, x = old_vecs[u]
+            b, _, y = new_vecs[v]
+            if a != b and a not in repeated_left and b not in repeated_right:
+                saved += min(len(x), len(y))
+        if saved < work:
+            word_scores = dict(refined_omissions)
+            word_scores.update(((u, v), word) for u, v, word in unresolved if word is not None)
+            yield from ((u, v, word_scores.get((u, v))) for u, v in candidates)
+            return
+
+        yield from ((u, v, None) for u, v in seeds)
+        yield from unresolved
+
+        # Charge the lexical work the pre-T13 scorer would book for these pairs.
+        # A repeated key pair shares one charge with any evaluated occurrence.
+        skipped_work = 0
+        charged_keys = set()
+        for u, v in omitted:
+            a, xw, xc = old_vecs[u]
+            b, yw, yc = new_vecs[v]
+            if a in repeated_left or b in repeated_right:
+                if b in self._lex_by_key_pair.get(a, ()) or (a, b) in charged_keys:
+                    continue
+                charged_keys.add((a, b))
+            skipped_work += min(len(xw), len(yw)) + min(len(xc), len(yc))
+        self.budget.charge("score_work", skipped_work, ARTICLE)
 
     def assign(self, left, right, stage):
         if not left or not right:
@@ -641,14 +707,13 @@ class MatchingLevel:
             del candidate_pairs
             # Article assignment has one positional scope and no later recovery
             # pass that needs its local scores on another scale.
+            self.budget.charge("pairs", len(uncached), stage)
             if (stage == ARTICLE and min(len(left), len(right)) >= 64 and self.enable_e5
                     and self.observe is None and title_similarity is _ORIG_TITLE_SIMILARITY
                     and fit_lexical is _ORIG_FIT_LEXICAL
                     and all(match[2] == ANCHOR for match in self.matches.values())
                     and not any(self.scores[u] for u in left)):
                 blocked_candidates = self._block_article_candidates(uncached, left, right, old_pos, new_pos, threshold)
-            else:
-                self.budget.charge("pairs", len(uncached), stage)
         else:
             right_ids = set(right)
             cached = sum(
@@ -681,7 +746,9 @@ class MatchingLevel:
                         self.local_scores[u][v] = (score, lex)
                     continue
                 a, b = self.old[u]["title"], self.new[v]["title"]
-                needs_heavy_title = bool(a and b and a != b) and (u, v) not in self.similarities
+                needs_heavy_title = bool(a and b and a != b) and (
+                    (u, v) not in self.similarities or (u, v) in self.title_pending
+                )
                 if needs_heavy_title:
                     ub = combine_scores(lex, 1.0, pos)
                 else:
@@ -699,7 +766,9 @@ class MatchingLevel:
                 for v_existing, (sc, elig, _, _) in self.scores[u].items():
                     if elig:
                         sim = self.similarities.get((u, v_existing))
-                        sc_min = min(sc, combine_scores(sim[0], sim[1], None)) if sim is not None else sc
+                        sc_min = sc
+                        if blocked_candidates is None and sim is not None:
+                            sc_min = min(sc, combine_scores(sim[0], sim[1], None))
                         _push_top3(top3_u, u, sc_min)
                         _push_top3(top3_v, v_existing, sc_min)
             for ub, u, v, pos, lex, needs_heavy_title in pending_scored:
@@ -718,16 +787,29 @@ class MatchingLevel:
                     self.similarities[(u, v)] = (lex, None)
                     continue
                 if (u, v) not in self.similarities or (u, v) in self.title_pending:
-                    title = self._compute_title(u, v, stage)
+                    # The old E5 implementation could use the higher of two
+                    # anchor witnesses as its cutoff. An exact title required
+                    # by the corrected cutoff may therefore have been free
+                    # in the reference. Charge only when even that cutoff
+                    # could not have skipped this pair.
+                    reference_could_skip = (
+                        needs_heavy_title and cannot_match
+                        and len(tu) >= need_u and tu[0 if need_u == 2 else 2] > ub
+                        and len(tv) >= need_v and tv[0 if need_v == 2 else 2] > ub
+                    )
+                    title = self._compute_title(u, v, stage, charge_work=not reference_could_skip)
                     self.similarities[(u, v)] = (lex, title)
                     self.title_pending.discard((u, v))
                 else:
                     title = self.similarities[(u, v)][1]
                 score = combine_scores(lex, title, pos)
                 entry = (score, True, threshold, stage)
+                seeded = blocked_candidates is not None and v in self.scores[u]
                 self.scores[u][v] = self.reverse[v][u] = entry
                 if stage == LOCAL:
                     self.local_scores[u][v] = (score, lex)
+                if seeded:
+                    continue
                 sc_min = min(score, combine_scores(lex, title, None)) if stage == LOCAL else score
                 _push_top3(top3_u, u, sc_min)
                 _push_top3(top3_v, v, sc_min)

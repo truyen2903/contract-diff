@@ -415,6 +415,11 @@ def unexplained_changes(
     old_entities, new_entities = [], []
     for delta in entity_deltas:
         old, new = delta.get("old_entity"), delta.get("new_entity")
+        # Positional deltas explain the risk of a swap. Keep the changed number
+        # tokens visible to the guard, as they were with value-based pairing.
+        if (delta.get("pairing_status") == "ORDER_CHANGED"
+                and delta["signal_type"] in {"MONEY_CHANGE", "PERCENTAGE_CHANGE"}):
+            continue
         explained = delta["is_value_changed"]
         if not explained and old and new and old["signal_type"] != "MODALITY" and new["signal_type"] != "MODALITY":
             index = old_opcode(old)

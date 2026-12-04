@@ -36,6 +36,7 @@ class AlignmentBudget:
     max_table_cells: int = config.MAX_TABLE_CELLS_TOTAL
     max_table_entities: int = config.MAX_TABLE_ENTITIES_TOTAL
     used: dict = field(default_factory=dict, init=False)
+    prune_work: int = field(default=0, init=False)
 
     def charge(self, resource, work, stage):
         total = self.used.get(resource, 0) + work

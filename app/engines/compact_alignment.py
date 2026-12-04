@@ -447,6 +447,7 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             == unicodedata.normalize("NFC", new_scan[new_node["body_offset"]:]).casefold().split()
         )
         guard_codes = []
+        risk_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
             prose_changes = _filter_opcodes_outside_spans(row["word_changes"], ex_old, ex_new)
             if prose_changes:
@@ -458,20 +459,22 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
                     old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
                     new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
                 )
-                if not residue_format_only or guard_codes:
-                    guard_codes += prose_risk_codes(
+                if not (residue_format_only or case_or_spacing_only):
+                    risk_codes = prose_risk_codes(
                         old_scan, old_node["body_offset"], new_scan, new_node["body_offset"],
-                        prose_changes, row["old_entities"], row["new_entities"], guard_codes,
+                        prose_changes, row["old_entities"], row["new_entities"],
                     )
         classification = classify_pair(
             row["category"], row["node_type"], row.get("parent_changed"),
-            set(row["warnings"]) | set(guard_codes), deltas, row["old_entities"], row["new_entities"],
+            set(row["warnings"]) | set(risk_codes), deltas, row["old_entities"], row["new_entities"],
             parent_status=row.get("parent_status"),
-            body_format_only=((residue_format_only or case_or_spacing_only) and not guard_codes)
+            body_format_only=(residue_format_only or case_or_spacing_only)
             if row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") else None,
         )
         row.update(classification)
+        row["warnings"] = sorted(set(row["warnings"]) | set(guard_codes))
         row["review_reasons"] = sorted(set(row["review_reasons"]) | set(guard_codes))
+        row["needs_review"] = bool(row["warnings"])
         # M3 §1.3 Invariant S8 (R4-M3-1): Production unpaired baseline priority floor on F-02 recovery pairs.
         if row.get("_via_recovery_gate") and old_node and new_node:
             del_op = (
