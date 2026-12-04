@@ -1,0 +1,3143 @@
+{
+  "schema_version": 1,
+  "pair": "46-nong-san-xuat-khau",
+  "seed": 20261287,
+  "holdout": true,
+  "split": "synth-holdout2",
+  "renderer": "cairo",
+  "description": ">50% of cells change: every goods row has qty/price/amount rewritten, columns dropped/added, whole schedule table replaced by a different table, rewritten penalty table; unchanged bank table with probe; negative / USD values.",
+  "notes": [
+    "'schedule' (OLD only) and 'schedule_v2' (NEW only) are distinct logical tables: cells count as deleted/added, not edited.",
+    "'goods' column 'lot' dropped and 'origin','cur' added; with every surviving row repriced the table is >80% changed; identity of rows still by key.",
+    "Table identity ambiguity: a reader could see goods as a replaced table, but the oracle keeps it as one table with column/row edits."
+  ],
+  "article_order": {
+    "old": [
+      "1. Hàng hóa, số lượng và giá",
+      "2. Lịch giao hàng",
+      "3. Thanh toán",
+      "4. Phạt vi phạm",
+      "5. Chấm dứt hợp đồng",
+      "6. Bảo mật thông tin",
+      "7. Giải quyết tranh chấp",
+      "8. Điều khoản chung"
+    ],
+    "new": [
+      "1. Hàng hóa, số lượng và giá",
+      "2. Lịch giao hàng",
+      "3. Phạt vi phạm",
+      "4. Thanh toán",
+      "5. Chấm dứt hợp đồng",
+      "6. Giải quyết tranh chấp",
+      "7. Điều khoản chung"
+    ]
+  },
+  "edit_ops": {
+    "goods": [
+      "edit r00.qty: '17' -> '16'",
+      "edit r00.price: '250.000' -> '220.000'",
+      "edit r00.amount: '4.250.000' -> '3.520.000'",
+      "edit r00.item: 'Gạo thơm ST25' -> 'Gạo thơm ST25 loại 1'",
+      "edit r00.lot: 'LH-767' -> 'LH-320'",
+      "edit r01.qty: '79' -> '82'",
+      "edit r01.price: '116.000' -> '129.000'",
+      "edit r01.amount: '9.164.000' -> '10.578.000'",
+      "edit r02.qty: '6' -> '5'",
+      "edit r02.price: '197.000' -> '220.000'",
+      "edit r02.amount: '1.182.000' -> '1.100.000'",
+      "edit r03.qty: '59' -> '62'",
+      "edit r03.price: '248.000' -> '218.000'",
+      "edit r03.amount: '14.632.000' -> '13.516.000'",
+      "edit r03.item: 'Đậu xanh' -> 'Đậu xanh xuất khẩu'",
+      "edit r04.qty: '43' -> '42'",
+      "edit r04.price: '128.000' -> '143.000'",
+      "edit r04.amount: '5.504.000' -> '6.006.000'",
+      "edit r04.lot: 'LH-318' -> 'LH-166'",
+      "edit r05.qty: '36' -> '39'",
+      "edit r05.price: '83.000' -> '92.000'",
+      "edit r05.amount: '2.988.000' -> '3.588.000'",
+      "edit r06.qty: '66' -> '65'",
+      "edit r06.price: '137.000' -> '120.000'",
+      "edit r06.amount: '9.042.000' -> '7.800.000'",
+      "edit r06.item: 'Mè đen' -> 'Mè đen loại 1'",
+      "edit r07.qty: '62' -> '65'",
+      "edit r07.price: '38.000' -> '42.000'",
+      "edit r07.amount: '2.356.000' -> '2.730.000'",
+      "edit r08.qty: '5' -> '4'",
+      "edit r08.price: '82.000' -> '91.000'",
+      "edit r08.amount: '410.000' -> '364.000'",
+      "edit r08.lot: 'LH-932' -> 'LH-167'",
+      "edit r09.qty: '62' -> '65'",
+      "edit r09.price: '114.000' -> '100.000'",
+      "edit r09.amount: '7.068.000' -> '6.500.000'",
+      "edit r09.item: 'Cà phê nhân Arabica' -> 'Cà phê nhân Arabica xuất khẩu'",
+      "edit r10.qty: '31' -> '30'",
+      "edit r10.price: '194.000' -> '217.000'",
+      "edit r10.amount: '6.014.000' -> '6.510.000'",
+      "edit r11.qty: '41' -> '44'",
+      "edit r11.price: '157.000' -> '175.000'",
+      "edit r11.amount: '6.437.000' -> '7.700.000'",
+      "edit r12.qty: '51' -> '50'",
+      "edit r12.price: '27.000' -> '23.000'",
+      "edit r12.amount: '1.377.000' -> '1.150.000'",
+      "edit r12.item: 'Gừng khô' -> 'Gừng khô loại 1'",
+      "edit r12.lot: 'LH-866' -> 'LH-231'",
+      "edit r13.qty: '19' -> '22'",
+      "edit r13.price: '135.000' -> '151.000'",
+      "edit r13.amount: '2.565.000' -> '3.322.000'",
+      "edit r14.qty: '3' -> '2'",
+      "edit r14.price: '130.000' -> '145.000'",
+      "edit r14.amount: '390.000' -> '290.000'",
+      "edit r15.qty: '74' -> '77'",
+      "edit r15.price: '259.000' -> '227.000'",
+      "edit r15.amount: '19.166.000' -> '17.479.000'",
+      "edit r15.item: 'Nghệ bột' -> 'Nghệ bột xuất khẩu'",
+      "columns -> ['stt', 'item', 'qty', 'price', 'amount', 'origin', 'cur']; added ['cur', 'origin']; dropped ['lot']",
+      "edit r09.price: '100.000' -> '(2.400)'",
+      "delete row r03",
+      "delete row r11",
+      "insert row n01 at 3: {'stt': '17', 'item': 'Ớt bột', 'qty': '6', 'price': '95.000', 'amount': '570.000', 'origin': 'Lào Cai', 'cur': 'VND'}",
+      "formatting-only emphasis r07.item"
+    ],
+    "schedule": [],
+    "schedule_v2": [],
+    "penalty": [
+      "edit r00.pct: '0,5%' -> '1,0%'",
+      "edit r00.base: 'Giá trị lô hàng chậm' -> 'Giá trị lô hàng chậm giao'",
+      "edit r00.limit: '8% giá trị lô' -> '10% giá trị hợp đồng'",
+      "edit r00.event: 'Giao hàng chậm quá 10 ngày' -> 'Giao hàng chậm quá 07 ngày'",
+      "edit r01.pct: '2%' -> '3%'",
+      "edit r01.base: 'Giá trị lô hàng lỗi' -> 'Giá trị lô hàng bị trả lại'",
+      "edit r01.limit: '10% giá trị lô' -> '12% giá trị lô'",
+      "edit r01.event: 'Chất lượng không đạt' -> 'Chất lượng không đạt tiêu chuẩn xuất khẩu'",
+      "edit r02.pct: '100%' -> '120%'",
+      "edit r02.base: 'Phần thiếu' -> 'Phần thiếu và chi phí vận chuyển'",
+      "edit r03.pct: '15%' -> '20%'",
+      "edit r03.base: 'Giá trị hợp đồng còn lại' -> 'Giá trị hợp đồng'",
+      "edit r03.limit: 'Không giới hạn' -> '25% giá trị hợp đồng'"
+    ],
+    "bank": [
+      "formatting-only emphasis r02.value"
+    ]
+  },
+  "tables": [
+    {
+      "id": "goods",
+      "table_mapping": {
+        "old": {
+          "id": "goods",
+          "index": 0
+        },
+        "new": {
+          "id": "goods",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": null
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 9
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 10
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": null
+        },
+        {
+          "row": "r12",
+          "old_index": 12,
+          "new_index": 11
+        },
+        {
+          "row": "r13",
+          "old_index": 13,
+          "new_index": 12
+        },
+        {
+          "row": "r14",
+          "old_index": 14,
+          "new_index": 13
+        },
+        {
+          "row": "r15",
+          "old_index": 15,
+          "new_index": 14
+        },
+        {
+          "row": "n01",
+          "old_index": null,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "stt",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "item",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "lot",
+          "old_index": 2,
+          "new_index": null
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 2
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 3
+        },
+        {
+          "column": "amount",
+          "old_index": 5,
+          "new_index": 4
+        },
+        {
+          "column": "origin",
+          "old_index": null,
+          "new_index": 5
+        },
+        {
+          "column": "cur",
+          "old_index": null,
+          "new_index": 6
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "item",
+          "old": "Gạo thơm ST25",
+          "new": "Gạo thơm ST25 loại 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "lot",
+          "old": "LH-767",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "qty",
+          "old": "17",
+          "new": "16",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "price",
+          "old": "250.000",
+          "new": "220.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "amount",
+          "old": "4.250.000",
+          "new": "3.520.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "origin",
+          "old": null,
+          "new": "Đắk Lắk",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "lot",
+          "old": "LH-900",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "qty",
+          "old": "79",
+          "new": "82",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "price",
+          "old": "116.000",
+          "new": "129.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "amount",
+          "old": "9.164.000",
+          "new": "10.578.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "origin",
+          "old": null,
+          "new": "Gia Lai",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "lot",
+          "old": "LH-545",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "qty",
+          "old": "6",
+          "new": "5",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "price",
+          "old": "197.000",
+          "new": "220.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "amount",
+          "old": "1.182.000",
+          "new": "1.100.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "origin",
+          "old": null,
+          "new": "An Giang",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "stt",
+          "old": "4",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "item",
+          "old": "Đậu xanh",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "lot",
+          "old": "LH-182",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "qty",
+          "old": "59",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "price",
+          "old": "248.000",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r03",
+          "column": "amount",
+          "old": "14.632.000",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "lot",
+          "old": "LH-318",
+          "new": null,
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "qty",
+          "old": "43",
+          "new": "42",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "price",
+          "old": "128.000",
+          "new": "143.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "amount",
+          "old": "5.504.000",
+          "new": "6.006.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "origin",
+          "old": null,
+          "new": "Đắk Lắk",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "lot",
+          "old": "LH-781",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "qty",
+          "old": "36",
+          "new": "39",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "price",
+          "old": "83.000",
+          "new": "92.000",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "amount",
+          "old": "2.988.000",
+          "new": "3.588.000",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "origin",
+          "old": null,
+          "new": "Gia Lai",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "item",
+          "old": "Mè đen",
+          "new": "Mè đen loại 1",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "lot",
+          "old": "LH-297",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "qty",
+          "old": "66",
+          "new": "65",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "price",
+          "old": "137.000",
+          "new": "120.000",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "amount",
+          "old": "9.042.000",
+          "new": "7.800.000",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "origin",
+          "old": null,
+          "new": "An Giang",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "lot",
+          "old": "LH-828",
+          "new": null,
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "qty",
+          "old": "62",
+          "new": "65",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "price",
+          "old": "38.000",
+          "new": "42.000",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "amount",
+          "old": "2.356.000",
+          "new": "2.730.000",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "origin",
+          "old": null,
+          "new": "Bình Phước",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "lot",
+          "old": "LH-932",
+          "new": null,
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "qty",
+          "old": "5",
+          "new": "4",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "price",
+          "old": "82.000",
+          "new": "91.000",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "amount",
+          "old": "410.000",
+          "new": "364.000",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "origin",
+          "old": null,
+          "new": "Đắk Lắk",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "item",
+          "old": "Cà phê nhân Arabica",
+          "new": "Cà phê nhân Arabica xuất khẩu",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "lot",
+          "old": "LH-658",
+          "new": null,
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "qty",
+          "old": "62",
+          "new": "65",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "price",
+          "old": "114.000",
+          "new": "(2.400)",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "amount",
+          "old": "7.068.000",
+          "new": "6.500.000",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "origin",
+          "old": null,
+          "new": "Gia Lai",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "lot",
+          "old": "LH-902",
+          "new": null,
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "qty",
+          "old": "31",
+          "new": "30",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "price",
+          "old": "194.000",
+          "new": "217.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "amount",
+          "old": "6.014.000",
+          "new": "6.510.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "origin",
+          "old": null,
+          "new": "An Giang",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "stt",
+          "old": "12",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "item",
+          "old": "Hồ tiêu sọ",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "lot",
+          "old": "LH-770",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "qty",
+          "old": "41",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "price",
+          "old": "157.000",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r11",
+          "column": "amount",
+          "old": "6.437.000",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "item",
+          "old": "Gừng khô",
+          "new": "Gừng khô loại 1",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "lot",
+          "old": "LH-866",
+          "new": null,
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "qty",
+          "old": "51",
+          "new": "50",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "price",
+          "old": "27.000",
+          "new": "23.000",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "amount",
+          "old": "1.377.000",
+          "new": "1.150.000",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "origin",
+          "old": null,
+          "new": "Đắk Lắk",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "lot",
+          "old": "LH-103",
+          "new": null,
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "qty",
+          "old": "19",
+          "new": "22",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "price",
+          "old": "135.000",
+          "new": "151.000",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "amount",
+          "old": "2.565.000",
+          "new": "3.322.000",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "origin",
+          "old": null,
+          "new": "Gia Lai",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "lot",
+          "old": "LH-591",
+          "new": null,
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "qty",
+          "old": "3",
+          "new": "2",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "price",
+          "old": "130.000",
+          "new": "145.000",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "amount",
+          "old": "390.000",
+          "new": "290.000",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "origin",
+          "old": null,
+          "new": "An Giang",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "item",
+          "old": "Nghệ bột",
+          "new": "Nghệ bột xuất khẩu",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "text"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "lot",
+          "old": "LH-674",
+          "new": null,
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "deleted"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "qty",
+          "old": "74",
+          "new": "77",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "price",
+          "old": "259.000",
+          "new": "227.000",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "amount",
+          "old": "19.166.000",
+          "new": "17.479.000",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "origin",
+          "old": null,
+          "new": "Bình Phước",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "cur",
+          "old": null,
+          "new": "USD",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "stt",
+          "old": null,
+          "new": "17",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "item",
+          "old": null,
+          "new": "Ớt bột",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "qty",
+          "old": null,
+          "new": "6",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "price",
+          "old": null,
+          "new": "95.000",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "amount",
+          "old": null,
+          "new": "570.000",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "origin",
+          "old": null,
+          "new": "Lào Cai",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "goods",
+          "row": "n01",
+          "column": "cur",
+          "old": null,
+          "new": "VND",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "goods",
+          "row": "r00",
+          "column": "stt",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "stt",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r01",
+          "column": "item",
+          "old": "Gạo tám xoan",
+          "new": "Gạo tám xoan",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "stt",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r02",
+          "column": "item",
+          "old": "Gạo nếp cái hoa vàng",
+          "new": "Gạo nếp cái hoa vàng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "stt",
+          "old": "5",
+          "new": "5",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r04",
+          "column": "item",
+          "old": "Đậu nành",
+          "new": "Đậu nành",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "stt",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r05",
+          "column": "item",
+          "old": "Lạc nhân",
+          "new": "Lạc nhân",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r06",
+          "column": "stt",
+          "old": "7",
+          "new": "7",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "stt",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r07",
+          "column": "item",
+          "old": "Hạt điều rang",
+          "new": "Hạt điều rang",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": true
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "stt",
+          "old": "9",
+          "new": "9",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r08",
+          "column": "item",
+          "old": "Cà phê nhân Robusta",
+          "new": "Cà phê nhân Robusta",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r09",
+          "column": "stt",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "stt",
+          "old": "11",
+          "new": "11",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r10",
+          "column": "item",
+          "old": "Hồ tiêu đen",
+          "new": "Hồ tiêu đen",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r12",
+          "column": "stt",
+          "old": "13",
+          "new": "13",
+          "old_row_index": 12,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "stt",
+          "old": "14",
+          "new": "14",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r13",
+          "column": "item",
+          "old": "Quế thanh",
+          "new": "Quế thanh",
+          "old_row_index": 13,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "stt",
+          "old": "15",
+          "new": "15",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r14",
+          "column": "item",
+          "old": "Hoa hồi",
+          "new": "Hoa hồi",
+          "old_row_index": 14,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "goods",
+          "row": "r15",
+          "column": "stt",
+          "old": "16",
+          "new": "16",
+          "old_row_index": 15,
+          "new_row_index": 14,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "table_mapping": {
+        "old": {
+          "id": "schedule",
+          "index": 1
+        },
+        "new": {
+          "id": null,
+          "index": null
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": null
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": null
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": null
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "batch",
+          "old_index": 0,
+          "new_index": null
+        },
+        {
+          "column": "date",
+          "old_index": 1,
+          "new_index": null
+        },
+        {
+          "column": "port",
+          "old_index": 2,
+          "new_index": null
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": null
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "schedule",
+          "row": "r00",
+          "column": "batch",
+          "old": "Lô 1",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r00",
+          "column": "date",
+          "old": "15/07/2026",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r00",
+          "column": "port",
+          "old": "Cát Lái",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r00",
+          "column": "qty",
+          "old": "120",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r01",
+          "column": "batch",
+          "old": "Lô 2",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r01",
+          "column": "date",
+          "old": "30/07/2026",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r01",
+          "column": "port",
+          "old": "Hải Phòng",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r01",
+          "column": "qty",
+          "old": "95",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r02",
+          "column": "batch",
+          "old": "Lô 3",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r02",
+          "column": "date",
+          "old": "20/08/2026",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r02",
+          "column": "port",
+          "old": "Cát Lái",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "schedule",
+          "row": "r02",
+          "column": "qty",
+          "old": "140",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        }
+      ],
+      "expected_non_changes": []
+    },
+    {
+      "id": "schedule_v2",
+      "table_mapping": {
+        "old": {
+          "id": null,
+          "index": null
+        },
+        "new": {
+          "id": "schedule_v2",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": null,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": null,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": null,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": null,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "batch",
+          "old_index": null,
+          "new_index": 0
+        },
+        {
+          "column": "window",
+          "old_index": null,
+          "new_index": 1
+        },
+        {
+          "column": "incoterm",
+          "old_index": null,
+          "new_index": 2
+        },
+        {
+          "column": "port",
+          "old_index": null,
+          "new_index": 3
+        },
+        {
+          "column": "demurrage",
+          "old_index": null,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "schedule_v2",
+          "row": "r00",
+          "column": "batch",
+          "old": null,
+          "new": "Đợt A",
+          "old_row_index": null,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r00",
+          "column": "window",
+          "old": null,
+          "new": "01/08/2026 - 10/08/2026",
+          "old_row_index": null,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r00",
+          "column": "incoterm",
+          "old": null,
+          "new": "FOB",
+          "old_row_index": null,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r00",
+          "column": "port",
+          "old": null,
+          "new": "Rotterdam",
+          "old_row_index": null,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r00",
+          "column": "demurrage",
+          "old": null,
+          "new": "4.500",
+          "old_row_index": null,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r01",
+          "column": "batch",
+          "old": null,
+          "new": "Đợt B",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r01",
+          "column": "window",
+          "old": null,
+          "new": "25/08/2026 - 05/09/2026",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r01",
+          "column": "incoterm",
+          "old": null,
+          "new": "CIF",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r01",
+          "column": "port",
+          "old": null,
+          "new": "Hamburg",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r01",
+          "column": "demurrage",
+          "old": null,
+          "new": "(3.800)",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r02",
+          "column": "batch",
+          "old": null,
+          "new": "Đợt C",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r02",
+          "column": "window",
+          "old": null,
+          "new": "15/09/2026 - 25/09/2026",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r02",
+          "column": "incoterm",
+          "old": null,
+          "new": "FOB",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r02",
+          "column": "port",
+          "old": null,
+          "new": "Antwerp",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r02",
+          "column": "demurrage",
+          "old": null,
+          "new": "5.200",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r03",
+          "column": "batch",
+          "old": null,
+          "new": "Đợt D",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r03",
+          "column": "window",
+          "old": null,
+          "new": "10/10/2026 - 20/10/2026",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r03",
+          "column": "incoterm",
+          "old": null,
+          "new": "CFR",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r03",
+          "column": "port",
+          "old": null,
+          "new": "Rotterdam",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "schedule_v2",
+          "row": "r03",
+          "column": "demurrage",
+          "old": null,
+          "new": "4.500",
+          "old_row_index": null,
+          "new_row_index": 3,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": []
+    },
+    {
+      "id": "penalty",
+      "table_mapping": {
+        "old": {
+          "id": "penalty",
+          "index": 3
+        },
+        "new": {
+          "id": "penalty",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "event",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "pct",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "base",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "limit",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "event",
+          "old": "Giao hàng chậm quá 10 ngày",
+          "new": "Giao hàng chậm quá 07 ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "pct",
+          "old": "0,5%",
+          "new": "1,0%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "base",
+          "old": "Giá trị lô hàng chậm",
+          "new": "Giá trị lô hàng chậm giao",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "limit",
+          "old": "8% giá trị lô",
+          "new": "10% giá trị hợp đồng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "event",
+          "old": "Chất lượng không đạt",
+          "new": "Chất lượng không đạt tiêu chuẩn xuất khẩu",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "pct",
+          "old": "2%",
+          "new": "3%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "base",
+          "old": "Giá trị lô hàng lỗi",
+          "new": "Giá trị lô hàng bị trả lại",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "limit",
+          "old": "10% giá trị lô",
+          "new": "12% giá trị lô",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "pct",
+          "old": "100%",
+          "new": "120%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "base",
+          "old": "Phần thiếu",
+          "new": "Phần thiếu và chi phí vận chuyển",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "pct",
+          "old": "15%",
+          "new": "20%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "base",
+          "old": "Giá trị hợp đồng còn lại",
+          "new": "Giá trị hợp đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "limit",
+          "old": "Không giới hạn",
+          "new": "25% giá trị hợp đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "event",
+          "old": "Thiếu khối lượng quá 1%",
+          "new": "Thiếu khối lượng quá 1%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "limit",
+          "old": "Không giới hạn",
+          "new": "Không giới hạn",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "event",
+          "old": "Hủy hợp đồng đơn phương",
+          "new": "Hủy hợp đồng đơn phương",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "table_mapping": {
+        "old": {
+          "id": "bank",
+          "index": 2
+        },
+        "new": {
+          "id": "bank",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "field",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "value",
+          "old_index": 1,
+          "new_index": 1
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "bank",
+          "row": "r00",
+          "column": "field",
+          "old": "Tên tài khoản",
+          "new": "Tên tài khoản",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r00",
+          "column": "value",
+          "old": "Công ty Cổ phần Nông sản Tây Nguyên",
+          "new": "Công ty Cổ phần Nông sản Tây Nguyên",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r01",
+          "column": "field",
+          "old": "Số tài khoản",
+          "new": "Số tài khoản",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r01",
+          "column": "value",
+          "old": "0071 0012 3456 7",
+          "new": "0071 0012 3456 7",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r02",
+          "column": "field",
+          "old": "Ngân hàng",
+          "new": "Ngân hàng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r02",
+          "column": "value",
+          "old": "Vietcombank - Chi nhánh Buôn Ma Thuột",
+          "new": "Vietcombank - Chi nhánh Buôn Ma Thuột",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "bank",
+          "row": "r03",
+          "column": "field",
+          "old": "Mã SWIFT",
+          "new": "Mã SWIFT",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "bank",
+          "row": "r03",
+          "column": "value",
+          "old": "BFTVVNVX",
+          "new": "BFTVVNVX",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "goods",
+        "page": 1,
+        "box": [
+          48,
+          225.4,
+          793.9,
+          516.9499999999997
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              242.55,
+              793.9,
+              259.7
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              259.7,
+              793.9,
+              276.84999999999997
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              276.84999999999997,
+              793.9,
+              293.99999999999994
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              48,
+              293.99999999999994,
+              793.9,
+              311.1499999999999
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              48,
+              311.1499999999999,
+              793.9,
+              328.2999999999999
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              48,
+              328.2999999999999,
+              793.9,
+              345.4499999999999
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              48,
+              345.4499999999999,
+              793.9,
+              362.59999999999985
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              48,
+              362.59999999999985,
+              793.9,
+              379.74999999999983
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              48,
+              379.74999999999983,
+              793.9,
+              396.8999999999998
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              48,
+              396.8999999999998,
+              793.9,
+              414.0499999999998
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              48,
+              414.0499999999998,
+              793.9,
+              431.19999999999976
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              48,
+              431.19999999999976,
+              793.9,
+              448.34999999999974
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              48,
+              448.34999999999974,
+              793.9,
+              465.4999999999997
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              48,
+              465.4999999999997,
+              793.9,
+              482.6499999999997
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              48,
+              482.6499999999997,
+              793.9,
+              499.79999999999967
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              48,
+              499.79999999999967,
+              793.9,
+              516.9499999999997
+            ]
+          }
+        ],
+        "columns": {
+          "stt": [
+            48,
+            87.2578947368421
+          ],
+          "item": [
+            87.2578947368421,
+            275.69578947368416
+          ],
+          "lot": [
+            275.69578947368416,
+            369.9147368421052
+          ],
+          "qty": [
+            369.9147368421052,
+            479.8368421052631
+          ],
+          "price": [
+            479.8368421052631,
+            621.1652631578946
+          ],
+          "amount": [
+            621.1652631578946,
+            793.8999999999999
+          ]
+        },
+        "header_bottom": 242.55
+      },
+      {
+        "table": "schedule",
+        "page": 2,
+        "box": [
+          48,
+          110.0,
+          793.9,
+          178.60000000000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              127.15,
+              793.9,
+              144.3
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              144.3,
+              793.9,
+              161.45000000000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              161.45000000000002,
+              793.9,
+              178.60000000000002
+            ]
+          }
+        ],
+        "columns": {
+          "batch": [
+            48,
+            197.18
+          ],
+          "date": [
+            197.18,
+            365.0075
+          ],
+          "port": [
+            365.0075,
+            626.0725
+          ],
+          "qty": [
+            626.0725,
+            793.9
+          ]
+        },
+        "header_bottom": 127.15
+      },
+      {
+        "table": "bank",
+        "page": 2,
+        "box": [
+          48,
+          264.6,
+          793.9,
+          350.3499999999999
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              281.75,
+              793.9,
+              298.9
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              298.9,
+              793.9,
+              316.04999999999995
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              316.04999999999995,
+              793.9,
+              333.19999999999993
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              48,
+              333.19999999999993,
+              793.9,
+              350.3499999999999
+            ]
+          }
+        ],
+        "columns": {
+          "field": [
+            48,
+            256.852
+          ],
+          "value": [
+            256.852,
+            793.9
+          ]
+        },
+        "header_bottom": 281.75
+      },
+      {
+        "table": "penalty",
+        "page": 2,
+        "box": [
+          48,
+          436.3499999999999,
+          793.9,
+          522.0999999999998
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              453.4999999999999,
+              793.9,
+              470.64999999999986
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              470.64999999999986,
+              793.9,
+              487.79999999999984
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              487.79999999999984,
+              793.9,
+              504.9499999999998
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              48,
+              504.9499999999998,
+              793.9,
+              522.0999999999998
+            ]
+          }
+        ],
+        "columns": {
+          "event": [
+            48,
+            317.7936170212766
+          ],
+          "pct": [
+            317.7936170212766,
+            428.88510638297873
+          ],
+          "base": [
+            428.88510638297873,
+            651.068085106383
+          ],
+          "limit": [
+            651.068085106383,
+            793.9000000000001
+          ]
+        },
+        "header_bottom": 453.4999999999999
+      }
+    ],
+    "new": [
+      {
+        "table": "goods",
+        "page": 1,
+        "box": [
+          48,
+          225.4,
+          793.9,
+          510.54999999999967
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              242.55,
+              793.9,
+              259.7
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              259.7,
+              793.9,
+              276.84999999999997
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              276.84999999999997,
+              793.9,
+              293.99999999999994
+            ]
+          },
+          {
+            "row": "n01",
+            "box": [
+              48,
+              293.99999999999994,
+              793.9,
+              311.1499999999999
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              48,
+              311.1499999999999,
+              793.9,
+              328.2999999999999
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              48,
+              328.2999999999999,
+              793.9,
+              345.4499999999999
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              48,
+              345.4499999999999,
+              793.9,
+              362.59999999999985
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              48,
+              362.59999999999985,
+              793.9,
+              390.49999999999983
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              48,
+              390.49999999999983,
+              793.9,
+              407.6499999999998
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              48,
+              407.6499999999998,
+              793.9,
+              424.7999999999998
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              48,
+              424.7999999999998,
+              793.9,
+              441.94999999999976
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              48,
+              441.94999999999976,
+              793.9,
+              459.09999999999974
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              48,
+              459.09999999999974,
+              793.9,
+              476.2499999999997
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              48,
+              476.2499999999997,
+              793.9,
+              493.3999999999997
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              48,
+              493.3999999999997,
+              793.9,
+              510.54999999999967
+            ]
+          }
+        ],
+        "columns": {
+          "stt": [
+            48,
+            83.18396226415095
+          ],
+          "item": [
+            83.18396226415095,
+            252.06698113207545
+          ],
+          "qty": [
+            252.06698113207545,
+            350.5820754716981
+          ],
+          "price": [
+            350.5820754716981,
+            477.24433962264146
+          ],
+          "amount": [
+            477.24433962264146,
+            632.0537735849056
+          ],
+          "origin": [
+            632.0537735849056,
+            730.5688679245283
+          ],
+          "cur": [
+            730.5688679245283,
+            793.9
+          ]
+        },
+        "header_bottom": 242.55
+      },
+      {
+        "table": "schedule_v2",
+        "page": 2,
+        "box": [
+          48,
+          110.0,
+          793.9,
+          195.75000000000003
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              127.15,
+              793.9,
+              144.3
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              144.3,
+              793.9,
+              161.45000000000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              161.45000000000002,
+              793.9,
+              178.60000000000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              48,
+              178.60000000000002,
+              793.9,
+              195.75000000000003
+            ]
+          }
+        ],
+        "columns": {
+          "batch": [
+            48,
+            152.426
+          ],
+          "window": [
+            152.426,
+            346.35999999999996
+          ],
+          "incoterm": [
+            346.35999999999996,
+            465.70399999999995
+          ],
+          "port": [
+            465.70399999999995,
+            644.7199999999999
+          ],
+          "demurrage": [
+            644.7199999999999,
+            793.8999999999999
+          ]
+        },
+        "header_bottom": 127.15
+      },
+      {
+        "table": "penalty",
+        "page": 2,
+        "box": [
+          48,
+          281.75,
+          793.9,
+          367.4999999999999
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              298.9,
+              793.9,
+              316.04999999999995
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              316.04999999999995,
+              793.9,
+              333.19999999999993
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              333.19999999999993,
+              793.9,
+              350.3499999999999
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              48,
+              350.3499999999999,
+              793.9,
+              367.4999999999999
+            ]
+          }
+        ],
+        "columns": {
+          "event": [
+            48,
+            317.7936170212766
+          ],
+          "pct": [
+            317.7936170212766,
+            428.88510638297873
+          ],
+          "base": [
+            428.88510638297873,
+            651.068085106383
+          ],
+          "limit": [
+            651.068085106383,
+            793.9000000000001
+          ]
+        },
+        "header_bottom": 298.9
+      },
+      {
+        "table": "bank",
+        "page": 2,
+        "box": [
+          48,
+          453.4999999999999,
+          793.9,
+          532.8499999999998
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              48,
+              470.64999999999986,
+              793.9,
+              487.79999999999984
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              48,
+              487.79999999999984,
+              793.9,
+              504.9499999999998
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              48,
+              504.9499999999998,
+              793.9,
+              532.8499999999998
+            ]
+          }
+        ],
+        "columns": {
+          "field": [
+            48,
+            256.852
+          ],
+          "value": [
+            256.852,
+            793.9
+          ]
+        },
+        "header_bottom": 470.64999999999986
+      },
+      {
+        "table": "bank",
+        "page": 3,
+        "box": [
+          48,
+          56,
+          793.9,
+          90.30000000000001
+        ],
+        "rows": [
+          {
+            "row": "r03",
+            "box": [
+              48,
+              73.15,
+              793.9,
+              90.30000000000001
+            ]
+          }
+        ],
+        "columns": {
+          "field": [
+            48,
+            256.852
+          ],
+          "value": [
+            256.852,
+            793.9
+          ]
+        },
+        "header_bottom": 73.15
+      }
+    ]
+  }
+}

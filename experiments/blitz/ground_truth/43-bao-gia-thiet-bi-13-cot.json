@@ -1,0 +1,5590 @@
+{
+  "schema_version": 1,
+  "pair": "43-bao-gia-thiet-bi-13-cot",
+  "seed": 20261284,
+  "holdout": true,
+  "split": "synth-holdout2",
+  "renderer": "cairo",
+  "description": ">50% of body cells change: 13-column quote table (price/amount/VAT/total/qty/currency/days), added warranty column, reordered/added/deleted rows, negative amounts, near-duplicate delivery tables, fully rewritten discount table, line pitch 1.0.",
+  "notes": [
+    "Row identity = row key; 'TB..' codes are unchanged for surviving rows, so the oracle treats value changes as cell edits (not delete+add).",
+    "Percent / currency / negative / date / duration edits are all counted as numeric or text per gen_pairs.change_kind.",
+    "Column 'warranty' added with values (all rows) -> 'added' cells; column 'brand' dropped -> 'deleted' cells."
+  ],
+  "article_order": {
+    "old": [
+      "1. Hàng hóa cung cấp",
+      "2. Chính sách chiết khấu",
+      "3. Giao hàng và lắp đặt",
+      "4. Bảo mật thông tin",
+      "5. Phạt vi phạm",
+      "6. Bất khả kháng",
+      "7. Giải quyết tranh chấp",
+      "8. Điều khoản chung"
+    ],
+    "new": [
+      "1. Hàng hóa cung cấp",
+      "2. Điều chỉnh giá",
+      "3. Chính sách chiết khấu",
+      "4. Giao hàng và lắp đặt",
+      "5. Phạt vi phạm",
+      "6. Bất khả kháng",
+      "7. Giải quyết tranh chấp",
+      "8. Điều khoản chung"
+    ]
+  },
+  "edit_ops": {
+    "quote": [
+      "edit r00.price: '27.000.000' -> '25.380.000'",
+      "edit r00.amount: '567.000.000' -> '532.980.000'",
+      "edit r00.vatamt: '56.700.000' -> '53.298.000'",
+      "edit r00.total: '623.700.000' -> '586.278.000'",
+      "edit r00.days: '20 ngày' -> '45 ngày'",
+      "edit r01.price: '19.100.000' -> '20.437.000'",
+      "edit r01.amount: '362.900.000' -> '429.177.000'",
+      "edit r01.vat: '10%' -> '8%'",
+      "edit r01.vatamt: '36.290.000' -> '34.334.160'",
+      "edit r01.total: '399.190.000' -> '463.511.160'",
+      "edit r01.qty: '19' -> '21'",
+      "edit r02.price: '41.300.000' -> '38.822.000'",
+      "edit r02.amount: '82.600.000' -> '77.644.000'",
+      "edit r02.vat: '10%' -> '8%'",
+      "edit r02.vatamt: '8.260.000' -> '6.211.520'",
+      "edit r02.total: '90.860.000' -> '83.855.520'",
+      "edit r02.cur: 'VND' -> 'USD'",
+      "edit r02.days: '30 ngày' -> '55 ngày'",
+      "edit r03.price: '26.200.000' -> '28.034.000'",
+      "edit r03.amount: '157.200.000' -> '168.204.000'",
+      "edit r03.vat: '10%' -> '8%'",
+      "edit r03.vatamt: '15.720.000' -> '13.456.320'",
+      "edit r03.total: '172.920.000' -> '181.660.320'",
+      "edit r04.price: '9.100.000' -> '8.554.000'",
+      "edit r04.amount: '27.300.000' -> '42.770.000'",
+      "edit r04.vat: '10%' -> '8%'",
+      "edit r04.vatamt: '2.730.000' -> '3.421.600'",
+      "edit r04.total: '30.030.000' -> '46.191.600'",
+      "edit r04.qty: '3' -> '5'",
+      "edit r04.days: '20 ngày' -> '50 ngày'",
+      "edit r05.price: '41.700.000' -> '44.619.000'",
+      "edit r05.amount: '875.700.000' -> '936.999.000'",
+      "edit r05.vatamt: '87.570.000' -> '93.699.900'",
+      "edit r05.total: '963.270.000' -> '1.030.698.900'",
+      "edit r06.price: '33.500.000' -> '31.490.000'",
+      "edit r06.amount: '167.500.000' -> '157.450.000'",
+      "edit r06.vat: '10%' -> '8%'",
+      "edit r06.vatamt: '16.750.000' -> '12.596.000'",
+      "edit r06.total: '184.250.000' -> '170.046.000'",
+      "edit r06.cur: 'VND' -> 'USD'",
+      "edit r06.days: '30 ngày' -> '45 ngày'",
+      "edit r07.price: '40.100.000' -> '42.907.000'",
+      "edit r07.amount: '120.300.000' -> '214.535.000'",
+      "edit r07.vat: '10%' -> '8%'",
+      "edit r07.vatamt: '12.030.000' -> '17.162.800'",
+      "edit r07.total: '132.330.000' -> '231.697.800'",
+      "edit r07.qty: '3' -> '5'",
+      "edit r08.price: '4.600.000' -> '4.324.000'",
+      "edit r08.amount: '105.800.000' -> '99.452.000'",
+      "edit r08.vat: '10%' -> '8%'",
+      "edit r08.vatamt: '10.580.000' -> '7.956.160'",
+      "edit r08.total: '116.380.000' -> '107.408.160'",
+      "edit r08.days: '20 ngày' -> '55 ngày'",
+      "edit r09.price: '23.600.000' -> '25.252.000'",
+      "edit r09.amount: '94.400.000' -> '101.008.000'",
+      "edit r09.vat: '10%' -> '8%'",
+      "edit r09.vatamt: '9.440.000' -> '8.080.640'",
+      "edit r09.total: '103.840.000' -> '109.088.640'",
+      "edit r10.price: '32.900.000' -> '30.926.000'",
+      "edit r10.amount: '98.700.000' -> '154.630.000'",
+      "edit r10.vatamt: '9.870.000' -> '15.463.000'",
+      "edit r10.total: '108.570.000' -> '170.093.000'",
+      "edit r10.qty: '3' -> '5'",
+      "edit r10.cur: 'VND' -> 'USD'",
+      "edit r10.days: '30 ngày' -> '50 ngày'",
+      "edit r11.price: '31.800.000' -> '34.026.000'",
+      "edit r11.amount: '572.400.000' -> '612.468.000'",
+      "edit r11.vat: '10%' -> '8%'",
+      "edit r11.vatamt: '57.240.000' -> '48.997.440'",
+      "edit r11.total: '629.640.000' -> '661.465.440'",
+      "edit r12.price: '4.100.000' -> '3.854.000'",
+      "edit r12.amount: '28.700.000' -> '26.978.000'",
+      "edit r12.vat: '10%' -> '8%'",
+      "edit r12.vatamt: '2.870.000' -> '2.158.240'",
+      "edit r12.total: '31.570.000' -> '29.136.240'",
+      "edit r12.days: '20 ngày' -> '45 ngày'",
+      "edit r13.price: '37.900.000' -> '40.553.000'",
+      "edit r13.amount: '303.200.000' -> '405.530.000'",
+      "edit r13.vat: '10%' -> '8%'",
+      "edit r13.vatamt: '30.320.000' -> '32.442.400'",
+      "edit r13.total: '333.520.000' -> '437.972.400'",
+      "edit r13.qty: '8' -> '10'",
+      "edit r14.price: '31.100.000' -> '29.234.000'",
+      "edit r14.amount: '186.600.000' -> '175.404.000'",
+      "edit r14.vat: '10%' -> '8%'",
+      "edit r14.vatamt: '18.660.000' -> '14.032.320'",
+      "edit r14.total: '205.260.000' -> '189.436.320'",
+      "edit r14.cur: 'VND' -> 'USD'",
+      "edit r14.days: '30 ngày' -> '55 ngày'",
+      "edit r15.price: '4.000.000' -> '4.280.000'",
+      "edit r15.amount: '76.000.000' -> '81.320.000'",
+      "edit r15.vatamt: '7.600.000' -> '8.132.000'",
+      "edit r15.total: '83.600.000' -> '89.452.000'",
+      "edit r16.price: '37.000.000' -> '34.780.000'",
+      "edit r16.amount: '666.000.000' -> '695.600.000'",
+      "edit r16.vat: '10%' -> '8%'",
+      "edit r16.vatamt: '66.600.000' -> '55.648.000'",
+      "edit r16.total: '732.600.000' -> '751.248.000'",
+      "edit r16.qty: '18' -> '20'",
+      "edit r16.days: '20 ngày' -> '50 ngày'",
+      "edit r17.price: '38.500.000' -> '41.195.000'",
+      "edit r17.amount: '500.500.000' -> '535.535.000'",
+      "edit r17.vat: '10%' -> '8%'",
+      "edit r17.vatamt: '50.050.000' -> '42.842.800'",
+      "edit r17.total: '550.550.000' -> '578.377.800'",
+      "edit r18.price: '33.700.000' -> '31.678.000'",
+      "edit r18.amount: '337.000.000' -> '316.780.000'",
+      "edit r18.vat: '10%' -> '8%'",
+      "edit r18.vatamt: '33.700.000' -> '25.342.400'",
+      "edit r18.total: '370.700.000' -> '342.122.400'",
+      "edit r18.cur: 'VND' -> 'USD'",
+      "edit r18.days: '30 ngày' -> '45 ngày'",
+      "edit r19.price: '25.700.000' -> '27.499.000'",
+      "edit r19.amount: '154.200.000' -> '219.992.000'",
+      "edit r19.vat: '10%' -> '8%'",
+      "edit r19.vatamt: '15.420.000' -> '17.599.360'",
+      "edit r19.total: '169.620.000' -> '237.591.360'",
+      "edit r19.qty: '6' -> '8'",
+      "edit r20.price: '37.200.000' -> '34.968.000'",
+      "edit r20.amount: '297.600.000' -> '279.744.000'",
+      "edit r20.vatamt: '29.760.000' -> '27.974.400'",
+      "edit r20.total: '327.360.000' -> '307.718.400'",
+      "edit r20.days: '20 ngày' -> '55 ngày'",
+      "edit r21.price: '44.700.000' -> '47.829.000'",
+      "edit r21.amount: '357.600.000' -> '382.632.000'",
+      "edit r21.vat: '10%' -> '8%'",
+      "edit r21.vatamt: '35.760.000' -> '30.610.560'",
+      "edit r21.total: '393.360.000' -> '413.242.560'",
+      "delete row r05",
+      "delete row r17",
+      "insert row n01 at 9: {'code': 'TB23', 'item': 'Biến áp cách ly', 'model': 'CL-5', 'brand': 'Lioa', 'qty': '3', 'unit': 'cái', 'price': '12.400.000', 'amount': '37.200.000', 'vat': '8%', 'vatamt': '2.976.000', 'total': '40.176.000', 'cur': 'VND', 'days': '60 ngày'}",
+      "insert row n02 at 15: {'code': 'TB24', 'item': 'Đồng hồ nước DN80', 'model': 'WM-80', 'brand': 'Itron', 'qty': '12', 'unit': 'cái', 'price': '(1.250.000)', 'amount': '(15.000.000)', 'vat': '8%', 'vatamt': '(1.200.000)', 'total': '(16.200.000)', 'cur': 'VND', 'days': '30 ngày'}",
+      "row order -> ['r01', 'r00', 'r02', 'r03', 'r04', 'r06', 'r07', 'r08', 'r09', 'n01', 'r10', 'r11', 'r12', 'r13', 'r14', 'n02', 'r15', 'r16', 'r18', 'r19', 'r20', 'r21']",
+      "columns -> ['code', 'item', 'model', 'qty', 'unit', 'price', 'amount', 'vat', 'vatamt', 'total', 'cur', 'days', 'warranty']; added ['warranty']; dropped ['brand']",
+      "formatting-only emphasis r03.item",
+      "formatting-only emphasis r08.item"
+    ],
+    "discount": [
+      "edit r00.rate: '1,5%' -> '1,0%'",
+      "edit r00.cap: '7.500.000' -> '5.000.000'",
+      "edit r00.cond: 'Thanh toán trong 15 ngày' -> 'Thanh toán trong 10 ngày'",
+      "edit r01.rate: '2,5%' -> '2,0%'",
+      "edit r01.cap: '25.000.000' -> '20.000.000'",
+      "edit r01.cond: 'Thanh toán trong 15 ngày' -> 'Thanh toán trong 10 ngày'",
+      "edit r02.rate: '3,0%' -> '2,5%'",
+      "edit r02.cap: '90.000.000' -> '75.000.000'",
+      "edit r02.cond: 'Thanh toán trong 30 ngày' -> 'Thanh toán trong 20 ngày'",
+      "edit r03.rate: '3,5%' -> '3,0%'",
+      "edit r03.cap: '150.000.000' -> '120.000.000'",
+      "edit r03.cond: 'Thanh toán trong 30 ngày' -> 'Thanh toán trong 20 ngày'",
+      "edit r04.rate: '-5,0%' -> '-7,5%'",
+      "edit r04.cap: '(20.000.000)' -> '(30.000.000)'",
+      "edit r04.cond: 'Trong 07 ngày kể từ ngày nhận' -> 'Trong 05 ngày kể từ ngày nhận'",
+      "edit r05.rate: '0,5%' -> '1,0%'",
+      "edit r05.cap: '5.000.000' -> '10.000.000'",
+      "edit r05.cond: 'Hợp đồng thứ ba trở đi' -> 'Hợp đồng thứ hai trở đi'"
+    ],
+    "terms_east": [
+      "edit r00.date: '10/06/2026' -> '16/06/2026'",
+      "edit r00.qty: '8' -> '10'",
+      "edit r00.dur: '15 ngày' -> '20 ngày'",
+      "edit r01.date: '20/07/2026' -> '26/07/2026'",
+      "edit r01.qty: '6' -> '7'",
+      "edit r01.dur: '10 ngày' -> '15 ngày'",
+      "edit r02.date: '15/08/2026' -> '21/08/2026'",
+      "edit r02.qty: '5' -> '7'",
+      "edit r02.dur: '12 ngày' -> '17 ngày'",
+      "edit r03.date: '25/09/2026' -> '31/09/2026'",
+      "edit r03.qty: '3' -> '4'",
+      "edit r03.dur: '07 ngày' -> '12 ngày'"
+    ],
+    "terms_west": [
+      "edit r00.date: '12/06/2026' -> '17/06/2026'",
+      "edit r00.qty: '8' -> '10'",
+      "edit r00.dur: '15 ngày' -> '20 ngày'",
+      "edit r01.date: '22/07/2026' -> '27/07/2026'",
+      "edit r01.qty: '6' -> '7'",
+      "edit r01.dur: '10 ngày' -> '15 ngày'",
+      "edit r02.date: '17/08/2026' -> '22/08/2026'",
+      "edit r02.qty: '5' -> '7'",
+      "edit r02.dur: '12 ngày' -> '17 ngày'",
+      "edit r03.date: '27/09/2026' -> '32/09/2026'",
+      "edit r03.qty: '3' -> '4'",
+      "edit r03.dur: '07 ngày' -> '12 ngày'"
+    ]
+  },
+  "tables": [
+    {
+      "id": "quote",
+      "table_mapping": {
+        "old": {
+          "id": "quote",
+          "index": 0
+        },
+        "new": {
+          "id": "quote",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 1
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 0
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": null
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 5
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 6
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 7
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 8
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 10
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": 11
+        },
+        {
+          "row": "r12",
+          "old_index": 12,
+          "new_index": 12
+        },
+        {
+          "row": "r13",
+          "old_index": 13,
+          "new_index": 13
+        },
+        {
+          "row": "r14",
+          "old_index": 14,
+          "new_index": 14
+        },
+        {
+          "row": "r15",
+          "old_index": 15,
+          "new_index": 16
+        },
+        {
+          "row": "r16",
+          "old_index": 16,
+          "new_index": 17
+        },
+        {
+          "row": "r17",
+          "old_index": 17,
+          "new_index": null
+        },
+        {
+          "row": "r18",
+          "old_index": 18,
+          "new_index": 18
+        },
+        {
+          "row": "r19",
+          "old_index": 19,
+          "new_index": 19
+        },
+        {
+          "row": "r20",
+          "old_index": 20,
+          "new_index": 20
+        },
+        {
+          "row": "r21",
+          "old_index": 21,
+          "new_index": 21
+        },
+        {
+          "row": "n01",
+          "old_index": null,
+          "new_index": 9
+        },
+        {
+          "row": "n02",
+          "old_index": null,
+          "new_index": 15
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "code",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "item",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "model",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "brand",
+          "old_index": 3,
+          "new_index": null
+        },
+        {
+          "column": "qty",
+          "old_index": 4,
+          "new_index": 3
+        },
+        {
+          "column": "unit",
+          "old_index": 5,
+          "new_index": 4
+        },
+        {
+          "column": "price",
+          "old_index": 6,
+          "new_index": 5
+        },
+        {
+          "column": "amount",
+          "old_index": 7,
+          "new_index": 6
+        },
+        {
+          "column": "vat",
+          "old_index": 8,
+          "new_index": 7
+        },
+        {
+          "column": "vatamt",
+          "old_index": 9,
+          "new_index": 8
+        },
+        {
+          "column": "total",
+          "old_index": 10,
+          "new_index": 9
+        },
+        {
+          "column": "cur",
+          "old_index": 11,
+          "new_index": 10
+        },
+        {
+          "column": "days",
+          "old_index": 12,
+          "new_index": 11
+        },
+        {
+          "column": "warranty",
+          "old_index": null,
+          "new_index": 12
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "brand",
+          "old": "Ebara",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "price",
+          "old": "27.000.000",
+          "new": "25.380.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "amount",
+          "old": "567.000.000",
+          "new": "532.980.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "vatamt",
+          "old": "56.700.000",
+          "new": "53.298.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "total",
+          "old": "623.700.000",
+          "new": "586.278.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "45 ngày",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "brand",
+          "old": "Pentax",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "qty",
+          "old": "19",
+          "new": "21",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "price",
+          "old": "19.100.000",
+          "new": "20.437.000",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "amount",
+          "old": "362.900.000",
+          "new": "429.177.000",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "vatamt",
+          "old": "36.290.000",
+          "new": "34.334.160",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "total",
+          "old": "399.190.000",
+          "new": "463.511.160",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "brand",
+          "old": "ABB",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "price",
+          "old": "41.300.000",
+          "new": "38.822.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "amount",
+          "old": "82.600.000",
+          "new": "77.644.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "vatamt",
+          "old": "8.260.000",
+          "new": "6.211.520",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "total",
+          "old": "90.860.000",
+          "new": "83.855.520",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "days",
+          "old": "30 ngày",
+          "new": "55 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "brand",
+          "old": "Tomoe",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "price",
+          "old": "26.200.000",
+          "new": "28.034.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "amount",
+          "old": "157.200.000",
+          "new": "168.204.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "vatamt",
+          "old": "15.720.000",
+          "new": "13.456.320",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "total",
+          "old": "172.920.000",
+          "new": "181.660.320",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "brand",
+          "old": "Kitz",
+          "new": null,
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "qty",
+          "old": "3",
+          "new": "5",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "price",
+          "old": "9.100.000",
+          "new": "8.554.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "amount",
+          "old": "27.300.000",
+          "new": "42.770.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "vatamt",
+          "old": "2.730.000",
+          "new": "3.421.600",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "total",
+          "old": "30.030.000",
+          "new": "46.191.600",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "50 ngày",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "code",
+          "old": "TB06",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "item",
+          "old": "Đồng hồ áp lực",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "model",
+          "old": "PG-10",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "brand",
+          "old": "Wika",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "qty",
+          "old": "21",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "unit",
+          "old": "bộ",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "price",
+          "old": "41.700.000",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "amount",
+          "old": "875.700.000",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "vat",
+          "old": "10%",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "vatamt",
+          "old": "87.570.000",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "total",
+          "old": "963.270.000",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "cur",
+          "old": "VND",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r05",
+          "column": "days",
+          "old": "25 ngày",
+          "new": null,
+          "old_row_index": 5,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "brand",
+          "old": "Endress",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "price",
+          "old": "33.500.000",
+          "new": "31.490.000",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "amount",
+          "old": "167.500.000",
+          "new": "157.450.000",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "vatamt",
+          "old": "16.750.000",
+          "new": "12.596.000",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "total",
+          "old": "184.250.000",
+          "new": "170.046.000",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "days",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "brand",
+          "old": "Schneider",
+          "new": null,
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "qty",
+          "old": "3",
+          "new": "5",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "price",
+          "old": "40.100.000",
+          "new": "42.907.000",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "amount",
+          "old": "120.300.000",
+          "new": "214.535.000",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "vatamt",
+          "old": "12.030.000",
+          "new": "17.162.800",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "total",
+          "old": "132.330.000",
+          "new": "231.697.800",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "brand",
+          "old": "Cadivi",
+          "new": null,
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "price",
+          "old": "4.600.000",
+          "new": "4.324.000",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "amount",
+          "old": "105.800.000",
+          "new": "99.452.000",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "vatamt",
+          "old": "10.580.000",
+          "new": "7.956.160",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "total",
+          "old": "116.380.000",
+          "new": "107.408.160",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "55 ngày",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "brand",
+          "old": "Hòa Phát",
+          "new": null,
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "price",
+          "old": "23.600.000",
+          "new": "25.252.000",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "amount",
+          "old": "94.400.000",
+          "new": "101.008.000",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "vatamt",
+          "old": "9.440.000",
+          "new": "8.080.640",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "total",
+          "old": "103.840.000",
+          "new": "109.088.640",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "brand",
+          "old": "Tozen",
+          "new": null,
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "qty",
+          "old": "3",
+          "new": "5",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "price",
+          "old": "32.900.000",
+          "new": "30.926.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "amount",
+          "old": "98.700.000",
+          "new": "154.630.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "vatamt",
+          "old": "9.870.000",
+          "new": "15.463.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "total",
+          "old": "108.570.000",
+          "new": "170.093.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "days",
+          "old": "30 ngày",
+          "new": "50 ngày",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "brand",
+          "old": "Atlas",
+          "new": null,
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "price",
+          "old": "31.800.000",
+          "new": "34.026.000",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "amount",
+          "old": "572.400.000",
+          "new": "612.468.000",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "vatamt",
+          "old": "57.240.000",
+          "new": "48.997.440",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "total",
+          "old": "629.640.000",
+          "new": "661.465.440",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "brand",
+          "old": "Soler",
+          "new": null,
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "price",
+          "old": "4.100.000",
+          "new": "3.854.000",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "amount",
+          "old": "28.700.000",
+          "new": "26.978.000",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "vatamt",
+          "old": "2.870.000",
+          "new": "2.158.240",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "total",
+          "old": "31.570.000",
+          "new": "29.136.240",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "45 ngày",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "brand",
+          "old": "Pall",
+          "new": null,
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "qty",
+          "old": "8",
+          "new": "10",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "price",
+          "old": "37.900.000",
+          "new": "40.553.000",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "amount",
+          "old": "303.200.000",
+          "new": "405.530.000",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "vatamt",
+          "old": "30.320.000",
+          "new": "32.442.400",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "total",
+          "old": "333.520.000",
+          "new": "437.972.400",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "brand",
+          "old": "Cummins",
+          "new": null,
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "price",
+          "old": "31.100.000",
+          "new": "29.234.000",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "amount",
+          "old": "186.600.000",
+          "new": "175.404.000",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "vatamt",
+          "old": "18.660.000",
+          "new": "14.032.320",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "total",
+          "old": "205.260.000",
+          "new": "189.436.320",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "days",
+          "old": "30 ngày",
+          "new": "55 ngày",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "brand",
+          "old": "Varem",
+          "new": null,
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "price",
+          "old": "4.000.000",
+          "new": "4.280.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "amount",
+          "old": "76.000.000",
+          "new": "81.320.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "vatamt",
+          "old": "7.600.000",
+          "new": "8.132.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "total",
+          "old": "83.600.000",
+          "new": "89.452.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "brand",
+          "old": "Siemens",
+          "new": null,
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "qty",
+          "old": "18",
+          "new": "20",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "price",
+          "old": "37.000.000",
+          "new": "34.780.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "amount",
+          "old": "666.000.000",
+          "new": "695.600.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "vatamt",
+          "old": "66.600.000",
+          "new": "55.648.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "total",
+          "old": "732.600.000",
+          "new": "751.248.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "50 ngày",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "code",
+          "old": "TB18",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "item",
+          "old": "Bơm định lượng",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "model",
+          "old": "DP-2",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "brand",
+          "old": "Grundfos",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "qty",
+          "old": "13",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "unit",
+          "old": "bộ",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "price",
+          "old": "38.500.000",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "amount",
+          "old": "500.500.000",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "vat",
+          "old": "10%",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "vatamt",
+          "old": "50.050.000",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "total",
+          "old": "550.550.000",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "cur",
+          "old": "VND",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r17",
+          "column": "days",
+          "old": "25 ngày",
+          "new": null,
+          "old_row_index": 17,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "brand",
+          "old": "Rạng Đông",
+          "new": null,
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "price",
+          "old": "33.700.000",
+          "new": "31.678.000",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "amount",
+          "old": "337.000.000",
+          "new": "316.780.000",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "vatamt",
+          "old": "33.700.000",
+          "new": "25.342.400",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "total",
+          "old": "370.700.000",
+          "new": "342.122.400",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "days",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "brand",
+          "old": "Thibidi",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "qty",
+          "old": "6",
+          "new": "8",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "price",
+          "old": "25.700.000",
+          "new": "27.499.000",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "amount",
+          "old": "154.200.000",
+          "new": "219.992.000",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "vatamt",
+          "old": "15.420.000",
+          "new": "17.599.360",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "total",
+          "old": "169.620.000",
+          "new": "237.591.360",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "warranty",
+          "old": null,
+          "new": "18 tháng",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "brand",
+          "old": "Santak",
+          "new": null,
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "price",
+          "old": "37.200.000",
+          "new": "34.968.000",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "amount",
+          "old": "297.600.000",
+          "new": "279.744.000",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "vatamt",
+          "old": "29.760.000",
+          "new": "27.974.400",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "total",
+          "old": "327.360.000",
+          "new": "307.718.400",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "days",
+          "old": "20 ngày",
+          "new": "55 ngày",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "text"
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "warranty",
+          "old": null,
+          "new": "24 tháng",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "brand",
+          "old": "ABB",
+          "new": null,
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "deleted"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "price",
+          "old": "44.700.000",
+          "new": "47.829.000",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "amount",
+          "old": "357.600.000",
+          "new": "382.632.000",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "vat",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "vatamt",
+          "old": "35.760.000",
+          "new": "30.610.560",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "total",
+          "old": "393.360.000",
+          "new": "413.242.560",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "numeric"
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "code",
+          "old": null,
+          "new": "TB23",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "item",
+          "old": null,
+          "new": "Biến áp cách ly",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "model",
+          "old": null,
+          "new": "CL-5",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "qty",
+          "old": null,
+          "new": "3",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "unit",
+          "old": null,
+          "new": "cái",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "price",
+          "old": null,
+          "new": "12.400.000",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "amount",
+          "old": null,
+          "new": "37.200.000",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "vat",
+          "old": null,
+          "new": "8%",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "vatamt",
+          "old": null,
+          "new": "2.976.000",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "total",
+          "old": null,
+          "new": "40.176.000",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "cur",
+          "old": null,
+          "new": "VND",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "days",
+          "old": null,
+          "new": "60 ngày",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n01",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": null,
+          "new_row_index": 9,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "code",
+          "old": null,
+          "new": "TB24",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "item",
+          "old": null,
+          "new": "Đồng hồ nước DN80",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "model",
+          "old": null,
+          "new": "WM-80",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "qty",
+          "old": null,
+          "new": "12",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "unit",
+          "old": null,
+          "new": "cái",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "price",
+          "old": null,
+          "new": "(1.250.000)",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "amount",
+          "old": null,
+          "new": "(15.000.000)",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "vat",
+          "old": null,
+          "new": "8%",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "vatamt",
+          "old": null,
+          "new": "(1.200.000)",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "total",
+          "old": null,
+          "new": "(16.200.000)",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "cur",
+          "old": null,
+          "new": "VND",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "days",
+          "old": null,
+          "new": "30 ngày",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        },
+        {
+          "table": "quote",
+          "row": "n02",
+          "column": "warranty",
+          "old": null,
+          "new": "12 tháng",
+          "old_row_index": null,
+          "new_row_index": 15,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "code",
+          "old": "TB01",
+          "new": "TB01",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "item",
+          "old": "Máy bơm ly tâm",
+          "new": "Máy bơm ly tâm",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "model",
+          "old": "CP-40",
+          "new": "CP-40",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "qty",
+          "old": "21",
+          "new": "21",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "vat",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "code",
+          "old": "TB02",
+          "new": "TB02",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "item",
+          "old": "Máy bơm chìm",
+          "new": "Máy bơm chìm",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "model",
+          "old": "SB-22",
+          "new": "SB-22",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r01",
+          "column": "days",
+          "old": "25 ngày",
+          "new": "25 ngày",
+          "old_row_index": 1,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "code",
+          "old": "TB03",
+          "new": "TB03",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "item",
+          "old": "Biến tần 15kW",
+          "new": "Biến tần 15kW",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "model",
+          "old": "VF-15",
+          "new": "VF-15",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r02",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "code",
+          "old": "TB04",
+          "new": "TB04",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "item",
+          "old": "Van bướm DN200",
+          "new": "Van bướm DN200",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": true
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "model",
+          "old": "VB-200",
+          "new": "VB-200",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "qty",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r03",
+          "column": "days",
+          "old": "35 ngày",
+          "new": "35 ngày",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "code",
+          "old": "TB05",
+          "new": "TB05",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "item",
+          "old": "Van cổng DN100",
+          "new": "Van cổng DN100",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "model",
+          "old": "VC-100",
+          "new": "VC-100",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "code",
+          "old": "TB07",
+          "new": "TB07",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "item",
+          "old": "Cảm biến mức",
+          "new": "Cảm biến mức",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "model",
+          "old": "LS-3",
+          "new": "LS-3",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "qty",
+          "old": "5",
+          "new": "5",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r06",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 6,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "code",
+          "old": "TB08",
+          "new": "TB08",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "item",
+          "old": "Tủ điều khiển",
+          "new": "Tủ điều khiển",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "model",
+          "old": "TD-06",
+          "new": "TD-06",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r07",
+          "column": "days",
+          "old": "35 ngày",
+          "new": "35 ngày",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "code",
+          "old": "TB09",
+          "new": "TB09",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "item",
+          "old": "Cáp điện 3x25",
+          "new": "Cáp điện 3x25",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": true
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "model",
+          "old": "CV-25",
+          "new": "CV-25",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "qty",
+          "old": "23",
+          "new": "23",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r08",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "code",
+          "old": "TB10",
+          "new": "TB10",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "item",
+          "old": "Ống thép DN150",
+          "new": "Ống thép DN150",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "model",
+          "old": "OT-150",
+          "new": "OT-150",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "qty",
+          "old": "4",
+          "new": "4",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r09",
+          "column": "days",
+          "old": "25 ngày",
+          "new": "25 ngày",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "code",
+          "old": "TB11",
+          "new": "TB11",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "item",
+          "old": "Khớp nối mềm",
+          "new": "Khớp nối mềm",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "model",
+          "old": "KN-80",
+          "new": "KN-80",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r10",
+          "column": "vat",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "code",
+          "old": "TB12",
+          "new": "TB12",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "item",
+          "old": "Máy nén khí",
+          "new": "Máy nén khí",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "model",
+          "old": "MK-7",
+          "new": "MK-7",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "qty",
+          "old": "18",
+          "new": "18",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r11",
+          "column": "days",
+          "old": "35 ngày",
+          "new": "35 ngày",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "code",
+          "old": "TB13",
+          "new": "TB13",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "item",
+          "old": "Quạt thông gió",
+          "new": "Quạt thông gió",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "model",
+          "old": "QT-45",
+          "new": "QT-45",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "qty",
+          "old": "7",
+          "new": "7",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r12",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "code",
+          "old": "TB14",
+          "new": "TB14",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "item",
+          "old": "Bộ lọc nước",
+          "new": "Bộ lọc nước",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "model",
+          "old": "BL-12",
+          "new": "BL-12",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r13",
+          "column": "days",
+          "old": "25 ngày",
+          "new": "25 ngày",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "code",
+          "old": "TB15",
+          "new": "TB15",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "item",
+          "old": "Máy phát điện 100kVA",
+          "new": "Máy phát điện 100kVA",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "model",
+          "old": "GN-100",
+          "new": "GN-100",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "qty",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r14",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "code",
+          "old": "TB16",
+          "new": "TB16",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "item",
+          "old": "Bình tích áp",
+          "new": "Bình tích áp",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "model",
+          "old": "BT-300",
+          "new": "BT-300",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "qty",
+          "old": "19",
+          "new": "19",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "vat",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r15",
+          "column": "days",
+          "old": "35 ngày",
+          "new": "35 ngày",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "code",
+          "old": "TB17",
+          "new": "TB17",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "item",
+          "old": "Thiết bị đo lưu lượng",
+          "new": "Thiết bị đo lưu lượng",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "model",
+          "old": "FM-6",
+          "new": "FM-6",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r16",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "code",
+          "old": "TB19",
+          "new": "TB19",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "item",
+          "old": "Đèn LED 150W",
+          "new": "Đèn LED 150W",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "model",
+          "old": "LD-150",
+          "new": "LD-150",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "qty",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r18",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 18,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "code",
+          "old": "TB20",
+          "new": "TB20",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "item",
+          "old": "Máy biến áp 400kVA",
+          "new": "Máy biến áp 400kVA",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "model",
+          "old": "MB-400",
+          "new": "MB-400",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r19",
+          "column": "days",
+          "old": "35 ngày",
+          "new": "35 ngày",
+          "old_row_index": 19,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "code",
+          "old": "TB21",
+          "new": "TB21",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "item",
+          "old": "Bộ lưu điện 10kVA",
+          "new": "Bộ lưu điện 10kVA",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "model",
+          "old": "UP-10",
+          "new": "UP-10",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "vat",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r20",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 20,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "code",
+          "old": "TB22",
+          "new": "TB22",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "item",
+          "old": "Tủ phân phối",
+          "new": "Tủ phân phối",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "model",
+          "old": "PP-02",
+          "new": "PP-02",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "quote",
+          "row": "r21",
+          "column": "days",
+          "old": "25 ngày",
+          "new": "25 ngày",
+          "old_row_index": 21,
+          "new_row_index": 21,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "discount",
+      "table_mapping": {
+        "old": {
+          "id": "discount",
+          "index": 1
+        },
+        "new": {
+          "id": "discount",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 5
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "tier",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "rate",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "cap",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "cond",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "discount",
+          "row": "r00",
+          "column": "rate",
+          "old": "1,5%",
+          "new": "1,0%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r00",
+          "column": "cap",
+          "old": "7.500.000",
+          "new": "5.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r00",
+          "column": "cond",
+          "old": "Thanh toán trong 15 ngày",
+          "new": "Thanh toán trong 10 ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r01",
+          "column": "rate",
+          "old": "2,5%",
+          "new": "2,0%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r01",
+          "column": "cap",
+          "old": "25.000.000",
+          "new": "20.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r01",
+          "column": "cond",
+          "old": "Thanh toán trong 15 ngày",
+          "new": "Thanh toán trong 10 ngày",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r02",
+          "column": "rate",
+          "old": "3,0%",
+          "new": "2,5%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r02",
+          "column": "cap",
+          "old": "90.000.000",
+          "new": "75.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r02",
+          "column": "cond",
+          "old": "Thanh toán trong 30 ngày",
+          "new": "Thanh toán trong 20 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r03",
+          "column": "rate",
+          "old": "3,5%",
+          "new": "3,0%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r03",
+          "column": "cap",
+          "old": "150.000.000",
+          "new": "120.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r03",
+          "column": "cond",
+          "old": "Thanh toán trong 30 ngày",
+          "new": "Thanh toán trong 20 ngày",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r04",
+          "column": "rate",
+          "old": "-5,0%",
+          "new": "-7,5%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r04",
+          "column": "cap",
+          "old": "(20.000.000)",
+          "new": "(30.000.000)",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r04",
+          "column": "cond",
+          "old": "Trong 07 ngày kể từ ngày nhận",
+          "new": "Trong 05 ngày kể từ ngày nhận",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        },
+        {
+          "table": "discount",
+          "row": "r05",
+          "column": "rate",
+          "old": "0,5%",
+          "new": "1,0%",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r05",
+          "column": "cap",
+          "old": "5.000.000",
+          "new": "10.000.000",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "numeric"
+        },
+        {
+          "table": "discount",
+          "row": "r05",
+          "column": "cond",
+          "old": "Hợp đồng thứ ba trở đi",
+          "new": "Hợp đồng thứ hai trở đi",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "discount",
+          "row": "r00",
+          "column": "tier",
+          "old": "Từ 100.000.000 đến 500.000.000",
+          "new": "Từ 100.000.000 đến 500.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "discount",
+          "row": "r01",
+          "column": "tier",
+          "old": "Từ 500.000.001 đến 1.000.000.000",
+          "new": "Từ 500.000.001 đến 1.000.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "discount",
+          "row": "r02",
+          "column": "tier",
+          "old": "Từ 1.000.000.001 đến 3.000.000.000",
+          "new": "Từ 1.000.000.001 đến 3.000.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "discount",
+          "row": "r03",
+          "column": "tier",
+          "old": "Trên 3.000.000.000",
+          "new": "Trên 3.000.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "discount",
+          "row": "r04",
+          "column": "tier",
+          "old": "Hàng lỗi hoàn trả",
+          "new": "Hàng lỗi hoàn trả",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "discount",
+          "row": "r05",
+          "column": "tier",
+          "old": "Khách hàng thân thiết",
+          "new": "Khách hàng thân thiết",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "terms_east",
+      "table_mapping": {
+        "old": {
+          "id": "terms_east",
+          "index": 2
+        },
+        "new": {
+          "id": "terms_east",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "stage",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "date",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "place",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "dur",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "terms_east",
+          "row": "r00",
+          "column": "date",
+          "old": "10/06/2026",
+          "new": "16/06/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r00",
+          "column": "qty",
+          "old": "8",
+          "new": "10",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_east",
+          "row": "r00",
+          "column": "dur",
+          "old": "15 ngày",
+          "new": "20 ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r01",
+          "column": "date",
+          "old": "20/07/2026",
+          "new": "26/07/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r01",
+          "column": "qty",
+          "old": "6",
+          "new": "7",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_east",
+          "row": "r01",
+          "column": "dur",
+          "old": "10 ngày",
+          "new": "15 ngày",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r02",
+          "column": "date",
+          "old": "15/08/2026",
+          "new": "21/08/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r02",
+          "column": "qty",
+          "old": "5",
+          "new": "7",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_east",
+          "row": "r02",
+          "column": "dur",
+          "old": "12 ngày",
+          "new": "17 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r03",
+          "column": "date",
+          "old": "25/09/2026",
+          "new": "31/09/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "terms_east",
+          "row": "r03",
+          "column": "qty",
+          "old": "3",
+          "new": "4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_east",
+          "row": "r03",
+          "column": "dur",
+          "old": "07 ngày",
+          "new": "12 ngày",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "terms_east",
+          "row": "r00",
+          "column": "stage",
+          "old": "Đợt 1",
+          "new": "Đợt 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r00",
+          "column": "place",
+          "old": "Trạm Đông số 1",
+          "new": "Trạm Đông số 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r01",
+          "column": "stage",
+          "old": "Đợt 2",
+          "new": "Đợt 2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r01",
+          "column": "place",
+          "old": "Trạm Đông số 2",
+          "new": "Trạm Đông số 2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r02",
+          "column": "stage",
+          "old": "Đợt 3",
+          "new": "Đợt 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r02",
+          "column": "place",
+          "old": "Trạm Đông số 3",
+          "new": "Trạm Đông số 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r03",
+          "column": "stage",
+          "old": "Đợt 4",
+          "new": "Đợt 4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_east",
+          "row": "r03",
+          "column": "place",
+          "old": "Trạm Đông số 4",
+          "new": "Trạm Đông số 4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "terms_west",
+      "table_mapping": {
+        "old": {
+          "id": "terms_west",
+          "index": 3
+        },
+        "new": {
+          "id": "terms_west",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "stage",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "date",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "place",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "dur",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "terms_west",
+          "row": "r00",
+          "column": "date",
+          "old": "12/06/2026",
+          "new": "17/06/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r00",
+          "column": "qty",
+          "old": "8",
+          "new": "10",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_west",
+          "row": "r00",
+          "column": "dur",
+          "old": "15 ngày",
+          "new": "20 ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r01",
+          "column": "date",
+          "old": "22/07/2026",
+          "new": "27/07/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r01",
+          "column": "qty",
+          "old": "6",
+          "new": "7",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_west",
+          "row": "r01",
+          "column": "dur",
+          "old": "10 ngày",
+          "new": "15 ngày",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r02",
+          "column": "date",
+          "old": "17/08/2026",
+          "new": "22/08/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r02",
+          "column": "qty",
+          "old": "5",
+          "new": "7",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_west",
+          "row": "r02",
+          "column": "dur",
+          "old": "12 ngày",
+          "new": "17 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r03",
+          "column": "date",
+          "old": "27/09/2026",
+          "new": "32/09/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "terms_west",
+          "row": "r03",
+          "column": "qty",
+          "old": "3",
+          "new": "4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "terms_west",
+          "row": "r03",
+          "column": "dur",
+          "old": "07 ngày",
+          "new": "12 ngày",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "terms_west",
+          "row": "r00",
+          "column": "stage",
+          "old": "Đợt 1",
+          "new": "Đợt 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r00",
+          "column": "place",
+          "old": "Trạm Tây số 1",
+          "new": "Trạm Tây số 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r01",
+          "column": "stage",
+          "old": "Đợt 2",
+          "new": "Đợt 2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r01",
+          "column": "place",
+          "old": "Trạm Tây số 2",
+          "new": "Trạm Tây số 2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r02",
+          "column": "stage",
+          "old": "Đợt 3",
+          "new": "Đợt 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r02",
+          "column": "place",
+          "old": "Trạm Tây số 3",
+          "new": "Trạm Tây số 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r03",
+          "column": "stage",
+          "old": "Đợt 4",
+          "new": "Đợt 4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "terms_west",
+          "row": "r03",
+          "column": "place",
+          "old": "Trạm Tây số 4",
+          "new": "Trạm Tây số 4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "quote",
+        "page": 1,
+        "box": [
+          36,
+          177.30999999999997,
+          805.9,
+          467.1100000000003
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              189.90999999999997,
+              805.9,
+              202.50999999999996
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              202.50999999999996,
+              805.9,
+              215.10999999999996
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              215.10999999999996,
+              805.9,
+              227.70999999999995
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              227.70999999999995,
+              805.9,
+              240.30999999999995
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              36,
+              240.30999999999995,
+              805.9,
+              252.90999999999994
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              36,
+              252.90999999999994,
+              805.9,
+              265.50999999999993
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              36,
+              265.50999999999993,
+              805.9,
+              278.10999999999996
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              36,
+              278.10999999999996,
+              805.9,
+              290.71
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              36,
+              290.71,
+              805.9,
+              303.31
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              36,
+              303.31,
+              805.9,
+              315.91
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              36,
+              315.91,
+              805.9,
+              328.51000000000005
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              36,
+              328.51000000000005,
+              805.9,
+              341.11000000000007
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              36,
+              341.11000000000007,
+              805.9,
+              353.7100000000001
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              36,
+              353.7100000000001,
+              805.9,
+              366.3100000000001
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              36,
+              366.3100000000001,
+              805.9,
+              378.91000000000014
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              36,
+              378.91000000000014,
+              805.9,
+              391.51000000000016
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              36,
+              391.51000000000016,
+              805.9,
+              404.1100000000002
+            ]
+          },
+          {
+            "row": "r17",
+            "box": [
+              36,
+              404.1100000000002,
+              805.9,
+              416.7100000000002
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              36,
+              416.7100000000002,
+              805.9,
+              429.31000000000023
+            ]
+          },
+          {
+            "row": "r19",
+            "box": [
+              36,
+              429.31000000000023,
+              805.9,
+              441.91000000000025
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              36,
+              441.91000000000025,
+              805.9,
+              454.5100000000003
+            ]
+          },
+          {
+            "row": "r21",
+            "box": [
+              36,
+              454.5100000000003,
+              805.9,
+              467.1100000000003
+            ]
+          }
+        ],
+        "columns": {
+          "code": [
+            36,
+            81.28823529411764
+          ],
+          "item": [
+            81.28823529411764,
+            194.50882352941176
+          ],
+          "model": [
+            194.50882352941176,
+            262.44117647058823
+          ],
+          "brand": [
+            262.44117647058823,
+            315.27745098039213
+          ],
+          "qty": [
+            315.27745098039213,
+            349.24362745098034
+          ],
+          "unit": [
+            349.24362745098034,
+            386.9838235294117
+          ],
+          "price": [
+            386.9838235294117,
+            454.9161764705882
+          ],
+          "amount": [
+            454.9161764705882,
+            534.1705882352941
+          ],
+          "vat": [
+            534.1705882352941,
+            571.9107843137255
+          ],
+          "vatamt": [
+            571.9107843137255,
+            636.0691176470588
+          ],
+          "total": [
+            636.0691176470588,
+            715.3235294117646
+          ],
+          "cur": [
+            715.3235294117646,
+            753.063725490196
+          ],
+          "days": [
+            753.063725490196,
+            805.9
+          ]
+        },
+        "header_bottom": 189.90999999999997
+      },
+      {
+        "table": "discount",
+        "page": 2,
+        "box": [
+          36,
+          44,
+          805.9,
+          132.2
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              56.6,
+              805.9,
+              69.2
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              69.2,
+              805.9,
+              81.8
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              81.8,
+              805.9,
+              94.39999999999999
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              94.39999999999999,
+              805.9,
+              106.99999999999999
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              36,
+              106.99999999999999,
+              805.9,
+              119.59999999999998
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              36,
+              119.59999999999998,
+              805.9,
+              132.2
+            ]
+          }
+        ],
+        "columns": {
+          "tier": [
+            36,
+            266.97
+          ],
+          "rate": [
+            266.97,
+            405.552
+          ],
+          "cap": [
+            405.552,
+            590.328
+          ],
+          "cond": [
+            590.328,
+            805.9
+          ]
+        },
+        "header_bottom": 56.6
+      },
+      {
+        "table": "terms_east",
+        "page": 2,
+        "box": [
+          36,
+          201.6,
+          805.9,
+          264.59999999999997
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              214.2,
+              805.9,
+              226.79999999999998
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              226.79999999999998,
+              805.9,
+              239.39999999999998
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              239.39999999999998,
+              805.9,
+              251.99999999999997
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              251.99999999999997,
+              805.9,
+              264.59999999999997
+            ]
+          }
+        ],
+        "columns": {
+          "stage": [
+            36,
+            212.43541666666667
+          ],
+          "date": [
+            212.43541666666667,
+            340.7520833333333
+          ],
+          "place": [
+            340.7520833333333,
+            549.2666666666667
+          ],
+          "qty": [
+            549.2666666666667,
+            661.54375
+          ],
+          "dur": [
+            661.54375,
+            805.9000000000001
+          ]
+        },
+        "header_bottom": 214.2
+      },
+      {
+        "table": "terms_west",
+        "page": 2,
+        "box": [
+          36,
+          289.508,
+          805.9,
+          352.5080000000001
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              302.108,
+              805.9,
+              314.708
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              314.708,
+              805.9,
+              327.30800000000005
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              327.30800000000005,
+              805.9,
+              339.9080000000001
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              339.9080000000001,
+              805.9,
+              352.5080000000001
+            ]
+          }
+        ],
+        "columns": {
+          "stage": [
+            36,
+            212.43541666666667
+          ],
+          "date": [
+            212.43541666666667,
+            340.7520833333333
+          ],
+          "place": [
+            340.7520833333333,
+            549.2666666666667
+          ],
+          "qty": [
+            549.2666666666667,
+            661.54375
+          ],
+          "dur": [
+            661.54375,
+            805.9000000000001
+          ]
+        },
+        "header_bottom": 302.108
+      }
+    ],
+    "new": [
+      {
+        "table": "quote",
+        "page": 1,
+        "box": [
+          36,
+          177.30999999999997,
+          805.9,
+          483.51000000000033
+        ],
+        "rows": [
+          {
+            "row": "r01",
+            "box": [
+              36,
+              189.90999999999997,
+              805.9,
+              202.50999999999996
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              36,
+              202.50999999999996,
+              805.9,
+              215.10999999999996
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              215.10999999999996,
+              805.9,
+              227.70999999999995
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              227.70999999999995,
+              805.9,
+              248.50999999999993
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              36,
+              248.50999999999993,
+              805.9,
+              261.10999999999996
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              36,
+              261.10999999999996,
+              805.9,
+              273.71
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              36,
+              273.71,
+              805.9,
+              286.31
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              36,
+              286.31,
+              805.9,
+              307.11
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              36,
+              307.11,
+              805.9,
+              319.71000000000004
+            ]
+          },
+          {
+            "row": "n01",
+            "box": [
+              36,
+              319.71000000000004,
+              805.9,
+              332.31000000000006
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              36,
+              332.31000000000006,
+              805.9,
+              344.9100000000001
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              36,
+              344.9100000000001,
+              805.9,
+              357.5100000000001
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              36,
+              357.5100000000001,
+              805.9,
+              370.1100000000001
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              36,
+              370.1100000000001,
+              805.9,
+              382.71000000000015
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              36,
+              382.71000000000015,
+              805.9,
+              395.3100000000002
+            ]
+          },
+          {
+            "row": "n02",
+            "box": [
+              36,
+              395.3100000000002,
+              805.9,
+              407.9100000000002
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              36,
+              407.9100000000002,
+              805.9,
+              420.5100000000002
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              36,
+              420.5100000000002,
+              805.9,
+              433.11000000000024
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              36,
+              433.11000000000024,
+              805.9,
+              445.71000000000026
+            ]
+          },
+          {
+            "row": "r19",
+            "box": [
+              36,
+              445.71000000000026,
+              805.9,
+              458.3100000000003
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              36,
+              458.3100000000003,
+              805.9,
+              470.9100000000003
+            ]
+          },
+          {
+            "row": "r21",
+            "box": [
+              36,
+              470.9100000000003,
+              805.9,
+              483.51000000000033
+            ]
+          }
+        ],
+        "columns": {
+          "code": [
+            36,
+            81.28823529411764
+          ],
+          "item": [
+            81.28823529411764,
+            194.50882352941176
+          ],
+          "model": [
+            194.50882352941176,
+            262.44117647058823
+          ],
+          "qty": [
+            262.44117647058823,
+            296.40735294117644
+          ],
+          "unit": [
+            296.40735294117644,
+            334.1475490196078
+          ],
+          "price": [
+            334.1475490196078,
+            402.0799019607843
+          ],
+          "amount": [
+            402.0799019607843,
+            481.3343137254902
+          ],
+          "vat": [
+            481.3343137254902,
+            519.0745098039215
+          ],
+          "vatamt": [
+            519.0745098039215,
+            583.2328431372548
+          ],
+          "total": [
+            583.2328431372548,
+            662.4872549019607
+          ],
+          "cur": [
+            662.4872549019607,
+            700.2274509803921
+          ],
+          "days": [
+            700.2274509803921,
+            753.063725490196
+          ],
+          "warranty": [
+            753.063725490196,
+            805.9
+          ]
+        },
+        "header_bottom": 189.90999999999997
+      },
+      {
+        "table": "discount",
+        "page": 2,
+        "box": [
+          36,
+          86.9,
+          805.9,
+          175.09999999999997
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              99.5,
+              805.9,
+              112.1
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              112.1,
+              805.9,
+              124.69999999999999
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              124.69999999999999,
+              805.9,
+              137.29999999999998
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              137.29999999999998,
+              805.9,
+              149.89999999999998
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              36,
+              149.89999999999998,
+              805.9,
+              162.49999999999997
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              36,
+              162.49999999999997,
+              805.9,
+              175.09999999999997
+            ]
+          }
+        ],
+        "columns": {
+          "tier": [
+            36,
+            266.97
+          ],
+          "rate": [
+            266.97,
+            405.552
+          ],
+          "cap": [
+            405.552,
+            590.328
+          ],
+          "cond": [
+            590.328,
+            805.9
+          ]
+        },
+        "header_bottom": 99.5
+      },
+      {
+        "table": "terms_east",
+        "page": 2,
+        "box": [
+          36,
+          244.49999999999997,
+          805.9,
+          307.50000000000006
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              257.09999999999997,
+              805.9,
+              269.7
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              269.7,
+              805.9,
+              282.3
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              282.3,
+              805.9,
+              294.90000000000003
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              294.90000000000003,
+              805.9,
+              307.50000000000006
+            ]
+          }
+        ],
+        "columns": {
+          "stage": [
+            36,
+            212.43541666666667
+          ],
+          "date": [
+            212.43541666666667,
+            340.7520833333333
+          ],
+          "place": [
+            340.7520833333333,
+            549.2666666666667
+          ],
+          "qty": [
+            549.2666666666667,
+            661.54375
+          ],
+          "dur": [
+            661.54375,
+            805.9000000000001
+          ]
+        },
+        "header_bottom": 257.09999999999997
+      },
+      {
+        "table": "terms_west",
+        "page": 2,
+        "box": [
+          36,
+          332.4080000000001,
+          805.9,
+          395.4080000000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              36,
+              345.0080000000001,
+              805.9,
+              357.6080000000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              36,
+              357.6080000000001,
+              805.9,
+              370.20800000000014
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              36,
+              370.20800000000014,
+              805.9,
+              382.80800000000016
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              36,
+              382.80800000000016,
+              805.9,
+              395.4080000000002
+            ]
+          }
+        ],
+        "columns": {
+          "stage": [
+            36,
+            212.43541666666667
+          ],
+          "date": [
+            212.43541666666667,
+            340.7520833333333
+          ],
+          "place": [
+            340.7520833333333,
+            549.2666666666667
+          ],
+          "qty": [
+            549.2666666666667,
+            661.54375
+          ],
+          "dur": [
+            661.54375,
+            805.9000000000001
+          ]
+        },
+        "header_bottom": 345.0080000000001
+      }
+    ]
+  }
+}

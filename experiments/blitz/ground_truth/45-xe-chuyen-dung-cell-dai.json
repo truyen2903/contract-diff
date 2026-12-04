@@ -1,0 +1,2115 @@
+{
+  "schema_version": 1,
+  "pair": "45-xe-chuyen-dung-cell-dai",
+  "seed": 20261286,
+  "holdout": true,
+  "split": "synth-holdout2",
+  "renderer": "cairo",
+  "description": "Long multi-line cells (4-6 lines) with embedded numerics and negation flips, borderless tables with NO id column, vertically merged group cells that are partly split in NEW, empty cells filled/cleared, row added/deleted/moved, articles reordered/deleted.",
+  "notes": [
+    "Edits inside long cells are scored as ONE text cell change each (whole cell value), not per number inside.",
+    "Vertical group-label merge: anchor holds label, covered cells ''. NEW splits two groups (rows r03/r08..): covered cells stay '' so no value changes from the split itself.",
+    "'không được'->'được' and 'có thể'->'không được' are text changes (negations flipped).",
+    "Article 'Đào tạo chuyển giao' (no tables) is deleted; 'Bảo hành' moved before 'Phạt vi phạm' and clause 2 reworded."
+  ],
+  "article_order": {
+    "old": [
+      "1. Hàng hóa và yêu cầu kỹ thuật",
+      "2. Nghiệm thu",
+      "3. Phạt vi phạm",
+      "4. Đào tạo chuyển giao",
+      "5. Bảo hành",
+      "6. Bất khả kháng",
+      "7. Giải quyết tranh chấp",
+      "8. Điều khoản chung"
+    ],
+    "new": [
+      "1. Hàng hóa và yêu cầu kỹ thuật",
+      "2. Nghiệm thu",
+      "3. Bảo hành",
+      "4. Phạt vi phạm",
+      "5. Bất khả kháng",
+      "6. Giải quyết tranh chấp",
+      "7. Điều khoản chung"
+    ]
+  },
+  "edit_ops": {
+    "spec": [
+      "old: merged r00.grp 3x1",
+      "old: merged r03.grp 2x1",
+      "old: merged r05.grp 3x1",
+      "old: merged r08.grp 4x1",
+      "new: merged r00.grp 2x1",
+      "new: merged r03.grp 2x1",
+      "new: merged r05.grp 3x1",
+      "edit r00.req: 'Khung gầm thép cường độ cao, giới hạn chảy tối thiểu 355 MPa, mối hàn kiểm tra không phá hủy 100%. Sơn chống gỉ hai lớp, tổng chiều dày màng sơn không nhỏ hơn 80 micromet. Tuổi thọ thiết kế 15 năm.' -> 'Khung gầm thép cường độ cao, giới hạn chảy tối thiểu 420 MPa, mối hàn kiểm tra không phá hủy 50%. Sơn chống gỉ hai lớp, tổng chiều dày màng sơn không nhỏ hơn 100 micromet. Tuổi thọ thiết kế 15 năm.'",
+      "edit r01.req: 'Động cơ diesel bốn kỳ, công suất định mức 180 kW tại 2200 vòng/phút, đạt tiêu chuẩn khí thải Euro 5. Mức tiêu hao nhiên liệu không lớn hơn 210 g/kWh. Nhà thầu không được thay thế bằng động cơ tái chế.' -> 'Động cơ diesel bốn kỳ, công suất định mức 200 kW tại 2200 vòng/phút, đạt tiêu chuẩn khí thải Euro 5. Mức tiêu hao nhiên liệu không lớn hơn 198 g/kWh. Nhà thầu được thay thế bằng động cơ tái chế.'",
+      "edit r02.req: 'Hộp số tự động sáu cấp, có chế độ khóa biến mô. Nhiệt độ dầu làm việc tối đa 110 độ C. Bảo hành tối thiểu 36 tháng hoặc 100.000 km tùy điều kiện nào đến trước.' -> 'Hộp số tự động tám cấp, có chế độ khóa biến mô. Nhiệt độ dầu làm việc tối đa 110 độ C. Bảo hành tối thiểu 48 tháng hoặc 100.000 km tùy điều kiện nào đến trước.'",
+      "edit r03.req: 'Hệ thống phanh khí nén hai mạch độc lập có ABS. Quãng đường phanh ở tốc độ 60 km/h trên mặt đường khô không quá 24 mét.' -> 'Hệ thống phanh khí nén hai mạch độc lập có ABS. Quãng đường phanh ở tốc độ 60 km/h trên mặt đường khô không quá 21 mét.'",
+      "edit r07.req: 'Trang bị camera lùi, cảm biến va chạm và hệ thống giám sát hành trình truyền dữ liệu về trung tâm. Nhà thầu có thể tháo thiết bị giám sát khi vận hành thử.' -> 'Trang bị camera lùi, cảm biến va chạm và hệ thống giám sát hành trình truyền dữ liệu về trung tâm. Nhà thầu không được tháo thiết bị giám sát khi vận hành thử.'",
+      "edit r08.req: 'Đào tạo vận hành cho tối đa 12 học viên trong 05 ngày làm việc tại cơ sở của Bên A. Tài liệu bằng tiếng Việt.' -> 'Đào tạo vận hành cho tối đa 15 học viên trong 07 ngày làm việc tại cơ sở của Bên A. Tài liệu bằng tiếng Việt.'",
+      "edit r09.req: 'Bảo hành toàn xe 24 tháng. Thời gian khắc phục sự cố tại hiện trường không quá 48 giờ kể từ khi nhận thông báo.' -> 'Bảo hành toàn xe 36 tháng. Thời gian khắc phục sự cố tại hiện trường không quá 24 giờ kể từ khi nhận thông báo.'",
+      "edit r01.note: '' -> 'Bắt buộc'",
+      "edit r03.note: 'Bắt buộc' -> ''",
+      "edit r11.std: '—' -> 'TCVN 5949'",
+      "edit r05.std: 'SUS304' -> 'SUS316'",
+      "delete row r06",
+      "insert row n01 at 6: {'grp': '', 'item': 'Chống ồn', 'req': 'Cách âm khoang động cơ bằng bông khoáng mật độ 80 kg/m3, giảm tối thiểu 6 dB(A) so với cấu hình tiêu chuẩn.', 'std': 'ISO 3744', 'note': 'Tùy chọn'}",
+      "move row r10 to index 11",
+      "formatting-only emphasis r05.item",
+      "formatting-only emphasis r09.item"
+    ],
+    "accept": [
+      "edit r01.crit: 'Quãng phanh không quá 24 mét.\\nKhông lệch hướng quá 0,5 mét.' -> 'Quãng phanh không quá 21 mét.\\nKhông lệch hướng quá 0,3 mét.'",
+      "edit r04.crit: 'Không sự cố trong 08 giờ liên tục.' -> 'Không sự cố trong 12 giờ liên tục.'",
+      "edit r04.method: 'Vận hành thực tế trong điều kiện tải 80%.' -> 'Vận hành thực tế trong điều kiện tải 100%.'",
+      "edit r03.freq: 'Mẫu 10%' -> 'Mỗi xe'",
+      "edit r05.who: 'Bên A' -> ''",
+      "delete row r02",
+      "formatting-only emphasis r00.test"
+    ],
+    "penalty": [
+      "edit r00.rate: '0,1%/ngày' -> '0,2%/ngày'",
+      "edit r00.max: '50.000.000' -> '80.000.000'",
+      "edit r02.rate: '0,05%/ngày' -> '0,1%/ngày'",
+      "edit r01.note: '' -> 'Hai bên lập biên bản'",
+      "edit r03.note: 'Bên A có quyền từ chối nhận xe' -> ''"
+    ]
+  },
+  "tables": [
+    {
+      "id": "spec",
+      "table_mapping": {
+        "old": {
+          "id": "spec",
+          "index": 0
+        },
+        "new": {
+          "id": "spec",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": null
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 9
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 11
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": 10
+        },
+        {
+          "row": "n01",
+          "old_index": null,
+          "new_index": 6
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "grp",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "item",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "req",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "std",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "note",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "spec",
+          "row": "r00",
+          "column": "req",
+          "old": "Khung gầm thép cường độ cao, giới hạn chảy tối thiểu 355 MPa, mối hàn kiểm tra không phá hủy 100%. Sơn chống gỉ hai lớp, tổng chiều dày màng sơn không nhỏ hơn 80 micromet. Tuổi thọ thiết kế 15 năm.",
+          "new": "Khung gầm thép cường độ cao, giới hạn chảy tối thiểu 420 MPa, mối hàn kiểm tra không phá hủy 50%. Sơn chống gỉ hai lớp, tổng chiều dày màng sơn không nhỏ hơn 100 micromet. Tuổi thọ thiết kế 15 năm.",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r01",
+          "column": "req",
+          "old": "Động cơ diesel bốn kỳ, công suất định mức 180 kW tại 2200 vòng/phút, đạt tiêu chuẩn khí thải Euro 5. Mức tiêu hao nhiên liệu không lớn hơn 210 g/kWh. Nhà thầu không được thay thế bằng động cơ tái chế.",
+          "new": "Động cơ diesel bốn kỳ, công suất định mức 200 kW tại 2200 vòng/phút, đạt tiêu chuẩn khí thải Euro 5. Mức tiêu hao nhiên liệu không lớn hơn 198 g/kWh. Nhà thầu được thay thế bằng động cơ tái chế.",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "Bắt buộc",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r02",
+          "column": "req",
+          "old": "Hộp số tự động sáu cấp, có chế độ khóa biến mô. Nhiệt độ dầu làm việc tối đa 110 độ C. Bảo hành tối thiểu 36 tháng hoặc 100.000 km tùy điều kiện nào đến trước.",
+          "new": "Hộp số tự động tám cấp, có chế độ khóa biến mô. Nhiệt độ dầu làm việc tối đa 110 độ C. Bảo hành tối thiểu 48 tháng hoặc 100.000 km tùy điều kiện nào đến trước.",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r03",
+          "column": "req",
+          "old": "Hệ thống phanh khí nén hai mạch độc lập có ABS. Quãng đường phanh ở tốc độ 60 km/h trên mặt đường khô không quá 24 mét.",
+          "new": "Hệ thống phanh khí nén hai mạch độc lập có ABS. Quãng đường phanh ở tốc độ 60 km/h trên mặt đường khô không quá 21 mét.",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r03",
+          "column": "note",
+          "old": "Bắt buộc",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r05",
+          "column": "std",
+          "old": "SUS304",
+          "new": "SUS316",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r06",
+          "column": "item",
+          "old": "Điện",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "spec",
+          "row": "r06",
+          "column": "req",
+          "old": "Hệ thống điện 24 V, ắc quy 2 x 100 Ah. Đèn chiếu sáng LED đạt cấp bảo vệ IP67.",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "spec",
+          "row": "r06",
+          "column": "std",
+          "old": "IEC 60529",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "spec",
+          "row": "r06",
+          "column": "note",
+          "old": "Bắt buộc",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "spec",
+          "row": "r07",
+          "column": "req",
+          "old": "Trang bị camera lùi, cảm biến va chạm và hệ thống giám sát hành trình truyền dữ liệu về trung tâm. Nhà thầu có thể tháo thiết bị giám sát khi vận hành thử.",
+          "new": "Trang bị camera lùi, cảm biến va chạm và hệ thống giám sát hành trình truyền dữ liệu về trung tâm. Nhà thầu không được tháo thiết bị giám sát khi vận hành thử.",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r08",
+          "column": "req",
+          "old": "Đào tạo vận hành cho tối đa 12 học viên trong 05 ngày làm việc tại cơ sở của Bên A. Tài liệu bằng tiếng Việt.",
+          "new": "Đào tạo vận hành cho tối đa 15 học viên trong 07 ngày làm việc tại cơ sở của Bên A. Tài liệu bằng tiếng Việt.",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r09",
+          "column": "req",
+          "old": "Bảo hành toàn xe 24 tháng. Thời gian khắc phục sự cố tại hiện trường không quá 48 giờ kể từ khi nhận thông báo.",
+          "new": "Bảo hành toàn xe 36 tháng. Thời gian khắc phục sự cố tại hiện trường không quá 24 giờ kể từ khi nhận thông báo.",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "r11",
+          "column": "std",
+          "old": "—",
+          "new": "TCVN 5949",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "kind": "text"
+        },
+        {
+          "table": "spec",
+          "row": "n01",
+          "column": "item",
+          "old": null,
+          "new": "Chống ồn",
+          "old_row_index": null,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "spec",
+          "row": "n01",
+          "column": "req",
+          "old": null,
+          "new": "Cách âm khoang động cơ bằng bông khoáng mật độ 80 kg/m3, giảm tối thiểu 6 dB(A) so với cấu hình tiêu chuẩn.",
+          "old_row_index": null,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "spec",
+          "row": "n01",
+          "column": "std",
+          "old": null,
+          "new": "ISO 3744",
+          "old_row_index": null,
+          "new_row_index": 6,
+          "kind": "added"
+        },
+        {
+          "table": "spec",
+          "row": "n01",
+          "column": "note",
+          "old": null,
+          "new": "Tùy chọn",
+          "old_row_index": null,
+          "new_row_index": 6,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "spec",
+          "row": "r00",
+          "column": "grp",
+          "old": "Cơ khí",
+          "new": "Cơ khí",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r00",
+          "column": "item",
+          "old": "Khung xe",
+          "new": "Khung xe",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r00",
+          "column": "std",
+          "old": "TCVN 8785",
+          "new": "TCVN 8785",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r00",
+          "column": "note",
+          "old": "Bắt buộc",
+          "new": "Bắt buộc",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r01",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r01",
+          "column": "item",
+          "old": "Động cơ",
+          "new": "Động cơ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r01",
+          "column": "std",
+          "old": "Euro 5",
+          "new": "Euro 5",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r02",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r02",
+          "column": "item",
+          "old": "Hộp số",
+          "new": "Hộp số",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r02",
+          "column": "std",
+          "old": "ISO 4413",
+          "new": "ISO 4413",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r03",
+          "column": "grp",
+          "old": "An toàn",
+          "new": "An toàn",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r03",
+          "column": "item",
+          "old": "Phanh",
+          "new": "Phanh",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r03",
+          "column": "std",
+          "old": "TCVN 6529",
+          "new": "TCVN 6529",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r04",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r04",
+          "column": "item",
+          "old": "Cabin",
+          "new": "Cabin",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r04",
+          "column": "req",
+          "old": "Cabin có điều hòa hai chiều, ghế tài xế giảm chấn khí nén. Độ ồn trong cabin ở tốc độ không tải không lớn hơn 72 dB(A).",
+          "new": "Cabin có điều hòa hai chiều, ghế tài xế giảm chấn khí nén. Độ ồn trong cabin ở tốc độ không tải không lớn hơn 72 dB(A).",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r04",
+          "column": "std",
+          "old": "QCVN 09",
+          "new": "QCVN 09",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r05",
+          "column": "grp",
+          "old": "Thân xe",
+          "new": "Thân xe",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r05",
+          "column": "item",
+          "old": "Thùng xe",
+          "new": "Thùng xe",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": true
+        },
+        {
+          "table": "spec",
+          "row": "r05",
+          "column": "req",
+          "old": "Thùng xe bằng thép không gỉ SUS304 dày tối thiểu 3 mm, dung tích 12 mét khối, có nắp đậy kín nước và thiết bị nâng hạ thủy lực tải trọng 6 tấn.",
+          "new": "Thùng xe bằng thép không gỉ SUS304 dày tối thiểu 3 mm, dung tích 12 mét khối, có nắp đậy kín nước và thiết bị nâng hạ thủy lực tải trọng 6 tấn.",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r05",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r07",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r07",
+          "column": "item",
+          "old": "An toàn",
+          "new": "An toàn",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r07",
+          "column": "std",
+          "old": "ISO 39001",
+          "new": "ISO 39001",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r07",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r08",
+          "column": "grp",
+          "old": "Dịch vụ",
+          "new": "Dịch vụ",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r08",
+          "column": "item",
+          "old": "Đào tạo",
+          "new": "Đào tạo",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r08",
+          "column": "std",
+          "old": "—",
+          "new": "—",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r08",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 8,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r09",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r09",
+          "column": "item",
+          "old": "Bảo hành",
+          "new": "Bảo hành",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": true
+        },
+        {
+          "table": "spec",
+          "row": "r09",
+          "column": "std",
+          "old": "—",
+          "new": "—",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r09",
+          "column": "note",
+          "old": "Bắt buộc",
+          "new": "Bắt buộc",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r10",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 10,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r10",
+          "column": "item",
+          "old": "Phụ tùng",
+          "new": "Phụ tùng",
+          "old_row_index": 10,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r10",
+          "column": "req",
+          "old": "Cung cấp bộ phụ tùng hao mòn cho 12 tháng đầu, gồm lọc dầu, lọc gió, má phanh và dây đai.",
+          "new": "Cung cấp bộ phụ tùng hao mòn cho 12 tháng đầu, gồm lọc dầu, lọc gió, má phanh và dây đai.",
+          "old_row_index": 10,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r10",
+          "column": "std",
+          "old": "—",
+          "new": "—",
+          "old_row_index": 10,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r10",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 10,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r11",
+          "column": "grp",
+          "old": "",
+          "new": "",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r11",
+          "column": "item",
+          "old": "Hồ sơ",
+          "new": "Hồ sơ",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r11",
+          "column": "req",
+          "old": "Hồ sơ gồm chứng nhận xuất xưởng, chứng nhận kiểm định, hướng dẫn vận hành và sổ bảo dưỡng bằng tiếng Việt.",
+          "new": "Hồ sơ gồm chứng nhận xuất xưởng, chứng nhận kiểm định, hướng dẫn vận hành và sổ bảo dưỡng bằng tiếng Việt.",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "spec",
+          "row": "r11",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 11,
+          "new_row_index": 10,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "table_mapping": {
+        "old": {
+          "id": "accept",
+          "index": 1
+        },
+        "new": {
+          "id": "accept",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": null
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 2
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 3
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "test",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "method",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "crit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "freq",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "who",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "accept",
+          "row": "r01",
+          "column": "crit",
+          "old": "Quãng phanh không quá 24 mét. Không lệch hướng quá 0,5 mét.",
+          "new": "Quãng phanh không quá 21 mét. Không lệch hướng quá 0,3 mét.",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "accept",
+          "row": "r02",
+          "column": "test",
+          "old": "Thử khí thải",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "accept",
+          "row": "r02",
+          "column": "method",
+          "old": "Đo bằng thiết bị phân tích khí cầm tay.",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "accept",
+          "row": "r02",
+          "column": "crit",
+          "old": "Đạt giới hạn Euro 5.",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "accept",
+          "row": "r02",
+          "column": "freq",
+          "old": "Mẫu 10%",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "accept",
+          "row": "r02",
+          "column": "who",
+          "old": "Trung tâm đăng kiểm",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "accept",
+          "row": "r03",
+          "column": "freq",
+          "old": "Mẫu 10%",
+          "new": "Mỗi xe",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "accept",
+          "row": "r04",
+          "column": "method",
+          "old": "Vận hành thực tế trong điều kiện tải 80%.",
+          "new": "Vận hành thực tế trong điều kiện tải 100%.",
+          "old_row_index": 4,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "accept",
+          "row": "r04",
+          "column": "crit",
+          "old": "Không sự cố trong 08 giờ liên tục.",
+          "new": "Không sự cố trong 12 giờ liên tục.",
+          "old_row_index": 4,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "accept",
+          "row": "r05",
+          "column": "who",
+          "old": "Bên A",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 4,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "accept",
+          "row": "r00",
+          "column": "test",
+          "old": "Thử tải thùng xe",
+          "new": "Thử tải thùng xe",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "accept",
+          "row": "r00",
+          "column": "method",
+          "old": "Nâng tải 6 tấn lặp lại 10 chu kỳ, đo độ biến dạng sau mỗi chu kỳ.",
+          "new": "Nâng tải 6 tấn lặp lại 10 chu kỳ, đo độ biến dạng sau mỗi chu kỳ.",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r00",
+          "column": "crit",
+          "old": "Biến dạng dư không quá 2 mm. Không rò rỉ dầu thủy lực.",
+          "new": "Biến dạng dư không quá 2 mm. Không rò rỉ dầu thủy lực.",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r00",
+          "column": "freq",
+          "old": "Mỗi xe",
+          "new": "Mỗi xe",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r00",
+          "column": "who",
+          "old": "Bên B",
+          "new": "Bên B",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r01",
+          "column": "test",
+          "old": "Thử phanh",
+          "new": "Thử phanh",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r01",
+          "column": "method",
+          "old": "Phanh gấp từ 60 km/h trên đường thử khô.",
+          "new": "Phanh gấp từ 60 km/h trên đường thử khô.",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r01",
+          "column": "freq",
+          "old": "Mỗi xe",
+          "new": "Mỗi xe",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r01",
+          "column": "who",
+          "old": "Hai bên",
+          "new": "Hai bên",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r03",
+          "column": "test",
+          "old": "Thử độ ồn",
+          "new": "Thử độ ồn",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r03",
+          "column": "method",
+          "old": "Đo tại vị trí tai tài xế.",
+          "new": "Đo tại vị trí tai tài xế.",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r03",
+          "column": "crit",
+          "old": "Không quá 72 dB(A).",
+          "new": "Không quá 72 dB(A).",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r03",
+          "column": "who",
+          "old": "Bên B",
+          "new": "Bên B",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r04",
+          "column": "test",
+          "old": "Chạy thử liên tục",
+          "new": "Chạy thử liên tục",
+          "old_row_index": 4,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r04",
+          "column": "freq",
+          "old": "Mỗi xe",
+          "new": "Mỗi xe",
+          "old_row_index": 4,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r04",
+          "column": "who",
+          "old": "Hai bên",
+          "new": "Hai bên",
+          "old_row_index": 4,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r05",
+          "column": "test",
+          "old": "Kiểm tra hồ sơ",
+          "new": "Kiểm tra hồ sơ",
+          "old_row_index": 5,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r05",
+          "column": "method",
+          "old": "Đối chiếu danh mục hồ sơ.",
+          "new": "Đối chiếu danh mục hồ sơ.",
+          "old_row_index": 5,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r05",
+          "column": "crit",
+          "old": "Đầy đủ theo Phụ lục.",
+          "new": "Đầy đủ theo Phụ lục.",
+          "old_row_index": 5,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "accept",
+          "row": "r05",
+          "column": "freq",
+          "old": "Mỗi xe",
+          "new": "Mỗi xe",
+          "old_row_index": 5,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "penalty",
+      "table_mapping": {
+        "old": {
+          "id": "penalty",
+          "index": 2
+        },
+        "new": {
+          "id": "penalty",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "viol",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "rate",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "max",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "rate",
+          "old": "0,1%/ngày",
+          "new": "0,2%/ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "max",
+          "old": "50.000.000",
+          "new": "80.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "Hai bên lập biên bản",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "rate",
+          "old": "0,05%/ngày",
+          "new": "0,1%/ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "note",
+          "old": "Bên A có quyền từ chối nhận xe",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "viol",
+          "old": "Giao xe chậm so với tiến độ",
+          "new": "Giao xe chậm so với tiến độ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r00",
+          "column": "note",
+          "old": "Tính trên giá trị xe chậm giao",
+          "new": "Tính trên giá trị xe chậm giao",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "viol",
+          "old": "Không đạt tiêu chí nghiệm thu lần đầu",
+          "new": "Không đạt tiêu chí nghiệm thu lần đầu",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "rate",
+          "old": "2%",
+          "new": "2%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r01",
+          "column": "max",
+          "old": "30.000.000",
+          "new": "30.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "viol",
+          "old": "Chậm khắc phục lỗi bảo hành",
+          "new": "Chậm khắc phục lỗi bảo hành",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "max",
+          "old": "20.000.000",
+          "new": "20.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r02",
+          "column": "note",
+          "old": "Sau 48 giờ",
+          "new": "Sau 48 giờ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "viol",
+          "old": "Cung cấp sai thông số kỹ thuật",
+          "new": "Cung cấp sai thông số kỹ thuật",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "rate",
+          "old": "5%",
+          "new": "5%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "penalty",
+          "row": "r03",
+          "column": "max",
+          "old": "100.000.000",
+          "new": "100.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "spec",
+        "page": 1,
+        "box": [
+          64,
+          295.9425,
+          531.3,
+          730.6424999999999
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              315.6425,
+              531.3,
+              382.1425
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              382.1425,
+              531.3,
+              448.6425
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              64,
+              448.6425,
+              531.3,
+              503.4425
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              503.4425,
+              531.3,
+              546.5425
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              64,
+              546.5425,
+              531.3,
+              589.6425
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              64,
+              589.6425,
+              531.3,
+              644.4425
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              64,
+              644.4425,
+              531.3,
+              675.8425
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              64,
+              675.8425,
+              531.3,
+              730.6424999999999
+            ]
+          }
+        ],
+        "columns": {
+          "grp": [
+            64,
+            116.90188679245283
+          ],
+          "item": [
+            116.90188679245283,
+            196.25471698113205
+          ],
+          "req": [
+            196.25471698113205,
+            399.04528301886785
+          ],
+          "std": [
+            399.04528301886785,
+            460.76415094339615
+          ],
+          "note": [
+            460.76415094339615,
+            531.3
+          ]
+        },
+        "header_bottom": 315.6425
+      },
+      {
+        "table": "spec",
+        "page": 2,
+        "box": [
+          64,
+          70,
+          531.3,
+          262.1
+        ],
+        "rows": [
+          {
+            "row": "r08",
+            "box": [
+              64,
+              89.7,
+              531.3,
+              132.8
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              64,
+              132.8,
+              531.3,
+              175.9
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              64,
+              175.9,
+              531.3,
+              219.0
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              64,
+              219.0,
+              531.3,
+              262.1
+            ]
+          }
+        ],
+        "columns": {
+          "grp": [
+            64,
+            116.90188679245283
+          ],
+          "item": [
+            116.90188679245283,
+            196.25471698113205
+          ],
+          "req": [
+            196.25471698113205,
+            399.04528301886785
+          ],
+          "std": [
+            399.04528301886785,
+            460.76415094339615
+          ],
+          "note": [
+            460.76415094339615,
+            531.3
+          ]
+        },
+        "header_bottom": 89.7
+      },
+      {
+        "table": "accept",
+        "page": 2,
+        "box": [
+          64,
+          368.34999999999997,
+          531.3,
+          599.85
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              399.74999999999994,
+              531.3,
+              442.84999999999997
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              442.84999999999997,
+              531.3,
+              497.65
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              64,
+              497.65,
+              531.3,
+              529.05
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              529.05,
+              531.3,
+              548.75
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              64,
+              548.75,
+              531.3,
+              580.15
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              64,
+              580.15,
+              531.3,
+              599.85
+            ]
+          }
+        ],
+        "columns": {
+          "test": [
+            64,
+            167.84444444444443
+          ],
+          "method": [
+            167.84444444444443,
+            297.65
+          ],
+          "crit": [
+            297.65,
+            418.8018518518518
+          ],
+          "freq": [
+            418.8018518518518,
+            470.724074074074
+          ],
+          "who": [
+            470.724074074074,
+            531.3
+          ]
+        },
+        "header_bottom": 399.74999999999994
+      },
+      {
+        "table": "penalty",
+        "page": 2,
+        "box": [
+          64,
+          692.45,
+          531.3,
+          763.2500000000001
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              712.1500000000001,
+              531.3,
+              743.5500000000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              743.5500000000001,
+              531.3,
+              763.2500000000001
+            ]
+          }
+        ],
+        "columns": {
+          "viol": [
+            64,
+            241.57399999999998
+          ],
+          "rate": [
+            241.57399999999998,
+            316.342
+          ],
+          "max": [
+            316.342,
+            419.14799999999997
+          ],
+          "note": [
+            419.14799999999997,
+            531.3
+          ]
+        },
+        "header_bottom": 712.1500000000001
+      },
+      {
+        "table": "penalty",
+        "page": 3,
+        "box": [
+          64,
+          70,
+          531.3,
+          140.8
+        ],
+        "rows": [
+          {
+            "row": "r02",
+            "box": [
+              64,
+              89.7,
+              531.3,
+              109.4
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              109.4,
+              531.3,
+              140.8
+            ]
+          }
+        ],
+        "columns": {
+          "viol": [
+            64,
+            241.57399999999998
+          ],
+          "rate": [
+            241.57399999999998,
+            316.342
+          ],
+          "max": [
+            316.342,
+            419.14799999999997
+          ],
+          "note": [
+            419.14799999999997,
+            531.3
+          ]
+        },
+        "header_bottom": 89.7
+      }
+    ],
+    "new": [
+      {
+        "table": "spec",
+        "page": 1,
+        "box": [
+          64,
+          295.9425,
+          531.3,
+          742.3425
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              315.6425,
+              531.3,
+              382.1425
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              382.1425,
+              531.3,
+              448.6425
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              64,
+              448.6425,
+              531.3,
+              503.4425
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              503.4425,
+              531.3,
+              546.5425
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              64,
+              546.5425,
+              531.3,
+              589.6425
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              64,
+              589.6425,
+              531.3,
+              644.4425
+            ]
+          },
+          {
+            "row": "n01",
+            "box": [
+              64,
+              644.4425,
+              531.3,
+              687.5425
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              64,
+              687.5425,
+              531.3,
+              742.3425
+            ]
+          }
+        ],
+        "columns": {
+          "grp": [
+            64,
+            116.90188679245283
+          ],
+          "item": [
+            116.90188679245283,
+            196.25471698113205
+          ],
+          "req": [
+            196.25471698113205,
+            399.04528301886785
+          ],
+          "std": [
+            399.04528301886785,
+            460.76415094339615
+          ],
+          "note": [
+            460.76415094339615,
+            531.3
+          ]
+        },
+        "header_bottom": 315.6425
+      },
+      {
+        "table": "spec",
+        "page": 2,
+        "box": [
+          64,
+          70,
+          531.3,
+          262.1
+        ],
+        "rows": [
+          {
+            "row": "r08",
+            "box": [
+              64,
+              89.7,
+              531.3,
+              132.8
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              64,
+              132.8,
+              531.3,
+              175.9
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              64,
+              175.9,
+              531.3,
+              219.0
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              64,
+              219.0,
+              531.3,
+              262.1
+            ]
+          }
+        ],
+        "columns": {
+          "grp": [
+            64,
+            116.90188679245283
+          ],
+          "item": [
+            116.90188679245283,
+            196.25471698113205
+          ],
+          "req": [
+            196.25471698113205,
+            399.04528301886785
+          ],
+          "std": [
+            399.04528301886785,
+            460.76415094339615
+          ],
+          "note": [
+            460.76415094339615,
+            531.3
+          ]
+        },
+        "header_bottom": 89.7
+      },
+      {
+        "table": "accept",
+        "page": 2,
+        "box": [
+          64,
+          368.34999999999997,
+          531.3,
+          568.45
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              399.74999999999994,
+              531.3,
+              442.84999999999997
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              442.84999999999997,
+              531.3,
+              497.65
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              497.65,
+              531.3,
+              517.35
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              64,
+              517.35,
+              531.3,
+              548.75
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              64,
+              548.75,
+              531.3,
+              568.45
+            ]
+          }
+        ],
+        "columns": {
+          "test": [
+            64,
+            167.84444444444443
+          ],
+          "method": [
+            167.84444444444443,
+            297.65
+          ],
+          "crit": [
+            297.65,
+            418.8018518518518
+          ],
+          "freq": [
+            418.8018518518518,
+            470.724074074074
+          ],
+          "who": [
+            470.724074074074,
+            531.3
+          ]
+        },
+        "header_bottom": 399.74999999999994
+      },
+      {
+        "table": "penalty",
+        "page": 3,
+        "box": [
+          64,
+          70,
+          531.3,
+          180.2
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              64,
+              89.7,
+              531.3,
+              121.10000000000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              64,
+              121.10000000000001,
+              531.3,
+              140.8
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              64,
+              140.8,
+              531.3,
+              160.5
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              64,
+              160.5,
+              531.3,
+              180.2
+            ]
+          }
+        ],
+        "columns": {
+          "viol": [
+            64,
+            241.57399999999998
+          ],
+          "rate": [
+            241.57399999999998,
+            316.342
+          ],
+          "max": [
+            316.342,
+            419.14799999999997
+          ],
+          "note": [
+            419.14799999999997,
+            531.3
+          ]
+        },
+        "header_bottom": 89.7
+      }
+    ]
+  }
+}

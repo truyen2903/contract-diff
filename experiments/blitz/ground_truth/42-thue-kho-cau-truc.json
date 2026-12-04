@@ -1,0 +1,3913 @@
+{
+  "schema_version": 1,
+  "pair": "42-thue-kho-cau-truc",
+  "seed": 20261283,
+  "holdout": true,
+  "split": "synth-holdout2",
+  "renderer": "cairo",
+  "description": "STRUCTURE ONLY (zero value changes): articles reordered/renumbered, table moved across articles, rows/cols reordered, empty row/col added, merge/split of empty cells, borderless->ruled/zebra, 1->2-row repeated header, repagination; 3 near-duplicate rent tables without id column.",
+  "notes": [
+    "Zero expected_changes by construction. Added empty row 'n01' and empty column 'remark' carry no values so they are not cells.",
+    "Merged cells hold the anchor value and ''-covered cells on both sides (rent_a NEW merges, rent_b OLD merges -> split in NEW).",
+    "Header group label 'Hiện trạng' added in NEW is header text (layout), not body.",
+    "rent_a/b/c share row labels; rent_b/c differ from rent_a only by small numerics in two rows."
+  ],
+  "article_order": {
+    "old": [
+      "1. Đối tượng thuê",
+      "2. Giá thuê và phương thức thanh toán",
+      "3. Thời hạn thuê",
+      "4. Bàn giao thiết bị",
+      "5. Dịch vụ đi kèm",
+      "6. Quyền và nghĩa vụ của các bên",
+      "7. Chấm dứt hợp đồng",
+      "8. Giải quyết tranh chấp",
+      "9. Điều khoản chung"
+    ],
+    "new": [
+      "1. Đối tượng thuê",
+      "2. Giá thuê và phương thức thanh toán",
+      "3. Thời hạn thuê",
+      "4. Dịch vụ đi kèm",
+      "5. Quyền và nghĩa vụ của các bên",
+      "6. Bàn giao thiết bị",
+      "7. Chấm dứt hợp đồng",
+      "8. Giải quyết tranh chấp",
+      "9. Điều khoản chung"
+    ]
+  },
+  "edit_ops": {
+    "rent_a": [
+      "row order -> ['r03', 'r00', 'r01', 'r02', 'r04', 'r07', 'r05', 'r06']",
+      "new: merged r05.price 1x3",
+      "new: merged r06.price 1x3"
+    ],
+    "rent_b": [
+      "columns -> ['item', 'price', 'area', 'amount', 'note']; added []; dropped []",
+      "old: merged r05.price 1x3",
+      "old: merged r06.price 1x3"
+    ],
+    "rent_c": [
+      "columns -> ['item', 'area', 'price', 'amount', 'note', 'remark']; added ['remark']; dropped []",
+      "insert row n01 at 3: {}"
+    ],
+    "handover": [
+      "row order -> ['r02', 'r03', 'r00', 'r01', 'r13', 'r12', 'r11', 'r10', 'r09', 'r08', 'r07', 'r06', 'r05', 'r04']",
+      "formatting-only emphasis r07.item",
+      "formatting-only emphasis r09.loc"
+    ],
+    "services": [
+      "row order -> ['r03', 'r02', 'r01', 'r00']"
+    ]
+  },
+  "tables": [
+    {
+      "id": "rent_a",
+      "table_mapping": {
+        "old": {
+          "id": "rent_a",
+          "index": 0
+        },
+        "new": {
+          "id": "rent_a",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 1
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 2
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 3
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 0
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 6
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 7
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 5
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "price",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "amount",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "note",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "rent_a",
+          "row": "r00",
+          "column": "item",
+          "old": "Kho chính",
+          "new": "Kho chính",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r00",
+          "column": "area",
+          "old": "537",
+          "new": "537",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r00",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r00",
+          "column": "amount",
+          "old": "33.294.000",
+          "new": "33.294.000",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r00",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 0,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r01",
+          "column": "item",
+          "old": "Khu đóng gói",
+          "new": "Khu đóng gói",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r01",
+          "column": "area",
+          "old": "561",
+          "new": "561",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r01",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r01",
+          "column": "amount",
+          "old": "37.026.000",
+          "new": "37.026.000",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r01",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r02",
+          "column": "item",
+          "old": "Văn phòng điều hành",
+          "new": "Văn phòng điều hành",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r02",
+          "column": "area",
+          "old": "620",
+          "new": "620",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r02",
+          "column": "price",
+          "old": "70.000",
+          "new": "70.000",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r02",
+          "column": "amount",
+          "old": "43.400.000",
+          "new": "43.400.000",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r02",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r03",
+          "column": "item",
+          "old": "Bãi xe nâng",
+          "new": "Bãi xe nâng",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r03",
+          "column": "area",
+          "old": "647",
+          "new": "647",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r03",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r03",
+          "column": "amount",
+          "old": "40.114.000",
+          "new": "40.114.000",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r03",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r04",
+          "column": "item",
+          "old": "Khu lạnh",
+          "new": "Khu lạnh",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r04",
+          "column": "area",
+          "old": "697",
+          "new": "697",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r04",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r04",
+          "column": "amount",
+          "old": "46.002.000",
+          "new": "46.002.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r04",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r05",
+          "column": "item",
+          "old": "Phòng họp",
+          "new": "Phòng họp",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r05",
+          "column": "area",
+          "old": "35",
+          "new": "35",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r05",
+          "column": "price",
+          "old": "Theo thỏa thuận",
+          "new": "Theo thỏa thuận",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r05",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r05",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r06",
+          "column": "item",
+          "old": "Hành lang kỹ thuật",
+          "new": "Hành lang kỹ thuật",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r06",
+          "column": "area",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r06",
+          "column": "price",
+          "old": "Miễn phí",
+          "new": "Miễn phí",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r06",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r06",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r07",
+          "column": "item",
+          "old": "Khu để pallet",
+          "new": "Khu để pallet",
+          "old_row_index": 7,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r07",
+          "column": "area",
+          "old": "811",
+          "new": "811",
+          "old_row_index": 7,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r07",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 7,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r07",
+          "column": "amount",
+          "old": "53.526.000",
+          "new": "53.526.000",
+          "old_row_index": 7,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_a",
+          "row": "r07",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 7,
+          "new_row_index": 5,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "rent_b",
+      "table_mapping": {
+        "old": {
+          "id": "rent_b",
+          "index": 1
+        },
+        "new": {
+          "id": "rent_b",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 7
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 2
+        },
+        {
+          "column": "price",
+          "old_index": 2,
+          "new_index": 1
+        },
+        {
+          "column": "amount",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "note",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "rent_b",
+          "row": "r00",
+          "column": "item",
+          "old": "Kho chính",
+          "new": "Kho chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r00",
+          "column": "area",
+          "old": "506.0",
+          "new": "506.0",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r00",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r00",
+          "column": "amount",
+          "old": "30.938.007.0",
+          "new": "30.938.007.0",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r00",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r01",
+          "column": "item",
+          "old": "Khu đóng gói",
+          "new": "Khu đóng gói",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r01",
+          "column": "area",
+          "old": "553.0",
+          "new": "553.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r01",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r01",
+          "column": "amount",
+          "old": "36.036.007.0",
+          "new": "36.036.007.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r01",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r02",
+          "column": "item",
+          "old": "Văn phòng điều hành",
+          "new": "Văn phòng điều hành",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r02",
+          "column": "area",
+          "old": "571",
+          "new": "571",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r02",
+          "column": "price",
+          "old": "70.000",
+          "new": "70.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r02",
+          "column": "amount",
+          "old": "39.970.000",
+          "new": "39.970.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r02",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r03",
+          "column": "item",
+          "old": "Bãi xe nâng",
+          "new": "Bãi xe nâng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r03",
+          "column": "area",
+          "old": "605",
+          "new": "605",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r03",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r03",
+          "column": "amount",
+          "old": "37.510.000",
+          "new": "37.510.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r03",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r04",
+          "column": "item",
+          "old": "Khu lạnh",
+          "new": "Khu lạnh",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r04",
+          "column": "area",
+          "old": "645",
+          "new": "645",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r04",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r04",
+          "column": "amount",
+          "old": "42.570.000",
+          "new": "42.570.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r04",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r05",
+          "column": "item",
+          "old": "Phòng họp",
+          "new": "Phòng họp",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r05",
+          "column": "area",
+          "old": "35",
+          "new": "35",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r05",
+          "column": "price",
+          "old": "Theo thỏa thuận",
+          "new": "Theo thỏa thuận",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r05",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r05",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r06",
+          "column": "item",
+          "old": "Hành lang kỹ thuật",
+          "new": "Hành lang kỹ thuật",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r06",
+          "column": "area",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r06",
+          "column": "price",
+          "old": "Miễn phí",
+          "new": "Miễn phí",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r06",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r06",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r07",
+          "column": "item",
+          "old": "Khu để pallet",
+          "new": "Khu để pallet",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r07",
+          "column": "area",
+          "old": "776",
+          "new": "776",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r07",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r07",
+          "column": "amount",
+          "old": "51.216.000",
+          "new": "51.216.000",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_b",
+          "row": "r07",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 7,
+          "new_row_index": 7,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "rent_c",
+      "table_mapping": {
+        "old": {
+          "id": "rent_c",
+          "index": 2
+        },
+        "new": {
+          "id": "rent_c",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 4
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 5
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 6
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 7
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 8
+        },
+        {
+          "row": "n01",
+          "old_index": null,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "price",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "amount",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "note",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "remark",
+          "old_index": null,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "rent_c",
+          "row": "r00",
+          "column": "item",
+          "old": "Kho chính",
+          "new": "Kho chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r00",
+          "column": "area",
+          "old": "569.0",
+          "new": "569.0",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r00",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r00",
+          "column": "amount",
+          "old": "34.844.007.0",
+          "new": "34.844.007.0",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r00",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r01",
+          "column": "item",
+          "old": "Khu đóng gói",
+          "new": "Khu đóng gói",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r01",
+          "column": "area",
+          "old": "611.0",
+          "new": "611.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r01",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r01",
+          "column": "amount",
+          "old": "39.864.007.0",
+          "new": "39.864.007.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r01",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r02",
+          "column": "item",
+          "old": "Văn phòng điều hành",
+          "new": "Văn phòng điều hành",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r02",
+          "column": "area",
+          "old": "667",
+          "new": "667",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r02",
+          "column": "price",
+          "old": "70.000",
+          "new": "70.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r02",
+          "column": "amount",
+          "old": "46.690.000",
+          "new": "46.690.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r02",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r03",
+          "column": "item",
+          "old": "Bãi xe nâng",
+          "new": "Bãi xe nâng",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r03",
+          "column": "area",
+          "old": "694",
+          "new": "694",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r03",
+          "column": "price",
+          "old": "62.000",
+          "new": "62.000",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r03",
+          "column": "amount",
+          "old": "43.028.000",
+          "new": "43.028.000",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r03",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r04",
+          "column": "item",
+          "old": "Khu lạnh",
+          "new": "Khu lạnh",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r04",
+          "column": "area",
+          "old": "745",
+          "new": "745",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r04",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r04",
+          "column": "amount",
+          "old": "49.170.000",
+          "new": "49.170.000",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r04",
+          "column": "note",
+          "old": "Đã gồm điện",
+          "new": "Đã gồm điện",
+          "old_row_index": 4,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r05",
+          "column": "item",
+          "old": "Phòng họp",
+          "new": "Phòng họp",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r05",
+          "column": "area",
+          "old": "35",
+          "new": "35",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r05",
+          "column": "price",
+          "old": "Theo thỏa thuận",
+          "new": "Theo thỏa thuận",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r05",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r05",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r06",
+          "column": "item",
+          "old": "Hành lang kỹ thuật",
+          "new": "Hành lang kỹ thuật",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r06",
+          "column": "area",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r06",
+          "column": "price",
+          "old": "Miễn phí",
+          "new": "Miễn phí",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r06",
+          "column": "amount",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r06",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 6,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r07",
+          "column": "item",
+          "old": "Khu để pallet",
+          "new": "Khu để pallet",
+          "old_row_index": 7,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r07",
+          "column": "area",
+          "old": "849",
+          "new": "849",
+          "old_row_index": 7,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r07",
+          "column": "price",
+          "old": "66.000",
+          "new": "66.000",
+          "old_row_index": 7,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r07",
+          "column": "amount",
+          "old": "56.034.000",
+          "new": "56.034.000",
+          "old_row_index": 7,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "rent_c",
+          "row": "r07",
+          "column": "note",
+          "old": "Theo hợp đồng",
+          "new": "Theo hợp đồng",
+          "old_row_index": 7,
+          "new_row_index": 8,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "handover",
+      "table_mapping": {
+        "old": {
+          "id": "handover",
+          "index": 3
+        },
+        "new": {
+          "id": "handover",
+          "index": 4
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 2
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 3
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 0
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 1
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 13
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 12
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": 11
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 10
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 9
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 8
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 7
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": 6
+        },
+        {
+          "row": "r12",
+          "old_index": 12,
+          "new_index": 5
+        },
+        {
+          "row": "r13",
+          "old_index": 13,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "qty",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "cond",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "loc",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "date",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "val",
+          "old_index": 5,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "item",
+          "old": "Xe nâng điện",
+          "new": "Xe nâng điện",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "qty",
+          "old": "14",
+          "new": "14",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "cond",
+          "old": "Mới 100%",
+          "new": "Mới 100%",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "loc",
+          "old": "Kho A",
+          "new": "Kho A",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "date",
+          "old": "10/03/2026",
+          "new": "10/03/2026",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "val",
+          "old": "98.500.000",
+          "new": "98.500.000",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "item",
+          "old": "Xe nâng dầu",
+          "new": "Xe nâng dầu",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "qty",
+          "old": "20",
+          "new": "20",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "cond",
+          "old": "Mới 100%",
+          "new": "Mới 100%",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "loc",
+          "old": "Kho B",
+          "new": "Kho B",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "date",
+          "old": "11/03/2026",
+          "new": "11/03/2026",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "val",
+          "old": "94.000.000",
+          "new": "94.000.000",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "item",
+          "old": "Pallet nhựa",
+          "new": "Pallet nhựa",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "qty",
+          "old": "29",
+          "new": "29",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "loc",
+          "old": "Kho C",
+          "new": "Kho C",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "date",
+          "old": "12/03/2026",
+          "new": "12/03/2026",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "val",
+          "old": "163.500.000",
+          "new": "163.500.000",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "item",
+          "old": "Pallet gỗ",
+          "new": "Pallet gỗ",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "cond",
+          "old": "Cần bảo dưỡng",
+          "new": "Cần bảo dưỡng",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "loc",
+          "old": "Kho A",
+          "new": "Kho A",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "date",
+          "old": "13/03/2026",
+          "new": "13/03/2026",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "val",
+          "old": "8.000.000",
+          "new": "8.000.000",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "item",
+          "old": "Giá kệ chọn lọc",
+          "new": "Giá kệ chọn lọc",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "qty",
+          "old": "13",
+          "new": "13",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "loc",
+          "old": "Kho B",
+          "new": "Kho B",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "date",
+          "old": "14/03/2026",
+          "new": "14/03/2026",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "val",
+          "old": "19.000.000",
+          "new": "19.000.000",
+          "old_row_index": 4,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "item",
+          "old": "Giá kệ drive-in",
+          "new": "Giá kệ drive-in",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "qty",
+          "old": "20",
+          "new": "20",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "loc",
+          "old": "Kho C",
+          "new": "Kho C",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "date",
+          "old": "15/03/2026",
+          "new": "15/03/2026",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r05",
+          "column": "val",
+          "old": "17.500.000",
+          "new": "17.500.000",
+          "old_row_index": 5,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "item",
+          "old": "Máy cuốn màng",
+          "new": "Máy cuốn màng",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "qty",
+          "old": "32",
+          "new": "32",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "cond",
+          "old": "Mới 100%",
+          "new": "Mới 100%",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "loc",
+          "old": "Kho A",
+          "new": "Kho A",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "date",
+          "old": "16/03/2026",
+          "new": "16/03/2026",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r06",
+          "column": "val",
+          "old": "52.000.000",
+          "new": "52.000.000",
+          "old_row_index": 6,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "item",
+          "old": "Cân sàn 3 tấn",
+          "new": "Cân sàn 3 tấn",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": true
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "qty",
+          "old": "36",
+          "new": "36",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "cond",
+          "old": "Mới 100%",
+          "new": "Mới 100%",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "loc",
+          "old": "Kho B",
+          "new": "Kho B",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "date",
+          "old": "17/03/2026",
+          "new": "17/03/2026",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r07",
+          "column": "val",
+          "old": "106.000.000",
+          "new": "106.000.000",
+          "old_row_index": 7,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "item",
+          "old": "Máy quét mã vạch",
+          "new": "Máy quét mã vạch",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "loc",
+          "old": "Kho C",
+          "new": "Kho C",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "date",
+          "old": "18/03/2026",
+          "new": "18/03/2026",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r08",
+          "column": "val",
+          "old": "115.500.000",
+          "new": "115.500.000",
+          "old_row_index": 8,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "item",
+          "old": "Máy in nhãn",
+          "new": "Máy in nhãn",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "qty",
+          "old": "17",
+          "new": "17",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "cond",
+          "old": "Cần bảo dưỡng",
+          "new": "Cần bảo dưỡng",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "loc",
+          "old": "Kho A",
+          "new": "Kho A",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": true
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "date",
+          "old": "19/03/2026",
+          "new": "19/03/2026",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r09",
+          "column": "val",
+          "old": "114.500.000",
+          "new": "114.500.000",
+          "old_row_index": 9,
+          "new_row_index": 8,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "item",
+          "old": "Bình chữa cháy",
+          "new": "Bình chữa cháy",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "qty",
+          "old": "27",
+          "new": "27",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "loc",
+          "old": "Kho B",
+          "new": "Kho B",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "date",
+          "old": "20/03/2026",
+          "new": "20/03/2026",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r10",
+          "column": "val",
+          "old": "93.500.000",
+          "new": "93.500.000",
+          "old_row_index": 10,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "item",
+          "old": "Quạt công nghiệp",
+          "new": "Quạt công nghiệp",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "qty",
+          "old": "21",
+          "new": "21",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "loc",
+          "old": "Kho C",
+          "new": "Kho C",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "date",
+          "old": "21/03/2026",
+          "new": "21/03/2026",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r11",
+          "column": "val",
+          "old": "128.000.000",
+          "new": "128.000.000",
+          "old_row_index": 11,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "item",
+          "old": "Đèn nhà xưởng",
+          "new": "Đèn nhà xưởng",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "qty",
+          "old": "11",
+          "new": "11",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "cond",
+          "old": "Mới 100%",
+          "new": "Mới 100%",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "loc",
+          "old": "Kho A",
+          "new": "Kho A",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "date",
+          "old": "22/03/2026",
+          "new": "22/03/2026",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r12",
+          "column": "val",
+          "old": "183.000.000",
+          "new": "183.000.000",
+          "old_row_index": 12,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "item",
+          "old": "Tủ điện phụ",
+          "new": "Tủ điện phụ",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "qty",
+          "old": "11",
+          "new": "11",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "cond",
+          "old": "Đã qua sử dụng",
+          "new": "Đã qua sử dụng",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "loc",
+          "old": "Kho B",
+          "new": "Kho B",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "date",
+          "old": "23/03/2026",
+          "new": "23/03/2026",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r13",
+          "column": "val",
+          "old": "33.000.000",
+          "new": "33.000.000",
+          "old_row_index": 13,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "table_mapping": {
+        "old": {
+          "id": "services",
+          "index": 4
+        },
+        "new": {
+          "id": "services",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 3
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 2
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 1
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 0
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "svc",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "fee",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "cycle",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "services",
+          "row": "r00",
+          "column": "svc",
+          "old": "Vệ sinh",
+          "new": "Vệ sinh",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r00",
+          "column": "unit",
+          "old": "tháng",
+          "new": "tháng",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r00",
+          "column": "fee",
+          "old": "4.500.000",
+          "new": "4.500.000",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r00",
+          "column": "cycle",
+          "old": "Hằng tháng",
+          "new": "Hằng tháng",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r01",
+          "column": "svc",
+          "old": "Bảo vệ",
+          "new": "Bảo vệ",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r01",
+          "column": "unit",
+          "old": "tháng",
+          "new": "tháng",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r01",
+          "column": "fee",
+          "old": "9.000.000",
+          "new": "9.000.000",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r01",
+          "column": "cycle",
+          "old": "Hằng tháng",
+          "new": "Hằng tháng",
+          "old_row_index": 1,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r02",
+          "column": "svc",
+          "old": "Phòng cháy",
+          "new": "Phòng cháy",
+          "old_row_index": 2,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r02",
+          "column": "unit",
+          "old": "quý",
+          "new": "quý",
+          "old_row_index": 2,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r02",
+          "column": "fee",
+          "old": "6.000.000",
+          "new": "6.000.000",
+          "old_row_index": 2,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r02",
+          "column": "cycle",
+          "old": "Hằng quý",
+          "new": "Hằng quý",
+          "old_row_index": 2,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r03",
+          "column": "svc",
+          "old": "Xử lý rác",
+          "new": "Xử lý rác",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r03",
+          "column": "unit",
+          "old": "tháng",
+          "new": "tháng",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r03",
+          "column": "fee",
+          "old": "1.200.000",
+          "new": "1.200.000",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "services",
+          "row": "r03",
+          "column": "cycle",
+          "old": "Hằng tháng",
+          "new": "Hằng tháng",
+          "old_row_index": 3,
+          "new_row_index": 0,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "rent_a",
+        "page": 1,
+        "box": [
+          50,
+          293.30325000000005,
+          545.3,
+          430.70325000000014
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              316.78325000000007,
+              545.3,
+              331.0232500000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              331.0232500000001,
+              545.3,
+              345.2632500000001
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              345.2632500000001,
+              545.3,
+              359.5032500000001
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              359.5032500000001,
+              545.3,
+              373.7432500000001
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              373.7432500000001,
+              545.3,
+              387.9832500000001
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              387.9832500000001,
+              545.3,
+              402.2232500000001
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              402.2232500000001,
+              545.3,
+              416.46325000000013
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              416.46325000000013,
+              545.3,
+              430.70325000000014
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            185.08181818181816
+          ],
+          "area": [
+            185.08181818181816,
+            248.11999999999998
+          ],
+          "price": [
+            248.11999999999998,
+            329.16909090909087
+          ],
+          "amount": [
+            329.16909090909087,
+            428.22909090909087
+          ],
+          "note": [
+            428.22909090909087,
+            545.3
+          ]
+        },
+        "header_bottom": 316.78325000000007
+      },
+      {
+        "table": "rent_b",
+        "page": 1,
+        "box": [
+          50,
+          458.19125000000014,
+          545.3,
+          595.5912500000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              481.67125000000016,
+              545.3,
+              495.91125000000017
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              495.91125000000017,
+              545.3,
+              510.1512500000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              510.1512500000002,
+              545.3,
+              524.3912500000001
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              524.3912500000001,
+              545.3,
+              538.6312500000001
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              538.6312500000001,
+              545.3,
+              552.8712500000001
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              552.8712500000001,
+              545.3,
+              567.1112500000002
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              567.1112500000002,
+              545.3,
+              581.3512500000002
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              581.3512500000002,
+              545.3,
+              595.5912500000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            185.08181818181816
+          ],
+          "area": [
+            185.08181818181816,
+            248.11999999999998
+          ],
+          "price": [
+            248.11999999999998,
+            329.16909090909087
+          ],
+          "amount": [
+            329.16909090909087,
+            428.22909090909087
+          ],
+          "note": [
+            428.22909090909087,
+            545.3
+          ]
+        },
+        "header_bottom": 481.67125000000016
+      },
+      {
+        "table": "rent_c",
+        "page": 1,
+        "box": [
+          50,
+          623.0792500000001,
+          545.3,
+          760.4792500000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              646.5592500000001,
+              545.3,
+              660.7992500000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              660.7992500000001,
+              545.3,
+              675.0392500000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              675.0392500000002,
+              545.3,
+              689.2792500000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              689.2792500000002,
+              545.3,
+              703.5192500000002
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              703.5192500000002,
+              545.3,
+              717.7592500000002
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              717.7592500000002,
+              545.3,
+              731.9992500000002
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              731.9992500000002,
+              545.3,
+              746.2392500000002
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              746.2392500000002,
+              545.3,
+              760.4792500000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            185.08181818181816
+          ],
+          "area": [
+            185.08181818181816,
+            248.11999999999998
+          ],
+          "price": [
+            248.11999999999998,
+            329.16909090909087
+          ],
+          "amount": [
+            329.16909090909087,
+            428.22909090909087
+          ],
+          "note": [
+            428.22909090909087,
+            545.3
+          ]
+        },
+        "header_bottom": 646.5592500000001
+      },
+      {
+        "table": "handover",
+        "page": 2,
+        "box": [
+          50,
+          195.837,
+          545.3,
+          418.67700000000013
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              219.317,
+              545.3,
+              233.55700000000002
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              233.55700000000002,
+              545.3,
+              247.79700000000003
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              247.79700000000003,
+              545.3,
+              262.03700000000003
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              262.03700000000003,
+              545.3,
+              276.27700000000004
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              276.27700000000004,
+              545.3,
+              290.51700000000005
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              290.51700000000005,
+              545.3,
+              304.75700000000006
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              304.75700000000006,
+              545.3,
+              318.99700000000007
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              318.99700000000007,
+              545.3,
+              333.2370000000001
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              50,
+              333.2370000000001,
+              545.3,
+              347.4770000000001
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              50,
+              347.4770000000001,
+              545.3,
+              361.7170000000001
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              50,
+              361.7170000000001,
+              545.3,
+              375.9570000000001
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              50,
+              375.9570000000001,
+              545.3,
+              390.1970000000001
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              50,
+              390.1970000000001,
+              545.3,
+              404.4370000000001
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              50,
+              404.4370000000001,
+              545.3,
+              418.67700000000013
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            166.0162162162162
+          ],
+          "qty": [
+            166.0162162162162,
+            215.1
+          ],
+          "cond": [
+            215.1,
+            304.34324324324325
+          ],
+          "loc": [
+            304.34324324324325,
+            393.5864864864865
+          ],
+          "date": [
+            393.5864864864865,
+            464.9810810810811
+          ],
+          "val": [
+            464.9810810810811,
+            545.3
+          ]
+        },
+        "header_bottom": 219.317
+      },
+      {
+        "table": "services",
+        "page": 2,
+        "box": [
+          50,
+          500.3770000000002,
+          545.3,
+          571.5770000000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              514.6170000000002,
+              545.3,
+              528.8570000000002
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              528.8570000000002,
+              545.3,
+              543.0970000000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              543.0970000000002,
+              545.3,
+              557.3370000000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              557.3370000000002,
+              545.3,
+              571.5770000000002
+            ]
+          }
+        ],
+        "columns": {
+          "svc": [
+            50,
+            235.73749999999998
+          ],
+          "unit": [
+            235.73749999999998,
+            297.65
+          ],
+          "fee": [
+            297.65,
+            421.47499999999997
+          ],
+          "cycle": [
+            421.47499999999997,
+            545.3
+          ]
+        },
+        "header_bottom": 514.6170000000002
+      }
+    ],
+    "new": [
+      {
+        "table": "rent_a",
+        "page": 1,
+        "box": [
+          50,
+          293.30325000000005,
+          545.3,
+          430.70325000000014
+        ],
+        "rows": [
+          {
+            "row": "r03",
+            "box": [
+              50,
+              316.78325000000007,
+              545.3,
+              331.0232500000001
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              50,
+              331.0232500000001,
+              545.3,
+              345.2632500000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              345.2632500000001,
+              545.3,
+              359.5032500000001
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              359.5032500000001,
+              545.3,
+              373.7432500000001
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              373.7432500000001,
+              545.3,
+              387.9832500000001
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              387.9832500000001,
+              545.3,
+              402.2232500000001
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              402.2232500000001,
+              545.3,
+              416.46325000000013
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              416.46325000000013,
+              545.3,
+              430.70325000000014
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            185.08181818181816
+          ],
+          "area": [
+            185.08181818181816,
+            248.11999999999998
+          ],
+          "price": [
+            248.11999999999998,
+            329.16909090909087
+          ],
+          "amount": [
+            329.16909090909087,
+            428.22909090909087
+          ],
+          "note": [
+            428.22909090909087,
+            545.3
+          ]
+        },
+        "header_bottom": 316.78325000000007
+      },
+      {
+        "table": "rent_b",
+        "page": 1,
+        "box": [
+          50,
+          458.19125000000014,
+          545.3,
+          595.5912500000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              481.67125000000016,
+              545.3,
+              495.91125000000017
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              495.91125000000017,
+              545.3,
+              510.1512500000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              510.1512500000002,
+              545.3,
+              524.3912500000001
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              524.3912500000001,
+              545.3,
+              538.6312500000001
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              538.6312500000001,
+              545.3,
+              552.8712500000001
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              552.8712500000001,
+              545.3,
+              567.1112500000002
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              567.1112500000002,
+              545.3,
+              581.3512500000002
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              581.3512500000002,
+              545.3,
+              595.5912500000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            185.08181818181816
+          ],
+          "price": [
+            185.08181818181816,
+            266.1309090909091
+          ],
+          "area": [
+            266.1309090909091,
+            329.16909090909087
+          ],
+          "amount": [
+            329.16909090909087,
+            428.22909090909087
+          ],
+          "note": [
+            428.22909090909087,
+            545.3
+          ]
+        },
+        "header_bottom": 481.67125000000016
+      },
+      {
+        "table": "rent_c",
+        "page": 1,
+        "box": [
+          50,
+          623.0792500000001,
+          545.3,
+          717.7592500000002
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              50,
+              646.5592500000001,
+              545.3,
+              660.7992500000001
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              660.7992500000001,
+              545.3,
+              675.0392500000002
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              675.0392500000002,
+              545.3,
+              689.2792500000002
+            ]
+          },
+          {
+            "row": "n01",
+            "box": [
+              50,
+              689.2792500000002,
+              545.3,
+              703.5192500000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              703.5192500000002,
+              545.3,
+              717.7592500000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            169.8306451612903
+          ],
+          "area": [
+            169.8306451612903,
+            225.75161290322578
+          ],
+          "price": [
+            225.75161290322578,
+            297.65
+          ],
+          "amount": [
+            297.65,
+            385.5258064516129
+          ],
+          "note": [
+            385.5258064516129,
+            489.3790322580645
+          ],
+          "remark": [
+            489.3790322580645,
+            545.3
+          ]
+        },
+        "header_bottom": 646.5592500000001
+      },
+      {
+        "table": "rent_c",
+        "page": 2,
+        "box": [
+          50,
+          58,
+          545.3,
+          147.68
+        ],
+        "rows": [
+          {
+            "row": "r04",
+            "box": [
+              50,
+              81.48,
+              545.3,
+              95.72
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              95.72,
+              545.3,
+              119.2
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              119.2,
+              545.3,
+              133.44
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              133.44,
+              545.3,
+              147.68
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            169.8306451612903
+          ],
+          "area": [
+            169.8306451612903,
+            225.75161290322578
+          ],
+          "price": [
+            225.75161290322578,
+            297.65
+          ],
+          "amount": [
+            297.65,
+            385.5258064516129
+          ],
+          "note": [
+            385.5258064516129,
+            489.3790322580645
+          ],
+          "remark": [
+            489.3790322580645,
+            545.3
+          ]
+        },
+        "header_bottom": 81.48
+      },
+      {
+        "table": "services",
+        "page": 2,
+        "box": [
+          50,
+          256.23,
+          545.3,
+          327.43000000000006
+        ],
+        "rows": [
+          {
+            "row": "r03",
+            "box": [
+              50,
+              270.47,
+              545.3,
+              284.71000000000004
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              50,
+              284.71000000000004,
+              545.3,
+              298.95000000000005
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              298.95000000000005,
+              545.3,
+              313.19000000000005
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              50,
+              313.19000000000005,
+              545.3,
+              327.43000000000006
+            ]
+          }
+        ],
+        "columns": {
+          "svc": [
+            50,
+            235.73749999999998
+          ],
+          "unit": [
+            235.73749999999998,
+            297.65
+          ],
+          "fee": [
+            297.65,
+            421.47499999999997
+          ],
+          "cycle": [
+            421.47499999999997,
+            545.3
+          ]
+        },
+        "header_bottom": 270.47
+      },
+      {
+        "table": "handover",
+        "page": 2,
+        "box": [
+          50,
+          501.6290000000002,
+          545.3,
+          587.0690000000002
+        ],
+        "rows": [
+          {
+            "row": "r02",
+            "box": [
+              50,
+              530.1090000000002,
+              545.3,
+              544.3490000000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              50,
+              544.3490000000002,
+              545.3,
+              558.5890000000002
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              50,
+              558.5890000000002,
+              545.3,
+              572.8290000000002
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              50,
+              572.8290000000002,
+              545.3,
+              587.0690000000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            166.0162162162162
+          ],
+          "qty": [
+            166.0162162162162,
+            215.1
+          ],
+          "cond": [
+            215.1,
+            304.34324324324325
+          ],
+          "loc": [
+            304.34324324324325,
+            393.5864864864865
+          ],
+          "date": [
+            393.5864864864865,
+            464.9810810810811
+          ],
+          "val": [
+            464.9810810810811,
+            545.3
+          ]
+        },
+        "header_bottom": 530.1090000000002
+      },
+      {
+        "table": "handover",
+        "page": 3,
+        "box": [
+          50,
+          58,
+          545.3,
+          247.36000000000007
+        ],
+        "rows": [
+          {
+            "row": "r13",
+            "box": [
+              50,
+              86.48,
+              545.3,
+              100.72
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              50,
+              100.72,
+              545.3,
+              114.96000000000001
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              50,
+              114.96000000000001,
+              545.3,
+              129.20000000000002
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              50,
+              129.20000000000002,
+              545.3,
+              143.44000000000003
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              50,
+              143.44000000000003,
+              545.3,
+              166.92000000000002
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              50,
+              166.92000000000002,
+              545.3,
+              181.16000000000003
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              50,
+              181.16000000000003,
+              545.3,
+              204.64000000000004
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              50,
+              204.64000000000004,
+              545.3,
+              218.88000000000005
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              50,
+              218.88000000000005,
+              545.3,
+              233.12000000000006
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              50,
+              233.12000000000006,
+              545.3,
+              247.36000000000007
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            50,
+            166.0162162162162
+          ],
+          "qty": [
+            166.0162162162162,
+            215.1
+          ],
+          "cond": [
+            215.1,
+            304.34324324324325
+          ],
+          "loc": [
+            304.34324324324325,
+            393.5864864864865
+          ],
+          "date": [
+            393.5864864864865,
+            464.9810810810811
+          ],
+          "val": [
+            464.9810810810811,
+            545.3
+          ]
+        },
+        "header_bottom": 86.48
+      }
+    ]
+  }
+}

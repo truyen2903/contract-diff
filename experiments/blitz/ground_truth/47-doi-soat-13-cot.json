@@ -1,0 +1,7471 @@
+{
+  "schema_version": 1,
+  "pair": "47-doi-soat-13-cot",
+  "seed": 20261288,
+  "holdout": true,
+  "split": "synth-holdout2",
+  "renderer": "cairo",
+  "description": "13-column ledger with 2-row grouped repeated header, duplicate labels (Chi phí vận chuyển x4), unit/date/duration/negative/currency edits, rows moved/added/deleted; four near-duplicate quarter tables with different edit mixes (reorder, unchanged, numeric).",
+  "notes": [
+    "Quarter tables share labels and shape; only q1 (column swap), q2 (numeric+text) and q4 (percent/negative/text) are edited, q3 is unchanged except a formatting probe.",
+    "Unit change 'm3'->'kg' style edits are TEXT cells; '(550.000)' negative parentheses counted numeric.",
+    "The percent '-2,0%' in q4 is numeric by change_kind (matches NUMBER regex)."
+  ],
+  "article_order": {
+    "old": [
+      "1. Sổ chi tiết chi phí",
+      "2. Đối chiếu theo quý",
+      "3. Lãi chậm thanh toán",
+      "4. Bảo mật thông tin",
+      "5. Giải quyết tranh chấp",
+      "6. Điều khoản chung"
+    ],
+    "new": [
+      "1. Sổ chi tiết chi phí",
+      "2. Đối chiếu theo quý",
+      "3. Kiểm toán",
+      "4. Lãi chậm thanh toán",
+      "5. Giải quyết tranh chấp",
+      "6. Điều khoản chung"
+    ]
+  },
+  "edit_ops": {
+    "ledger": [
+      "edit r00.qty: '50' -> '55'",
+      "edit r00.price: '133.000' -> '139.000'",
+      "edit r00.amount: '6.650.000' -> '7.645.000'",
+      "edit r00.total: '7.315.000' -> '8.409.500'",
+      "edit r03.qty: '308' -> '313'",
+      "edit r03.price: '576.000' -> '604.000'",
+      "edit r03.amount: '177.408.000' -> '189.052.000'",
+      "edit r03.total: '195.148.800' -> '207.957.200'",
+      "edit r07.qty: '53' -> '58'",
+      "edit r07.price: '436.000' -> '457.000'",
+      "edit r07.amount: '23.108.000' -> '26.506.000'",
+      "edit r07.total: '25.418.800' -> '29.156.600'",
+      "edit r09.qty: '3' -> '8'",
+      "edit r09.price: '552.000' -> '579.000'",
+      "edit r09.amount: '1.656.000' -> '4.632.000'",
+      "edit r09.total: '1.821.600' -> '5.095.200'",
+      "edit r12.qty: '79' -> '84'",
+      "edit r12.price: '261.000' -> '274.000'",
+      "edit r12.amount: '20.619.000' -> '23.016.000'",
+      "edit r12.total: '22.680.900' -> '25.317.600'",
+      "edit r15.qty: '23' -> '28'",
+      "edit r15.price: '495.000' -> '519.000'",
+      "edit r15.amount: '11.385.000' -> '14.532.000'",
+      "edit r15.total: '12.523.500' -> '15.985.200'",
+      "edit r18.qty: '336' -> '341'",
+      "edit r18.price: '622.000' -> '653.000'",
+      "edit r18.amount: '208.992.000' -> '222.673.000'",
+      "edit r18.total: '229.891.200' -> '244.940.300'",
+      "edit r21.qty: '222' -> '227'",
+      "edit r21.price: '691.000' -> '725.000'",
+      "edit r21.amount: '153.402.000' -> '164.575.000'",
+      "edit r21.total: '168.742.200' -> '181.032.500'",
+      "edit r02.unit: 'tấn' -> 'kg'",
+      "edit r03.unit: 'kg' -> 'tấn'",
+      "edit r05.date: '7/01/2026' -> '07/12/2026'",
+      "edit r08.due: '45 ngày' -> '60 ngày'",
+      "edit r10.due: '45 ngày' -> '20 ngày'",
+      "edit r11.cur: 'VND' -> 'USD'",
+      "edit r13.price: '216.000' -> '(550.000)'",
+      "edit r13.amount: '21.816.000' -> '(3.300.000)'",
+      "edit r16.tax: '10%' -> '8%'",
+      "edit r17.note: '' -> 'Đã đối chiếu'",
+      "edit r04.note: '' -> 'Cần kiểm tra lại'",
+      "delete row r06",
+      "delete row r19",
+      "insert row n01 at 8: {'date': '28/03/2026', 'doc': 'PC9999', 'desc': 'Chi phí vận chuyển', 'party': 'Cty Phú Thịnh', 'unit': 'chuyến', 'qty': '4', 'price': '2.500.000', 'amount': '10.000.000', 'tax': '10%', 'total': '11.000.000', 'cur': 'VND', 'due': '30 ngày'}",
+      "move row r20 to index 2",
+      "move row r01 to index 15",
+      "formatting-only emphasis r14.desc",
+      "formatting-only emphasis r22.desc"
+    ],
+    "quarter_q1": [
+      "columns -> ['item', 'unit', 'act', 'plan', 'var', 'pct', 'cur', 'date', 'status', 'note']; added []; dropped []"
+    ],
+    "quarter_q2": [
+      "edit r01.act: '133.000.000' -> '137.000.000.0'",
+      "edit r01.var: '3.000.000' -> '7.000.000.0'",
+      "edit r03.status: 'Đã chốt' -> 'Chờ duyệt'",
+      "edit r03.date: '30/06/2026' -> '05/07/2026'"
+    ],
+    "quarter_q3": [
+      "formatting-only emphasis r04.item"
+    ],
+    "quarter_q4": [
+      "edit r00.plan: '130.000.000' -> '(1.500.000.000)'",
+      "edit r00.status: 'Đã chốt' -> 'Điều chỉnh'",
+      "edit r04.note: '' -> 'Bao gồm chi phí dự phòng'",
+      "edit r02.pct: '0,0%' -> '-2,0%'"
+    ]
+  },
+  "tables": [
+    {
+      "id": "ledger",
+      "table_mapping": {
+        "old": {
+          "id": "ledger",
+          "index": 0
+        },
+        "new": {
+          "id": "ledger",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 15
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "row": "r05",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "row": "r06",
+          "old_index": 6,
+          "new_index": null
+        },
+        {
+          "row": "r07",
+          "old_index": 7,
+          "new_index": 6
+        },
+        {
+          "row": "r08",
+          "old_index": 8,
+          "new_index": 7
+        },
+        {
+          "row": "r09",
+          "old_index": 9,
+          "new_index": 9
+        },
+        {
+          "row": "r10",
+          "old_index": 10,
+          "new_index": 10
+        },
+        {
+          "row": "r11",
+          "old_index": 11,
+          "new_index": 11
+        },
+        {
+          "row": "r12",
+          "old_index": 12,
+          "new_index": 12
+        },
+        {
+          "row": "r13",
+          "old_index": 13,
+          "new_index": 13
+        },
+        {
+          "row": "r14",
+          "old_index": 14,
+          "new_index": 14
+        },
+        {
+          "row": "r15",
+          "old_index": 15,
+          "new_index": 16
+        },
+        {
+          "row": "r16",
+          "old_index": 16,
+          "new_index": 17
+        },
+        {
+          "row": "r17",
+          "old_index": 17,
+          "new_index": 18
+        },
+        {
+          "row": "r18",
+          "old_index": 18,
+          "new_index": 19
+        },
+        {
+          "row": "r19",
+          "old_index": 19,
+          "new_index": null
+        },
+        {
+          "row": "r20",
+          "old_index": 20,
+          "new_index": 1
+        },
+        {
+          "row": "r21",
+          "old_index": 21,
+          "new_index": 20
+        },
+        {
+          "row": "r22",
+          "old_index": 22,
+          "new_index": 21
+        },
+        {
+          "row": "r23",
+          "old_index": 23,
+          "new_index": 22
+        },
+        {
+          "row": "n01",
+          "old_index": null,
+          "new_index": 8
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "date",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "doc",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "desc",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "party",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "unit",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "qty",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "column": "price",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "column": "amount",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "column": "tax",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "column": "total",
+          "old_index": 9,
+          "new_index": 9
+        },
+        {
+          "column": "cur",
+          "old_index": 10,
+          "new_index": 10
+        },
+        {
+          "column": "due",
+          "old_index": 11,
+          "new_index": 11
+        },
+        {
+          "column": "note",
+          "old_index": 12,
+          "new_index": 12
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "qty",
+          "old": "50",
+          "new": "55",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "price",
+          "old": "133.000",
+          "new": "139.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "amount",
+          "old": "6.650.000",
+          "new": "7.645.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "total",
+          "old": "7.315.000",
+          "new": "8.409.500",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "unit",
+          "old": "tấn",
+          "new": "kg",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "unit",
+          "old": "kg",
+          "new": "tấn",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "qty",
+          "old": "308",
+          "new": "313",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "price",
+          "old": "576.000",
+          "new": "604.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "amount",
+          "old": "177.408.000",
+          "new": "189.052.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "total",
+          "old": "195.148.800",
+          "new": "207.957.200",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "Cần kiểm tra lại",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "date",
+          "old": "7/01/2026",
+          "new": "07/12/2026",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "date",
+          "old": "8/01/2026",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "doc",
+          "old": "PC7422",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "desc",
+          "old": "Chi phí vận chuyển",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "unit",
+          "old": "chuyến",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "qty",
+          "old": "326",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "price",
+          "old": "550.000",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "amount",
+          "old": "179.300.000",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "tax",
+          "old": "10%",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "total",
+          "old": "197.230.000",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "cur",
+          "old": "VND",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r06",
+          "column": "due",
+          "old": "45 ngày",
+          "new": null,
+          "old_row_index": 6,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "qty",
+          "old": "53",
+          "new": "58",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "price",
+          "old": "436.000",
+          "new": "457.000",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "amount",
+          "old": "23.108.000",
+          "new": "26.506.000",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "total",
+          "old": "25.418.800",
+          "new": "29.156.600",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "60 ngày",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "qty",
+          "old": "3",
+          "new": "8",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "price",
+          "old": "552.000",
+          "new": "579.000",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "amount",
+          "old": "1.656.000",
+          "new": "4.632.000",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "total",
+          "old": "1.821.600",
+          "new": "5.095.200",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "20 ngày",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "cur",
+          "old": "VND",
+          "new": "USD",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "qty",
+          "old": "79",
+          "new": "84",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "price",
+          "old": "261.000",
+          "new": "274.000",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "amount",
+          "old": "20.619.000",
+          "new": "23.016.000",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "total",
+          "old": "22.680.900",
+          "new": "25.317.600",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "price",
+          "old": "216.000",
+          "new": "(550.000)",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "amount",
+          "old": "21.816.000",
+          "new": "(3.300.000)",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "qty",
+          "old": "23",
+          "new": "28",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "price",
+          "old": "495.000",
+          "new": "519.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "amount",
+          "old": "11.385.000",
+          "new": "14.532.000",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "total",
+          "old": "12.523.500",
+          "new": "15.985.200",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "tax",
+          "old": "10%",
+          "new": "8%",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "note",
+          "old": "",
+          "new": "Đã đối chiếu",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "kind": "text"
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "qty",
+          "old": "336",
+          "new": "341",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "price",
+          "old": "622.000",
+          "new": "653.000",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "amount",
+          "old": "208.992.000",
+          "new": "222.673.000",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "total",
+          "old": "229.891.200",
+          "new": "244.940.300",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "date",
+          "old": "21/03/2026",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "doc",
+          "old": "PC2175",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "desc",
+          "old": "Bê tông tươi M300",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "unit",
+          "old": "m3",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "qty",
+          "old": "36",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "price",
+          "old": "306.000",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "amount",
+          "old": "11.016.000",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "tax",
+          "old": "10%",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "total",
+          "old": "12.117.600",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "cur",
+          "old": "VND",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r19",
+          "column": "due",
+          "old": "30 ngày",
+          "new": null,
+          "old_row_index": 19,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "qty",
+          "old": "222",
+          "new": "227",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "price",
+          "old": "691.000",
+          "new": "725.000",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "amount",
+          "old": "153.402.000",
+          "new": "164.575.000",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "total",
+          "old": "168.742.200",
+          "new": "181.032.500",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "kind": "numeric"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "date",
+          "old": null,
+          "new": "28/03/2026",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "doc",
+          "old": null,
+          "new": "PC9999",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "desc",
+          "old": null,
+          "new": "Chi phí vận chuyển",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "party",
+          "old": null,
+          "new": "Cty Phú Thịnh",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "unit",
+          "old": null,
+          "new": "chuyến",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "qty",
+          "old": null,
+          "new": "4",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "price",
+          "old": null,
+          "new": "2.500.000",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "amount",
+          "old": null,
+          "new": "10.000.000",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "tax",
+          "old": null,
+          "new": "10%",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "total",
+          "old": null,
+          "new": "11.000.000",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "cur",
+          "old": null,
+          "new": "VND",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        },
+        {
+          "table": "ledger",
+          "row": "n01",
+          "column": "due",
+          "old": null,
+          "new": "30 ngày",
+          "old_row_index": null,
+          "new_row_index": 8,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "date",
+          "old": "2/01/2026",
+          "new": "2/01/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "doc",
+          "old": "PC3940",
+          "new": "PC3940",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "desc",
+          "old": "Cát vàng",
+          "new": "Cát vàng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "unit",
+          "old": "m3",
+          "new": "m3",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "date",
+          "old": "3/01/2026",
+          "new": "3/01/2026",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "doc",
+          "old": "PC1517",
+          "new": "PC1517",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "desc",
+          "old": "Đá 1x2",
+          "new": "Đá 1x2",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "unit",
+          "old": "m3",
+          "new": "m3",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "qty",
+          "old": "279",
+          "new": "279",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "price",
+          "old": "220.000",
+          "new": "220.000",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "amount",
+          "old": "61.380.000",
+          "new": "61.380.000",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "total",
+          "old": "67.518.000",
+          "new": "67.518.000",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 15,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "date",
+          "old": "4/01/2026",
+          "new": "4/01/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "doc",
+          "old": "PC9493",
+          "new": "PC9493",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "desc",
+          "old": "Xi măng PC40",
+          "new": "Xi măng PC40",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": "Cty Đại Phát",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "qty",
+          "old": "226",
+          "new": "226",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "price",
+          "old": "206.000",
+          "new": "206.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "amount",
+          "old": "46.556.000",
+          "new": "46.556.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "total",
+          "old": "51.211.600",
+          "new": "51.211.600",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "date",
+          "old": "5/01/2026",
+          "new": "5/01/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "doc",
+          "old": "PC7738",
+          "new": "PC7738",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "desc",
+          "old": "Thép phi 16",
+          "new": "Thép phi 16",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": "Cty An Khang",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r03",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "date",
+          "old": "6/01/2026",
+          "new": "6/01/2026",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "doc",
+          "old": "PC7747",
+          "new": "PC7747",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "desc",
+          "old": "Chi phí vận chuyển",
+          "new": "Chi phí vận chuyển",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "unit",
+          "old": "chuyến",
+          "new": "chuyến",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "qty",
+          "old": "329",
+          "new": "329",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "price",
+          "old": "196.000",
+          "new": "196.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "amount",
+          "old": "64.484.000",
+          "new": "64.484.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "total",
+          "old": "70.932.400",
+          "new": "70.932.400",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r04",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "doc",
+          "old": "PC8503",
+          "new": "PC8503",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "desc",
+          "old": "Gạch ống",
+          "new": "Gạch ống",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "unit",
+          "old": "viên",
+          "new": "viên",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "qty",
+          "old": "107",
+          "new": "107",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "price",
+          "old": "64.000",
+          "new": "64.000",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "amount",
+          "old": "6.848.000",
+          "new": "6.848.000",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "total",
+          "old": "7.532.800",
+          "new": "7.532.800",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r05",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 5,
+          "new_row_index": 5,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "date",
+          "old": "9/01/2026",
+          "new": "9/01/2026",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "doc",
+          "old": "PC6135",
+          "new": "PC6135",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "desc",
+          "old": "Dầu DO",
+          "new": "Dầu DO",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": "Cty An Khang",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "unit",
+          "old": "lít",
+          "new": "lít",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r07",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 7,
+          "new_row_index": 6,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "date",
+          "old": "10/02/2026",
+          "new": "10/02/2026",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "doc",
+          "old": "PC1865",
+          "new": "PC1865",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "desc",
+          "old": "Nhựa đường",
+          "new": "Nhựa đường",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "unit",
+          "old": "tấn",
+          "new": "tấn",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "qty",
+          "old": "319",
+          "new": "319",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "price",
+          "old": "616.000",
+          "new": "616.000",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "amount",
+          "old": "196.504.000",
+          "new": "196.504.000",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "total",
+          "old": "216.154.400",
+          "new": "216.154.400",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r08",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 8,
+          "new_row_index": 7,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "date",
+          "old": "11/02/2026",
+          "new": "11/02/2026",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "doc",
+          "old": "PC7034",
+          "new": "PC7034",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "desc",
+          "old": "Chi phí vận chuyển",
+          "new": "Chi phí vận chuyển",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "unit",
+          "old": "chuyến",
+          "new": "chuyến",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r09",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 9,
+          "new_row_index": 9,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "date",
+          "old": "12/02/2026",
+          "new": "12/02/2026",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "doc",
+          "old": "PC2660",
+          "new": "PC2660",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "desc",
+          "old": "Bột đá",
+          "new": "Bột đá",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": "Cty Đại Phát",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "unit",
+          "old": "tấn",
+          "new": "tấn",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "qty",
+          "old": "183",
+          "new": "183",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "price",
+          "old": "267.000",
+          "new": "267.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "amount",
+          "old": "48.861.000",
+          "new": "48.861.000",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "total",
+          "old": "53.747.100",
+          "new": "53.747.100",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r10",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 10,
+          "new_row_index": 10,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "date",
+          "old": "13/02/2026",
+          "new": "13/02/2026",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "doc",
+          "old": "PC6980",
+          "new": "PC6980",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "desc",
+          "old": "Phụ gia",
+          "new": "Phụ gia",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": "Cty An Khang",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "unit",
+          "old": "kg",
+          "new": "kg",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "qty",
+          "old": "208",
+          "new": "208",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "price",
+          "old": "768.000",
+          "new": "768.000",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "amount",
+          "old": "159.744.000",
+          "new": "159.744.000",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "total",
+          "old": "175.718.400",
+          "new": "175.718.400",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r11",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 11,
+          "new_row_index": 11,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "date",
+          "old": "14/02/2026",
+          "new": "14/02/2026",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "doc",
+          "old": "PC7998",
+          "new": "PC7998",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "desc",
+          "old": "Xăng A95",
+          "new": "Xăng A95",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "unit",
+          "old": "lít",
+          "new": "lít",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r12",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 12,
+          "new_row_index": 12,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "date",
+          "old": "15/02/2026",
+          "new": "15/02/2026",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "doc",
+          "old": "PC2440",
+          "new": "PC2440",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "desc",
+          "old": "Vải địa kỹ thuật",
+          "new": "Vải địa kỹ thuật",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "unit",
+          "old": "m2",
+          "new": "m2",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "qty",
+          "old": "101",
+          "new": "101",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "total",
+          "old": "23.997.600",
+          "new": "23.997.600",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r13",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 13,
+          "new_row_index": 13,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "date",
+          "old": "16/02/2026",
+          "new": "16/02/2026",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "doc",
+          "old": "PC9514",
+          "new": "PC9514",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "desc",
+          "old": "Cọc bê tông",
+          "new": "Cọc bê tông",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": true
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": "Cty Đại Phát",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "qty",
+          "old": "4",
+          "new": "4",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "price",
+          "old": "308.000",
+          "new": "308.000",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "amount",
+          "old": "1.232.000",
+          "new": "1.232.000",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "total",
+          "old": "1.355.200",
+          "new": "1.355.200",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r14",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 14,
+          "new_row_index": 14,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "date",
+          "old": "17/02/2026",
+          "new": "17/02/2026",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "doc",
+          "old": "PC6242",
+          "new": "PC6242",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "desc",
+          "old": "Ván khuôn gỗ",
+          "new": "Ván khuôn gỗ",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": "Cty An Khang",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "unit",
+          "old": "m2",
+          "new": "m2",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r15",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 15,
+          "new_row_index": 16,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "date",
+          "old": "18/03/2026",
+          "new": "18/03/2026",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "doc",
+          "old": "PC1211",
+          "new": "PC1211",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "desc",
+          "old": "Giàn giáo cho thuê",
+          "new": "Giàn giáo cho thuê",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "unit",
+          "old": "ngày",
+          "new": "ngày",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "qty",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "price",
+          "old": "271.000",
+          "new": "271.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "amount",
+          "old": "2.710.000",
+          "new": "2.710.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "total",
+          "old": "2.981.000",
+          "new": "2.981.000",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r16",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 16,
+          "new_row_index": 17,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "date",
+          "old": "19/03/2026",
+          "new": "19/03/2026",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "doc",
+          "old": "PC1275",
+          "new": "PC1275",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "desc",
+          "old": "Chi phí cẩu",
+          "new": "Chi phí cẩu",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "unit",
+          "old": "chuyến",
+          "new": "chuyến",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "qty",
+          "old": "178",
+          "new": "178",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "price",
+          "old": "748.000",
+          "new": "748.000",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "amount",
+          "old": "133.144.000",
+          "new": "133.144.000",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "total",
+          "old": "146.458.400",
+          "new": "146.458.400",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r17",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 17,
+          "new_row_index": 18,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "date",
+          "old": "20/03/2026",
+          "new": "20/03/2026",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "doc",
+          "old": "PC4374",
+          "new": "PC4374",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "desc",
+          "old": "Bê tông tươi M250",
+          "new": "Bê tông tươi M250",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": "Cty Đại Phát",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "unit",
+          "old": "m3",
+          "new": "m3",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r18",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 18,
+          "new_row_index": 19,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "date",
+          "old": "22/03/2026",
+          "new": "22/03/2026",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "doc",
+          "old": "PC9546",
+          "new": "PC9546",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "desc",
+          "old": "Ống cống D600",
+          "new": "Ống cống D600",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "party",
+          "old": "Cty Phú Thịnh",
+          "new": "Cty Phú Thịnh",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "qty",
+          "old": "196",
+          "new": "196",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "price",
+          "old": "879.000",
+          "new": "879.000",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "amount",
+          "old": "172.284.000",
+          "new": "172.284.000",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "total",
+          "old": "189.512.400",
+          "new": "189.512.400",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r20",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 20,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "date",
+          "old": "23/03/2026",
+          "new": "23/03/2026",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "doc",
+          "old": "PC9473",
+          "new": "PC9473",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "desc",
+          "old": "Gối cầu",
+          "new": "Gối cầu",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "party",
+          "old": "Cty Hòa Bình",
+          "new": "Cty Hòa Bình",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r21",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 21,
+          "new_row_index": 20,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "date",
+          "old": "24/03/2026",
+          "new": "24/03/2026",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "doc",
+          "old": "PC2400",
+          "new": "PC2400",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "desc",
+          "old": "Dây cáp",
+          "new": "Dây cáp",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": true
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "party",
+          "old": "Cty Đại Phát",
+          "new": "Cty Đại Phát",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "qty",
+          "old": "264",
+          "new": "264",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "price",
+          "old": "194.000",
+          "new": "194.000",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "amount",
+          "old": "51.216.000",
+          "new": "51.216.000",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "total",
+          "old": "56.337.600",
+          "new": "56.337.600",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "due",
+          "old": "45 ngày",
+          "new": "45 ngày",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r22",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 22,
+          "new_row_index": 21,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "date",
+          "old": "25/03/2026",
+          "new": "25/03/2026",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "doc",
+          "old": "PC7986",
+          "new": "PC7986",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "desc",
+          "old": "Sơn kẻ đường",
+          "new": "Sơn kẻ đường",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "party",
+          "old": "Cty An Khang",
+          "new": "Cty An Khang",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "unit",
+          "old": "kg",
+          "new": "kg",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "qty",
+          "old": "38",
+          "new": "38",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "price",
+          "old": "636.000",
+          "new": "636.000",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "amount",
+          "old": "24.168.000",
+          "new": "24.168.000",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "tax",
+          "old": "10%",
+          "new": "10%",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "total",
+          "old": "26.584.800",
+          "new": "26.584.800",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "due",
+          "old": "30 ngày",
+          "new": "30 ngày",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        },
+        {
+          "table": "ledger",
+          "row": "r23",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 23,
+          "new_row_index": 22,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "quarter_q1",
+      "table_mapping": {
+        "old": {
+          "id": "quarter_q1",
+          "index": 1
+        },
+        "new": {
+          "id": "quarter_q1",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "plan",
+          "old_index": 2,
+          "new_index": 3
+        },
+        {
+          "column": "act",
+          "old_index": 3,
+          "new_index": 2
+        },
+        {
+          "column": "var",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "pct",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "column": "cur",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "column": "date",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "column": "status",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "column": "note",
+          "old_index": 9,
+          "new_index": 9
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "item",
+          "old": "Vật liệu chính",
+          "new": "Vật liệu chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "plan",
+          "old": "100.000.000",
+          "new": "100.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "act",
+          "old": "106.000.000",
+          "new": "106.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "var",
+          "old": "6.000.000",
+          "new": "6.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "pct",
+          "old": "6,0%",
+          "new": "6,0%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "date",
+          "old": "31/03/2026",
+          "new": "31/03/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "item",
+          "old": "Vật liệu phụ",
+          "new": "Vật liệu phụ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "plan",
+          "old": "120.000.000",
+          "new": "120.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "act",
+          "old": "123.000.000",
+          "new": "123.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "var",
+          "old": "3.000.000",
+          "new": "3.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "pct",
+          "old": "2,5%",
+          "new": "2,5%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "date",
+          "old": "31/03/2026",
+          "new": "31/03/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "item",
+          "old": "Nhân công",
+          "new": "Nhân công",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "plan",
+          "old": "140.000.000",
+          "new": "140.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "act",
+          "old": "140.000.000",
+          "new": "140.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "var",
+          "old": "0",
+          "new": "0",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "pct",
+          "old": "0,0%",
+          "new": "0,0%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "date",
+          "old": "31/03/2026",
+          "new": "31/03/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "item",
+          "old": "Máy thi công",
+          "new": "Máy thi công",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "plan",
+          "old": "160.000.000",
+          "new": "160.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "act",
+          "old": "157.000.000",
+          "new": "157.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "var",
+          "old": "-3.000.000",
+          "new": "-3.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "pct",
+          "old": "-1,9%",
+          "new": "-1,9%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "date",
+          "old": "31/03/2026",
+          "new": "31/03/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r03",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "item",
+          "old": "Chi phí chung",
+          "new": "Chi phí chung",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "plan",
+          "old": "180.000.000",
+          "new": "180.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "act",
+          "old": "174.000.000",
+          "new": "174.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "var",
+          "old": "-6.000.000",
+          "new": "-6.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "pct",
+          "old": "-3,3%",
+          "new": "-3,3%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "date",
+          "old": "31/03/2026",
+          "new": "31/03/2026",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q1",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "quarter_q2",
+      "table_mapping": {
+        "old": {
+          "id": "quarter_q2",
+          "index": 2
+        },
+        "new": {
+          "id": "quarter_q2",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "plan",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "act",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "var",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "pct",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "column": "cur",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "column": "date",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "column": "status",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "column": "note",
+          "old_index": 9,
+          "new_index": 9
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "act",
+          "old": "133.000.000",
+          "new": "137.000.000.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "var",
+          "old": "3.000.000",
+          "new": "7.000.000.0",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "date",
+          "old": "30/06/2026",
+          "new": "05/07/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Chờ duyệt",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "item",
+          "old": "Vật liệu chính",
+          "new": "Vật liệu chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "plan",
+          "old": "110.000.000",
+          "new": "110.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "act",
+          "old": "116.000.000",
+          "new": "116.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "var",
+          "old": "6.000.000",
+          "new": "6.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "pct",
+          "old": "5,5%",
+          "new": "5,5%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "date",
+          "old": "30/06/2026",
+          "new": "30/06/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "item",
+          "old": "Vật liệu phụ",
+          "new": "Vật liệu phụ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "plan",
+          "old": "130.000.000",
+          "new": "130.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "pct",
+          "old": "2,3%",
+          "new": "2,3%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "date",
+          "old": "30/06/2026",
+          "new": "30/06/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "item",
+          "old": "Nhân công",
+          "new": "Nhân công",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "plan",
+          "old": "150.000.000",
+          "new": "150.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "act",
+          "old": "150.000.000",
+          "new": "150.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "var",
+          "old": "0",
+          "new": "0",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "pct",
+          "old": "0,0%",
+          "new": "0,0%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "date",
+          "old": "30/06/2026",
+          "new": "30/06/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "item",
+          "old": "Máy thi công",
+          "new": "Máy thi công",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "plan",
+          "old": "170.000.000",
+          "new": "170.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "act",
+          "old": "167.000.000",
+          "new": "167.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "var",
+          "old": "-3.000.000",
+          "new": "-3.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "pct",
+          "old": "-1,8%",
+          "new": "-1,8%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r03",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "item",
+          "old": "Chi phí chung",
+          "new": "Chi phí chung",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "plan",
+          "old": "190.000.000",
+          "new": "190.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "act",
+          "old": "184.000.000",
+          "new": "184.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "var",
+          "old": "-6.000.000",
+          "new": "-6.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "pct",
+          "old": "-3,2%",
+          "new": "-3,2%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "date",
+          "old": "30/06/2026",
+          "new": "30/06/2026",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q2",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "quarter_q3",
+      "table_mapping": {
+        "old": {
+          "id": "quarter_q3",
+          "index": 3
+        },
+        "new": {
+          "id": "quarter_q3",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "plan",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "act",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "var",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "pct",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "column": "cur",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "column": "date",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "column": "status",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "column": "note",
+          "old_index": 9,
+          "new_index": 9
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "item",
+          "old": "Vật liệu chính",
+          "new": "Vật liệu chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "plan",
+          "old": "120.000.000",
+          "new": "120.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "act",
+          "old": "126.000.000",
+          "new": "126.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "var",
+          "old": "6.000.000",
+          "new": "6.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "pct",
+          "old": "5,0%",
+          "new": "5,0%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "date",
+          "old": "30/09/2026",
+          "new": "30/09/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "item",
+          "old": "Vật liệu phụ",
+          "new": "Vật liệu phụ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "plan",
+          "old": "140.000.000",
+          "new": "140.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "act",
+          "old": "143.000.000",
+          "new": "143.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "var",
+          "old": "3.000.000",
+          "new": "3.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "pct",
+          "old": "2,1%",
+          "new": "2,1%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "date",
+          "old": "30/09/2026",
+          "new": "30/09/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "item",
+          "old": "Nhân công",
+          "new": "Nhân công",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "plan",
+          "old": "160.000.000",
+          "new": "160.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "act",
+          "old": "161.000.000",
+          "new": "161.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "var",
+          "old": "1.000.000",
+          "new": "1.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "pct",
+          "old": "0,6%",
+          "new": "0,6%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "date",
+          "old": "30/09/2026",
+          "new": "30/09/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "item",
+          "old": "Máy thi công",
+          "new": "Máy thi công",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "plan",
+          "old": "180.000.000",
+          "new": "180.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "act",
+          "old": "177.000.000",
+          "new": "177.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "var",
+          "old": "-3.000.000",
+          "new": "-3.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "pct",
+          "old": "-1,7%",
+          "new": "-1,7%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "date",
+          "old": "30/09/2026",
+          "new": "30/09/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r03",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "item",
+          "old": "Chi phí chung",
+          "new": "Chi phí chung",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": true
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "plan",
+          "old": "200.000.000",
+          "new": "200.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "act",
+          "old": "194.000.000",
+          "new": "194.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "var",
+          "old": "-6.000.000",
+          "new": "-6.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "pct",
+          "old": "-3,0%",
+          "new": "-3,0%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "date",
+          "old": "30/09/2026",
+          "new": "30/09/2026",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q3",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "quarter_q4",
+      "table_mapping": {
+        "old": {
+          "id": "quarter_q4",
+          "index": 4
+        },
+        "new": {
+          "id": "quarter_q4",
+          "index": 4
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "plan",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "act",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "var",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "pct",
+          "old_index": 5,
+          "new_index": 5
+        },
+        {
+          "column": "cur",
+          "old_index": 6,
+          "new_index": 6
+        },
+        {
+          "column": "date",
+          "old_index": 7,
+          "new_index": 7
+        },
+        {
+          "column": "status",
+          "old_index": 8,
+          "new_index": 8
+        },
+        {
+          "column": "note",
+          "old_index": 9,
+          "new_index": 9
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "plan",
+          "old": "130.000.000",
+          "new": "(1.500.000.000)",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Điều chỉnh",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "pct",
+          "old": "0,0%",
+          "new": "-2,0%",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "Bao gồm chi phí dự phòng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "item",
+          "old": "Vật liệu chính",
+          "new": "Vật liệu chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "act",
+          "old": "136.000.000",
+          "new": "136.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "var",
+          "old": "6.000.000",
+          "new": "6.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "pct",
+          "old": "4,6%",
+          "new": "4,6%",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "date",
+          "old": "31/12/2026",
+          "new": "31/12/2026",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "item",
+          "old": "Vật liệu phụ",
+          "new": "Vật liệu phụ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "plan",
+          "old": "150.000.000",
+          "new": "150.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "act",
+          "old": "153.000.000",
+          "new": "153.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "var",
+          "old": "3.000.000",
+          "new": "3.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "pct",
+          "old": "2,0%",
+          "new": "2,0%",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "date",
+          "old": "31/12/2026",
+          "new": "31/12/2026",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r01",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "item",
+          "old": "Nhân công",
+          "new": "Nhân công",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "plan",
+          "old": "170.000.000",
+          "new": "170.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "act",
+          "old": "170.000.000",
+          "new": "170.000.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "var",
+          "old": "0",
+          "new": "0",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "date",
+          "old": "31/12/2026",
+          "new": "31/12/2026",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r02",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "item",
+          "old": "Máy thi công",
+          "new": "Máy thi công",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "plan",
+          "old": "190.000.000",
+          "new": "190.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "act",
+          "old": "187.000.000",
+          "new": "187.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "var",
+          "old": "-3.000.000",
+          "new": "-3.000.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "pct",
+          "old": "-1,6%",
+          "new": "-1,6%",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "date",
+          "old": "31/12/2026",
+          "new": "31/12/2026",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r03",
+          "column": "note",
+          "old": "",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "item",
+          "old": "Chi phí chung",
+          "new": "Chi phí chung",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "unit",
+          "old": "đồng",
+          "new": "đồng",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "plan",
+          "old": "210.000.000",
+          "new": "210.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "act",
+          "old": "204.000.000",
+          "new": "204.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "var",
+          "old": "-6.000.000",
+          "new": "-6.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "pct",
+          "old": "-2,9%",
+          "new": "-2,9%",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "cur",
+          "old": "VND",
+          "new": "VND",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "date",
+          "old": "31/12/2026",
+          "new": "31/12/2026",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "quarter_q4",
+          "row": "r04",
+          "column": "status",
+          "old": "Đã chốt",
+          "new": "Đã chốt",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "ledger",
+        "page": 1,
+        "box": [
+          40,
+          206.64849999999998,
+          801.9,
+          539.2284999999997
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              235.56849999999997,
+              801.9,
+              250.02849999999998
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              250.02849999999998,
+              801.9,
+              264.4885
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              264.4885,
+              801.9,
+              278.94849999999997
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              278.94849999999997,
+              801.9,
+              293.40849999999995
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              293.40849999999995,
+              801.9,
+              307.8684999999999
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              40,
+              307.8684999999999,
+              801.9,
+              322.3284999999999
+            ]
+          },
+          {
+            "row": "r06",
+            "box": [
+              40,
+              322.3284999999999,
+              801.9,
+              336.7884999999999
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              40,
+              336.7884999999999,
+              801.9,
+              351.24849999999986
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              40,
+              351.24849999999986,
+              801.9,
+              365.70849999999984
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              40,
+              365.70849999999984,
+              801.9,
+              380.1684999999998
+            ]
+          },
+          {
+            "row": "r10",
+            "box": [
+              40,
+              380.1684999999998,
+              801.9,
+              394.6284999999998
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              40,
+              394.6284999999998,
+              801.9,
+              409.0884999999998
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              40,
+              409.0884999999998,
+              801.9,
+              423.54849999999976
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              40,
+              423.54849999999976,
+              801.9,
+              438.00849999999974
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              40,
+              438.00849999999974,
+              801.9,
+              452.4684999999997
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              40,
+              452.4684999999997,
+              801.9,
+              466.9284999999997
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              40,
+              466.9284999999997,
+              801.9,
+              481.3884999999997
+            ]
+          },
+          {
+            "row": "r17",
+            "box": [
+              40,
+              481.3884999999997,
+              801.9,
+              495.84849999999966
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              40,
+              495.84849999999966,
+              801.9,
+              510.30849999999964
+            ]
+          },
+          {
+            "row": "r19",
+            "box": [
+              40,
+              510.30849999999964,
+              801.9,
+              524.7684999999997
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              40,
+              524.7684999999997,
+              801.9,
+              539.2284999999997
+            ]
+          }
+        ],
+        "columns": {
+          "date": [
+            40,
+            95.66392694063927
+          ],
+          "doc": [
+            95.66392694063927,
+            154.8068493150685
+          ],
+          "desc": [
+            154.8068493150685,
+            259.1767123287671
+          ],
+          "party": [
+            259.1767123287671,
+            335.7146118721461
+          ],
+          "unit": [
+            335.7146118721461,
+            370.50456621004565
+          ],
+          "qty": [
+            370.50456621004565,
+            415.73150684931505
+          ],
+          "price": [
+            415.73150684931505,
+            474.8744292237443
+          ],
+          "amount": [
+            474.8744292237443,
+            540.9753424657534
+          ],
+          "tax": [
+            540.9753424657534,
+            579.2442922374429
+          ],
+          "total": [
+            579.2442922374429,
+            645.345205479452
+          ],
+          "cur": [
+            645.345205479452,
+            680.1351598173516
+          ],
+          "due": [
+            680.1351598173516,
+            739.2780821917808
+          ],
+          "note": [
+            739.2780821917808,
+            801.9
+          ]
+        },
+        "header_bottom": 235.56849999999997
+      },
+      {
+        "table": "ledger",
+        "page": 2,
+        "box": [
+          40,
+          50,
+          801.9,
+          122.30000000000001
+        ],
+        "rows": [
+          {
+            "row": "r21",
+            "box": [
+              40,
+              78.92,
+              801.9,
+              93.38
+            ]
+          },
+          {
+            "row": "r22",
+            "box": [
+              40,
+              93.38,
+              801.9,
+              107.84
+            ]
+          },
+          {
+            "row": "r23",
+            "box": [
+              40,
+              107.84,
+              801.9,
+              122.30000000000001
+            ]
+          }
+        ],
+        "columns": {
+          "date": [
+            40,
+            95.66392694063927
+          ],
+          "doc": [
+            95.66392694063927,
+            154.8068493150685
+          ],
+          "desc": [
+            154.8068493150685,
+            259.1767123287671
+          ],
+          "party": [
+            259.1767123287671,
+            335.7146118721461
+          ],
+          "unit": [
+            335.7146118721461,
+            370.50456621004565
+          ],
+          "qty": [
+            370.50456621004565,
+            415.73150684931505
+          ],
+          "price": [
+            415.73150684931505,
+            474.8744292237443
+          ],
+          "amount": [
+            474.8744292237443,
+            540.9753424657534
+          ],
+          "tax": [
+            540.9753424657534,
+            579.2442922374429
+          ],
+          "total": [
+            579.2442922374429,
+            645.345205479452
+          ],
+          "cur": [
+            645.345205479452,
+            680.1351598173516
+          ],
+          "due": [
+            680.1351598173516,
+            739.2780821917808
+          ],
+          "note": [
+            739.2780821917808,
+            801.9
+          ]
+        },
+        "header_bottom": 78.92
+      },
+      {
+        "table": "quarter_q1",
+        "page": 2,
+        "box": [
+          40,
+          202.01999999999998,
+          801.9,
+          288.78
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              216.48,
+              801.9,
+              230.94
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              230.94,
+              801.9,
+              245.4
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              245.4,
+              801.9,
+              259.86
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              259.86,
+              801.9,
+              274.32
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              274.32,
+              801.9,
+              288.78
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 216.48
+      },
+      {
+        "table": "quarter_q2",
+        "page": 2,
+        "box": [
+          40,
+          316.0408,
+          801.9,
+          402.80079999999987
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              330.50079999999997,
+              801.9,
+              344.96079999999995
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              344.96079999999995,
+              801.9,
+              359.42079999999993
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              359.42079999999993,
+              801.9,
+              373.8807999999999
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              373.8807999999999,
+              801.9,
+              388.3407999999999
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              388.3407999999999,
+              801.9,
+              402.80079999999987
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 330.50079999999997
+      },
+      {
+        "table": "quarter_q3",
+        "page": 2,
+        "box": [
+          40,
+          430.0615999999999,
+          801.9,
+          516.8215999999998
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              444.52159999999986,
+              801.9,
+              458.98159999999984
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              458.98159999999984,
+              801.9,
+              473.4415999999998
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              473.4415999999998,
+              801.9,
+              487.9015999999998
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              487.9015999999998,
+              801.9,
+              502.3615999999998
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              502.3615999999998,
+              801.9,
+              516.8215999999998
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 444.52159999999986
+      },
+      {
+        "table": "quarter_q4",
+        "page": 3,
+        "box": [
+          40,
+          65.2608,
+          801.9,
+          152.02080000000004
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              79.7208,
+              801.9,
+              94.1808
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              94.1808,
+              801.9,
+              108.64080000000001
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              108.64080000000001,
+              801.9,
+              123.10080000000002
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              123.10080000000002,
+              801.9,
+              137.56080000000003
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              137.56080000000003,
+              801.9,
+              152.02080000000004
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 79.7208
+      }
+    ],
+    "new": [
+      {
+        "table": "ledger",
+        "page": 1,
+        "box": [
+          40,
+          206.64849999999998,
+          801.9,
+          380.1684999999998
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              235.56849999999997,
+              801.9,
+              250.02849999999998
+            ]
+          },
+          {
+            "row": "r20",
+            "box": [
+              40,
+              250.02849999999998,
+              801.9,
+              264.4885
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              264.4885,
+              801.9,
+              278.94849999999997
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              278.94849999999997,
+              801.9,
+              293.40849999999995
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              293.40849999999995,
+              801.9,
+              307.8684999999999
+            ]
+          },
+          {
+            "row": "r05",
+            "box": [
+              40,
+              307.8684999999999,
+              801.9,
+              322.3284999999999
+            ]
+          },
+          {
+            "row": "r07",
+            "box": [
+              40,
+              322.3284999999999,
+              801.9,
+              336.7884999999999
+            ]
+          },
+          {
+            "row": "r08",
+            "box": [
+              40,
+              336.7884999999999,
+              801.9,
+              351.24849999999986
+            ]
+          },
+          {
+            "row": "n01",
+            "box": [
+              40,
+              351.24849999999986,
+              801.9,
+              365.70849999999984
+            ]
+          },
+          {
+            "row": "r09",
+            "box": [
+              40,
+              365.70849999999984,
+              801.9,
+              380.1684999999998
+            ]
+          }
+        ],
+        "columns": {
+          "date": [
+            40,
+            95.66392694063927
+          ],
+          "doc": [
+            95.66392694063927,
+            154.8068493150685
+          ],
+          "desc": [
+            154.8068493150685,
+            259.1767123287671
+          ],
+          "party": [
+            259.1767123287671,
+            335.7146118721461
+          ],
+          "unit": [
+            335.7146118721461,
+            370.50456621004565
+          ],
+          "qty": [
+            370.50456621004565,
+            415.73150684931505
+          ],
+          "price": [
+            415.73150684931505,
+            474.8744292237443
+          ],
+          "amount": [
+            474.8744292237443,
+            540.9753424657534
+          ],
+          "tax": [
+            540.9753424657534,
+            579.2442922374429
+          ],
+          "total": [
+            579.2442922374429,
+            645.345205479452
+          ],
+          "cur": [
+            645.345205479452,
+            680.1351598173516
+          ],
+          "due": [
+            680.1351598173516,
+            739.2780821917808
+          ],
+          "note": [
+            739.2780821917808,
+            801.9
+          ]
+        },
+        "header_bottom": 235.56849999999997
+      },
+      {
+        "table": "ledger",
+        "page": 2,
+        "box": [
+          40,
+          50,
+          801.9,
+          286.22
+        ],
+        "rows": [
+          {
+            "row": "r10",
+            "box": [
+              40,
+              78.92,
+              801.9,
+              93.38
+            ]
+          },
+          {
+            "row": "r11",
+            "box": [
+              40,
+              93.38,
+              801.9,
+              107.84
+            ]
+          },
+          {
+            "row": "r12",
+            "box": [
+              40,
+              107.84,
+              801.9,
+              122.30000000000001
+            ]
+          },
+          {
+            "row": "r13",
+            "box": [
+              40,
+              122.30000000000001,
+              801.9,
+              136.76000000000002
+            ]
+          },
+          {
+            "row": "r14",
+            "box": [
+              40,
+              136.76000000000002,
+              801.9,
+              160.88000000000002
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              160.88000000000002,
+              801.9,
+              175.34000000000003
+            ]
+          },
+          {
+            "row": "r15",
+            "box": [
+              40,
+              175.34000000000003,
+              801.9,
+              189.80000000000004
+            ]
+          },
+          {
+            "row": "r16",
+            "box": [
+              40,
+              189.80000000000004,
+              801.9,
+              204.26000000000005
+            ]
+          },
+          {
+            "row": "r17",
+            "box": [
+              40,
+              204.26000000000005,
+              801.9,
+              218.72000000000006
+            ]
+          },
+          {
+            "row": "r18",
+            "box": [
+              40,
+              218.72000000000006,
+              801.9,
+              233.18000000000006
+            ]
+          },
+          {
+            "row": "r21",
+            "box": [
+              40,
+              233.18000000000006,
+              801.9,
+              247.64000000000007
+            ]
+          },
+          {
+            "row": "r22",
+            "box": [
+              40,
+              247.64000000000007,
+              801.9,
+              271.76000000000005
+            ]
+          },
+          {
+            "row": "r23",
+            "box": [
+              40,
+              271.76000000000005,
+              801.9,
+              286.22
+            ]
+          }
+        ],
+        "columns": {
+          "date": [
+            40,
+            95.66392694063927
+          ],
+          "doc": [
+            95.66392694063927,
+            154.8068493150685
+          ],
+          "desc": [
+            154.8068493150685,
+            259.1767123287671
+          ],
+          "party": [
+            259.1767123287671,
+            335.7146118721461
+          ],
+          "unit": [
+            335.7146118721461,
+            370.50456621004565
+          ],
+          "qty": [
+            370.50456621004565,
+            415.73150684931505
+          ],
+          "price": [
+            415.73150684931505,
+            474.8744292237443
+          ],
+          "amount": [
+            474.8744292237443,
+            540.9753424657534
+          ],
+          "tax": [
+            540.9753424657534,
+            579.2442922374429
+          ],
+          "total": [
+            579.2442922374429,
+            645.345205479452
+          ],
+          "cur": [
+            645.345205479452,
+            680.1351598173516
+          ],
+          "due": [
+            680.1351598173516,
+            739.2780821917808
+          ],
+          "note": [
+            739.2780821917808,
+            801.9
+          ]
+        },
+        "header_bottom": 78.92
+      },
+      {
+        "table": "quarter_q1",
+        "page": 2,
+        "box": [
+          40,
+          365.9400000000001,
+          801.9,
+          452.7
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              380.4000000000001,
+              801.9,
+              394.86000000000007
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              394.86000000000007,
+              801.9,
+              409.32000000000005
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              409.32000000000005,
+              801.9,
+              423.78000000000003
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              423.78000000000003,
+              801.9,
+              438.24
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              438.24,
+              801.9,
+              452.7
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "act": [
+            230.475,
+            303.7346153846154
+          ],
+          "plan": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 380.4000000000001
+      },
+      {
+        "table": "quarter_q2",
+        "page": 2,
+        "box": [
+          40,
+          479.9608,
+          801.9,
+          537.8008
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              494.4208,
+              801.9,
+              508.88079999999997
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              508.88079999999997,
+              801.9,
+              523.3408
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              523.3408,
+              801.9,
+              537.8008
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 494.4208
+      },
+      {
+        "table": "quarter_q2",
+        "page": 3,
+        "box": [
+          40,
+          50,
+          801.9,
+          93.38000000000002
+        ],
+        "rows": [
+          {
+            "row": "r03",
+            "box": [
+              40,
+              64.46000000000001,
+              801.9,
+              78.92000000000002
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              78.92000000000002,
+              801.9,
+              93.38000000000002
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 64.46000000000001
+      },
+      {
+        "table": "quarter_q3",
+        "page": 3,
+        "box": [
+          40,
+          120.64080000000003,
+          801.9,
+          217.06080000000006
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              135.10080000000002,
+              801.9,
+              149.56080000000003
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              149.56080000000003,
+              801.9,
+              164.02080000000004
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              164.02080000000004,
+              801.9,
+              178.48080000000004
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              178.48080000000004,
+              801.9,
+              192.94080000000005
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              192.94080000000005,
+              801.9,
+              217.06080000000006
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 135.10080000000002
+      },
+      {
+        "table": "quarter_q4",
+        "page": 3,
+        "box": [
+          40,
+          244.32160000000005,
+          801.9,
+          331.0815999999999
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              40,
+              258.7816,
+              801.9,
+              273.2416
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              40,
+              273.2416,
+              801.9,
+              287.7016
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              40,
+              287.7016,
+              801.9,
+              302.16159999999996
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              40,
+              302.16159999999996,
+              801.9,
+              316.62159999999994
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              40,
+              316.62159999999994,
+              801.9,
+              331.0815999999999
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            40,
+            186.51923076923077
+          ],
+          "unit": [
+            186.51923076923077,
+            230.475
+          ],
+          "plan": [
+            230.475,
+            303.7346153846154
+          ],
+          "act": [
+            303.7346153846154,
+            376.99423076923074
+          ],
+          "var": [
+            376.99423076923074,
+            450.2538461538461
+          ],
+          "pct": [
+            450.2538461538461,
+            501.53557692307686
+          ],
+          "cur": [
+            501.53557692307686,
+            545.491346153846
+          ],
+          "date": [
+            545.491346153846,
+            618.7509615384614
+          ],
+          "status": [
+            618.7509615384614,
+            699.3365384615383
+          ],
+          "note": [
+            699.3365384615383,
+            801.8999999999999
+          ]
+        },
+        "header_bottom": 258.7816
+      }
+    ]
+  }
+}
