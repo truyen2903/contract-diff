@@ -151,6 +151,20 @@ describe('H7-B3 empty alignment warning and export preservation', () => {
     return user
   }
 
+  it('renders the table parse budget count underneath the corresponding version', async () => {
+    const base = makeResult()
+    const code = 'TABLE_PARSE_BUDGET_EXCEEDED:2'
+    await renderSubmittedResult({
+      ...base,
+      needs_review: true,
+      warnings: [code],
+      old_document: { ...base.old_document, warnings: [code], needs_review: true },
+      routing_metadata: { processing_status: 'PARTIAL', decisions: [], limitations: ['TABLE_PARSE_BUDGET_EXCEEDED'] },
+    })
+    expect(await screen.findByText(/Cũ \(Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý\)/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Không phân tích cấu trúc 2 bảng/)).toHaveLength(1)
+  })
+
   it('surfaces blank/scanned PDF page warnings, review status, and HTML export when alignments is empty', async () => {
     const base = makeResult()
     const blankPdfs: StructuredResult = {

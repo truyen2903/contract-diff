@@ -9,6 +9,9 @@ from bisect import bisect_left, bisect_right
 import re
 from statistics import median
 
+from app.core import config
+# Preserve the parser's existing import surface. Parsing reads the live configuration.
+from app.core.config import MAX_PARSE_TABLE_CELLS as MAX_PARSE_TABLE_CELLS
 from app.engines.similarity import body_start
 from app.extractors.layout_cleaner import (EDGE_ZONE_RATIO, QUALITY_WARNINGS, REVIEW_PAGE_WARNINGS, clean_layout,
                                            recognition_text)
@@ -17,8 +20,8 @@ from app.extractors.layout_cleaner import (EDGE_ZONE_RATIO, QUALITY_WARNINGS, RE
 # Số hiệu dài hơn mức này không phải đầu mục (và không bao giờ được đổi sang int).
 MAX_NUMBER_DIGITS = 6
 INDENT_TOLERANCE = 4.0
-MAX_PARSE_TABLE_CELLS = 4_000
 MAX_PARAGRAPH_BOUNDARIES = 256
+TABLE_PARSE_BUDGET_WARNING = "TABLE_PARSE_BUDGET_EXCEEDED"
 
 ARTICLE = re.compile(r"^(?P<word>Điều|ĐIỀU)[ \t]+(?P<number>[0-9]+[a-zA-Z]?|[IVXLCDM]+)(?!\w|\.[0-9])(?P<rest>.*)$")
 EXPLICIT_CLAUSE = re.compile(r"^(?P<word>Khoản|KHOẢN)[ \t]+(?P<number>[0-9]+)(?!\w|\.[0-9])(?P<rest>.*)$")
@@ -1536,7 +1539,7 @@ def _join_pdf_table_panels(
 
     def append_panel(previous, grid, depth, mapping=None):
         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
-        if cell_budget is not None and cell_budget["used"] + extra > MAX_PARSE_TABLE_CELLS:
+        if cell_budget is not None and cell_budget["used"] + extra > config.MAX_PARSE_TABLE_CELLS:
             return False
         if extra and cell_budget is not None:
             cell_budget["used"] += extra
@@ -1643,7 +1646,7 @@ def _detect_table_grids(
     line_starts: list[int],
     own_text: str,
     source_type: str,
-    cell_budget: dict,
+    cell_budget: dict | None,
 ) -> tuple[list[dict], list[str]]:
     """Conservative PIPE / TAB / PDF_GEOMETRY grid detection with MAX_PARSE_TABLE_CELLS cap (M4 §3)."""
     if node["node_type"] not in ("TABLE", "ARTICLE", "CLAUSE", "PARAGRAPH") or len(node_lines) < 2:
@@ -1752,12 +1755,14 @@ def _detect_table_grids(
         if grid["span"]["start"] < prev_end:
             continue
         grid_cells = len(grid["rows"]) * grid["col_count"]
-        if cell_budget["used"] + grid_cells > MAX_PARSE_TABLE_CELLS:
+        if cell_budget is not None and cell_budget["used"] + grid_cells > config.MAX_PARSE_TABLE_CELLS:
+            cell_budget["skipped"] = cell_budget.get("skipped", 0) + 1
             for w in ("TABLE_GRID_TOO_LARGE", "TABLE_REQUIRES_MANUAL_REVIEW"):
                 if w not in extra_warnings:
                     extra_warnings.append(w)
             continue
-        cell_budget["used"] += grid_cells
+        if cell_budget is not None:
+            cell_budget["used"] += grid_cells
         accepted.append(grid)
         prev_end = grid["span"]["end"]
     return accepted, extra_warnings
@@ -1789,10 +1794,12 @@ def table_end_positions(content, source_type):
     """Find grid-to-prose transitions before assigning the prose to nodes."""
     ends = set()
     run_start = 0
+    last_geometry_row = None
     for position, line in enumerate(content):
         text = line["text"]
         if (_UNESCAPED_PIPE.search(text) or "\t" in text
                 or (source_type == "PDF_DIGITAL" and line.get("_words"))):
+            last_geometry_row = line if source_type == "PDF_DIGITAL" and line.get("_words") else None
             continue
         if position - run_start >= 2:
             text = recognition_text(text)
@@ -1804,15 +1811,28 @@ def table_end_positions(content, source_type):
                     starts.append(offset)
                     offset += len(row["text"]) + 1
                 own_text = "\n".join(row["text"] for row in rows)
+                # This prepass uses spans to find boundaries. The final grid
+                # admission below applies the document-wide cell limit.
                 grids, _ = _detect_table_grids(
-                    {"node_type": "CLAUSE"}, rows, starts, own_text, source_type, {"used": 0},
+                    {"node_type": "CLAUSE"}, rows, starts, own_text, source_type, None,
                 )
                 if grids and (
                     grids[-1]["span"]["end"] == len(own_text)
                     or _aligned_row_after_page_break(grids[-1], rows, starts)
                 ):
                     ends.add(position)
+            elif last_geometry_row is not None:
+                # The extractor omits word boxes for wrapped text in a single cell.
+                # Keep indented fragments available to the grid detector, which
+                # validates column edges and row pitch before attaching them.
+                prior = content[position - 1]
+                row_box, box = last_geometry_row["bbox"], line["bbox"]
+                if (row_box and box and line["page_number"] == prior["page_number"] == last_geometry_row["page_number"]
+                        and line["line_index"] == prior["line_index"] + 1
+                        and box["x0"] > row_box["x0"] + INDENT_TOLERANCE):
+                    continue
         run_start = position + 1
+        last_geometry_row = None
     return ends
 
 
@@ -1932,7 +1952,7 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
 
     page_warnings = {page["page_number"]: page["warnings"] for page in layout["page_warnings"]}
     nodes_by_id = {node["node_id"]: node for node in nodes}
-    cell_budget = {"used": 0}
+    cell_budget = {"used": 0, "skipped": 0}
     result_nodes = [
         finalize_node(
             node, nodes_by_id, layout["source_type"], page_warnings,
@@ -1941,6 +1961,8 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
         )
         for node in nodes
     ]
+    if cell_budget["skipped"]:
+        warnings.append(f'{TABLE_PARSE_BUDGET_WARNING}:{cell_budget["skipped"]}')
     # Strip internal _words geometry helper before returning DocumentStructure.
     clean_lines = [
         {k: v for k, v in line.items() if k != "_words"} if "_words" in line else line

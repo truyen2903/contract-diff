@@ -16,11 +16,11 @@ def mem_avail_kb():
             return int(l.split()[1])
 
 
-def run_child(args, timeout, tree):
+def run_child(args, timeout, tree, script="bench_final_child.py"):
     import resource
     if mem_avail_kb() < GATE_KB:
         return {"killed": "RAM gate before start", "mem_avail_kb": mem_avail_kb()}
-    p = subprocess.Popen([PY, str(HERE / "bench_final_child.py"), *args], preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (12 << 30, 12 << 30)), env={**os.environ, "REPO": TREES[tree]},
+    p = subprocess.Popen([PY, str(HERE / script), *args], preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (12 << 30, 12 << 30)), env={**os.environ, "REPO": TREES[tree]},
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     t0 = time.time(); min_av = 10 ** 9; peak_pss = 0
     while p.poll() is None:

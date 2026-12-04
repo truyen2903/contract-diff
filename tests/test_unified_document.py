@@ -2,7 +2,10 @@
 
 import io
 import json
+import os
 import pathlib
+import subprocess
+import sys
 import time
 import zlib
 
@@ -279,6 +282,42 @@ def test_parse_table_cell_cap_4000_emits_warning_and_stays_under_8mb():
     assert "TABLE_REQUIRES_MANUAL_REVIEW" in res["old_document"]["nodes"][0]["warnings"]
     assert res["old_document"]["needs_review"] is True
     assert res["needs_review"] is True
+
+
+def test_parse_table_cell_cap_reports_skipped_count_and_honors_env():
+    script = """
+import json
+from app.core import config
+from app.core.jobs import compare_structured_texts
+from app.parsers.contract_parser import parse_contract_text
+
+table = "Mã | Tên | SL\\nM1 | Giấy in | 5\\nM2 | Mực in | 3"
+doc = "\\nBên A kiểm tra hàng hóa.\\n".join(
+    f"Điều {i}: Danh mục hàng hóa\\n{table}" for i in range(1, 4)
+)
+tree = parse_contract_text(doc)
+result = compare_structured_texts(doc, doc)
+print(json.dumps({
+    "limit": config.MAX_PARSE_TABLE_CELLS,
+    "grids": sum(len(n["table_grids"]) for n in tree["nodes"]),
+    "warnings": result["old_document"]["warnings"],
+    "routing": result["routing_metadata"],
+}))
+"""
+    env = dict(os.environ)
+    env.pop("MAX_PARSE_TABLE_CELLS", None)
+    default = json.loads(subprocess.check_output([sys.executable, "-c", script], env=env))
+    assert default["limit"] == 4_000
+    assert default["grids"] == 3
+    assert default["routing"]["processing_status"] == "COMPLETE"
+
+    env["MAX_PARSE_TABLE_CELLS"] = "9"
+    capped = json.loads(subprocess.check_output([sys.executable, "-c", script], env=env))
+    assert capped["limit"] == 9
+    assert capped["grids"] == 1
+    assert "TABLE_PARSE_BUDGET_EXCEEDED:2" in capped["warnings"]
+    assert "TABLE_PARSE_BUDGET_EXCEEDED" in capped["routing"]["limitations"]
+    assert capped["routing"]["processing_status"] == "PARTIAL"
 
 
 def test_wrap_invariant_sentence_splitter_and_frozen_m2_compat():

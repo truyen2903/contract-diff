@@ -1,0 +1,110 @@
+{
+ "mode": "prod_worker",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_25_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_25_new.pdf",
+ "raised": {},
+ "import_s": 0.07661315899895271,
+ "parse_cell_limit": 4000,
+ "max_entity_pair": {},
+ "ok": true,
+ "processing_status": "PARTIAL",
+ "limitations": [
+  "SEMANTIC_ANALYSIS_INCOMPLETE"
+ ],
+ "semantic_stage": {
+  "status": "INCOMPLETE_BUDGET",
+  "error": {
+   "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+   "detail": "B3 extraction: b3_entities 516 > 512"
+  }
+ },
+ "budget_limited": [
+  "B3 extraction: b3_entities 516 > 512"
+ ],
+ "n_old_nodes": 350,
+ "n_new_nodes": 350,
+ "node_types_old": {
+  "ARTICLE": 50,
+  "CLAUSE": 298,
+  "PARAGRAPH": 2
+ },
+ "node_types_new": {
+  "ARTICLE": 50,
+  "CLAUSE": 298,
+  "PARAGRAPH": 2
+ },
+ "warnings_top": {
+  "SEMANTIC_ANALYSIS_INCOMPLETE": 353,
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 51,
+  "CROSS_ARTICLE_CLAUSE_MOVE": 1
+ },
+ "table_status": {
+  "COMPLETE": 10
+ },
+ "n_alignments": 353,
+ "n_relations": 2,
+ "alignment_types": {
+  "?": 353
+ },
+ "n_changed_rows": 23,
+ "document_warnings": {
+  "old": [],
+  "new": []
+ },
+ "table_bearing_old_nodes": {
+  "MODIFIED": 9
+ },
+ "annex_ownership": {
+  "old": [
+   {
+    "node": "n0349",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 1."
+    ],
+    "chars": 4602
+   },
+   {
+    "node": "n0350",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 2."
+    ],
+    "chars": 5513
+   }
+  ],
+  "new": [
+   {
+    "node": "n0349",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 2."
+    ],
+    "chars": 5537
+   },
+   {
+    "node": "n0350",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 1."
+    ],
+    "chars": 4614
+   }
+  ]
+ },
+ "approximation_nodes": [],
+ "wall_s": 5.132532319999882,
+ "stages_s": {},
+ "budget_used": null,
+ "prune_work": null,
+ "repo": "/home/truien/contract-diff-table-diff",
+ "peak_rss_mb_self": 65.48046875,
+ "peak_rss_mb_children": 103.57421875,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 18224092,
+  "peak_rss_mb_sampled": 62.0234375
+ },
+ "tag": "final-t20-fixed-synth_25.prod_worker",
+ "tree": "t20-fixed",
+ "pair": "synth_25",
+ "selfcompare": false,
+ "profiled": false
+}

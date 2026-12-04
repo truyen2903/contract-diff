@@ -3,6 +3,17 @@ import { buildHtmlReport, downloadHtmlReport, escapeHtml, MAX_B3_HTML_BYTES } fr
 import { makeResult } from './test/fixtures'
 
 describe('HTML report', () => {
+  it('shows how many table grids exceeded the parse budget on each side', () => {
+    const base = makeResult()
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, warnings: ['TABLE_PARSE_BUDGET_EXCEEDED:3'] },
+      new_document: { ...base.new_document, warnings: ['TABLE_PARSE_BUDGET_EXCEEDED:5'] },
+    })
+    expect(html).toContain('Phiên bản cũ: Không phân tích cấu trúc 3 bảng do vượt giới hạn xử lý')
+    expect(html).toContain('Phiên bản mới: Không phân tích cấu trúc 5 bảng do vượt giới hạn xử lý')
+  })
+
   it('escapes contract-controlled text in every rendered field', () => {
     const result = makeResult({
       old_document: { ...makeResult().old_document, nodes: [{ ...makeResult().old_document.nodes[0], title: '<img src=x onerror=alert(1)>' }] },

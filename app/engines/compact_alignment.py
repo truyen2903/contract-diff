@@ -26,6 +26,7 @@ from app.engines.similarity import (
 )
 from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
 from app.engines.text_diff import diff_words, diff_words_with_anchors, diff_words_with_anchors_and_meta, tokenize_with_spans
+from app.parsers.contract_parser import TABLE_PARSE_BUDGET_WARNING
 
 _ORIG_DIFF_WORDS = diff_words
 
@@ -609,7 +610,10 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
 
     # M8: Evaluate structured table diffs on paired grids (isolated table_cells / table_entities budget).
     routing_decisions = [stage1_decision]
-    limitations: list[str] = []
+    document_warnings = set(a["warnings"]) | set(b["warnings"])
+    limitations = [TABLE_PARSE_BUDGET_WARNING] if any(
+        w.startswith(TABLE_PARSE_BUDGET_WARNING + ":") for w in document_warnings
+    ) else []
     relations: list[dict] = []
     row_table_info, table_relations, table_decisions, table_limitations = evaluate_table_diffs(
         records, old_nodes, new_nodes, pre_renumbered_targets, budget,
@@ -708,8 +712,7 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     warnings = sorted(
         {w for row in records for w in row["warnings"]}
         | {w for rel in relations for w in rel["warnings"]}
-        | set(a["warnings"])
-        | set(b["warnings"])
+        | document_warnings
     )
     if semantic_stage["status"] != "COMPLETE":
         warnings = sorted(set(warnings) | {"SEMANTIC_ANALYSIS_INCOMPLETE"})

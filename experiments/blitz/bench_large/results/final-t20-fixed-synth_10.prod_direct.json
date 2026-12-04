@@ -1,0 +1,625 @@
+{
+ "mode": "prod_direct",
+ "old": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_10_old.pdf",
+ "new": "/home/truien/contract-diff-table-diff/experiments/blitz/bench_large/data/final/synth_10_new.pdf",
+ "raised": {},
+ "import_s": 0.11008991999551654,
+ "parse_cell_limit": 4000,
+ "max_entity_pair": {
+  "product": 272,
+  "by_type": [
+   {
+    "MODALITY": 9,
+    "DURATION": 3,
+    "MONEY": 2,
+    "PERCENTAGE": 1,
+    "DATE": 2
+   },
+   {
+    "MODALITY": 8,
+    "DURATION": 3,
+    "MONEY": 2,
+    "PERCENTAGE": 1,
+    "DATE": 2
+   }
+  ],
+  "node_ids": [
+   "n0143",
+   "n0143"
+  ],
+  "limit": 256
+ },
+ "ok": true,
+ "processing_status": "PARTIAL",
+ "limitations": [
+  "SEMANTIC_ANALYSIS_INCOMPLETE"
+ ],
+ "semantic_stage": {
+  "status": "INCOMPLETE_BUDGET",
+  "error": {
+   "error_code": "RESULT_TOO_LARGE",
+   "detail": "B3 entity pairing limit exceeded"
+  }
+ },
+ "budget_limited": [
+  "B3 entity pairing limit exceeded"
+ ],
+ "n_old_nodes": 143,
+ "n_new_nodes": 144,
+ "node_types_old": {
+  "ARTICLE": 22,
+  "CLAUSE": 119,
+  "PARAGRAPH": 2
+ },
+ "node_types_new": {
+  "ARTICLE": 22,
+  "CLAUSE": 120,
+  "PARAGRAPH": 2
+ },
+ "warnings_top": {
+  "SEMANTIC_ANALYSIS_INCOMPLETE": 146,
+  "AMBIGUOUS_CLAUSE_ALIGNMENT": 11,
+  "CROSS_ARTICLE_CLAUSE_MOVE": 1
+ },
+ "table_status": {
+  "COMPLETE": 6
+ },
+ "n_alignments": 146,
+ "n_relations": 2,
+ "alignment_types": {
+  "?": 146
+ },
+ "n_changed_rows": 21,
+ "document_warnings": {
+  "old": [],
+  "new": []
+ },
+ "table_bearing_old_nodes": {
+  "MODIFIED": 6
+ },
+ "annex_ownership": {
+  "old": [
+   {
+    "node": "n0142",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 1."
+    ],
+    "chars": 2266
+   },
+   {
+    "node": "n0143",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 2."
+    ],
+    "chars": 2477
+   }
+  ],
+  "new": [
+   {
+    "node": "n0143",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 2."
+    ],
+    "chars": 2360
+   },
+   {
+    "node": "n0144",
+    "owned_headings": [
+     "PH\u1ee4 L\u1ee4C 1."
+    ],
+    "chars": 2198
+   }
+  ]
+ },
+ "approximation_nodes": [],
+ "wall_s": 1.8652581959977397,
+ "stages_s": {
+  "extract_pdf_lines": 1.45,
+  "parse_contract_pages": 0.042,
+  "route_stage1": 0.0,
+  "align_documents": 0.178,
+  "compact_document": 0.009,
+  "evaluate_table_diffs": 0.023,
+  "add_local_changes": 0.005,
+  "add_semantic_entities": 0.047,
+  "detect_paragraph_moves": 0.001,
+  "recover_relationships": 0.0,
+  "check_compact_size": 0.105
+ },
+ "budget_used": {
+  "score_work": 997436,
+  "index_postings": 38277,
+  "pairs": 1588,
+  "cubic": 1777,
+  "lis": 482,
+  "table_cells": 798,
+  "table_entities": 24,
+  "diff_total": 12311,
+  "b3_token_ops": 9178,
+  "b3_entities": 414,
+  "b3_pair_candidates_total": 522
+ },
+ "prune_work": 0,
+ "repo": "/home/truien/contract-diff-table-diff",
+ "peak_rss_mb_self": 67.0390625,
+ "peak_rss_mb_children": 0.0,
+ "harness": {
+  "exit": 0,
+  "log_tail": "",
+  "min_mem_avail_kb": 18358392,
+  "peak_rss_mb_sampled": 65.9765625
+ },
+ "tag": "final-t20-fixed-synth_10.prod_direct",
+ "tree": "t20-fixed",
+ "pair": "synth_10",
+ "selfcompare": false,
+ "profiled": false,
+ "accuracy": {
+  "per_type": {
+   "prose_numeric": {
+    "n": 8,
+    "found": 8
+   },
+   "prose_negation": {
+    "n": 7,
+    "found": 7
+   },
+   "table_numeric": {
+    "n": 16,
+    "found": 16
+   },
+   "clause_moved": {
+    "n": 2,
+    "found": 2
+   },
+   "clause_deleted": {
+    "n": 2,
+    "found": 2
+   },
+   "clause_added": {
+    "n": 2,
+    "found": 2
+   },
+   "row_added": {
+    "n": 2,
+    "found": 2
+   },
+   "row_deleted": {
+    "n": 2,
+    "found": 2
+   },
+   "row_reordered": {
+    "n": 2,
+    "found": 2
+   },
+   "annex_moved": {
+    "n": 2,
+    "found": 2
+   }
+  },
+  "items": [
+   {
+    "type": "prose_numeric",
+    "anchor": "18.4",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "PL2-4",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "19.4",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "PL1-8",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "21.5",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "14.4",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "6.4",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "4.5",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "2.3",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": false
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "12.1",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "12.1",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "PL2-6",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "PL2-6",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "prose_numeric",
+    "anchor": "15.3",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "prose_negation",
+    "anchor": "15.3",
+    "found": true,
+    "level": "word_change",
+    "note": "entity_delta=False",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T2R4",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T4R5",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T1R0",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T5R1",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T3R0",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T6R0",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T2R2",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T4R3",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T1R2",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T5R8",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T3R6",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T3R6",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T3R6",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T6R11",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T6R11",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "table_numeric",
+    "anchor": "T6R11",
+    "found": true,
+    "level": "cell_diff",
+    "note": "",
+    "sim": true
+   },
+   {
+    "type": "clause_moved",
+    "anchor": "9.4",
+    "found": true,
+    "level": "aligned_across_parents",
+    "note": "MOVED",
+    "sim": false
+   },
+   {
+    "type": "clause_moved",
+    "anchor": "15.6",
+    "found": true,
+    "level": "aligned_across_parents",
+    "note": "MODIFIED",
+    "sim": false
+   },
+   {
+    "type": "clause_deleted",
+    "anchor": "18.1",
+    "found": true,
+    "level": "DELETED_row",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "clause_deleted",
+    "anchor": "PL2-7",
+    "found": true,
+    "level": "annex_word_change",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "clause_added",
+    "anchor": "22.99",
+    "found": true,
+    "level": "ADDED_row",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "clause_added",
+    "anchor": "12.99",
+    "found": true,
+    "level": "ADDED_row",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_added",
+    "anchor": "T2RN0",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_added",
+    "anchor": "T4RN1",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_deleted",
+    "anchor": "T1R1",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_deleted",
+    "anchor": "T5R0",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_reordered",
+    "anchor": "T3R2",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "row_reordered",
+    "anchor": "T6R2",
+    "found": true,
+    "level": "row_status",
+    "note": "",
+    "sim": false
+   },
+   {
+    "type": "annex_moved",
+    "anchor": "PHU LUC 1",
+    "found": true,
+    "level": "annex_blob_row_changed",
+    "note": "{'MODIFIED': 1}",
+    "sim": false
+   },
+   {
+    "type": "annex_moved",
+    "anchor": "PHU LUC 2",
+    "found": true,
+    "level": "annex_blob_row_changed",
+    "note": "{'MODIFIED': 1}",
+    "sim": false
+   }
+  ],
+  "table_miss_causes": {},
+  "fp_clause_rows": 2,
+  "fp_other_rows": 0,
+  "fp_word_changes_in_edited_rows": 0,
+  "fp_table_rows": 0,
+  "fp_table_cells": 0,
+  "changed_clause_rows": 19,
+  "unchanged_clause_rows": 103,
+  "clause_row_precision": 0.8947368421052632,
+  "total_found": 45,
+  "total_truth": 45,
+  "prose_numeric": [
+   8,
+   8
+  ],
+  "prose_negation": [
+   7,
+   7
+  ],
+  "table_numeric": [
+   16,
+   16
+  ],
+  "clause_structural": [
+   6,
+   6
+  ],
+  "annex_moved": [
+   2,
+   2
+  ],
+  "row_ops": [
+   6,
+   6
+  ],
+  "simultaneous": [
+   12,
+   12
+  ],
+  "table_numeric_by_kind": {
+   "price": [
+    3,
+    3
+   ],
+   "qty": [
+    5,
+    5
+   ],
+   "note_date": [
+    1,
+    1
+   ],
+   "note_months": [
+    2,
+    2
+   ],
+   "note_negation": [
+    5,
+    5
+   ]
+  }
+ },
+ "result_bytes_pickle": 211041
+}

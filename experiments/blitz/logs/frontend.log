@@ -21,3 +21,9 @@
 3:58:47 PM [vite] (client) hmr update /src/index.css
 5:04:35 PM [vite] (client) hmr update /src/index.css
 5:04:45 PM [vite] (client) hmr update /src/index.css
+9:11:47 PM [vite] (client) hmr update /src/App.tsx, /src/components/AnalysisPanel.tsx, /src/components/DiffPane.tsx, /src/components/TableDiffView.tsx, /src/index.css
+9:12:30 PM [vite] (client) hmr update /src/index.css
+9:12:52 PM [vite] (client) hmr update /src/App.tsx, /src/components/AnalysisPanel.tsx, /src/components/DiffPane.tsx, /src/components/TableDiffView.tsx, /src/index.css
+9:12:52 PM [vite] (client) hmr update /src/App.tsx, /src/index.css
+9:12:52 PM [vite] (client) hmr update /src/App.tsx, /src/components/DiffPane.tsx, /src/index.css
+9:17:26 PM [vite] (client) hmr update /src/index.css

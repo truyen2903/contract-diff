@@ -117,6 +117,33 @@ def test_numbered_clause_after_table_is_a_separate_node(delimiter, cross_page):
     assert second["own_text"] == lines[-1]
 
 
+def test_annex_after_wrapped_table_cell_starts_a_new_node(monkeypatch):
+    from app.core import config
+
+    lines = [
+        "Điều 1. Tiến độ", "1. Bên A thực hiện theo bảng sau.",
+        "Mã Tên Ghi chú", "K1 Khay Giao hàng", "K2 Hộp Giao hàng",
+        "theo kế hoạch", "PHỤ LỤC 2. Điều kiện giao hàng", "Bên B giao trong vòng 30 ngày.",
+    ]
+    words = [
+        None, None,
+        [("Mã", 50, 63), ("Tên", 180, 196), ("Ghi", 350, 366), ("chú", 370, 387)],
+        [("K1", 50, 64), ("Khay", 180, 202), ("Giao", 350, 369), ("hàng", 373, 399)],
+        [("K2", 50, 64), ("Hộp", 180, 200), ("Giao", 350, 369), ("hàng", 373, 399)],
+        None, None, None,
+    ]
+    page = geometry_page(lines, [100, 130, 150, 178, 206, 217, 249, 272], words)
+    page["line_boxes"][5].update(x0=350, x1=416)
+
+    for budget, expected_grids in ((4_000, 1), (0, 0)):
+        monkeypatch.setattr(config, "MAX_PARSE_TABLE_CELLS", budget)
+        article, clause, annex = parse_contract_pages([page], "PDF_DIGITAL")["nodes"]
+        assert len(clause["table_grids"]) == expected_grids
+        assert clause["own_text"].endswith("Giao hàng\ntheo kế hoạch")
+        assert annex["title"] == lines[-2]
+        assert annex["own_text"] == "\n".join(lines[-2:])
+
+
 @pytest.mark.parametrize("case", ["reflow", "header_edit", "cross_page_edit"])
 def test_pdf_text_diff_ignores_reflow_and_keeps_raw_evidence(tmp_path, make_pdf, monkeypatch, case):
     def pages(chunks, header):

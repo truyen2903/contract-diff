@@ -6,6 +6,8 @@ modes: prod_worker  = production path (run_in_worker, default limits: 30 s, 768 
        raised       = config constants raised ONLY in this process (before app imports)
 """
 import argparse, json, os, pickle, resource, sys, time, traceback
+from collections import Counter
+import re
 
 ap = argparse.ArgumentParser()
 ap.add_argument("mode"); ap.add_argument("old"); ap.add_argument("new"); ap.add_argument("out")
@@ -33,8 +35,12 @@ from app.engines import compact_alignment as ca  # noqa: E402
 from app.extractors import pdf_extractor as pe  # noqa: E402
 from app.parsers import contract_parser as cp  # noqa: E402
 
-if os.environ.get("PARSE_CELLS"):   # diagnostic only: raise the parser-local hard cap (not in app.core.config)
-    cp.MAX_PARSE_TABLE_CELLS = int(os.environ["PARSE_CELLS"])
+if os.environ.get("PARSE_CELLS"):
+    cells = int(os.environ["PARSE_CELLS"])
+    if hasattr(config, "MAX_PARSE_TABLE_CELLS"):
+        config.MAX_PARSE_TABLE_CELLS = cells
+    else:
+        cp.MAX_PARSE_TABLE_CELLS = cells  # frozen trees before T20
 STAGES = {}
 def timed(mod, name):
     fn = getattr(mod, name)
@@ -60,6 +66,30 @@ class RecBudget(_AB):
 ca.AlignmentBudget = RecBudget
 
 out = {"mode": a.mode, "old": a.old, "new": a.new, "raised": RAISED, "import_s": time.perf_counter() - t_import}
+out["parse_cell_limit"] = getattr(config, "MAX_PARSE_TABLE_CELLS", cp.MAX_PARSE_TABLE_CELLS)
+
+if os.environ.get("TRACE_LARGE"):
+    pairing = ca.pair_entities
+    out["max_entity_pair"] = {}
+
+    def trace_pairing(old, new, changes, **kwargs):
+        counts = [Counter(e["signal_type"] for e in entities if e.get("evidence_scope") != "INHERITED")
+                  for entities in (old, new)]
+        product = counts[0].total() * counts[1].total()
+        if changes and product > out["max_entity_pair"].get("product", 0):
+            out["max_entity_pair"] = {
+                "product": product,
+                "by_type": counts,
+                "node_ids": [
+                    next((span["source_node_id"] for e in entities for span in e["source_evidence"]), None)
+                    for entities in (old, new)
+                ],
+                "limit": kwargs.get("max_candidates"),
+            }
+        return pairing(old, new, changes, **kwargs)
+
+    ca.pair_entities = trace_pairing
+
 prof = None
 t0 = time.perf_counter()
 try:
@@ -89,9 +119,26 @@ try:
     out["warnings_top"] = dict(_C(w if isinstance(w, str) else str(w)[:80] for r in res["alignments"] for w in (r.get("warnings") or [])).most_common(8))
     out["table_status"] = dict(_C(t["table_status"] for r in res["alignments"] for t in (r.get("table_diffs") or [])))
     out["n_alignments"] = len(res["alignments"]); out["n_relations"] = len(res["relations"])
-    from collections import Counter
     out["alignment_types"] = dict(Counter(r.get("alignment_type") or r.get("status") or "?" for r in res["alignments"]))
     out["n_changed_rows"] = sum(1 for r in res["alignments"] if r.get("change_types"))
+    out["document_warnings"] = {side: res[f"{side}_document"]["warnings"] for side in ("old", "new")}
+    if os.environ.get("TRACE_LARGE"):
+        old_table_nodes = {n["node_id"] for n in res["old_document"]["nodes"] if "STT Hạng mục" in n["own_text"]}
+        out["table_bearing_old_nodes"] = dict(Counter(
+            r["category"] for r in res["alignments"] if r["old_node_id"] in old_table_nodes
+        ))
+        out["annex_ownership"] = {
+            side: [
+                {"node": n["node_id"], "owned_headings": headings, "chars": len(n["own_text"])}
+                for n in res[f"{side}_document"]["nodes"]
+                if (headings := re.findall(r"(?m)^PHỤ LỤC [0-9]+\.", n["own_text"]))
+            ]
+            for side in ("old", "new")
+        }
+        out["approximation_nodes"] = [
+            [r["old_node_id"], r["new_node_id"]] for r in res["alignments"]
+            if "DIFF_SEGMENT_APPROXIMATED" in r["warnings"]
+        ]
     if a.keep:
         with open(a.keep, "wb") as f:
             pickle.dump(res, f)

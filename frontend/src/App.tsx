@@ -8,7 +8,7 @@ import { TableDiffView } from './components/TableDiffView'
 import { Alert, Badge, Button, Card, EmptyState } from './components/ui'
 import { downloadHtmlReport, nodeFor } from './report'
 import { rowHasVisibleChange } from './evidence'
-import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, reasonLabel } from './semanticStage'
+import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, reasonLabel, tableParseBudgetWarning } from './semanticStage'
 import type { StructuredResult } from './types'
 
 type View = 'overview' | 'new' | 'results'
@@ -36,7 +36,9 @@ function Results({ result, onNew, onHome }: { result: StructuredResult; onNew: (
   const row = result.alignments[selected] ?? result.alignments[0]
   const counts = useMemo(() => summarize(result), [result])
   const topWarnings = useMemo(
-    () => [...new Set(result.warnings ?? [])].filter((code) => !(isSemanticIncomplete(result) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE')),
+    () => [...new Set(result.warnings ?? [])].filter((code) =>
+      !tableParseBudgetWarning.test(code) && !(isSemanticIncomplete(result) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE'),
+    ),
     [result],
   )
   const docWarnings = useMemo(() => documentWarnings(result), [result])

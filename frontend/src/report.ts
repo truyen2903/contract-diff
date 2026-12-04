@@ -1,6 +1,6 @@
 import { formatEntityValue } from './entityFormat'
 import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
-import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, priorityLabel, reasonLabel, rowReviewItems } from './semanticStage'
+import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, priorityLabel, reasonLabel, rowReviewItems, tableParseBudgetWarning } from './semanticStage'
 import { buildTableViews, type TableDiffCellView } from './tableDiff'
 import type { AlignmentRow, CompactNode, EntityDelta, ReviewPriority, StructuredResult, TableDiffResult } from './types'
 
@@ -113,7 +113,7 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
   const reviewCount = result.alignments.filter((row) => row.needs_review).length
   const pageWarnings = documentPageWarnings(result)
   const docSideWarnings = documentWarnings(result)
-  const docWarnings = [...new Set(result.warnings ?? [])]
+  const docWarnings = [...new Set(result.warnings ?? [])].filter((code) => !tableParseBudgetWarning.test(code))
   const warningItems = [
     ...docWarnings.map((code) => `<li>${escapeHtml(reasonLabel(code))}</li>`),
     ...docSideWarnings.map((entry) => `<li>${entry.side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'}: ${escapeHtml(entry.warnings.map(reasonLabel).join(' · '))}</li>`),

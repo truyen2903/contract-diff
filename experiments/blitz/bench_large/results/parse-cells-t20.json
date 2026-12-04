@@ -1,0 +1,77 @@
+[
+  {
+    "target_cells_per_document": 4000,
+    "cells_per_document": 4004,
+    "tables_per_document": 58,
+    "parse_seconds_two_documents": 0.06,
+    "table_diff_seconds": 0.159,
+    "parse_peak_rss_mib": 30.6,
+    "peak_rss_mib": 32.0,
+    "harness": {
+      "exit": 0,
+      "log_tail": "",
+      "min_mem_avail_kb": 18450736,
+      "peak_rss_mb_sampled": 0.0
+    }
+  },
+  {
+    "target_cells_per_document": 12000,
+    "cells_per_document": 12047,
+    "tables_per_document": 178,
+    "parse_seconds_two_documents": 0.239,
+    "table_diff_seconds": 0.464,
+    "parse_peak_rss_mib": 43.5,
+    "peak_rss_mib": 46.8,
+    "harness": {
+      "exit": 0,
+      "log_tail": "",
+      "min_mem_avail_kb": 18414296,
+      "peak_rss_mb_sampled": 45.73046875
+    }
+  },
+  {
+    "target_cells_per_document": 40000,
+    "cells_per_document": 40019,
+    "tables_per_document": 598,
+    "parse_seconds_two_documents": 0.806,
+    "table_diff_seconds": 1.759,
+    "parse_peak_rss_mib": 88.6,
+    "peak_rss_mib": 98.5,
+    "harness": {
+      "exit": 0,
+      "log_tail": "",
+      "min_mem_avail_kb": 18358564,
+      "peak_rss_mb_sampled": 97.203125
+    }
+  },
+  {
+    "target_cells_per_document": 120000,
+    "cells_per_document": 120008,
+    "tables_per_document": 1795,
+    "parse_seconds_two_documents": 2.175,
+    "table_diff_seconds": 5.066,
+    "parse_peak_rss_mib": 215.7,
+    "peak_rss_mib": 245.5,
+    "harness": {
+      "exit": 0,
+      "log_tail": "",
+      "min_mem_avail_kb": 18211748,
+      "peak_rss_mb_sampled": 245.80078125
+    }
+  },
+  {
+    "target_cells_per_document": 400000,
+    "cells_per_document": 400001,
+    "tables_per_document": 5985,
+    "parse_seconds_two_documents": 7.798,
+    "table_diff_seconds": 16.377,
+    "parse_peak_rss_mib": 661.3,
+    "peak_rss_mib": 759.0,
+    "harness": {
+      "exit": 0,
+      "log_tail": "",
+      "min_mem_avail_kb": 17651696,
+      "peak_rss_mb_sampled": 759.0859375
+    }
+  }
+]

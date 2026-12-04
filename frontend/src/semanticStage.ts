@@ -1,5 +1,7 @@
 import type { AlignmentRow, ReviewPriority, StructuredResult } from './types'
 
+export const tableParseBudgetWarning = /^TABLE_PARSE_BUDGET_EXCEEDED:([1-9][0-9]*)$/
+
 export const incompleteSemanticMessage = 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý. Kết quả thay đổi văn bản vẫn đầy đủ.'
 
 export function isSemanticIncomplete(result: StructuredResult): boolean {
@@ -11,6 +13,8 @@ export function priorityLabel(priority: ReviewPriority): string {
 }
 
 export function reasonLabel(reason: string): string {
+  const skippedTables = tableParseBudgetWarning.exec(reason)
+  if (skippedTables) return `Không phân tích cấu trúc ${skippedTables[1]} bảng do vượt giới hạn xử lý`
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'UNEXPLAINED_NUMBER_CHANGE': return 'Số liệu thay đổi chưa được giải thích'
