@@ -1,14 +1,18 @@
 """Bounded, deterministic pairing of semantic entities across one alignment edge."""
 
+from bisect import bisect_right
 from collections import Counter
+import re
 import unicodedata
 
 from app.core import config
 from app.engines.alignment_budget import AlignmentResultTooLargeError
+from app.engines.entity_extractor import _starts_sentence_boundary
 
 
 _SIGNAL = {"MONEY": "MONEY_CHANGE", "DATE": "DATE_DURATION_CHANGE", "DURATION": "DATE_DURATION_CHANGE",
            "PERCENTAGE": "PERCENTAGE_CHANGE", "MODALITY": "MODALITY_SIGNAL_CHANGE", "CROSS_REF": "CROSS_REF_CHANGE"}
+_UNIT_SEPARATOR = re.compile(r"[.;!?\r\n]|(?<!\d),|,(?!\d)|\bvà\b", re.I)
 
 
 def _norm_ref_text(value: str | None) -> str:
@@ -77,7 +81,56 @@ def _delta(old, new, status):
             "pairing_status": pairing}
 
 
-def _ordered_value_changes(old, new):
+def _reordered_labeled_units(old_body, new_body, old_entities, new_entities):
+    def normalize(text):
+        return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+    def units_and_context(body, entities):
+        text, offset = body
+        starts = [offset]
+        ends = []
+        for separator in _UNIT_SEPARATOR.finditer(text, offset):
+            if separator[0] == "." and not _starts_sentence_boundary(text, separator.start()):
+                continue
+            ends.append(separator.start())
+            starts.append(separator.end())
+        ends.append(len(text))
+        units = [normalize(text[start:end]) for start, end in zip(starts, ends)]
+        labels, tails, positions = [], [], []
+        previous_end = offset
+        for entity in entities:
+            start, end = entity["char_start"], entity["char_end"]
+            unit = bisect_right(starts, start) - 1
+            if unit < 0 or end > ends[unit]:
+                return [], [], [], []
+            labels.append(normalize(text[max(starts[unit], previous_end):start]))
+            tails.append(normalize(text[end:ends[unit]]))
+            positions.append(unit)
+            previous_end = end
+        return units, labels, tails, positions
+
+    before, old_labels, old_tails, old_positions = units_and_context(old_body, old_entities)
+    after, new_labels, new_tails, new_positions = units_and_context(new_body, new_entities)
+    if not before or not after:
+        return False
+    if (old_labels != new_labels and Counter(old_labels) == Counter(new_labels)
+            and all(any(char.isalpha() for char in label) for label in old_labels)):
+        return before != after and Counter(before) == Counter(after)
+
+    # A shared introduction can stay at the front of a reordered list. In
+    # that case each value needs its own following context within the unit.
+    lead = old_labels[0]
+    if (old_labels == new_labels and any(char.isalpha() for char in lead) and not any(old_labels[1:])
+            and len(set(old_positions)) == len(old_positions) and len(set(new_positions)) == len(new_positions)
+            and len(set(old_tails)) > 1 and Counter(old_tails) == Counter(new_tails)
+            and all(any(char.isalpha() for char in tail) for tail in old_tails)):
+        before[old_positions[0]] = before[old_positions[0]].removeprefix(lead).lstrip()
+        after[new_positions[0]] = after[new_positions[0]].removeprefix(lead).lstrip()
+        return before != after and Counter(before) == Counter(after)
+    return False
+
+
+def _ordered_value_changes(old, new, bodies):
     """Find permutations by entity position, ignoring contextual percentage qualifiers."""
     for kind in ("MONEY", "PERCENTAGE", "CROSS_REF"):
         left = sorted((i for i, entity in enumerate(old)
@@ -94,6 +147,9 @@ def _ordered_value_changes(old, new):
             before = [key[:3] + key[-1:] for key in before]
             after = [key[:3] + key[-1:] for key in after]
         if before != after and Counter(before) == Counter(after):
+            if (bodies and kind != "CROSS_REF"
+                    and _reordered_labeled_units(*bodies, [old[i] for i in left], [new[j] for j in right])):
+                continue
             for i, j, a, b in zip(left, right, before, after):
                 if a != b:
                     yield i, j
@@ -216,7 +272,8 @@ def _symmetric_optimal_pairs(
     return pairs
 
 
-def pair_entities(old_entities, new_entities, changes, *, max_candidates=config.MAX_B3_PAIR_CANDIDATES):
+def pair_entities(old_entities, new_entities, changes, *, max_candidates=config.MAX_B3_PAIR_CANDIDATES,
+                  bodies=None):
     """Pair entities with reversal-invariant exact cancellation and changed-span matching (M9 F-20)."""
     old = [e for e in old_entities if e.get("evidence_scope") != "INHERITED"]
     new = [e for e in new_entities if e.get("evidence_scope") != "INHERITED"]
@@ -226,7 +283,7 @@ def pair_entities(old_entities, new_entities, changes, *, max_candidates=config.
         raise AlignmentResultTooLargeError("B3 entity pairing limit exceeded")
     used_old, used_new, result = set(), set(), []
 
-    for i, j in _ordered_value_changes(old, new):
+    for i, j in _ordered_value_changes(old, new, bodies):
         used_old.add(i)
         used_new.add(j)
         result.append(_delta(old[i], new[j], "ORDER_CHANGED"))

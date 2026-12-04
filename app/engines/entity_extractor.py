@@ -20,7 +20,7 @@ _MONEY = re.compile(
     re.I,
 )
 _BARE_SCALE = re.compile(r"\s*+(?P<scale>tỷ|triệu|nghìn|ngàn)\b", re.I)
-_MONEY_PREFIX = re.compile(r"(?P<currency>\b(?:VNĐ|VND|đồng|USD|EUR|JPY)|\$)\s*$", re.I)
+_MONEY_PREFIX = re.compile(r"(?P<currency>\b(?:VNĐ|VND|đồng|USD|EUR|JPY)|\$)[^\S\r\n]*\Z", re.I)
 _ADDITIONAL_MONEY_CONTEXT = re.compile(
     r"\b(?:giá(?:\s+trị)?|phí|tiền|mức|tổng(?:\s+cộng)?|trả|nộp|đóng|bồi\s+thường"
     r"|thanh\s+toán|chi\s+phí|số\s+dư|đặt\s+cọc|ngân\s+sách)"
@@ -69,6 +69,7 @@ _UNIT = {"giờ": "HOUR", "ngày": "DAY", "tuần": "WEEK", "tháng": "MONTH", "
 _SCALE = {"nghìn": 3, "ngàn": 3, "triệu": 6, "tỷ": 9}
 _NUMBER_WORD = re.compile(r"\b(?:một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|nghìn|triệu|tỷ)\b", re.I)
 _SPELLED = re.compile(r"\bbằng\s++chữ\b[^.;\n]*+", re.I)
+_SPELLED_PARENTHETICAL = re.compile(r"[ \t]*\([ \t]*bằng\s+chữ\b[^()\r\n]*\)", re.I)
 _DIGIT_WORDS = dict(zip("một hai ba bốn năm sáu bảy tám chín".split(), range(1, 10)))
 _DIGIT = "|".join(_DIGIT_WORDS)
 _SPELLED_MONEY = re.compile(
@@ -79,10 +80,13 @@ _SPELLED_MONEY = re.compile(
 )
 _SPELLED_AMOUNT_PREFIX = re.compile(r"\b(?:mươi|mười|trăm|linh|lẻ|triệu|tỷ|nghìn|ngàn)\s+$", re.I)
 _NON_MONEY_SCALE = re.compile(r"\b(?:triệu\s+tập|tỷ\s+(?:lệ|số|trọng))\b", re.I)
-_CONTACT_ID = re.compile(
-    r"\b(?:mã\s+số\s+thuế|mst|điện\s+thoại|tel|hotline)\s*[:=]?\s*"
-    r"(?P<number>\+?\d(?:[. \t-]*\d){6,14})(?!\d)", re.I,
+_CONTACT_LABEL = re.compile(
+    r"\b(?P<label>mã[ \t]+số[ \t]+thuế|mst|điện[ \t]+thoại|tel|hotline)\b[ \t]*[:=]?[ \t]*",
+    re.I,
 )
+_CONTACT_FIRST_GROUP = re.compile(r"\+?[0-9]{3,13}(?!\d)")
+_CONTACT_NEXT_GROUP = re.compile(r"[. -](?P<digits>[0-9]{3,4})(?!\d)")
+_CONTACT_DURATION = re.compile(r"[ \t]+(?:giờ|ngày|tuần|tháng|năm)\b", re.I)
 _CITATION_CODE_PREFIX = re.compile(r"\d/[a-zA-Z]{1,8}$")
 _VI_ABBREVIATIONS = frozenset({
     "tp.", "q.", "p.", "tnhh.", "cp.", "v.v.", "stt.", "số.",
@@ -120,6 +124,41 @@ def _is_sentence_period(text: str, dot_idx: int) -> bool:
     if start < dot_idx and text[start:dot_idx + 1].lower() in _VI_ABBREVIATIONS:
         return False
     return True
+
+
+def _starts_sentence_boundary(text, index):
+    char = text[index]
+    return char in "\r\n;!?" or (char == "." and _is_sentence_period(text, index))
+
+
+def _contact_identifier_spans(text):
+    for label in _CONTACT_LABEL.finditer(text):
+        first = _CONTACT_FIRST_GROUP.match(text, label.end())
+        if not first or _DATE_NUMERIC.match(text, label.end()):
+            continue
+        start, end = first.span()
+        first_count = count = len(first[0].removeprefix("+"))
+        name = label["label"].lower()
+        is_tax_code = name == "mst" or name.startswith("mã")
+        while count <= 10 and end < len(text) and text[end] in ". -":
+            if _DATE_NUMERIC.match(text, end + 1):
+                break
+            group = _CONTACT_NEXT_GROUP.match(text, end)
+            if not group:
+                break
+            digits = len(group["digits"])
+            tax_suffix = is_tax_code and count == 10 and group[0][0] == "-" and digits == 3
+            if not tax_suffix and first_count > 4:
+                break
+            if (not tax_suffix and (count >= 10 or name == "hotline" and count == 8)
+                    and _CONTACT_DURATION.match(text, group.end())):
+                break
+            if count + digits > 13:
+                break
+            count += digits
+            end = group.end()
+        if 10 <= count <= 13:
+            yield start, end
 
 
 def _sentence_window_after(text: str, pos: int, width: int = 70) -> str:
@@ -279,7 +318,12 @@ def _additional_money_matches(text, tokens, reference_start):
         money_start = prefix.start() if prefix else start
         # These forms need a clean boundary and monetary context to distinguish them
         # from attached identifiers, dates, and quantities with an unspecified unit.
-        before = text[max(reference_start, money_start - 80):money_start]
+        context_start = max(reference_start, money_start - 80)
+        for index in range(money_start - 1, context_start - 1, -1):
+            if _starts_sentence_boundary(text, index):
+                context_start = index + 1
+                break
+        before = text[context_start:money_start]
         if not (prefix and prefix["currency"] == "$") and not _ADDITIONAL_MONEY_CONTEXT.search(before):
             if money_start - len(before) != reference_start or before.strip():
                 continue
@@ -446,6 +490,8 @@ def extract_entities(
     max_entities=config.MAX_B3_ENTITIES_PER_NODE,
     parent_modalities=None,
     exclude_spans=None,
+    include_extensions=True,
+    required_named_targets=(),
 ):
     """Extract explicit entities and optional inherited modality evidence.
 
@@ -456,8 +502,9 @@ def extract_entities(
     text = _mask_excluded_spans(raw_text_full, exclude_spans) if exclude_spans else raw_text_full
     entities = []
     claimed = []
-    identifier_spans = [match.span("number") for match in _CONTACT_ID.finditer(text)]
+    identifier_spans = list(_contact_identifier_spans(text))
     identifier_ends = [end for _, end in identifier_spans]
+    spelled_parentheticals = []
 
     def overlaps_identifier(start, end):
         index = bisect_right(identifier_ends, start)
@@ -513,8 +560,14 @@ def extract_entities(
             ambiguity = "GROUPING_SEPARATOR_AMBIGUOUS"
         if is_range:
             ambiguity = "RANGE_NUMBER"
-        tail = text[end:end + 24]
-        spelled = _spelled_amount(tail)
+        if _overlaps(start, end, claimed):
+            return
+        parenthetical = _SPELLED_PARENTHETICAL.match(text, end)
+        if parenthetical and _NUMBER_WORD.search(parenthetical[0]):
+            spelled = parenthetical[0]
+            spelled_parentheticals.append(parenthetical.span())
+        else:
+            spelled = _spelled_amount(text[end:end + 24])
         amount = canonical_decimal(value) if value is not None else None
         add(_money_entity(node, start, end, amount, currency, number=number, spelled=spelled,
                           ambiguity=ambiguity or ("NUMERIC_SPELLED_CONFLICT" if spelled else None)))
@@ -549,7 +602,16 @@ def extract_entities(
                     normalized_value=f"{rate_text} {period}" if rate_text is not None else None,
                     is_ambiguous=bool(ambiguity), ambiguity_reason=ambiguity))
 
-    for start, number, match in _number_matches(_DURATION, text, numeric_tokens):
+    duration_tokens = numeric_tokens
+    if identifier_spans:
+        # An identifier must not become the first limb of a duration range
+        # or group with a following three-digit duration.
+        duration_barriers = list(barriers)
+        for start, end in identifier_spans:
+            if end > reference_start:
+                duration_barriers.append((max(start, reference_start), end))
+        duration_tokens = _numeric_tokens(text, sorted(duration_barriers))
+    for start, number, match in _number_matches(_DURATION, text, duration_tokens):
         if (_overlaps(start, match.end(), claimed)
                 or _CITATION_CODE_PREFIX.search(text, max(0, start - 24), start)
                 or overlaps_identifier(start, match.start())):
@@ -575,23 +637,31 @@ def extract_entities(
             add(_entity(node, "MODALITY", match, modality_group=group, normalized_value=group))
 
     # Extended patterns claim evidence only after the existing extractors finish.
-    for match in _NAMED_REFERENCE.finditer(text, reference_start):
+    named_matches = (_NAMED_REFERENCE.finditer(text, reference_start)
+                     if include_extensions or required_named_targets else ())
+    for match in named_matches:
         start, end = match.span()
+        target = canonical_cross_ref(match[0])
+        if not include_extensions and target not in required_named_targets:
+            continue
         context = text[max(0, start - 80):start]
         body_context = text[max(reference_start, start - 80):start]
         if (_REFERENCE_LEAD_IN.search(context)
                 or (_INLINE_REFERENCE_CONTEXT.search(body_context) and not _HEADING_TAIL.match(text, end))):
-            target = canonical_cross_ref(match[0])
             add(_entity_at(node, "CROSS_REF", start, end, cross_ref_target=target,
                            normalized_value=target, evidence_scope="EXPLICIT",
                            is_ambiguous=False, ambiguity_reason=None))
 
-    for start, end, number, scale, currency in _additional_money_matches(text, numeric_tokens, reference_start):
+    extra_money = _additional_money_matches(text, numeric_tokens, reference_start) if include_extensions else ()
+    for start, end, number, scale, currency in extra_money:
         if not _overlaps(start, end, claimed):
             add_numeric_money(start, end, number, scale, currency, has_prefix=currency is not None)
 
-    for match in _SPELLED_MONEY.finditer(text, reference_start):
+    spelled_matches = _SPELLED_MONEY.finditer(text, reference_start) if include_extensions else ()
+    for match in spelled_matches:
         start, end = match.span()
+        if any(left <= start and end <= right for left, right in spelled_parentheticals):
+            continue
         if _SPELLED_AMOUNT_PREFIX.search(text[max(reference_start, start - 24):start]):
             continue
         if any(item.get("money_spelled_raw") and 0 <= start - item["char_end"] <= 24

@@ -284,8 +284,8 @@ def _build_renumbered_targets(records, old, new, *, heading_nodes=None) -> dict[
         if old_label != new_label:
             renumbered_targets[old_label] = new_label
             if heading_nodes is not None:
-                heading_nodes[0].add(old_id)
-                heading_nodes[1].add(new_id)
+                heading_nodes[0].setdefault(old_id, set()).add(old_label)
+                heading_nodes[1].setdefault(new_id, set()).add(new_label)
     for item in records:
         if "RENUMBERED" not in item.get("change_types", ()):
             continue
@@ -349,6 +349,15 @@ def _filter_opcodes_outside_spans(word_changes: list[dict], ex_old: list[tuple[i
     return kept
 
 
+def _with_changed_neighbors(nodes, changed_ids):
+    node_ids = list(nodes)
+    nearby = set()
+    for index, node_id in enumerate(node_ids):
+        if node_id in changed_ids:
+            nearby.update(node_ids[max(0, index - 1):index + 2])
+    return nearby
+
+
 def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
     """Run the bounded B3 stage after B2 local diff and before result aggregation."""
     # Pre-populate structural change_types so F-07.3 sees ALL renumbered rows (incl. MODIFIED/MOVED!).
@@ -358,8 +367,13 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
         ct, lc = _compute_change_types(row, old_node, new_node, body_format_only=False)
         row["change_types"] = ct
         row["label_change"] = lc
-    old_heading_ids, new_heading_ids = set(), set()
-    renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_heading_ids, new_heading_ids))
+    old_headings, new_headings = {}, {}
+    renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_headings, new_headings))
+    required_named_targets = renumbered_targets.keys() | renumbered_targets.values()
+    new_renumbered_headings = {label for labels in new_headings.values() for label in labels}
+    changed_rows = [row for row in records if row["category"] != "UNCHANGED" or row["change_types"]]
+    old_near_changes = _with_changed_neighbors(old, {row["old_node_id"] for row in changed_rows})
+    new_near_changes = _with_changed_neighbors(new, {row["new_node_id"] for row in changed_rows})
 
     def target_article(target: str) -> str | None:
         match = re.search(r"\bĐIỀU\s+\d+(?:\.\d+)?", target.upper())
@@ -384,6 +398,8 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
 
     old_parent_modalities: dict[str, list] = {}
     new_parent_modalities: dict[str, list] = {}
+    renumbered_heading_rows = []
+    old_referenced_targets, new_referenced_targets = set(), set()
 
     def _cached_parent_modalities(cache: dict[str, list], parent_node: dict | None):
         if not parent_node:
@@ -417,6 +433,8 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
                 old_parent,
                 parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
                 exclude_spans=ex_old or None,
+                include_extensions=row["old_node_id"] in old_near_changes,
+                required_named_targets=required_named_targets,
             )
         if new_node:
             new_scan = _mask_excluded_spans(new_node["own_text"], ex_new) if ex_new else new_node["own_text"]
@@ -427,13 +445,18 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
                 new_parent,
                 parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
                 exclude_spans=ex_new or None,
+                include_extensions=row["new_node_id"] in new_near_changes,
+                required_named_targets=required_named_targets,
             )
         budget.charge("b3_entities", len(row["old_entities"]) + len(row["new_entities"]), "B3 extraction")
         if row["category"] in ("UNCHANGED", "RENUMBERED"):
             deltas = []
         else:
+            bodies = ((old_scan, old_node["body_offset"]), (new_scan, new_node["body_offset"])) if (
+                old_node and new_node
+            ) else None
             deltas = pair_entities(row["old_entities"], row["new_entities"], row["word_changes"],
-                                   max_candidates=budget.max_b3_pair_candidates)
+                                   max_candidates=budget.max_b3_pair_candidates, bodies=bodies)
         budget.charge("b3_pair_candidates_total", len(row["old_entities"]) * len(row["new_entities"]), "B3 pairing")
         row["entity_deltas"] = deltas
         residue_format_only = (
@@ -515,9 +538,17 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["needs_review"] = True
             if row["review_priority"] == "LOW":
                 row["review_priority"] = "HIGH"
-        references_renumbering = any(target_was_renumbered(entity) for entity in cross_refs)
-        contains_renumbering = row["old_node_id"] in old_heading_ids or row["new_node_id"] in new_heading_ids
-        if references_renumbering or contains_renumbering:
+        references_renumbering = (
+            any(target_was_renumbered(entity) for entity in cross_refs)
+            or any(e.get("cross_ref_target") in new_renumbered_headings for e in row["new_entities"])
+        )
+        old_referenced_targets.update(e["cross_ref_target"] for e in row["old_entities"] if e.get("cross_ref_target"))
+        new_referenced_targets.update(e["cross_ref_target"] for e in row["new_entities"] if e.get("cross_ref_target"))
+        old_labels = old_headings.get(row["old_node_id"], set())
+        new_labels = new_headings.get(row["new_node_id"], set())
+        if old_labels or new_labels:
+            renumbered_heading_rows.append((row, old_labels, new_labels))
+        if references_renumbering or old_labels or new_labels:
             codes = {"CROSS_REFERENCE_TARGET_RENUMBERED"}
             if references_renumbering:
                 codes.add("INTERNAL_CROSS_REFERENCE_RISK")
@@ -525,7 +556,7 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["warnings"] = sorted(set(row["warnings"]) | codes)
             row["review_reasons"] = sorted(set(row["review_reasons"]) | codes)
             row["needs_review"] = True
-            row["review_priority"] = max_priority(row["review_priority"], "HIGH")
+            row["review_priority"] = max_priority(row["review_priority"], "HIGH" if references_renumbering else "MEDIUM")
         # M9-1 / N4-1 (Invariants S3 & S8): Coarse diff approximation forces HIGH floor + DIFF_SEGMENT_APPROXIMATED + needs_review.
         if row.get("_diff_approximated"):
             row["warnings"] = sorted(set(row["warnings"]) | {"DIFF_SEGMENT_APPROXIMATED"})
@@ -550,6 +581,10 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["needs_review"] = bool(row["warnings"])
             if tinfo["relation_ids"]:
                 row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
+
+    for row, old_labels, new_labels in renumbered_heading_rows:
+        if old_labels & old_referenced_targets or new_labels & new_referenced_targets:
+            row["review_priority"] = max_priority(row["review_priority"], "HIGH")
 
 
 def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False, diff_max_gap_steps=None):

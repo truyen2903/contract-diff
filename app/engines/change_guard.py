@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from app.engines.entity_extractor import _spelled_amount
 from app.engines.text_diff import diff_words
 from app.extractors.layout_cleaner import check_combining_mark_runs
 
@@ -312,8 +313,13 @@ def _signatures(text, body_offset, changes, side, other_len, entities, paragraph
         events[start] += 1
         events[end] -= 1
         spelled = entity.get("money_spelled_raw")
-        # Defensive bound for direct callers; entity_extractor currently caps money_spelled_raw at 24 chars.
-        if entity["signal_type"] == "MONEY" and spelled and len(spelled) <= 24:
+        if entity["signal_type"] == "MONEY" and spelled:
+            if len(spelled) > 24:
+                # Keep the original guard coverage. The numeric entity still
+                # records the full parenthetical for delta comparison.
+                spelled = _spelled_amount(spelled[:24]) if text.startswith(spelled, end) else None
+                if not spelled:
+                    continue
             spelled = spelled.strip()
             start = text.find(spelled, end, end + 24 + len(spelled)) if spelled else -1
             if start != -1:

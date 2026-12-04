@@ -340,6 +340,58 @@ describe('HTML report', () => {
     expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
   })
 
+  it('keeps late critical rows and stable ties and counts every omitted row', () => {
+    const base = makeResult()
+    const cases = [
+      {
+        priorities: [...Array<'LOW'>(40).fill('LOW'), 'CRITICAL'] as const,
+        textSizes: [...Array<number>(40).fill(150_000), 20],
+        expected: [...Array.from({ length: 13 }, (_, index) => index), 40],
+        expectedCounts: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 27, UNASSESSED: 0 },
+      },
+      {
+        priorities: ['HIGH', 'HIGH', 'HIGH', 'HIGH'] as const,
+        textSizes: [650_000, 650_000, 650_000, 650_000],
+        expected: [0, 1, 2],
+        expectedCounts: { CRITICAL: 0, HIGH: 1, MEDIUM: 0, LOW: 0, UNASSESSED: 0 },
+      },
+      {
+        priorities: ['MEDIUM', 'HIGH', 'CRITICAL', 'LOW', 'UNASSESSED', 'MEDIUM'] as const,
+        textSizes: [30, MAX_B3_HTML_BYTES / 2, 30, 30, 30, 30],
+        expected: [2],
+        expectedCounts: { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 1, UNASSESSED: 1 },
+      },
+    ]
+    for (const { priorities, textSizes, expected, expectedCounts } of cases) {
+      const nodes = priorities.map((_, index) => ({
+        ...base.old_document.nodes[0],
+        node_id: `row-${index}`,
+        title: `Clause ${index}`,
+        own_text: 'x'.repeat(textSizes[index]),
+      }))
+      const alignments = nodes.map((node, index) => ({
+        ...base.alignments[0],
+        old_node_id: node.node_id,
+        new_node_id: node.node_id,
+        review_priority: priorities[index],
+        word_changes: [],
+      }))
+      const html = buildHtmlReport({
+        ...base,
+        old_document: { ...base.old_document, nodes },
+        new_document: { ...base.new_document, nodes },
+        alignments,
+      })
+      const report = new DOMParser().parseFromString(html, 'text/html')
+      const rendered = Array.from(report.querySelectorAll('article h2'), heading => heading.textContent)
+      expect(rendered).toEqual(expected.map(index => `khoản 1 · Clause ${index}`))
+      expect(rendered).toHaveLength(priorities.length - Object.values(expectedCounts).reduce((a, b) => a + b, 0))
+      const noticeCounts = Object.entries(expectedCounts).map(([priority, count]) => `${priority} ${count}`).join(' · ')
+      expect(report.querySelector('.warnings')?.textContent).toContain(noticeCounts)
+      expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+    }
+  })
+
   it('defers URL.revokeObjectURL instead of revoking synchronously during download', () => {
     vi.useFakeTimers()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
