@@ -596,6 +596,32 @@ class MatchingLevel:
             score, _, _, selected_stage = self.scores[u][v]
             self.matches[u] = (v, score, selected_stage)
 
+    def recover_numbered_forms(self):
+        # Local import because table row alignment uses this module's LIS.
+        from app.engines.table_diff import _pair_grids, numbered_form_caption
+
+        def by_caption(nodes):
+            captions = defaultdict(list)
+            for idx, node in nodes.items():
+                caption = numbered_form_caption(node, self.budget)
+                if caption:
+                    captions[caption].append(idx)
+            return captions
+
+        used_new = {v for v, _, _ in self.matches.values()}
+        old_by_caption = by_caption(self.old)
+        if not old_by_caption:
+            return
+        new_by_caption = by_caption(self.new)
+        for caption, old_ids in old_by_caption.items():
+            new_ids = new_by_caption.get(caption, ())
+            if len(old_ids) == len(new_ids) == 1:
+                u, v = old_ids[0], new_ids[0]
+                if u not in self.matches and v not in used_new and _pair_grids(self.old[u], self.new[v], self.budget):
+                    score, _ = self.score(u, v, None, BLOCK)
+                    self.matches[u] = (v, score, BLOCK)
+                    self.recovery_gate_pairs.add((u, v))
+
     def alternatives(self, u, v):
         candidates = []
         for side, options, partner in (("new", self.scores.get(u, {}), v),
@@ -902,6 +928,8 @@ def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=N
     for kind in BLOCK_TYPES:
         level = levels[kind]
         level.assign(level.old_keys, level.new_keys, BLOCK)
+        if kind in ("PARAGRAPH", "TABLE"):
+            level.recover_numbered_forms()
     moved = articles.moved(articles.old_keys, articles.new_keys)
     for u, v in parents.items():
         moved.update(clauses.moved(old[u]["children"], new[v]["children"]))

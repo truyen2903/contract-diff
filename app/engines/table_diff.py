@@ -24,7 +24,7 @@ from app.engines.text_diff import (
 
 # Closed contract-header lexeme set from M8 Rev 6 §2.1(c).
 _HEADER_LEXEMES = frozenset({
-    "stt", "tt", "mã", "tên", "hạng mục", "mô tả", "đơn vị", "đvt", "số lượng", "sl",
+    "stt", "tt", "mã", "tên", "hạng mục", "mô tả", "miêu tả", "đơn vị", "đvt", "số lượng", "sl",
     "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
     "item", "code", "description", "unit", "qty", "quantity", "price", "amount",
     "total", "notes", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
@@ -33,6 +33,7 @@ _HEADER_LEXEMES = frozenset({
     "ngày", "tổng mức",
 })
 _COL_INDEX_CELL_RE = re.compile(r"^\(?\s*0*(?P<num>\d+)\s*\)?(?:\s*=\s*\S+)?$")
+_PARENTHESIZED_COL_INDEX_RE = re.compile(r"\(\d+\)")
 _ORDINAL_HEADER_RE = re.compile(r"^(?:stt|tt|no\.?|#|số\s*thứ\s*tự)$", re.I)
 _IDENTIFIER_HEADER_RE = re.compile(
     r"^(?:mã|mã\s*hiệu|ký\s*hiệu|mã\s*công\s*việc|mã\s*vật\s*tư|mã\s*định\s*mức|"
@@ -40,7 +41,7 @@ _IDENTIFIER_HEADER_RE = re.compile(
     re.I,
 )
 _LABEL_HEADER_RE = re.compile(
-    r"^(?:hạng\s*mục|tên|mô\s*tả|nội\s*dung|danh\s*mục|công\s*việc|vật\s*tư|vật\s*liệu|"
+    r"^(?:hạng\s*mục|tên|mô\s*tả|miêu\s*tả|nội\s*dung|danh\s*mục|công\s*việc|vật\s*tư|vật\s*liệu|"
     r"thiết\s*bị|sản\s*phẩm|hàng\s*hóa|khoản\s*mục|đầu\s*việc|tiêu\s*chí|chức\s*năng|"
     r"yêu\s*cầu|quy\s*định|quyền\s*xử\s*lý|chỉ\s*tiêu|thông\s*số|"
     r"item|items|name|description|title|scope|deliverable|task|service|material|"
@@ -233,9 +234,36 @@ def _multi_row_header(rows: list[list[str]]) -> bool:
 
 def _geometry_header_depth(rows: list[list[str]]) -> int:
     if _multi_row_header(rows):
-        return 2
+        return 2 + int(len(rows) >= 4 and _is_col_index_row(rows[2]))
+    if len(rows) >= 3:
+        top, leaf = rows[:2]
+        # A header may place a parenthesized column number on its own
+        # baseline alongside the leaf labels of a neighboring group.
+        cleaned = ["" if parent and _PARENTHESIZED_COL_INDEX_RE.fullmatch(cell.strip()) else cell
+                   for parent, cell in zip(top, leaf)]
+        if cleaned != leaf and _has_header_labels(top) and _multi_row_header([top, cleaned, rows[2]]):
+            return 2
     return int(bool(rows) and _has_header_labels(rows[0])
                and not any(_is_pure_numeric_for_header(cell) for cell in rows[0]))
+
+
+def _has_numbered_form_header(rows, depth):
+    if depth < 2 or not _ORDINAL_HEADER_RE.fullmatch(rows[0][0].strip()):
+        return False
+    if _is_col_index_row(rows[depth - 1]):
+        return True
+    # Some forms print the column indices inside the labels.
+    return sum(
+        any(re.search(rf"(?<!\w)\({col}\)", value) for value in labels)
+        for col, labels in enumerate(zip(*rows[:depth]), 1)
+    ) >= max(3, len(rows[0]) - 2)
+
+
+def _is_sparse_form_template(rows):
+    non_ordinal = {col for row in rows for col, value in enumerate(row[1:], 1) if value.strip()}
+    return len(non_ordinal) <= 1 and sum(
+        bool(re.fullmatch(r"\d+[.)]?", row[0].strip())) for row in rows
+    ) >= 2
 
 
 def _is_geometry_header_rename(header_rows: list[list[str]], depth: int, other_rows: list[list[str]]) -> bool:
@@ -275,10 +303,11 @@ def _paired_geometry_header_depths(old_rows, old_depth, new_rows, new_depth) -> 
 def _column_headers(rows: list[list[str]], depth: int) -> list[str | None]:
     if not depth:
         return [None] * len(rows[0])
-    if depth == 2 and _is_col_index_row(rows[1]):
-        return list(rows[0])
-    leaves = [next((label for label in reversed(levels) if label.strip()), "")
-              for levels in zip(*rows[:depth])]
+    if depth > 1 and _is_col_index_row(rows[depth - 1]):
+        depth -= 1
+    leaves = [next((label for label in reversed(levels)
+                    if label.strip() and (label == levels[0] or not _PARENTHESIZED_COL_INDEX_RE.fullmatch(label.strip()))),
+                   levels[0]) for levels in zip(*rows[:depth])]
     if depth == 1:
         return leaves
     parents: list[str] = []
@@ -560,6 +589,17 @@ def _cell_token_similarity(left: str, right: str) -> float:
     if not lt or not rt:
         return 0.0
     sim = len(lt & rt) / len(lt | rt)
+    if sim < 0.50 and any(not value.isascii() for value in (left, right)):
+        def folded(tokens):
+            return {
+                "".join(c for c in unicodedata.normalize("NFD", token)
+                        if not unicodedata.combining(c)).replace("đ", "d")
+                for token in tokens
+            } - {""}
+
+        lf, rf = folded(lt), folded(rt)
+        if lf and rf:
+            sim = max(sim, len(lf & rf) / len(lf | rf))
     return sim if sim >= 0.50 else 0.0
 
 
@@ -643,6 +683,7 @@ def _business_key_pairs(
     variable_cols: set[int] | None = None,
     identifying_cols: set[int] | None = None,
     label_key: bool = False,
+    ordinal_cols: set[int] | None = None,
 ):
     variable_cols = variable_cols or set()
     identifying_cols = identifying_cols or set()
@@ -657,6 +698,16 @@ def _business_key_pairs(
         return result
 
     old_groups, new_groups = groups(old), groups(new)
+    ordinal_cols = sorted(ordinal_cols or ())
+
+    def ordinal_occurrences(rows, group):
+        result = defaultdict(list)
+        for idx in group:
+            key = tuple(rows[idx][col].rstrip(".)") for col in ordinal_cols)
+            if all(value and any(ch.isalnum() for ch in value) for value in key):
+                result[key].append(idx)
+        return result
+
     pairs = []
     for key, old_group in old_groups.items():
         new_group = new_groups.get(key)
@@ -768,6 +819,20 @@ def _business_key_pairs(
                 j = next(iter(candidates))
                 if new_best[j] == {i}:
                     pairs.append((i, j))
+                    used_old.add(i)
+                    used_new.add(j)
+        if ordinal_cols:
+            # Resolve the remaining duplicate keys using ordinals unique
+            # within the entire key group on each side.
+            old_ordinals = ordinal_occurrences(old, old_group)
+            new_ordinals = ordinal_occurrences(new, new_group)
+            for ordinal, old_occ in old_ordinals.items():
+                new_occ = new_ordinals.get(ordinal, ())
+                if len(old_occ) == len(new_occ) == 1:
+                    i, j = old_occ[0], new_occ[0]
+                    if (i not in used_old and j not in used_new
+                            and not _identifying_cols_conflict_completely(old[i], new[j], id_evidence_cols)):
+                        pairs.append((i, j))
     return pairs
 
 
@@ -825,6 +890,7 @@ def _select_business_key(
             old, new, key, evidence, old_frequency, new_frequency,
             is_identifier=is_id, variable_cols=variable_all, identifying_cols=identifying_cols,
             label_key=len(key) == 1 and key[0] in header_labelled,
+            ordinal_cols=ordinal_idxs,
         )
         if not pairs:
             continue
@@ -947,6 +1013,7 @@ def _align_rows(
     *,
     identifying_cols: set[int] | None = None,
     non_id_cols: set[int] | None = None,
+    numbered_template: bool = False,
 ) -> tuple[list[tuple[int, int]], set[tuple[int, int]]]:
     """Align by business key, exact row content, then unambiguous content overlap."""
     identifying_cols = identifying_cols or set()
@@ -1056,11 +1123,10 @@ def _align_rows(
                                 text_sim_ok = True
                     denom = vo_scored + vn_scored - shared
                     jacc = (shared / denom) if denom > 0 else 0.0
-                    # Within a confirmed merged-cell group, a unique numbered
-                    # step with matching text need not clear a second Jaccard
-                    # threshold over the same single populated cell.
+                    # One populated cell already has a token similarity.
+                    # Also consider the text after an agreeing step number.
                     if vo_scored == vn_scored == 1:
-                        jacc = max(jacc, step_similarity)
+                        jacc = max(shared, step_similarity)
                     row_scores.append(jacc if text_sim_ok and jacc >= threshold else None)
                 matrix.append(row_scores)
             _keep_mutual_best(matrix)
@@ -1155,7 +1221,7 @@ def _align_rows(
         has_blank_slot = any(_is_blank_ord_slot(old_data, i, "old") for i in range(len(old_data)) if i not in used_old) or any(
             _is_blank_ord_slot(new_data, j, "new") for j in range(len(new_data)) if j not in used_new
         )
-        if has_blank_slot:
+        if has_blank_slot or numbered_template:
             matched_sorted = sorted(matched)
             lis_anchors = sorted(weighted_lis([(i, j, 1) for i, j in matched_sorted], len(old_data), len(new_data))) if matched_sorted else []
             bounds = [(-1, -1), *lis_anchors, (len(old_data), len(new_data))]
@@ -1174,6 +1240,8 @@ def _align_rows(
                     nk = _ord_key(new_data, j, "new")
                     if nk is not None:
                         n_by_ord[nk].append(j)
+                form_slots = []
+                blank_slots = []
                 for ok, o_list in o_by_ord.items():
                     n_list = n_by_ord.get(ok, ())
                     if len(o_list) == len(n_list) == 1:
@@ -1187,6 +1255,16 @@ def _align_rows(
                             matched.append((oi0, nj0))
                             used_old.add(oi0)
                             used_new.add(nj0)
+                            blank_slots.append((oi0, nj0))
+                        elif numbered_template and len(ok) == 1 and ok[0].isdecimal():
+                            form_slots.append((oi0, nj0))
+                # A preprinted template can have a description in each
+                # otherwise blank slot. Require an ordered run of agreeing
+                # ordinals before using its numbering as identity evidence.
+                if form_slots and len(form_slots) + len(blank_slots) >= 2:
+                    ordered = sorted([*form_slots, *blank_slots])
+                    if all(a[1] < b[1] for a, b in zip(ordered, ordered[1:])):
+                        matched.extend(form_slots)
 
     matched.sort()
     edges = [(i, j, 1) for i, j in matched]
@@ -1398,9 +1476,14 @@ def _diff_single_grid(
         aligned_cols, old_data, new_data,
     )
     key_old_cols = [aligned_cols[k]["old_col"] for k in key_idxs]
+    numbered_template = False
+    if (old_geometry and new_geometry and len(aligned_cols) >= min(old_grid["col_count"], new_grid["col_count"]) - 1
+            and _has_numbered_form_header(old_cell_texts, old_start)
+            and _has_numbered_form_header(new_cell_texts, new_start)):
+        numbered_template = _is_sparse_form_template(old_data) != _is_sparse_form_template(new_data)
     matched_data, stable_data = _align_rows(
         aligned_cols, key_pairs, ordinal_idxs, value_idxs, old_data, new_data, budget,
-        identifying_cols=identifying_cols, non_id_cols=non_id_cols,
+        identifying_cols=identifying_cols, non_id_cols=non_id_cols, numbered_template=numbered_template,
     )
 
     # Full grid stable row index pairs for whitespace-safe word_changes projection
@@ -2047,6 +2130,33 @@ def _panel_exclude_spans(grid: dict, changed_panel_indices: set[int]) -> list[tu
     return out
 
 
+_NUMBERED_TABLE_CAPTION_RE = re.compile(r"^(bảng|biểu|table)\s+(?:số\s+)?(\d+)\b")
+
+
+def _numbered_table_caption(lines):
+    for line in reversed(lines):
+        match = _NUMBERED_TABLE_CAPTION_RE.match(line)
+        if match:
+            kind, number = match.groups()
+            return kind, number.lstrip("0") or "0"
+    return None
+
+
+def numbered_form_caption(node, budget):
+    """Caption evidence for nodes whose contents consist of one numbered form."""
+    grids = node.get("table_grids", ())
+    if len(grids) != 1 or grids[0]["delimiter"] != "PDF_GEOMETRY":
+        return ""
+    grid = grids[0]
+    text = node["own_text"]
+    caption = _norm_cell(text[:grid["span"]["start"]])
+    if not caption or "\n" in text[:grid["span"]["start"]].strip():
+        return ""
+    budget.charge("score_work", 3 * grid["col_count"], "TABLE_GRID_ALIGN")
+    rows = [[_cell_text(text, cell) for cell in row["cells"]] for row in grid["rows"][:4]]
+    return caption if _has_numbered_form_header(rows, _geometry_header_depth(rows)) else ""
+
+
 def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
     """Match consolidated logical grids by content and nearby captions."""
 
@@ -2093,6 +2203,11 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
 
     old, new = list(profiles(old_node)), list(profiles(new_node))
     multi = len(old) > 1 or len(new) > 1
+    old_labels = [_numbered_table_caption(cap) for _, _, _, cap, _ in old] if multi else []
+    new_labels = [_numbered_table_caption(cap) for _, _, _, cap, _ in new] if multi else []
+    new_label_counts = Counter(new_labels)
+    unique_labels = {label for label, count in Counter(old_labels).items()
+                     if label and count == new_label_counts[label] == 1}
     old_feat_freq = Counter(f for _, depth, variants, _, _ in old for f in variants[depth][3]) if multi else Counter()
     new_feat_freq = Counter(f for _, depth, variants, _, _ in new for f in variants[depth][3]) if multi else Counter()
     old_cap_freq = Counter(t for _, _, _, _, toks in old for t in toks) if multi else Counter()
@@ -2141,6 +2256,12 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
             score = 0.7 * eff_body + 0.3 * eff_headers + cap_bonus
             if shared_labels >= 2 and eff_headers >= 0.40:
                 score = max(score, 0.55 * eff_headers + 0.25 * eff_body + cap_bonus)
+            if multi and old_labels[oi] and new_labels[ni]:
+                old_label, new_label = old_labels[oi], new_labels[ni]
+                if old_label == new_label and old_label in unique_labels:
+                    score += 0.2
+                elif old_label != new_label and (old_label in unique_labels or new_label in unique_labels):
+                    score -= 0.4
             if score >= 0.35:
                 scores[(oi, ni)] = score
 

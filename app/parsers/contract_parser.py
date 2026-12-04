@@ -53,7 +53,7 @@ _SIG_GRID_CUES = re.compile(
     re.I,
 )
 _TABLE_HEADER_LEXEMES = frozenset({
-    "stt", "mã", "tên", "hạng mục", "mô tả", "đơn vị", "đvt", "số lượng", "sl",
+    "stt", "mã", "tên", "hạng mục", "mô tả", "miêu tả", "đơn vị", "đvt", "số lượng", "sl",
     "đơn giá", "thành tiền", "giá trị", "ghi chú", "thời gian", "tiến độ",
     "item", "code", "description", "unit", "qty", "quantity", "price", "amount", "total", "notes",
 })
@@ -77,6 +77,7 @@ _GROUP_HEADING_RE = re.compile(
 )
 _SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,7}$")
 _TABLE_ORDINAL_RE = re.compile(r"^\d+[a-zA-Z]?[.)]?$")
+_FORM_ROW_ORDINAL_RE = re.compile(r"(?:\d+(?:\.\d+)*[A-Za-z]?[.)]?|[IVXLCDM]+[.)]?)")
 _TABLE_ORDINAL_HEADERS = {"stt", "tt", "no", "#", "số thứ tự"}
 _TABLE_CODE_HEADERS = {"mã", "mã hàng", "mã số", "code", "id", "sku"}
 _TABLE_CODE_RE = re.compile(r"^[^\W_][\w./-]*$")
@@ -924,13 +925,128 @@ def _detect_pdf_geometry_runs(
     def min_body_cells(width):
         return max(2, (3 * width + 4) // 5)
 
+    def split_fused_header(parts, *, grouped=False):
+        def is_label(span):
+            value = own_text[span["start"]:span["end"]]
+            return _matches_geometry_header(value.replace(",", "") if grouped else value)
+
+        if not grouped and sum(is_label(span) for _, _, span in parts) < 2:
+            return parts
+        result = []
+        for part in parts:
+            x0, x1, span = part
+            start = span["start"]
+            pieces = []
+            for left, end, right, next_start in part_splits.get(start, ()):
+                pieces.append((x0, left, {"start": start, "end": end}))
+                x0, start = right, next_start
+            pieces.append((x0, x1, {"start": start, "end": span["end"]}))
+            if all(is_label(p) for _, _, p in pieces):
+                result.extend(pieces)
+            else:
+                result.append(part)
+        return result
+
+    def part_text(part):
+        span = part[2]
+        return own_text[span["start"]:span["end"]].strip()
+
+    def grouped_form_header(start, top):
+        """Find leaf-column geometry before a numbered form's first body row."""
+        if (len(top) < 2 or part_text(top[0]).casefold().rstrip(".") not in _TABLE_ORDINAL_HEADERS
+                or sum(_matches_geometry_header(part_text(part)) for part in top) < 2):
+            return None
+
+        idx, leaf_start, numbering = start + 1, None, None
+        leaf_anchors = []
+        while idx < len(node_lines) and idx - start <= 8 and adjacent(idx - 1, idx):
+            parts = clusters.get(idx, ())
+            if not parts:
+                break
+            if abs(parts[0][0] - top[0][0]) <= 6:
+                index_row = row(idx, {c: part[2] for c, part in enumerate(parts)}, len(parts))
+                if _is_col_index_row_spans(index_row, own_text):
+                    numbering = parts
+                    idx += 1
+                break
+            box, previous = node_lines[idx]["bbox"], node_lines[idx - 1]["bbox"]
+            if not box or not previous or box["top"] - previous["top"] > 2.5 * typical_height:
+                break
+            # A leaf line begins below the upper labels and exposes new
+            # column starts. The intervening lines can wrap either level.
+            labels = split_fused_header(parts, grouped=True)
+            if leaf_start is None and len(labels) >= 2 and any(
+                all(abs(part[0] - upper[0]) > 6 for upper in top) for part in labels
+            ):
+                leaf_start, leaf_anchors = idx, labels
+            idx += 1
+
+        if leaf_start is None or idx >= len(node_lines) or not adjacent(idx - 1, idx):
+            return None
+        if numbering is None:
+            if sum(_matches_geometry_header(part_text(part)) for part in leaf_anchors) < 2:
+                return None
+            # The lower level supplies the starts of grouped columns. Keep
+            # upper-level columns only where the leaf row does not cover them.
+            inherited = [upper for upper in top if not any(
+                leaf[0] - 6 <= upper[0] <= leaf[1] + 2 for leaf in leaf_anchors
+            )]
+            form_anchors = sorted([*inherited, *leaf_anchors], key=lambda part: part[0])
+        else:
+            form_anchors = numbering
+        if len(form_anchors) <= len(top):
+            return None
+        starts = [part[0] for part in form_anchors]
+
+        def header_level(begin, end):
+            cells = {}
+            current = row(begin, {}, len(starts))
+            for line in range(begin, end):
+                for x0, x1, span in clusters.get(line, ()):
+                    left, offset = x0, span["start"]
+                    pieces = []
+                    for right, stop, next_x, next_start in part_splits.get(offset, ()):
+                        col = bisect_left(starts, next_x - 1.5)
+                        if col < len(starts) and abs(starts[col] - next_x) <= 1.5:
+                            pieces.append((left, right, {"start": offset, "end": stop}))
+                            left, offset = next_x, next_start
+                    pieces.append((left, x1, {"start": offset, "end": span["end"]}))
+                    for left, right, source_span in pieces:
+                        # A centered group label belongs to its first leaf.
+                        col = bisect_right(starts, left + 1.5) - 1
+                        if col < 0 or (line, col) in cells:
+                            return None
+                        cells[line, col] = source_span
+                        cell = current["cells"][col]
+                        if cell["span"]["start"] == cell["span"]["end"]:
+                            cell["span"] = source_span
+                        else:
+                            cell.setdefault("continuation_spans", []).append(source_span)
+            current["span"]["end"] = logical_ends[end - 1]
+            return current
+
+        top_row = header_level(start, leaf_start)
+        leaf_row = header_level(leaf_start, idx - int(numbering is not None))
+        if top_row is None or leaf_row is None or any(
+            all(r["cells"][c]["span"]["start"] == r["cells"][c]["span"]["end"]
+                for r in (top_row, leaf_row)) for c in range(len(starts))
+        ):
+            return None
+        rows = [top_row, leaf_row]
+        if numbering is not None:
+            rows.append(index_row)
+        return form_anchors, rows, idx
+
     found = []
     floor = 0
     seed = 0
     while seed + 1 < len(node_lines):
         s = seed
         seed += 1
-        anchors = clusters.get(s, ())
+        anchors = split_fused_header(clusters.get(s, ()))
+        form = grouped_form_header(s, anchors)
+        if form:
+            anchors, header_rows, body_start_idx = form
         width = len(anchors)
         if width < 2:
             continue
@@ -938,7 +1054,7 @@ def _detect_pdf_geometry_runs(
         seed_cells = {c: part[2] for c, part in enumerate(anchors)}
 
         seed_labels = [own_text[part[2]["start"]:part[2]["end"]].strip() for part in anchors]
-        hdr_anchored = (
+        hdr_anchored = bool(form) or (
             sum(_matches_geometry_header(lbl) for lbl in seed_labels) >= 2
             and not any(_GEOM_NUM_CELL_RE.fullmatch(lbl) for lbl in seed_labels if lbl)
         )
@@ -948,11 +1064,11 @@ def _detect_pdf_geometry_runs(
 
         # Look ahead past any tight wrapped continuation lines of row s to find
         # the next body row on the same page.
-        k = s + 1
-        if not adjacent(s, k):
+        k = body_start_idx if form else s + 1
+        if not adjacent(k - 1, k):
             continue
         wrap_steps = 0
-        while k < len(node_lines) and adjacent(k - 1, k) and wrap_steps < 24:
+        while not form and k < len(node_lines) and adjacent(k - 1, k) and wrap_steps < 24:
             cand_proj = project(k, anchor_edges, anchors)
             if len(cand_proj) >= max(2, width - 1) and (0 in cand_proj or len(cand_proj) == width - 1):
                 break
@@ -966,7 +1082,7 @@ def _detect_pdf_geometry_runs(
 
         following = geometry_parts(k, anchor_edges)
         nxt_cells = project(k, anchor_edges, anchors)
-        seed_ok = (
+        seed_ok = bool(form) or (
             len(nxt_cells) >= max(2, width - 1)
             and (0 in nxt_cells or len(nxt_cells) == width - 1)
         )
@@ -998,6 +1114,36 @@ def _detect_pdf_geometry_runs(
         def body_cells(idx, prev_idx=None):
             cells = project(idx, anchor_edges, anchors)
             if not cells:
+                return {}
+            if form:
+                # In a form, column geometry is already supported by the
+                # header. A lone row ordinal still needs to be isolated in
+                # column zero, and a prose line cannot seed a body row.
+                parts = geometry_parts(idx, anchor_edges)
+                key = part_text(parts[0]) if 0 in cells else ""
+                if _FORM_ROW_ORDINAL_RE.fullmatch(key):
+                    return cells
+                if len(cells) < 2:
+                    return {}
+                if key.casefold() == "n" and all(
+                    part_text(part) in {"...", "…"} for part in parts[1:]
+                ):
+                    return cells
+                line_text = recognition_text(node_lines[idx]["text"])
+                if (key or _TABLE_PANEL_NOTE_RE.match(line_text)
+                        or _TABLE_PANEL_TITLE_RE.match(line_text)
+                        or _CONTINUATION_LINE.search(line_text) or SIGNATURE.match(line_text)):
+                    return {}
+                if any(_GEOM_NUM_CELL_RE.fullmatch(part_text(part)) for part in parts[1:]):
+                    return cells
+                # Let the wrap check see text-only fragments before
+                # accepting them as a new row in the outer loop.
+                if prev_idx is not None and all(
+                    abs(part[0] - anchors[col][0]) <= 1.5
+                    and (col + 1 == width or part[1] < anchors[col + 1][0] - 2)
+                    for col, part in zip(cells, parts)
+                ):
+                    return cells
                 return {}
             if 0 in cells:
                 if len(cells) >= min_cells:
@@ -1088,9 +1234,9 @@ def _detect_pdf_geometry_runs(
             if first != back - 1:
                 break
 
-        rows = []
-        idx = first
-        prev_accepted_idx = None
+        rows = list(header_rows) if form else []
+        idx = body_start_idx if form else first
+        prev_accepted_idx = idx - 1 if form else None
         seed_label_text = " ".join(node_lines[s]["text"].casefold().split()) if hdr_anchored else None
         while idx < len(node_lines) and (idx == first or adjacent(idx - 1, idx)):
             if idx != first and seed_label_text and " ".join(node_lines[idx]["text"].casefold().split()) == seed_label_text:
@@ -1178,8 +1324,8 @@ def _detect_pdf_geometry_runs(
             physical_rows.append(current)
         rows = physical_rows
 
-        header_depth = 1
-        if hdr_anchored and len(rows) >= 2 and _is_col_index_row_spans(rows[1], own_text):
+        header_depth = len(header_rows) if form else 1
+        if not form and hdr_anchored and len(rows) >= 2 and _is_col_index_row_spans(rows[1], own_text):
             header_depth = 2
         if len(rows) < (header_depth + 1 if hdr_anchored else 2):
             continue
@@ -1192,7 +1338,7 @@ def _detect_pdf_geometry_runs(
                 break
             lower -= 1
         upper = lower - 1
-        if upper >= floor and adjacent(upper, lower) and adjacent(lower, lower + 1):
+        if not form and upper >= floor and adjacent(upper, lower) and adjacent(lower, lower + 1):
             top = project(upper, anchor_edges, anchors)
             bottom = project(lower, anchor_edges, anchors)
             if 0 in top and 0 not in bottom and len(top.keys() | bottom.keys()) == width:
@@ -1254,6 +1400,7 @@ _TABLE_PANEL_TITLE_RE = re.compile(
     re.I,
 )
 _TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+_PANEL_ROW_RESIDUE_RE = re.compile(r"^(?:\d+[a-z]?[.)]?|[IVXLCDM]+[.)]?)\s+\S")
 
 
 def _join_pdf_table_panels(
@@ -1314,6 +1461,11 @@ def _join_pdf_table_panels(
         except ValueError:
             return False
 
+    def is_row_residue(line, anchors):
+        box = line.get("bbox")
+        return (box and abs(box["x0"] - anchors[0][0]) <= 1.5
+                and _PANEL_ROW_RESIDUE_RE.match(line["text"].strip()))
+
     def is_panel_caption(line):
         caption = line["text"].strip()
         if _CONTINUATION_LINE.search(caption) or _TABLE_PANEL_NOTE_RE.match(caption):
@@ -1349,7 +1501,8 @@ def _join_pdf_table_panels(
     for grid in grids:
         depth = grid.pop("_header_depth", 0)
         col_anchors = grid.pop("_col_anchors", None)
-        label_depth = depth - 1 if depth == 2 and _is_col_index_row_spans(grid["rows"][1], own_text) else depth
+        label_depth = (depth - 1 if depth > 1 and _is_col_index_row_spans(grid["rows"][depth - 1], own_text)
+                       else depth)
         signature = header(grid, label_depth) if label_depth else ()
         if signature and not looks_like_header(signature):
             signature = ()
@@ -1388,10 +1541,11 @@ def _join_pdf_table_panels(
                     and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
                 )
                 if not numbering_restarts and not key_restarts:
-                    if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
-                            and not any(is_panel_caption(line) for line in gap)
-                            and append_panel(previous, grid, depth)):
-                        continue
+                    if repeated and len(gap) <= 3 and (gap or physically_adjacent or sequential):
+                        other_lines = [line for line in gap if not is_row_residue(line, previous_anchors)]
+                        if (len(other_lines) <= 1 and not any(is_panel_caption(line) for line in other_lines)
+                                and append_panel(previous, grid, depth)):
+                            continue
                     # Consecutive text lines can still sit far apart on the page.
                     if not gap and mapping is not None and physically_adjacent and append_panel(previous, grid, 0, mapping):
                         continue
