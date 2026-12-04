@@ -11,7 +11,8 @@ from statistics import median
 
 from app.core import config
 # Preserve the parser's existing import surface. Parsing reads the live configuration.
-from app.core.config import MAX_PARSE_TABLE_CELLS as MAX_PARSE_TABLE_CELLS
+# NOTE: the parser reads config.MAX_PARSE_TABLE_CELLS live; patch app.core.config, not a module alias.
+from app.core import config as _config_marker  # noqa: F401
 from app.engines.similarity import body_start
 from app.extractors.layout_cleaner import (EDGE_ZONE_RATIO, QUALITY_WARNINGS, REVIEW_PAGE_WARNINGS, clean_layout,
                                            recognition_text)

@@ -45,8 +45,28 @@ MAX_B3_PAIR_CANDIDATES_TOTAL = 100_000
 MAX_B3_TOKEN_OPERATIONS = 20_000
 MAX_B3_HTML_BYTES = 4 * 1024 * 1024
 # M8 isolated table diff budgets (SHARED-DATA-MODEL §4)
-MAX_PARSE_TABLE_CELLS = int(os.environ.get("MAX_PARSE_TABLE_CELLS", "4000"))
-if MAX_PARSE_TABLE_CELLS < 0:
-    raise ValueError("MAX_PARSE_TABLE_CELLS must be nonnegative")
+def _bounded_int_env(name, default, minimum, maximum):
+    """Read an integer limit from the environment without ever crashing or silently disabling the guard.
+
+    Empty / non-integer / out-of-range values fall back to ``default`` (with a warning), so a typo in a
+    deployment file can neither take the app down nor remove the resource guard.
+    """
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        value = None
+    if value is None or not (minimum <= value <= maximum):
+        import logging
+        logging.getLogger(__name__).warning(
+            "Ignoring invalid %s=%r (expected integer in [%d, %d]); using default %d", name, raw, minimum, maximum, default)
+        return default
+    return value
+
+
+# Ceiling measured, not arbitrary: 400k cells took ~24 s / ~760 MiB of table parsing (PARSE_CELLS.md).
+MAX_PARSE_TABLE_CELLS = _bounded_int_env("MAX_PARSE_TABLE_CELLS", 4000, 1, 400_000)
 MAX_TABLE_CELLS_TOTAL = 4_000
 MAX_TABLE_ENTITIES_TOTAL = 2_048
