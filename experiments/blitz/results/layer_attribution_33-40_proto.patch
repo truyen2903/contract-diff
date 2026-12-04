@@ -1,0 +1,181 @@
+--- wtP2a/app/engines/table_diff.py	2026-12-04 12:05:38.961226229 +0700
++++ proto/app/engines/table_diff.py	2026-12-04 12:13:03.570816834 +0700
+@@ -40,7 +40,7 @@
+     re.I,
+ )
+ _LABEL_HEADER_RE = re.compile(
+-    r"^(?:hạng\s*mục|tên|mô\s*tả|nội\s*dung|danh\s*mục|công\s*việc|vật\s*tư|vật\s*liệu|"
++    r"^(?:hạng\s*mục|tên|mô\s*tả|miêu\s*tả|nội\s*dung|danh\s*mục|công\s*việc|vật\s*tư|vật\s*liệu|"
+     r"thiết\s*bị|sản\s*phẩm|hàng\s*hóa|khoản\s*mục|đầu\s*việc|tiêu\s*chí|chức\s*năng|"
+     r"yêu\s*cầu|quy\s*định|quyền\s*xử\s*lý|chỉ\s*tiêu|thông\s*số|"
+     r"item|items|name|description|title|scope|deliverable|task|service|material|"
+@@ -549,6 +549,10 @@
+     )
+ 
+ 
++def _fold_marks(token: str) -> str:
++    return "".join(c for c in unicodedata.normalize("NFD", token) if not unicodedata.combining(c)).replace("đ", "d")
++
++
+ def _cell_token_similarity(left: str, right: str) -> float:
+     if not left or not right:
+         return 0.0
+@@ -560,6 +564,9 @@
+     if not lt or not rt:
+         return 0.0
+     sim = len(lt & rt) / len(lt | rt)
++    if sim < 0.50:
++        lf, rf = {_fold_marks(t) for t in lt}, {_fold_marks(t) for t in rt}
++        sim = max(sim, len(lf & rf) / len(lf | rf))
+     return sim if sim >= 0.50 else 0.0
+ 
+ 
+@@ -643,7 +650,9 @@
+     variable_cols: set[int] | None = None,
+     identifying_cols: set[int] | None = None,
+     label_key: bool = False,
++    ordinal_cols: set[int] | None = None,
+ ):
++    ordinal_cols = sorted(ordinal_cols or ())
+     variable_cols = variable_cols or set()
+     identifying_cols = identifying_cols or set()
+     id_evidence_cols = [c for c in evidence_cols if c in identifying_cols]
+@@ -768,6 +777,22 @@
+                 j = next(iter(candidates))
+                 if new_best[j] == {i}:
+                     pairs.append((i, j))
++        if ordinal_cols and len(old_group) > 1 or ordinal_cols and len(new_group) > 1:
++            # Duplicate business key: an identical, unique row ordinal (STT) on both sides identifies the occurrence.
++            taken_o = {a for a, _ in pairs}
++            taken_n = {b for _, b in pairs}
++            def ordkey(rows, i):
++                vals = tuple(rows[i][c].rstrip(".)") for c in ordinal_cols)
++                return vals if all(vals) else None
++            for i in old_group:
++                ok = ordkey(old, i)
++                if i in taken_o or ok is None:
++                    continue
++                same_o = [a for a in old_group if ordkey(old, a) == ok]
++                same_n = [b for b in new_group if ordkey(new, b) == ok and b not in taken_n]
++                if len(same_o) == len(same_n) == 1:
++                    pairs.append((i, same_n[0]))
++                    taken_n.add(same_n[0])
+     return pairs
+ 
+ 
+@@ -825,6 +850,7 @@
+             old, new, key, evidence, old_frequency, new_frequency,
+             is_identifier=is_id, variable_cols=variable_all, identifying_cols=identifying_cols,
+             label_key=len(key) == 1 and key[0] in header_labelled,
++            ordinal_cols=ordinal_idxs,
+         )
+         if not pairs:
+             continue
+@@ -1060,7 +1086,7 @@
+                     # step with matching text need not clear a second Jaccard
+                     # threshold over the same single populated cell.
+                     if vo_scored == vn_scored == 1:
+-                        jacc = max(jacc, step_similarity)
++                        jacc = max(jacc, step_similarity, shared)
+                     row_scores.append(jacc if text_sim_ok and jacc >= threshold else None)
+                 matrix.append(row_scores)
+             _keep_mutual_best(matrix)
+@@ -2047,6 +2073,17 @@
+     return out
+ 
+ 
++_CAPTION_LABEL_RE = re.compile(r"^(?:bảng|biểu|biểu\s+số|bảng\s+số|table|phụ\s+lục|mẫu\s+số)\s*(\d+)\b")
++
++
++def _caption_label(lines):
++    for line in reversed(lines or ()):
++        m = _CAPTION_LABEL_RE.match(line)
++        if m:
++            return (m.group(0).split()[0], m.group(1))
++    return None
++
++
+ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
+     """Match consolidated logical grids by content and nearby captions."""
+ 
+@@ -2141,6 +2178,10 @@
+             score = 0.7 * eff_body + 0.3 * eff_headers + cap_bonus
+             if shared_labels >= 2 and eff_headers >= 0.40:
+                 score = max(score, 0.55 * eff_headers + 0.25 * eff_body + cap_bonus)
++            if multi:
++                o_lab, n_lab = _caption_label(ocap_lines), _caption_label(ncap_lines)
++                if o_lab and n_lab:
++                    score += 0.2 if o_lab == n_lab else -0.4
+             if score >= 0.35:
+                 scores[(oi, ni)] = score
+ 
+--- wtP2a/app/parsers/contract_parser.py	2026-12-04 12:05:38.962226250 +0700
++++ proto/app/parsers/contract_parser.py	2026-12-04 12:12:02.144021224 +0700
+@@ -924,6 +924,27 @@
+     def min_body_cells(width):
+         return max(2, (3 * width + 4) // 5)
+ 
++    def split_fused_header(anchors):
++        """Split a header cell whose words are separated by a tight (>= 4pt) gap into separate
++        columns when every piece is itself a header label ("Số lượng Đơn giá")."""
++        if not anchors or sum(_matches_geometry_header(own_text[p[2]["start"]:p[2]["end"]]) for p in anchors) < 2:
++            return anchors
++        out, changed = [], False
++        for x0, x1, span in anchors:
++            splits = part_splits.get(span["start"])
++            if splits:
++                pieces, cur_x0, cur_start = [], x0, span["start"]
++                for left, end, right, next_start in splits:
++                    pieces.append((cur_x0, left, {"start": cur_start, "end": end}))
++                    cur_x0, cur_start = right, next_start
++                pieces.append((cur_x0, x1, {"start": cur_start, "end": span["end"]}))
++                if all(_matches_geometry_header(own_text[p[2]["start"]:p[2]["end"]]) for p in pieces):
++                    out.extend(pieces)
++                    changed = True
++                    continue
++            out.append((x0, x1, span))
++        return tuple(out) if changed else anchors
++
+     found = []
+     floor = 0
+     seed = 0
+@@ -931,6 +952,7 @@
+         s = seed
+         seed += 1
+         anchors = clusters.get(s, ())
++        anchors = split_fused_header(anchors)
+         width = len(anchors)
+         if width < 2:
+             continue
+@@ -1253,6 +1275,7 @@
+     r"(?:[A-ZĐ]|[IVXLCDM]+)[.)]\s+\S)",
+     re.I,
+ )
++_GAP_ROW_RESIDUE_RE = re.compile(r"^(?:[IVXLCDM]+|\d+|[A-ZĐ])[.)]?\s+\S")
+ _TABLE_PANEL_NOTE_RE = re.compile(r"^\(?\s*(?:ghi\s+chú|chú\s+thích|lưu\s+ý|notes?)\b", re.I)
+ 
+ 
+@@ -1361,6 +1384,12 @@
+             end_page = node_lines[end_line]["page_number"]
+             start_page = node_lines[start_line]["page_number"]
+             repeated = signature and signature == previous_header and len(grid["rows"]) > depth
++            def row_residue(line):
++                box = line.get("bbox")
++                return bool(box and abs(box["x0"] - previous_anchors[0][0]) <= 1.5
++                            and _GAP_ROW_RESIDUE_RE.match(line["text"].strip()))
++            residue = sum(row_residue(line) for line in gap)
++            plain_gap = [line for line in gap if not row_residue(line)]
+             first_is_hdr = sum(_matches_geometry_header(lbl) for lbl in header(grid, 1)[0]) >= 2
+             mapping = anchor_mapping(previous_anchors, col_anchors) if previous_header and not first_is_hdr else None
+             end_box = node_lines[end_line].get("bbox")
+@@ -1388,8 +1417,8 @@
+                     and any(ordinal(row).casefold() == next_key for row in previous["rows"][1:])
+                 )
+                 if not numbering_restarts and not key_restarts:
+-                    if (repeated and len(gap) <= 1 and (gap or physically_adjacent or sequential)
+-                            and not any(is_panel_caption(line) for line in gap)
++                    if (repeated and len(plain_gap) <= 1 and len(gap) <= 3 and (gap or physically_adjacent or sequential)
++                            and not any(is_panel_caption(line) for line in plain_gap)
+                             and append_panel(previous, grid, depth)):
+                         continue
+                     # Consecutive text lines can still sit far apart on the page.

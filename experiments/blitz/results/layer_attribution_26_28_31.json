@@ -1,0 +1,2645 @@
+[
+ {
+  "pair": "26-hoa-chat-xet-nghiem",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 35,
+    "fp": 14,
+    "fn": 16,
+    "precision": 0.7142857142857143,
+    "recall": 0.6862745098039216,
+    "f1": 0.7
+   },
+   "columns": {
+    "tp": 10,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 59,
+    "fp": 61,
+    "fn": 12,
+    "precision": 0.49166666666666664,
+    "recall": 0.8309859154929577,
+    "f1": 0.6178010471204188
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 196,
+    "contiguous_in_text": 192,
+    "token_present": 196,
+    "contiguous_recall": 0.9795918367346939,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 235,
+    "contiguous_in_text": 193,
+    "token_present": 232,
+    "contiguous_recall": 0.8212765957446808,
+    "token_recall": 0.9872340425531915,
+    "plain_equals_lines_text": true,
+    "token_misses": [
+     {
+      "addr": [
+       "chemicals",
+       "r04",
+       "item"
+      ],
+      "value": "Thuốc thử xét nghiệm định lượng AST/GOT",
+      "kind": "tokens absent/glued"
+     },
+     {
+      "addr": [
+       "chemicals",
+       "r05",
+       "item"
+      ],
+      "value": "Thuốc thử xét nghiệm định lượng ALT/GPT",
+      "kind": "tokens absent/glued"
+     },
+     {
+      "addr": [
+       "chemicals",
+       "r15",
+       "item"
+      ],
+      "value": "Thuốc thử xét nghiệm định lượng CK-NAC",
+      "kind": "tokens absent/glued"
+     }
+    ],
+    "token_miss_count": 3
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 3,
+    "gt_multi_page_tables": [
+     "chemicals"
+    ],
+    "grids": 2,
+    "grids_with_table_grounded": 2,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "chemicals": 2
+    },
+    "gt_body_rows": 46,
+    "gt_rows_covered_by_grid": 45,
+    "grid_rows_total": 47,
+    "grid_rows_unmapped_or_header": 2,
+    "gt_cols": 6,
+    "gt_cols_covered_by_grid": 6,
+    "gt_nonblank_cells": 196,
+    "cell_same_text_same_addr": 194,
+    "cell_same_text_other_addr": 1,
+    "cell_text_not_in_any_grid_cell": 1,
+    "gt_blank_cells": 26,
+    "cell_recall_addr": 0.9897959183673469,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 31,
+      "cols": 6,
+      "table": "chemicals",
+      "panel_spans": 2
+     },
+     {
+      "grid": [
+       "n0001",
+       1
+      ],
+      "rows": 16,
+      "cols": 6,
+      "table": "chemicals",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 4,
+    "gt_multi_page_tables": [
+     "chemicals"
+    ],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "chemicals": 1
+    },
+    "gt_body_rows": 47,
+    "gt_rows_covered_by_grid": 47,
+    "grid_rows_total": 48,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 9,
+    "gt_cols_covered_by_grid": 9,
+    "gt_nonblank_cells": 235,
+    "cell_same_text_same_addr": 231,
+    "cell_same_text_other_addr": 1,
+    "cell_text_not_in_any_grid_cell": 3,
+    "gt_blank_cells": 24,
+    "cell_recall_addr": 0.9829787234042553,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 48,
+      "cols": 9,
+      "table": "chemicals",
+      "panel_spans": 5
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    },
+    {
+     "old": [
+      "n0001",
+      1
+     ],
+     "new": [
+      "n0001",
+      1
+     ],
+     "status": "REFUSED_IRREGULAR",
+     "has_header": false
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "chemicals",
+     "chemicals"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "chemicals",
+     "chemicals"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 1,
+    "REFUSED_IRREGULAR": 1
+   },
+   "has_header_false": 1,
+   "n_diffs": 2,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 35,
+   "fp": 14,
+   "fn": 16,
+   "precision": 0.7142857142857143,
+   "recall": 0.6862745098039216,
+   "f1": 0.7
+  },
+  "L5_cols": {
+   "tp": 10,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L3": 12
+  },
+  "FP_by_layer": {
+   "L2": 2,
+   "L3": 59
+  },
+  "FN_examples": {
+   "L3": [
+    {
+     "old_addr": [
+      "chemicals",
+      "r38",
+      "qty"
+     ],
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "qty"
+     ],
+     "old": "28000",
+     "new": "30000",
+     "kind": "numeric",
+     "kind3": "regular grids, unpaired, col_count differs (6 vs 9)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.7142857142857143,
+     "row_shared_tokens": 15,
+     "blank_side": null,
+     "page": {
+      "old": 2,
+      "new": 3
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r43",
+      "unit"
+     ],
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "unit"
+     ],
+     "old": "cái",
+     "new": "Bộ",
+     "kind": "text",
+     "kind3": "regular grids, unpaired, col_count differs (6 vs 9)",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired/regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": 0.8947368421052632,
+     "row_shared_tokens": 17,
+     "blank_side": null,
+     "page": {
+      "old": 2,
+      "new": 3
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r44",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "42",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r44",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Điện cực máy điện giải",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r44",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "5",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r44",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Điện cực Ca, chứa đường ống nhựa, ionophores trung tính",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r44",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "cái",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r45",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "43",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r45",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "Dây bơm cho máy điện giải",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r45",
+      "qty"
+     ],
+     "new_addr": null,
+     "old": "5",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r45",
+      "spec"
+     ],
+     "new_addr": null,
+     "old": "Bộ dây bơm cho máy điện giải máy xét nghiệm điện giải",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    },
+    {
+     "old_addr": [
+      "chemicals",
+      "r45",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "Hộp",
+     "new": null,
+     "kind": "deleted",
+     "kind3": "one-sided cell: its (regular) grid is unpaired / in a refused diff",
+     "layer": "L3",
+     "reason": "REFUSED_IRREGULAR: regular_but_unpaired",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "old": 2
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L2": [
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r30",
+      "id"
+     ],
+     "old": null,
+     "new": "II",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('chemicals', 'r30') absent from every old grid (row dropped/fragmented)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r30",
+      "item"
+     ],
+     "old": null,
+     "new": "Hóa chất chạy máy huyết học",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind2": "counterpart_row_not_in_any_grid",
+     "layer": "L2",
+     "reason": "counterpart row ('chemicals', 'r30') absent from every old grid (row dropped/fragmented)"
+    }
+   ],
+   "L3": [
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r31",
+      "id"
+     ],
+     "old": null,
+     "new": "30",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r31') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r31",
+      "item"
+     ],
+     "old": null,
+     "new": "Dung dịch lyse giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r31') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r31",
+      "qty"
+     ],
+     "old": null,
+     "new": "180000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r31') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r31",
+      "spec"
+     ],
+     "old": null,
+     "new": "Hóa chất ly giải dùng cho máy phân tích huyết học. Thành",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r31') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r31",
+      "unit"
+     ],
+     "old": null,
+     "new": "ml",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r31') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r32",
+      "id"
+     ],
+     "old": null,
+     "new": "31",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r32') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r32",
+      "item"
+     ],
+     "old": null,
+     "new": "Dung dịch pha loãng",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r32') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r32",
+      "qty"
+     ],
+     "old": null,
+     "new": "12000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r32') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r32",
+      "spec"
+     ],
+     "old": null,
+     "new": "Hóa chất pha loãng dùng cho máy phân tích huyết học. Thành",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r32') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r32",
+      "unit"
+     ],
+     "old": null,
+     "new": "lít",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r32') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r33",
+      "id"
+     ],
+     "old": null,
+     "new": "32",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r33') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r33",
+      "item"
+     ],
+     "old": null,
+     "new": "Dung dịch rửa mạnh",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r33') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r33",
+      "unit"
+     ],
+     "old": null,
+     "new": "lít",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r33') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r34",
+      "id"
+     ],
+     "old": null,
+     "new": "33",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r34') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r34",
+      "item"
+     ],
+     "old": null,
+     "new": "Dung dịch rửa thường quy",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r34') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r34",
+      "qty"
+     ],
+     "old": null,
+     "new": "900",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r34') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r34",
+      "spec"
+     ],
+     "old": null,
+     "new": "Hóa chất rửa dùng cho máy phân tích huyết học. Thành phần",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r34') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r34",
+      "unit"
+     ],
+     "old": null,
+     "new": "lít",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r34') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r35",
+      "id"
+     ],
+     "old": null,
+     "new": "34",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r35') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r35",
+      "item"
+     ],
+     "old": null,
+     "new": "Máu chuẩn cho máy huyết học",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r35') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r35",
+      "qty"
+     ],
+     "old": null,
+     "new": "48",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r35') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r35",
+      "spec"
+     ],
+     "old": null,
+     "new": "Dùng để kiểm chuẩn máy huyết học 3 thành phần Bạch cầu",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r35') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r35",
+      "unit"
+     ],
+     "old": null,
+     "new": "ml",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r35') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r36",
+      "id"
+     ],
+     "old": null,
+     "new": "II",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r36') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r36",
+      "item"
+     ],
+     "old": null,
+     "new": "Hóa chất dùng cho máy điện giải EasyLyte",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r36') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r37",
+      "id"
+     ],
+     "old": null,
+     "new": "35",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r37') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r37",
+      "item"
+     ],
+     "old": null,
+     "new": "Nước rửa máy điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r37') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r37",
+      "qty"
+     ],
+     "old": null,
+     "new": "3150",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r37') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r37",
+      "spec"
+     ],
+     "old": null,
+     "new": "Dung dịch rửa máy, thành phần gồm: -1 chai Daily Cleaner",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r37') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r37",
+      "unit"
+     ],
+     "old": null,
+     "new": "ml",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r37') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "id"
+     ],
+     "old": null,
+     "new": "36",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r38') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "item"
+     ],
+     "old": null,
+     "new": "Hoá chất điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r38') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "qty"
+     ],
+     "old": null,
+     "new": "30000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r38') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "spec"
+     ],
+     "old": null,
+     "new": "Gồm dung dịch Standard A 800ml, Standard B 180ml, Wash",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r38') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r38",
+      "unit"
+     ],
+     "old": null,
+     "new": "ml",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r38') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r39",
+      "id"
+     ],
+     "old": null,
+     "new": "37",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r39') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r39",
+      "item"
+     ],
+     "old": null,
+     "new": "Dung dịch chuẩn",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r39') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r39",
+      "qty"
+     ],
+     "old": null,
+     "new": "240",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r39') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r39",
+      "unit"
+     ],
+     "old": null,
+     "new": "ml",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r39') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r40",
+      "id"
+     ],
+     "old": null,
+     "new": "38",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r40') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r40",
+      "item"
+     ],
+     "old": null,
+     "new": "Điện cực máy điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r40') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r40",
+      "qty"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r40') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r40",
+      "spec"
+     ],
+     "old": null,
+     "new": "Điện cực tham chiếu, dùng cho máy xét nghiệm điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r40') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r40",
+      "unit"
+     ],
+     "old": null,
+     "new": "cái",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r40') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r41",
+      "id"
+     ],
+     "old": null,
+     "new": "39",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r41') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r41",
+      "item"
+     ],
+     "old": null,
+     "new": "Điện cực máy điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r41') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r41",
+      "qty"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r41') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r41",
+      "spec"
+     ],
+     "old": null,
+     "new": "Điện cực Na, chứa đường ống thủy tinh đặc biệt nhạy với ion",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r41') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r41",
+      "unit"
+     ],
+     "old": null,
+     "new": "cái",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r41') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r42",
+      "id"
+     ],
+     "old": null,
+     "new": "40",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r42') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r42",
+      "item"
+     ],
+     "old": null,
+     "new": "Điện cực máy điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r42') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r42",
+      "qty"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r42') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r42",
+      "spec"
+     ],
+     "old": null,
+     "new": "Điện cực K, chứa đường ống nhựa, ionophores trung tính",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r42') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r42",
+      "unit"
+     ],
+     "old": null,
+     "new": "cái",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r42') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "id"
+     ],
+     "old": null,
+     "new": "41",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r43') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "item"
+     ],
+     "old": null,
+     "new": "Điện cực máy điện giải",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r43') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "qty"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r43') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "spec"
+     ],
+     "old": null,
+     "new": "Điện cực Cl, chứa đường ống nhựa, đặc biệt nhạy với Cl",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r43') sits in a old grid that is not paired with this row's grid"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "chemicals",
+      "r43",
+      "unit"
+     ],
+     "old": null,
+     "new": "Bộ",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "kind3": "counterpart_in_unpaired_fragment",
+     "layer": "L3",
+     "reason": "counterpart row ('chemicals', 'r43') sits in a old grid that is not paired with this row's grid"
+    }
+   ]
+  },
+  "gold_changes": 71,
+  "gold_composition": {
+   "total": 71,
+   "in_place_edit": 10,
+   "in_added_or_deleted_column": 12,
+   "in_place_blank_fill_or_clear": 4,
+   "in_added_or_deleted_row": 49
+  }
+ },
+ {
+  "pair": "28-yeu-cau-ky-thuat-may-than",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 26,
+    "fp": 8,
+    "fn": 5,
+    "precision": 0.7647058823529411,
+    "recall": 0.8387096774193549,
+    "f1": 0.8
+   },
+   "columns": {
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 23,
+    "fp": 13,
+    "fn": 6,
+    "precision": 0.6388888888888888,
+    "recall": 0.7931034482758621,
+    "f1": 0.7076923076923077
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 54,
+    "contiguous_in_text": 54,
+    "token_present": 54,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 64,
+    "contiguous_in_text": 64,
+    "token_present": 64,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 3,
+    "gt_multi_page_tables": [
+     "spec"
+    ],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "spec": 1
+    },
+    "gt_body_rows": 27,
+    "gt_rows_covered_by_grid": 27,
+    "grid_rows_total": 28,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 2,
+    "gt_cols_covered_by_grid": 2,
+    "gt_nonblank_cells": 54,
+    "cell_same_text_same_addr": 54,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 0,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 28,
+      "cols": 2,
+      "table": "spec",
+      "panel_spans": 3
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 3,
+    "gt_multi_page_tables": [
+     "spec"
+    ],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "spec": 1
+    },
+    "gt_body_rows": 28,
+    "gt_rows_covered_by_grid": 28,
+    "grid_rows_total": 29,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 4,
+    "gt_cols_covered_by_grid": 4,
+    "gt_nonblank_cells": 64,
+    "cell_same_text_same_addr": 64,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 1,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 29,
+      "cols": 4,
+      "table": "spec",
+      "panel_spans": 3
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "spec",
+     "spec"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "spec",
+     "spec"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 1
+   },
+   "has_header_false": 0,
+   "n_diffs": 1,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 26,
+   "fp": 8,
+   "fn": 5,
+   "precision": 0.7647058823529411,
+   "recall": 0.8387096774193549,
+   "f1": 0.8
+  },
+  "L5_cols": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L4": 6
+  },
+  "FP_by_layer": {
+   "L4": 13
+  },
+  "FN_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "spec",
+      "r02",
+      "req"
+     ],
+     "new_addr": [
+      "spec",
+      "r02",
+      "req"
+     ],
+     "old": "Nguồn điện cung cấp: 220V ±≤10%, 50/60Hz ±≤10%",
+     "new": "Nguồn điện cung cấp: 220V ±≤5%, 50/60Hz ±≤5%",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.6363636363636364,
+     "row_shared_tokens": 7,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r08",
+      "req"
+     ],
+     "new_addr": [
+      "spec",
+      "r08",
+      "req"
+     ],
+     "old": "Máy chính: 01 máy",
+     "new": "Máy chính: 02 máy",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 4,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r12",
+      "req"
+     ],
+     "new_addr": [
+      "spec",
+      "r12",
+      "req"
+     ],
+     "old": "Tay quay bơm máu: 01 Cái",
+     "new": "Tay quay bơm máu: 02 Cái",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; paired",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; paired)",
+     "continuation_row": false,
+     "row_jaccard": 0.6,
+     "row_shared_tokens": 6,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r21",
+      "req"
+     ],
+     "new_addr": [
+      "spec",
+      "r21",
+      "req"
+     ],
+     "old": "Chức năng an toàn và hiển thị: Hệ thống báo động bằng âm thanh và đèn báo hiệu Chương trình tự kiểm tra an toàn ngay",
+     "new": "",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.043478260869565216,
+     "row_shared_tokens": 1,
+     "blank_side": "new",
+     "page": {
+      "old": 2,
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "n3",
+      "id"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "old/new row reported but paired differently or one-sided: paired",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: paired)",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "n3",
+      "req"
+     ],
+     "old": null,
+     "new": "Tay quay bơm máu: 01 Cái",
+     "kind": "added",
+     "kind4": "old/new row reported but paired differently or one-sided: paired",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: paired)",
+     "continuation_row": false,
+     "row_jaccard": null,
+     "row_shared_tokens": null,
+     "blank_side": null,
+     "page": {
+      "new": 2
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "spec",
+      "r02",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "2",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r02'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r02",
+      "req"
+     ],
+     "new_addr": null,
+     "old": "Nguồn điện cung cấp: 220V ±≤10%, 50/60Hz ±≤10%",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r02'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r08",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "1",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r08'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r08",
+      "req"
+     ],
+     "new_addr": null,
+     "old": "Máy chính: 01 máy",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r08'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r21",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "3",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r21'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "spec",
+      "r21",
+      "req"
+     ],
+     "new_addr": null,
+     "old": "Chức năng an toàn và hiển thị: Hệ thống báo động bằng âm thanh và đèn báo hiệu Chương trình tự kiểm tra an toàn ngay",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('spec', 'r21'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r02",
+      "id"
+     ],
+     "old": null,
+     "new": "2",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r02",
+      "req"
+     ],
+     "old": null,
+     "new": "Nguồn điện cung cấp: 220V ±≤5%, 50/60Hz ±≤5%",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r08",
+      "id"
+     ],
+     "old": null,
+     "new": "1",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r08')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r08",
+      "req"
+     ],
+     "old": null,
+     "new": "Máy chính: 02 máy",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r08')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r12",
+      "id"
+     ],
+     "old": null,
+     "new": "5",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r12')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r12",
+      "req"
+     ],
+     "old": null,
+     "new": "Tay quay bơm máu: 02 Cái",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r12')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "spec",
+      "r21",
+      "id"
+     ],
+     "old": null,
+     "new": "3",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('spec', 'r21')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    }
+   ]
+  },
+  "gold_changes": 29,
+  "gold_composition": {
+   "total": 29,
+   "in_added_or_deleted_column": 9,
+   "in_place_edit": 6,
+   "in_added_or_deleted_row": 14,
+   "in_place_blank_fill_or_clear": 1
+  }
+ },
+ {
+  "pair": "31-chi-phi-khac",
+  "score": {
+   "tables": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "rows": {
+    "tp": 11,
+    "fp": 4,
+    "fn": 2,
+    "precision": 0.7333333333333333,
+    "recall": 0.8461538461538461,
+    "f1": 0.7857142857142857
+   },
+   "columns": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "cells": {
+    "tp": 38,
+    "fp": 17,
+    "fn": 8,
+    "precision": 0.6909090909090909,
+    "recall": 0.8260869565217391,
+    "f1": 0.7524752475247525
+   }
+  },
+  "L1": {
+   "old": {
+    "nonblank_cells": 19,
+    "contiguous_in_text": 19,
+    "token_present": 19,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   },
+   "new": {
+    "nonblank_cells": 58,
+    "contiguous_in_text": 58,
+    "token_present": 58,
+    "contiguous_recall": 1.0,
+    "token_recall": 1.0,
+    "plain_equals_lines_text": true,
+    "token_misses": [],
+    "token_miss_count": 0
+   }
+  },
+  "L2": {
+   "old": {
+    "gt_tables": 1,
+    "gt_panels": 1,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "expenses": 1
+    },
+    "gt_body_rows": 8,
+    "gt_rows_covered_by_grid": 8,
+    "grid_rows_total": 9,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 6,
+    "gt_cols_covered_by_grid": 6,
+    "gt_nonblank_cells": 19,
+    "cell_same_text_same_addr": 19,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 25,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 9,
+      "cols": 6,
+      "table": "expenses",
+      "panel_spans": 0
+     }
+    ]
+   },
+   "new": {
+    "gt_tables": 1,
+    "gt_panels": 2,
+    "gt_multi_page_tables": [],
+    "grids": 1,
+    "grids_with_table_grounded": 1,
+    "grids_ungrounded": 0,
+    "grids_per_table": {
+     "expenses": 1
+    },
+    "gt_body_rows": 12,
+    "gt_rows_covered_by_grid": 12,
+    "grid_rows_total": 13,
+    "grid_rows_unmapped_or_header": 1,
+    "gt_cols": 7,
+    "gt_cols_covered_by_grid": 7,
+    "gt_nonblank_cells": 58,
+    "cell_same_text_same_addr": 58,
+    "cell_same_text_other_addr": 0,
+    "cell_text_not_in_any_grid_cell": 0,
+    "gt_blank_cells": 16,
+    "cell_recall_addr": 1.0,
+    "shapes": [
+     {
+      "grid": [
+       "n0001",
+       0
+      ],
+      "rows": 13,
+      "cols": 7,
+      "table": "expenses",
+      "panel_spans": 2
+     }
+    ]
+   },
+   "engine_diffs": [
+    {
+     "old": [
+      "n0001",
+      0
+     ],
+     "new": [
+      "n0001",
+      0
+     ],
+     "status": "COMPLETE",
+     "has_header": true
+    }
+   ]
+  },
+  "L3": {
+   "gold_tables": [
+    [
+     "expenses",
+     "expenses"
+    ]
+   ],
+   "gold_pairs_found_nonrefused": 1,
+   "gold_pairs_total": 1,
+   "predicted_nonrefused_pairs": [
+    [
+     "expenses",
+     "expenses"
+    ]
+   ],
+   "engine_status": {
+    "COMPLETE": 1
+   },
+   "has_header_false": 0,
+   "n_diffs": 1,
+   "header_audit": {
+    "eats_first_body_row": 0,
+    "header_row_kept_as_body": 0,
+    "ok": 1,
+    "unknown": 0
+   }
+  },
+  "L4_rows": {
+   "tp": 11,
+   "fp": 4,
+   "fn": 2,
+   "precision": 0.7333333333333333,
+   "recall": 0.8461538461538461,
+   "f1": 0.7857142857142857
+  },
+  "L5_cols": {
+   "tp": 7,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "FN_by_layer": {
+   "L4": 8
+  },
+  "FP_by_layer": {
+   "L4": 17
+  },
+  "FN_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "cost"
+     ],
+     "new_addr": [
+      "expenses",
+      "r01",
+      "cost"
+     ],
+     "old": "",
+     "new": "3.200.000",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.3333333333333333,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "qty"
+     ],
+     "new_addr": [
+      "expenses",
+      "r01",
+      "qty"
+     ],
+     "old": "",
+     "new": "4",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.3333333333333333,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "total"
+     ],
+     "new_addr": [
+      "expenses",
+      "r01",
+      "total"
+     ],
+     "old": "",
+     "new": "12.800.000",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.3333333333333333,
+     "row_shared_tokens": 3,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "unit"
+     ],
+     "new_addr": [
+      "expenses",
+      "r01",
+      "unit"
+     ],
+     "old": "[Chuyến]",
+     "new": "[Lượt]",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.3333333333333333,
+     "row_shared_tokens": 3,
+     "blank_side": null,
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "cost"
+     ],
+     "new_addr": [
+      "expenses",
+      "r02",
+      "cost"
+     ],
+     "old": "",
+     "new": "150.000",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 5,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "qty"
+     ],
+     "new_addr": [
+      "expenses",
+      "r02",
+      "qty"
+     ],
+     "old": "",
+     "new": "6",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 5,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "total"
+     ],
+     "new_addr": [
+      "expenses",
+      "r02",
+      "total"
+     ],
+     "old": "",
+     "new": "900.000",
+     "kind": "numeric",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 5,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "unit"
+     ],
+     "new_addr": [
+      "expenses",
+      "r02",
+      "unit"
+     ],
+     "old": "",
+     "new": "[Tháng]",
+     "kind": "text",
+     "kind4": "old/new row reported but paired differently or one-sided: one-sided; one-sided",
+     "layer": "L4",
+     "reason": "row pair not predicted (old/new row reported but paired differently or one-sided: one-sided; one-sided)",
+     "continuation_row": false,
+     "row_jaccard": 0.5,
+     "row_shared_tokens": 5,
+     "blank_side": "old",
+     "page": {
+      "old": 1,
+      "new": 1
+     }
+    }
+   ]
+  },
+  "FP_examples": {
+   "L4": [
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "2",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('expenses', 'r01'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "[Chuyến bay]",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('expenses', 'r01'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r01",
+      "unit"
+     ],
+     "new_addr": null,
+     "old": "[Chuyến]",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('expenses', 'r01'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "id"
+     ],
+     "new_addr": null,
+     "old": "3",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('expenses', 'r02'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": [
+      "expenses",
+      "r02",
+      "item"
+     ],
+     "new_addr": null,
+     "old": "[Chi phí liên lạc]",
+     "new": null,
+     "kind": "deleted",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (('expenses', 'r02'), None) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "cost"
+     ],
+     "old": null,
+     "new": "3.200.000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "id"
+     ],
+     "old": null,
+     "new": "2",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "item"
+     ],
+     "old": null,
+     "new": "[Chuyến bay]",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "qty"
+     ],
+     "old": null,
+     "new": "4",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "total"
+     ],
+     "old": null,
+     "new": "12.800.000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r01",
+      "unit"
+     ],
+     "old": null,
+     "new": "[Lượt]",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r01')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "cost"
+     ],
+     "old": null,
+     "new": "150.000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "id"
+     ],
+     "old": null,
+     "new": "3",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "item"
+     ],
+     "old": null,
+     "new": "[Chi phí liên lạc]",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "qty"
+     ],
+     "old": null,
+     "new": "6",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "total"
+     ],
+     "old": null,
+     "new": "900.000",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    },
+    {
+     "old_addr": null,
+     "new_addr": [
+      "expenses",
+      "r02",
+      "unit"
+     ],
+     "old": null,
+     "new": "[Tháng]",
+     "kind": "added",
+     "kind4": "row reported one-sided (add/delete) but oracle pairs it",
+     "layer": "L4",
+     "reason": "row pair (None, ('expenses', 'r02')) not in oracle row mapping (row reported one-sided (add/delete) but oracle pairs it)"
+    }
+   ]
+  },
+  "gold_changes": 46,
+  "gold_composition": {
+   "total": 46,
+   "in_place_edit": 12,
+   "in_place_blank_fill_or_clear": 9,
+   "in_added_or_deleted_column": 3,
+   "in_added_or_deleted_row": 31
+  }
+ }
+]
