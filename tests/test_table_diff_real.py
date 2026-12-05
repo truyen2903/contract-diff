@@ -11,7 +11,12 @@ from test_table_diff_blitz import _compare, _pdf_page
 
 
 def _truth(pair):
-    return run_eval.load_truth(next((run_eval.ROOT / "ground_truth").glob(f"{pair}-*.json")))
+    # Fixtures derived from third-party public tender documents are not redistributed in this branch (licence not
+    # established); the tests that need them skip with a reason. All assertions are unchanged.
+    found = next((run_eval.ROOT / "ground_truth").glob(f"{pair}-*.json"), None)
+    if found is None:
+        pytest.skip(f"fixture for pair {pair} is not redistributed (derived from third-party public documents)")
+    return run_eval.load_truth(found)
 
 
 def _compare_fixture(pair):
