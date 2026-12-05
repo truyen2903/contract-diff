@@ -111,6 +111,13 @@ def compare_pdf_files(old_path, new_path, max_pages, max_text_chars):
     return old_pages, new_pages, changes
 
 
+def _structured_json_upper_bound(result: dict, raw_json_bytes: int) -> int:
+    """Upper bound for callers comparing raw and validated JSON byte sizes."""
+    from app.schemas.alignment import serialize_structured_response
+
+    return max(raw_json_bytes, len(serialize_structured_response(result)))
+
+
 def check_compact_size(result):
     # Include the same envelope and default pickle protocol used by the multiprocessing pipe.
     if len(pickle.dumps(("ok", result))) > config.MAX_COMPACT_BYTES:
@@ -157,7 +164,9 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
                 error.side = side
                 raise
             raise
-    result = build_result(*trees)
+    # Use the shared extraction clock for automatic tiers and reserve time for
+    # response serialization and IPC before the outer worker timeout.
+    result = build_result(*trees, tier_deadline=deadline - 3.0)
     check_compact_size(result)
     return result
 

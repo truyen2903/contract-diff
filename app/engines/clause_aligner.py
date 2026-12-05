@@ -84,7 +84,9 @@ def prepare(nodes, side):
         offset, warning = body_start(node["own_text"], node["number_label"])
         body = node["own_text"][offset:]
         own_key = content_key(body)
-        by_id[key] = {**node, "key": own_key, "own_key": own_key, "body_offset": offset, "body_warning": warning,
+        own_key_lower = own_key.lower()
+        by_id[key] = {**node, "key": own_key, "own_key": own_key, "own_key_lower": own_key_lower,
+                      "key_lower": own_key_lower, "body_offset": offset, "body_warning": warning,
                       "tokens": [t["text"] for t in tokenize_with_spans(body)]}
     for key, node in by_id.items():
         if node["children"] != children.get(key, []):
@@ -97,6 +99,7 @@ def prepare(nodes, side):
             parts = (node["key"], *(by_id[c]["key"] for c in node["children"]))
             node["anchor_key"] = parts
             node["key"] = content_key(" ".join(parts))
+            node["key_lower"] = node["key"].lower()
     return by_id
 
 
@@ -153,6 +156,23 @@ def _push_top3(store: dict[str, list[float]], key: str, value: float) -> None:
     arr.sort(reverse=True)
     if len(arr) > 3:
         arr.pop()
+
+
+def _push_top2(store: dict[str, list[float]], key: str, value: float) -> None:
+    arr = store.get(key)
+    if arr is None:
+        store[key] = [value]
+    elif len(arr) == 1:
+        if value >= arr[0]:
+            arr.insert(0, value)
+        else:
+            arr.append(value)
+    elif value > arr[1]:
+        if value >= arr[0]:
+            arr[1] = arr[0]
+            arr[0] = value
+        else:
+            arr[1] = value
 
 
 def _rare_term_bounds(left_ids, right_ids, old_vecs, new_vecs):
@@ -251,12 +271,12 @@ def prune_candidate_pairs(
     num_right = len(right_ids)
     right_order = {v: j for j, v in enumerate(right_ids)}
     survivors: list[tuple[str, str]] = []
-    cand_by_key: dict[str, set[str]] = {}
+    cand_by_key: dict[str, list[str]] = {}
     for u in left_ids:
         key_u, w_u, c_u = old_vecs[u]
-        cached_cand = cand_by_key.get(key_u)
-        if cached_cand is not None:
-            cand_u = cached_cand
+        cached_ordered = cand_by_key.get(key_u)
+        if cached_ordered is not None:
+            ordered = cached_ordered
         else:
             cand_u = set(right_by_key.get(key_u, ()))
             if len(cand_u) < num_right:
@@ -323,11 +343,14 @@ def prune_candidate_pairs(
                     plist = postings_c[c_items[k_idx][1]]
                     budget.charge("index_postings", len(plist), stage)
                     cand_u.update(plist)
+            ordered = right_ids if len(cand_u) == num_right else sorted(cand_u, key=right_order.__getitem__)
             if len(left_by_key[key_u]) > 1:
-                cand_by_key[key_u] = cand_u
+                cand_by_key[key_u] = ordered
 
-        ordered = right_ids if len(cand_u) == num_right else sorted(cand_u, key=right_order.__getitem__)
-        survivors.extend((u, v) for v in ordered if (u, v) not in skip)
+        if skip:
+            survivors.extend((u, v) for v in ordered if (u, v) not in skip)
+        else:
+            survivors.extend((u, v) for v in ordered)
     return survivors
 
 
@@ -336,7 +359,7 @@ class MatchingLevel:
 
     def __init__(self, old, new, config, budget, observe=None, *,
                  leaf_cache=None, all_old=None, all_new=None,
-                 enable_pruning=True, enable_e5=True):
+                 enable_pruning=True, enable_e5=True, enable_retained_skip=True):
         self.old, self.new = old, new
         self.config, self.budget = config, budget
         self.observe = observe
@@ -345,6 +368,7 @@ class MatchingLevel:
         self.all_new = all_new if all_new is not None else new
         self.enable_pruning = enable_pruning
         self.enable_e5 = enable_e5
+        self.enable_retained_skip = enable_retained_skip
         self.old_keys, self.new_keys = list(old), list(new)
         self.left_counts = Counter(n["key"] for n in old.values())
         self.right_counts = Counter(n["key"] for n in new.values())
@@ -378,7 +402,7 @@ class MatchingLevel:
         if cache is not None and cache_key in cache["leaves"]:
             return cache["leaves"][cache_key]
         self.budget.charge("score_work", 4 * len(own_key), "vectorization")
-        lowered = content_key(own_key).lower()
+        lowered = node["own_key_lower"] if "own_key_lower" in node else content_key(own_key).lower()
         w_cnt, first_w, last_w = word_features_and_edges(lowered)
         c_cnt = char_features(lowered)
         entry = (w_cnt, first_w, last_w, c_cnt)
@@ -406,7 +430,7 @@ class MatchingLevel:
         # M6-1 single-pass bit-exact subtree vectorization: charge each leaf body once.
         keys, w_counts, c_counts = [], [], []
         for side, nid, node in both_items:
-            keys.append(content_key(node["key"]).lower())
+            keys.append(node["key_lower"] if "key_lower" in node else content_key(node["key"]).lower())
             children = node.get("children") or []
             all_side = self.all_old if side == "old" else self.all_new
             w_cnt, first, last, c_cnt = self._get_leaf_features(side, nid, node)
@@ -687,8 +711,14 @@ class MatchingLevel:
         blocked_candidates = None
         if use_pruning:
             # Preflight dense equal-key check before vectorization only when huge duplicate sets exist
-            left_by_raw = Counter(self.old[u]["key"].lower() for u in left)
-            right_by_raw = Counter(self.new[v]["key"].lower() for v in right)
+            left_by_raw = Counter(
+                self.old[u]["key_lower"] if "key_lower" in self.old[u] else self.old[u]["key"].lower()
+                for u in left
+            )
+            right_by_raw = Counter(
+                self.new[v]["key_lower"] if "key_lower" in self.new[v] else self.new[v]["key"].lower()
+                for v in right
+            )
             raw_eq = sum(c * right_by_raw[k] for k, c in left_by_raw.items() if k in right_by_raw)
             if raw_eq > self.budget.max_pairs - self.budget.used.get("pairs", 0):
                 self.budget.charge("pairs", raw_eq, stage)
@@ -972,6 +1002,76 @@ class MatchingLevel:
                 (u, v) for u in left_ids for v in right_ids
                 if not (v in self.scores[u] and self.scores[u][v][3] == ORPHAN)
             ]
+        if (
+            use_pruning
+            and self.enable_e5
+            and self.enable_retained_skip
+            and uncached
+            and self.observe is None
+            and title_similarity is _ORIG_TITLE_SIMILARITY
+        ):
+            partner_u = {u: m[0] for u, m in self.matches.items()}
+            partner_v = {v: u for u, v in partner_u.items()}
+            left_set = set(left_ids)
+            right_set = set(right_ids)
+            top2_u: dict[str, list[float]] = {}
+            top2_v: dict[str, list[float]] = {}
+            for u in left_ids:
+                pu = partner_u.get(u)
+                for other, (sc, elig, _, stg) in self.scores[u].items():
+                    if elig and other != pu and (other not in right_set or stg == ORPHAN):
+                        _push_top2(top2_u, u, sc)
+            for v in right_ids:
+                pv = partner_v.get(v)
+                for other, (sc, elig, _, stg) in self.reverse[v].items():
+                    if elig and other != pv and (other not in left_set or stg == ORPHAN):
+                        _push_top2(top2_v, v, sc)
+            unmatched_floor = cfg["tau_orphan"] - cfg["delta_margin"]
+            floor_lex = cfg["tau_lex_floor"]
+            tau_orphan = cfg["tau_orphan"]
+            old_vecs, new_vecs = self.vectors
+            repeated_left, repeated_right = self._repeated_keys
+            for u, v in uncached:
+                tu = top2_u.get(u)
+                tv = top2_v.get(v)
+                cu = (tu[1] if tu and len(tu) >= 2 else 0.0) if u in partner_u else max(
+                    unmatched_floor, tu[1] if tu and len(tu) >= 2 else 0.0,
+                )
+                cv = (tv[1] if tv and len(tv) >= 2 else 0.0) if v in partner_v else max(
+                    unmatched_floor, tv[1] if tv and len(tv) >= 2 else 0.0,
+                )
+                cutoff = cu if cu < cv else cv
+                if (
+                    cutoff > 0.40 + _PRUNE_EPS
+                    and v not in self.scores[u]
+                    and (u, v) not in self.similarities
+                    and not self.old[u]["title"]
+                    and not self.new[v]["title"]
+                ):
+                    x, y = old_vecs[u], new_vecs[v]
+                    if x[0] != y[0] and x[0] not in repeated_left and y[0] not in repeated_right:
+                        work = min(len(x[2]), len(y[2])) + min(len(x[1]), len(y[1]))
+                        self.budget.charge("score_work", work, ORPHAN)
+                        word_cos = cosine(x[1], y[1])
+                        if 0.60 * word_cos + 0.40 + _PRUNE_EPS < cutoff:
+                            continue
+                        lex = 0.60 * word_cos + 0.40 * cosine(x[2], y[2])
+                        self.similarities[(u, v)] = (lex, None)
+                        elig = lex >= floor_lex
+                        entry = (lex, elig, tau_orphan, ORPHAN)
+                        self.scores[u][v] = self.reverse[v][u] = entry
+                        if elig:
+                            _push_top2(top2_u, u, lex)
+                            _push_top2(top2_v, v, lex)
+                        continue
+                score, lex = self.score(u, v, None, ORPHAN)
+                elig = lex >= floor_lex
+                entry = (score, elig, tau_orphan, ORPHAN)
+                self.scores[u][v] = self.reverse[v][u] = entry
+                if elig:
+                    _push_top2(top2_u, u, score)
+                    _push_top2(top2_v, v, score)
+            return
         for u, v in uncached:
             score, lex = self.score(u, v, None, ORPHAN)
             entry = (score, lex >= cfg["tau_lex_floor"], cfg["tau_orphan"], ORPHAN)
@@ -1156,7 +1256,7 @@ class MatchingLevel:
 
 
 def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None,
-                    enable_pruning=True, enable_e5=True):
+                    enable_pruning=True, enable_e5=True, enable_retained_skip=True):
     config = {**ALIGNMENT_CONFIG, **(config or {})}
     validate_config(config)
     budget = budget or AlignmentBudget()
@@ -1170,6 +1270,7 @@ def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=N
             config, budget, observe,
             leaf_cache=leaf_cache, all_old=old, all_new=new,
             enable_pruning=enable_pruning, enable_e5=enable_e5,
+            enable_retained_skip=enable_retained_skip,
         )
     articles, clauses = levels["ARTICLE"], levels["CLAUSE"]
     articles.assign(articles.old_keys, articles.new_keys, ARTICLE)

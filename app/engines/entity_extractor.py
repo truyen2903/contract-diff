@@ -487,19 +487,25 @@ def extract_entities(
     node,
     parent=None,
     *,
-    max_entities=config.MAX_B3_ENTITIES_PER_NODE,
+    max_entities=None,
     parent_modalities=None,
     exclude_spans=None,
     include_extensions=True,
     required_named_targets=(),
+    _premasked_text: str | None = None,
 ):
     """Extract explicit entities and optional inherited modality evidence.
 
     Returned values are plain dictionaries so the worker can serialize them before
     the parent process performs strict schema validation.
     """
+    if max_entities is None:
+        max_entities = config.MAX_B3_ENTITIES_PER_NODE
     raw_text_full = node.get("own_text", "")
-    text = _mask_excluded_spans(raw_text_full, exclude_spans) if exclude_spans else raw_text_full
+    if _premasked_text is not None:
+        text = _premasked_text
+    else:
+        text = _mask_excluded_spans(raw_text_full, exclude_spans) if exclude_spans else raw_text_full
     entities = []
     claimed = []
     identifier_spans = list(_contact_identifier_spans(text))

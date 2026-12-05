@@ -6,6 +6,7 @@ import re
 
 from app.core import config
 from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, AlignmentResultTooLargeError
+from app.engines.budget_tier import has_automatic_budget_raise, resolve_alignment_budget_kwargs
 from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.diff_router import detect_paragraph_moves, route_stage1
@@ -365,17 +366,20 @@ def _with_changed_neighbors(nodes, changed_ids):
     return nearby
 
 
-def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
+def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _precomputed_renumbered=None):
     """Run the bounded B3 stage after B2 local diff and before result aggregation."""
-    # Pre-populate structural change_types so F-07.3 sees ALL renumbered rows (incl. MODIFIED/MOVED!).
-    for row in records:
-        old_node = old.get(row.get("old_node_id"))
-        new_node = new.get(row.get("new_node_id"))
-        ct, lc = _compute_change_types(row, old_node, new_node, body_format_only=False)
-        row["change_types"] = ct
-        row["label_change"] = lc
-    old_headings, new_headings = {}, {}
-    renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_headings, new_headings))
+    if _precomputed_renumbered is not None:
+        renumbered_targets, old_headings, new_headings = _precomputed_renumbered
+    else:
+        # Pre-populate structural change_types so F-07.3 sees ALL renumbered rows (incl. MODIFIED/MOVED!).
+        for row in records:
+            old_node = old.get(row.get("old_node_id"))
+            new_node = new.get(row.get("new_node_id"))
+            ct, lc = _compute_change_types(row, old_node, new_node, body_format_only=False)
+            row["change_types"] = ct
+            row["label_change"] = lc
+        old_headings, new_headings = {}, {}
+        renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_headings, new_headings))
     required_named_targets = renumbered_targets.keys() | renumbered_targets.values()
     new_renumbered_headings = {label for labels in new_headings.values() for label in labels}
     changed_rows = [row for row in records if row["category"] != "UNCHANGED" or row["change_types"]]
@@ -438,10 +442,12 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["old_entities"] = extract_entities(
                 old_node,
                 old_parent,
+                max_entities=budget.max_b3_entities_per_node,
                 parent_modalities=_cached_parent_modalities(old_parent_modalities, old_parent),
                 exclude_spans=ex_old or None,
                 include_extensions=row["old_node_id"] in old_near_changes,
                 required_named_targets=required_named_targets,
+                _premasked_text=old_scan,
             )
         if new_node:
             new_scan = _mask_excluded_spans(new_node["own_text"], ex_new) if ex_new else new_node["own_text"]
@@ -450,10 +456,12 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["new_entities"] = extract_entities(
                 new_node,
                 new_parent,
+                max_entities=budget.max_b3_entities_per_node,
                 parent_modalities=_cached_parent_modalities(new_parent_modalities, new_parent),
                 exclude_spans=ex_new or None,
                 include_extensions=row["new_node_id"] in new_near_changes,
                 required_named_targets=required_named_targets,
+                _premasked_text=new_scan,
             )
         budget.charge("b3_entities", len(row["old_entities"]) + len(row["new_entities"]), "B3 extraction")
         if row["category"] in ("UNCHANGED", "RENUMBERED"):
@@ -595,25 +603,42 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["review_priority"] = max_priority(row["review_priority"], "HIGH")
 
 
-def build_result(old, new, *, alignment_config=None, budget=None, force_full_structured=False, diff_max_gap_steps=None):
+_ORIG_ADD_SEMANTIC_ENTITIES = add_semantic_entities
+
+
+def build_result(
+    old, new, *, alignment_config=None, budget=None, force_full_structured=False,
+    diff_max_gap_steps=None, tier_deadline=None,
+):
     cfg = {**ALIGNMENT_CONFIG, **(alignment_config or {})}
-    budget = budget or AlignmentBudget()
+    if budget is None:
+        overrides = resolve_alignment_budget_kwargs(old, new)
+        budget = AlignmentBudget(**overrides)
+        if tier_deadline is not None and has_automatic_budget_raise(overrides):
+            budget.deadline = tier_deadline
+    budget.check_deadline()
     stage1_decision, shortcut_records = route_stage1(old, new, force_full_structured=force_full_structured)
     if shortcut_records is not None:
         records = shortcut_records
     else:
         records = align_documents(old["nodes"], new["nodes"], cfg, budget)
+    budget.check_deadline()
     a, b = compact_document(old, "old"), compact_document(new, "new")
     old_nodes, new_nodes = {n["node_id"]: n for n in a["nodes"]}, {n["node_id"]: n for n in b["nodes"]}
 
-    # Precompute renumbered targets for M8 step (f) cross-reference risk on unchanged table lines (Case A).
+    # Precompute renumbered targets for M8 step (f) cross-reference risk on unchanged table lines (Case A)
+    # and reuse in B3 add_semantic_entities (avoiding duplicate full-document heading regex + NFC scans).
     for row in records:
         ct, lc = _compute_change_types(
             row, old_nodes.get(row.get("old_node_id")), new_nodes.get(row.get("new_node_id")), body_format_only=False,
         )
         row["change_types"] = ct
         row["label_change"] = lc
-    pre_renumbered_targets = _build_renumbered_targets(records, old_nodes, new_nodes)
+    pre_old_headings, pre_new_headings = {}, {}
+    pre_renumbered_targets = _build_renumbered_targets(
+        records, old_nodes, new_nodes, heading_nodes=(pre_old_headings, pre_new_headings),
+    )
+    pre_renumbered_bundle = (pre_renumbered_targets, pre_old_headings, pre_new_headings)
 
     # M8: Evaluate structured table diffs on paired grids (isolated table_cells / table_entities budget).
     routing_decisions = [stage1_decision]
@@ -625,6 +650,7 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     row_table_info, table_relations, table_decisions, table_limitations = evaluate_table_diffs(
         records, old_nodes, new_nodes, pre_renumbered_targets, budget,
     )
+    budget.check_deadline()
     relations.extend(table_relations)
     routing_decisions.extend(table_decisions)
     limitations.extend(table_limitations)
@@ -649,11 +675,20 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
     semantic_stage = {"status": "COMPLETE", "error": None}
     try:
+        extra_sem_kw = (
+            {"_precomputed_renumbered": pre_renumbered_bundle}
+            if add_semantic_entities is _ORIG_ADD_SEMANTIC_ENTITIES
+            else {}
+        )
         if row_table_info:
-            add_semantic_entities(semantic_records, old_nodes, new_nodes, budget, row_table_info=row_table_info)
+            add_semantic_entities(
+                semantic_records, old_nodes, new_nodes, budget,
+                row_table_info=row_table_info, **extra_sem_kw,
+            )
         else:
-            add_semantic_entities(semantic_records, old_nodes, new_nodes, budget)
+            add_semantic_entities(semantic_records, old_nodes, new_nodes, budget, **extra_sem_kw)
     except (AlignmentBudgetError, AlignmentResultTooLargeError) as error:
+        budget.check_deadline()
         semantic_stage = {"status": "INCOMPLETE_BUDGET", "error": {"error_code": error.code, "detail": str(error)}}
         limitations.append("SEMANTIC_ANALYSIS_INCOMPLETE")
         routing_decisions.append({
@@ -683,6 +718,7 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
     else:
         _populate_structural_evidence(semantic_records, old_nodes, new_nodes, semantic_complete=True)
         records = semantic_records
+    budget.check_deadline()
 
     # Stage 2: Wrap-invariant PARAGRAPH_MOVE detection (M5 §3)
     old_parents_with_children = {n["node_id"] for n in old["nodes"] if n.get("children")}
@@ -716,9 +752,11 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
         relations.extend(s3_relations)
         routing_decisions.extend(s3_decisions)
         limitations.extend(s3_limitations)
+        budget.check_deadline()
 
     if shortcut_records is None and semantic_stage["status"] == "COMPLETE":
         detect_moved_text(records, old_nodes, new_nodes)
+    budget.check_deadline()
 
     warnings = sorted(
         {w for row in records for w in row["warnings"]}

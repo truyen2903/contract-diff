@@ -7,6 +7,7 @@ Worker con import module này khi khởi động nên không import thư viện 
 import ctypes
 import faulthandler
 import json
+import logging
 import multiprocessing
 import multiprocessing.connection
 import os
@@ -263,6 +264,11 @@ def worker_main(connection, job_path, timeout, ready_conn=None, as_limit_bytes=N
     try:
         with open(job_path, "rb") as job_file:
             job, args = pickle.load(job_file)
+        # Spawned workers do not inherit the API's logging configuration.
+        tier_log = logging.getLogger("app.engines.budget_tier")
+        if not tier_log.hasHandlers():
+            tier_log.addHandler(logging.StreamHandler())
+            tier_log.setLevel(logging.INFO)
         result = ("ok", job(*args))
     except MemoryError:
         result = ("invalid", PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý"))

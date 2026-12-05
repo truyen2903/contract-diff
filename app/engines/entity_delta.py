@@ -210,6 +210,9 @@ def _hungarian_min_int(cost: list[list[int]]) -> list[tuple[int, int]]:
     return out
 
 
+_MAX_SUBPROBLEM_CELLS = 1_024
+
+
 def _symmetric_optimal_pairs(
     left_idxs: list[int],
     right_idxs: list[int],
@@ -221,6 +224,10 @@ def _symmetric_optimal_pairs(
     if not left_idxs or not right_idxs:
         return []
     m, n = len(left_idxs), len(right_idxs)
+    if m == 1 and n == 1:
+        return [(left_idxs[0], right_idxs[0])]
+    if m * n > _MAX_SUBPROBLEM_CELLS:
+        raise AlignmentResultTooLargeError("B3 entity pairing limit exceeded")
     swapped = m > n
     rows_idx = right_idxs if swapped else left_idxs
     cols_idx = left_idxs if swapped else right_idxs
@@ -272,9 +279,11 @@ def _symmetric_optimal_pairs(
     return pairs
 
 
-def pair_entities(old_entities, new_entities, changes, *, max_candidates=config.MAX_B3_PAIR_CANDIDATES,
+def pair_entities(old_entities, new_entities, changes, *, max_candidates=None,
                   bodies=None):
     """Pair entities with reversal-invariant exact cancellation and changed-span matching (M9 F-20)."""
+    if max_candidates is None:
+        max_candidates = config.MAX_B3_PAIR_CANDIDATES
     old = [e for e in old_entities if e.get("evidence_scope") != "INHERITED"]
     new = [e for e in new_entities if e.get("evidence_scope") != "INHERITED"]
     if not changes:

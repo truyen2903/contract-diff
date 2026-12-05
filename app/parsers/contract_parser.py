@@ -1540,7 +1540,8 @@ def _join_pdf_table_panels(
 
     def append_panel(previous, grid, depth, mapping=None):
         extra = (previous["col_count"] - grid["col_count"]) * len(grid["rows"])
-        if cell_budget is not None and cell_budget["used"] + extra > config.MAX_PARSE_TABLE_CELLS:
+        cell_limit = cell_budget.get("limit", config.MAX_PARSE_TABLE_CELLS) if cell_budget is not None else config.MAX_PARSE_TABLE_CELLS
+        if cell_budget is not None and cell_budget["used"] + extra > cell_limit:
             return False
         if extra and cell_budget is not None:
             cell_budget["used"] += extra
@@ -1752,11 +1753,12 @@ def _detect_table_grids(
     accepted: list[dict] = []
     extra_warnings: list[str] = []
     prev_end = 0
+    cell_limit = cell_budget.get("limit", config.MAX_PARSE_TABLE_CELLS) if cell_budget is not None else config.MAX_PARSE_TABLE_CELLS
     for grid in candidates:
         if grid["span"]["start"] < prev_end:
             continue
         grid_cells = len(grid["rows"]) * grid["col_count"]
-        if cell_budget is not None and cell_budget["used"] + grid_cells > config.MAX_PARSE_TABLE_CELLS:
+        if cell_budget is not None and cell_budget["used"] + grid_cells > cell_limit:
             cell_budget["skipped"] = cell_budget.get("skipped", 0) + 1
             for w in ("TABLE_GRID_TOO_LARGE", "TABLE_REQUIRES_MANUAL_REVIEW"):
                 if w not in extra_warnings:
@@ -1951,9 +1953,12 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
                 page_heights.setdefault(line["page_number"], []).append(h)
     page_median_heights = {p: median(hs) for p, hs in page_heights.items() if hs}
 
+    from app.engines.budget_tier import resolve_parse_table_cell_budget
+
     page_warnings = {page["page_number"]: page["warnings"] for page in layout["page_warnings"]}
     nodes_by_id = {node["node_id"]: node for node in nodes}
-    cell_budget = {"used": 0, "skipped": 0}
+    cell_limit = resolve_parse_table_cell_budget(layout["source_type"], layout["page_count"], content)
+    cell_budget = {"used": 0, "skipped": 0, "limit": cell_limit}
     result_nodes = [
         finalize_node(
             node, nodes_by_id, layout["source_type"], page_warnings,

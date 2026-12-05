@@ -659,7 +659,7 @@ def _compute_production_unpaired_p_base(
             else []
         )
         try:
-            deltas = pair_entities(ents, [], del_ops)
+            deltas = pair_entities(ents, [], del_ops, max_candidates=budget.max_b3_pair_candidates)
         except (AlignmentBudgetError, AlignmentResultTooLargeError):
             return "CRITICAL"
         res = classify_pair("DELETED", node["node_type"], None, [], deltas, ents, [])
@@ -677,7 +677,7 @@ def _compute_production_unpaired_p_base(
             else []
         )
         try:
-            deltas = pair_entities([], ents, add_ops)
+            deltas = pair_entities([], ents, add_ops, max_candidates=budget.max_b3_pair_candidates)
         except (AlignmentBudgetError, AlignmentResultTooLargeError):
             return "CRITICAL"
         res = classify_pair("ADDED", node["node_type"], None, [], deltas, [], ents)
@@ -722,7 +722,7 @@ def _compute_net_p_sem(
             ce = max(cs, ent["char_end"] - m["body_offset"] + m["concat_start"])
             proj_new.append({**ent, "char_start": cs, "char_end": ce})
     try:
-        deltas = pair_entities(proj_old, proj_new, opcodes)
+        deltas = pair_entities(proj_old, proj_new, opcodes, max_candidates=budget.max_b3_pair_candidates)
     except (AlignmentBudgetError, AlignmentResultTooLargeError):
         return "CRITICAL"
     primary_type = old_nodes[left_ids[0]]["node_type"]
@@ -900,7 +900,7 @@ def _recompute_pair_semantics_for_recovery(
 
     old_ents = list(old_row_prev.get("old_entities", []))
     new_ents = list(new_row_prev.get("new_entities", []))
-    deltas = pair_entities(old_ents, new_ents, changes)
+    deltas = pair_entities(old_ents, new_ents, changes, max_candidates=budget.max_b3_pair_candidates)
 
     warnings = list(row.get("warnings", []))
     if "AMBIGUOUS_CLAUSE_ALIGNMENT" not in warnings:
