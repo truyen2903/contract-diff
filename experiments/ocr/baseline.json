@@ -1,0 +1,4760 @@
+{
+  "module": "experiments.ocr.baseline",
+  "corpora": {
+    "synthetic": {
+      "summary": {
+        "coordinate_iou": {
+          "numerator": 831.374693952398,
+          "denominator": 975,
+          "value": 0.8526919937973313
+        },
+        "coordinate_iou_at_0_5": {
+          "numerator": 891,
+          "denominator": 975,
+          "value": 0.9138461538461539
+        },
+        "cer": {
+          "numerator": 876,
+          "denominator": 5389,
+          "value": 0.16255334941547597
+        },
+        "wer": {
+          "numerator": 196,
+          "denominator": 975,
+          "value": 0.20102564102564102
+        },
+        "critical": {
+          "number": {
+            "numerator": 80,
+            "denominator": 100,
+            "value": 0.8,
+            "unexpected": 8
+          },
+          "money": {
+            "numerator": 22,
+            "denominator": 43,
+            "value": 0.5116279069767442,
+            "unexpected": 0
+          },
+          "date": {
+            "numerator": 27,
+            "denominator": 32,
+            "value": 0.84375,
+            "unexpected": 1
+          },
+          "percent": {
+            "numerator": 25,
+            "denominator": 31,
+            "value": 0.8064516129032258,
+            "unexpected": 0
+          },
+          "negation": {
+            "numerator": 55,
+            "denominator": 65,
+            "value": 0.8461538461538461,
+            "unexpected": 0
+          }
+        },
+        "tables": {
+          "cell": {
+            "numerator": 26,
+            "denominator": 32,
+            "value": 0.8125
+          },
+          "row_structure": {
+            "numerator": 5,
+            "denominator": 8,
+            "value": 0.625
+          },
+          "column_structure": {
+            "numerator": 7,
+            "denominator": 8,
+            "value": 0.875
+          }
+        },
+        "critical_error_count": 71,
+        "silent_errors": 71,
+        "silent_by_kind": {
+          "number": 28,
+          "money": 21,
+          "date": 6,
+          "percent": 6,
+          "negation": 10
+        },
+        "documents": 12,
+        "pages": 13,
+        "cli_failures": 0,
+        "schema_issues": 0,
+        "total_wall_s": 11.046555344000012,
+        "max_measured_rss_mib": 84.57421875
+      },
+      "documents": [
+        {
+          "document": "english-adversarial.pdf",
+          "sha256": "6da06af4dc823ea35e2ba2a52a54ff51c0633fb1963d2cade3cd3429d3fa0194",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6462387230000104,
+            "peak_rss_mib": 73.73046875,
+            "reported": {
+              "timing_s": 0.5776428030000034,
+              "peak_rss_mb": 73.73046875
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-adversarial",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 105,
+                "skew": 1.1,
+                "blur": 0.7,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": true
+              },
+              "warnings": [],
+              "characters": [
+                1,
+                349
+              ],
+              "words": [
+                1,
+                63
+              ],
+              "critical": {
+                "number": {
+                  "correct": 4,
+                  "total": 4,
+                  "unexpected": 1
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 1,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 3,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "11",
+                      "bbox": [
+                        206.64,
+                        246.6,
+                        217.07999999999998,
+                        257.03999999999996
+                      ],
+                      "source": "OCR",
+                      "conf": 94.218033,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "11",
+                          "conf": 94.218033,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "11",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    }
+                  ],
+                  "page_text": "11",
+                  "bbox": [
+                    206.64,
+                    246.6,
+                    217.07999999999998,
+                    257.03999999999996
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                56.88655795942548,
+                63
+              ],
+              "coordinate_iou_at_0_5": [
+                61,
+                63
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "english-bordered-table.pdf",
+          "sha256": "fa574d8b8533d937ad9c87fc06ccf326587c21054616a09588a275b875e6bee9",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.7250623140000698,
+            "peak_rss_mib": 74.09765625,
+            "reported": {
+              "timing_s": 0.661104307999949,
+              "peak_rss_mb": 74.09765625
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-bordered-table",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "bordered",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                0,
+                556
+              ],
+              "words": [
+                0,
+                86
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 6,
+                  "total": 6,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 4,
+                  "total": 4,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [],
+              "coordinate_iou": [
+                82.97147732296979,
+                86
+              ],
+              "coordinate_iou_at_0_5": [
+                86,
+                86
+              ],
+              "tables": {
+                "cell": [
+                  16,
+                  16
+                ],
+                "row_structure": [
+                  4,
+                  4
+                ],
+                "column_structure": [
+                  4,
+                  4
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "english-clean.pdf",
+          "sha256": "8c09fdf3891dec87b9e38586ecc1725aedcf7dad416934deaf6a79b847949fd3",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6302580159999707,
+            "peak_rss_mib": 73.2890625,
+            "reported": {
+              "timing_s": 0.5593915680000237,
+              "peak_rss_mb": 73.2890625
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-clean",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                0,
+                429
+              ],
+              "words": [
+                0,
+                70
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 3,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [],
+              "coordinate_iou": [
+                68.88429117574051,
+                70
+              ],
+              "coordinate_iou_at_0_5": [
+                70,
+                70
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "english-low-contrast-noise.pdf",
+          "sha256": "27136d8d378e7eaf6cae01a6c1702fda31584541cf3d12330199abc7ed995fd6",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 1.9866552969999702,
+            "peak_rss_mib": 84.57421875,
+            "reported": {
+              "timing_s": 1.9205192639999495,
+              "peak_rss_mb": 84.57421875
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-low-contrast-noise",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 24,
+                "contrast": [
+                  169,
+                  208
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                429,
+                429
+              ],
+              "words": [
+                70,
+                70
+              ],
+              "critical": {
+                "number": {
+                  "correct": 0,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 0,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 0,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 0,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 0,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "negation",
+                  "error": "missing",
+                  "expected": "not",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    143.28,
+                    96.84,
+                    164.52,
+                    105.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "date",
+                  "error": "missing",
+                  "expected": "01/06/2026",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    342.72,
+                    96.48,
+                    420.12,
+                    107.28
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "missing",
+                  "expected": "USD 10,001.08",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    84.96,
+                    126.72,
+                    183.96,
+                    137.88
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "missing",
+                  "expected": "0.50%",
+                  "span": [
+                    26,
+                    27
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    174.96,
+                    156.6,
+                    218.52,
+                    167.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "missing",
+                  "expected": "5.05%",
+                  "span": [
+                    31,
+                    32
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    339.48,
+                    156.6,
+                    382.68,
+                    165.96
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "missing",
+                  "expected": "No",
+                  "span": [
+                    32,
+                    33
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    38.52,
+                    186.48,
+                    56.88,
+                    196.2
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "missing",
+                  "expected": "$1,001.00",
+                  "span": [
+                    35,
+                    36
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    139.32,
+                    185.76,
+                    203.4,
+                    197.64
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "missing",
+                  "expected": "without",
+                  "span": [
+                    38,
+                    39
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    250.92,
+                    186.12,
+                    301.32,
+                    195.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "1001",
+                  "span": [
+                    42,
+                    43
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    91.08,
+                    216.72,
+                    120.96,
+                    226.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "missing",
+                  "expected": "no",
+                  "span": [
+                    45,
+                    46
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    200.16,
+                    219.24,
+                    215.28,
+                    226.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "101",
+                  "span": [
+                    48,
+                    49
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    292.32,
+                    216.72,
+                    313.92,
+                    226.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "missing",
+                  "expected": "never",
+                  "span": [
+                    54,
+                    55
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    160.56,
+                    249.12,
+                    197.28,
+                    255.96
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "missing",
+                  "expected": "$1,007.80",
+                  "span": [
+                    56,
+                    57
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    250.92,
+                    245.88,
+                    315.0,
+                    257.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "date",
+                  "error": "missing",
+                  "expected": "11/06/2026",
+                  "span": [
+                    58,
+                    59
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    356.04,
+                    246.6,
+                    432.72,
+                    257.4
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "0",
+                  "span": [
+                    63,
+                    64
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    204.48,
+                    276.48,
+                    214.92,
+                    287.64
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "1",
+                  "span": [
+                    64,
+                    65
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    221.4,
+                    276.48,
+                    231.12,
+                    287.64
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "7",
+                  "span": [
+                    65,
+                    66
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    237.24,
+                    276.48,
+                    247.32,
+                    287.64
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "8",
+                  "span": [
+                    66,
+                    67
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    253.08,
+                    276.48,
+                    263.52,
+                    287.64
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "11",
+                  "span": [
+                    67,
+                    68
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    270.0,
+                    276.48,
+                    283.32,
+                    285.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "00101",
+                  "span": [
+                    69,
+                    70
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    317.88,
+                    276.48,
+                    361.8,
+                    285.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                0,
+                70
+              ],
+              "coordinate_iou_at_0_5": [
+                0,
+                70
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "english-sideways-raster.pdf",
+          "sha256": "d40313967fff8cc051006268650b5f2c4761bdff457b26721b29d228313dbb53",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.8076606349999338,
+            "peak_rss_mib": 76.75,
+            "reported": {
+              "timing_s": 0.7448733229999789,
+              "peak_rss_mb": 76.75
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-sideways-raster",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 90,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                380,
+                429
+              ],
+              "words": [
+                70,
+                70
+              ],
+              "critical": {
+                "number": {
+                  "correct": 0,
+                  "total": 8,
+                  "unexpected": 6
+                },
+                "money": {
+                  "correct": 0,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 0,
+                  "total": 2,
+                  "unexpected": 1
+                },
+                "percent": {
+                  "correct": 0,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 0,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "negation",
+                  "error": "wrong",
+                  "expected": "not",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "evidence": [
+                    {
+                      "text": "918",
+                      "bbox": [
+                        279.0,
+                        304.92,
+                        286.2,
+                        325.08
+                      ],
+                      "source": "OCR",
+                      "conf": 85.38929,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "918",
+                          "conf": 85.38929,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "918",
+                      "location": [
+                        1,
+                        8
+                      ]
+                    }
+                  ],
+                  "page_text": "918",
+                  "bbox": [
+                    96.84,
+                    339.48,
+                    105.84,
+                    360.72
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "date",
+                  "error": "wrong",
+                  "expected": "01/06/2026",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "evidence": [
+                    {
+                      "text": "19378",
+                      "bbox": [
+                        246.23999999999998,
+                        153.35999999999999,
+                        255.95999999999998,
+                        183.95999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 81.601891,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "19378",
+                          "conf": 81.601891,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "19378",
+                      "location": [
+                        2,
+                        2
+                      ]
+                    }
+                  ],
+                  "page_text": "19378",
+                  "bbox": [
+                    96.48,
+                    83.88,
+                    107.28,
+                    161.28
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "USD 10,001.08",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "evidence": [
+                    {
+                      "text": "9Ö1e9",
+                      "bbox": [
+                        246.23999999999998,
+                        258.84,
+                        258.48,
+                        302.76
+                      ],
+                      "source": "OCR",
+                      "conf": 0.516548,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "9Ö1e9",
+                          "conf": 0.516548,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "9Ö1e9",
+                      "location": [
+                        2,
+                        4
+                      ]
+                    },
+                    {
+                      "text": "1oAou",
+                      "bbox": [
+                        249.12,
+                        307.08,
+                        255.95999999999998,
+                        343.8
+                      ],
+                      "source": "OCR",
+                      "conf": 62.830315,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1oAou",
+                          "conf": 62.830315,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1oAou",
+                      "location": [
+                        2,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "9Ö1e9 1oAou",
+                  "bbox": [
+                    126.72,
+                    320.04,
+                    137.88,
+                    419.04
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "wrong",
+                  "expected": "0.50%",
+                  "span": [
+                    26,
+                    27
+                  ],
+                  "evidence": [
+                    {
+                      "text": "‘s}IUN",
+                      "bbox": [
+                        216.35999999999999,
+                        342.36,
+                        227.88,
+                        377.28
+                      ],
+                      "source": "OCR",
+                      "conf": 79.885635,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "‘s}IUN",
+                          "conf": 79.885635,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "‘s}IUN",
+                      "location": [
+                        3,
+                        8
+                      ]
+                    }
+                  ],
+                  "page_text": "‘s}IUN",
+                  "bbox": [
+                    156.6,
+                    285.48,
+                    167.76,
+                    329.04
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "wrong",
+                  "expected": "5.05%",
+                  "span": [
+                    31,
+                    32
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10O11A",
+                      "bbox": [
+                        186.12,
+                        203.04,
+                        195.84,
+                        253.07999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 12.316063,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10O11A",
+                          "conf": 12.316063,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10O11A",
+                      "location": [
+                        4,
+                        3
+                      ]
+                    }
+                  ],
+                  "page_text": "10O11A",
+                  "bbox": [
+                    156.6,
+                    121.32,
+                    165.96,
+                    164.52
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "wrong",
+                  "expected": "No",
+                  "span": [
+                    32,
+                    33
+                  ],
+                  "evidence": [
+                    {
+                      "text": "ENp",
+                      "bbox": [
+                        186.12,
+                        257.76,
+                        195.84,
+                        280.8
+                      ],
+                      "source": "OCR",
+                      "conf": 26.932159,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "ENp",
+                          "conf": 26.932159,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "ENp",
+                      "location": [
+                        4,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "ENp",
+                  "bbox": [
+                    186.48,
+                    447.12,
+                    196.2,
+                    465.48
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "$1,001.00",
+                  "span": [
+                    35,
+                    36
+                  ],
+                  "evidence": [
+                    {
+                      "text": "Jo",
+                      "bbox": [
+                        186.12,
+                        369.0,
+                        195.84,
+                        381.96
+                      ],
+                      "source": "OCR",
+                      "conf": 90.877396,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "Jo",
+                          "conf": 90.877396,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "Jo",
+                      "location": [
+                        4,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "Jo",
+                  "bbox": [
+                    185.76,
+                    300.6,
+                    197.64,
+                    364.68
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "wrong",
+                  "expected": "without",
+                  "span": [
+                    38,
+                    39
+                  ],
+                  "evidence": [
+                    {
+                      "text": "'⁄G0'G",
+                      "bbox": [
+                        156.6,
+                        121.67999999999999,
+                        165.96,
+                        164.51999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 2.573578,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "'⁄G0'G",
+                          "conf": 2.573578,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "'⁄G0'G",
+                      "location": [
+                        5,
+                        1
+                      ]
+                    }
+                  ],
+                  "page_text": "'⁄G0'G",
+                  "bbox": [
+                    186.12,
+                    202.68,
+                    195.84,
+                    253.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "1001",
+                  "span": [
+                    42,
+                    43
+                  ],
+                  "evidence": [
+                    {
+                      "text": "91",
+                      "bbox": [
+                        156.23999999999998,
+                        260.28,
+                        165.96,
+                        280.44
+                      ],
+                      "source": "OCR",
+                      "conf": 63.240368,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "91",
+                          "conf": 63.240368,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "91",
+                      "location": [
+                        5,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "91",
+                  "bbox": [
+                    216.72,
+                    383.04,
+                    226.08,
+                    412.92
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "wrong",
+                  "expected": "no",
+                  "span": [
+                    45,
+                    46
+                  ],
+                  "evidence": [
+                    {
+                      "text": "11D9.12",
+                      "bbox": [
+                        156.23999999999998,
+                        348.84,
+                        165.96,
+                        386.64
+                      ],
+                      "source": "OCR",
+                      "conf": 11.260574,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "11D9.12",
+                          "conf": 11.260574,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "11D9.12",
+                      "location": [
+                        5,
+                        8
+                      ]
+                    }
+                  ],
+                  "page_text": "11D9.12",
+                  "bbox": [
+                    219.24,
+                    288.72,
+                    226.08,
+                    303.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "101",
+                  "span": [
+                    48,
+                    49
+                  ],
+                  "evidence": [
+                    {
+                      "text": "'p94doooe",
+                      "bbox": [
+                        126.36,
+                        90.36,
+                        138.6,
+                        151.2
+                      ],
+                      "source": "OCR",
+                      "conf": 0.0,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "'p94doooe",
+                          "conf": 0.0,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "'p94doooe",
+                      "location": [
+                        6,
+                        1
+                      ]
+                    }
+                  ],
+                  "page_text": "'p94doooe",
+                  "bbox": [
+                    216.72,
+                    190.08,
+                    226.08,
+                    211.68
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "negation",
+                  "error": "wrong",
+                  "expected": "never",
+                  "span": [
+                    54,
+                    55
+                  ],
+                  "evidence": [
+                    {
+                      "text": "80'T00“0T",
+                      "bbox": [
+                        126.72,
+                        320.4,
+                        137.88,
+                        384.12
+                      ],
+                      "source": "OCR",
+                      "conf": 34.087616,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "80'T00“0T",
+                          "conf": 34.087616,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "80'T00“0T",
+                      "location": [
+                        6,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "80'T00“0T",
+                  "bbox": [
+                    249.12,
+                    306.72,
+                    255.96,
+                    343.44
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "$1,007.80",
+                  "span": [
+                    56,
+                    57
+                  ],
+                  "evidence": [
+                    {
+                      "text": "Urey",
+                      "bbox": [
+                        126.36,
+                        424.08,
+                        136.07999999999998,
+                        465.47999999999996
+                      ],
+                      "source": "OCR",
+                      "conf": 0.0,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "Urey",
+                          "conf": 0.0,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "Urey",
+                      "location": [
+                        6,
+                        9
+                      ]
+                    }
+                  ],
+                  "page_text": "Urey",
+                  "bbox": [
+                    245.88,
+                    189.0,
+                    257.76,
+                    253.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "date",
+                  "error": "wrong",
+                  "expected": "11/06/2026",
+                  "span": [
+                    58,
+                    59
+                  ],
+                  "evidence": [
+                    {
+                      "text": "91019q",
+                      "bbox": [
+                        96.11999999999999,
+                        166.68,
+                        105.83999999999999,
+                        207.72
+                      ],
+                      "source": "OCR",
+                      "conf": 57.881374,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "91019q",
+                          "conf": 57.881374,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "91019q",
+                      "location": [
+                        7,
+                        2
+                      ]
+                    }
+                  ],
+                  "page_text": "91019q",
+                  "bbox": [
+                    246.6,
+                    71.28,
+                    257.4,
+                    147.96
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "0",
+                  "span": [
+                    63,
+                    64
+                  ],
+                  "evidence": [
+                    {
+                      "text": "[TeYs",
+                      "bbox": [
+                        96.11999999999999,
+                        365.76,
+                        105.83999999999999,
+                        395.64
+                      ],
+                      "source": "OCR",
+                      "conf": 27.282547,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "[TeYs",
+                          "conf": 27.282547,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "[TeYs",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "[TeYs",
+                  "bbox": [
+                    276.48,
+                    289.08,
+                    287.64,
+                    299.52
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "1",
+                  "span": [
+                    64,
+                    65
+                  ],
+                  "evidence": [
+                    {
+                      "text": "JeAnq",
+                      "bbox": [
+                        96.11999999999999,
+                        400.32,
+                        108.36,
+                        437.4
+                      ],
+                      "source": "OCR",
+                      "conf": 7.645813,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "JeAnq",
+                          "conf": 7.645813,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "JeAnq",
+                      "location": [
+                        7,
+                        8
+                      ]
+                    }
+                  ],
+                  "page_text": "JeAnq",
+                  "bbox": [
+                    276.48,
+                    272.88,
+                    287.64,
+                    282.6
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "7",
+                  "span": [
+                    65,
+                    66
+                  ],
+                  "evidence": [
+                    {
+                      "text": "sy],",
+                      "bbox": [
+                        96.11999999999999,
+                        442.08,
+                        105.83999999999999,
+                        466.2
+                      ],
+                      "source": "OCR",
+                      "conf": 50.411835,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "sy],",
+                          "conf": 50.411835,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "sy],",
+                      "location": [
+                        7,
+                        9
+                      ]
+                    }
+                  ],
+                  "page_text": "sy],",
+                  "bbox": [
+                    276.48,
+                    256.68,
+                    287.64,
+                    266.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "8",
+                  "span": [
+                    66,
+                    67
+                  ],
+                  "evidence": [
+                    {
+                      "text": "ATNGHHOS",
+                      "bbox": [
+                        63.36,
+                        72.72,
+                        76.32,
+                        173.16
+                      ],
+                      "source": "OCR",
+                      "conf": 38.346844,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "ATNGHHOS",
+                          "conf": 38.346844,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "ATNGHHOS",
+                      "location": [
+                        8,
+                        1
+                      ]
+                    }
+                  ],
+                  "page_text": "ATNGHHOS",
+                  "bbox": [
+                    276.48,
+                    240.48,
+                    287.64,
+                    250.92
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "11",
+                  "span": [
+                    67,
+                    68
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1)NVINMHOIMHd",
+                      "bbox": [
+                        63.36,
+                        181.44,
+                        76.32,
+                        323.64
+                      ],
+                      "source": "OCR",
+                      "conf": 6.586266,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1)NVINMHOIMHd",
+                          "conf": 6.586266,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1)NVINMHOIMHd",
+                      "location": [
+                        8,
+                        2
+                      ]
+                    }
+                  ],
+                  "page_text": "1)NVINMHOIMHd",
+                  "bbox": [
+                    276.48,
+                    220.68,
+                    285.84,
+                    234.0
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "00101",
+                  "span": [
+                    69,
+                    70
+                  ],
+                  "evidence": [
+                    {
+                      "text": "LNAWAVd",
+                      "bbox": [
+                        63.72,
+                        375.84,
+                        76.32,
+                        465.12
+                      ],
+                      "source": "OCR",
+                      "conf": 53.350533,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "LNAWAVd",
+                          "conf": 53.350533,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "LNAWAVd",
+                      "location": [
+                        8,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "LNAWAVd",
+                  "bbox": [
+                    276.48,
+                    142.2,
+                    285.84,
+                    186.12
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "“8",
+                      "bbox": [
+                        276.48,
+                        240.48,
+                        287.64,
+                        250.92
+                      ],
+                      "source": "OCR",
+                      "conf": 93.262794,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "“8",
+                          "conf": 93.262794,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "“8",
+                      "location": [
+                        1,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "“8",
+                  "bbox": [
+                    276.48,
+                    240.48,
+                    287.64,
+                    250.92
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "“0",
+                      "bbox": [
+                        276.48,
+                        289.44,
+                        287.64,
+                        299.52
+                      ],
+                      "source": "OCR",
+                      "conf": 50.88839,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "“0",
+                          "conf": 50.88839,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "“0",
+                      "location": [
+                        1,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "“0",
+                  "bbox": [
+                    276.48,
+                    289.44,
+                    287.64,
+                    299.52
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "918",
+                      "bbox": [
+                        279.0,
+                        304.92,
+                        286.2,
+                        325.08
+                      ],
+                      "source": "OCR",
+                      "conf": 85.38929,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "918",
+                          "conf": 85.38929,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "918",
+                      "location": [
+                        1,
+                        8
+                      ]
+                    }
+                  ],
+                  "page_text": "918",
+                  "bbox": [
+                    279.0,
+                    304.92,
+                    286.2,
+                    325.08
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "91111",
+                      "bbox": [
+                        186.12,
+                        151.92,
+                        195.84,
+                        199.07999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 16.973145,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "91111",
+                          "conf": 16.973145,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "91111",
+                      "location": [
+                        4,
+                        2
+                      ]
+                    }
+                  ],
+                  "page_text": "91111",
+                  "bbox": [
+                    186.12,
+                    151.92,
+                    195.84,
+                    199.07999999999998
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "91",
+                      "bbox": [
+                        126.36,
+                        261.0,
+                        136.07999999999998,
+                        281.15999999999997
+                      ],
+                      "source": "OCR",
+                      "conf": 92.288704,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "91",
+                          "conf": 92.288704,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "91",
+                      "location": [
+                        6,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "91",
+                  "bbox": [
+                    126.36,
+                    261.0,
+                    136.07999999999998,
+                    281.15999999999997
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "date",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "‘9707/90/10",
+                      "bbox": [
+                        96.47999999999999,
+                        84.24,
+                        107.28,
+                        161.28
+                      ],
+                      "source": "OCR",
+                      "conf": 11.438126,
+                      "critical": "date",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "‘9707/90/10",
+                          "conf": 11.438126,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "‘9707/90/10",
+                      "location": [
+                        7,
+                        1
+                      ]
+                    }
+                  ],
+                  "page_text": "‘9707/90/10",
+                  "bbox": [
+                    96.47999999999999,
+                    84.24,
+                    107.28,
+                    161.28
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "1",
+                      "bbox": [
+                        96.11999999999999,
+                        264.59999999999997,
+                        105.83999999999999,
+                        284.76
+                      ],
+                      "source": "OCR",
+                      "conf": 66.955032,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1",
+                          "conf": 66.955032,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1",
+                      "location": [
+                        7,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "1",
+                  "bbox": [
+                    96.11999999999999,
+                    264.59999999999997,
+                    105.83999999999999,
+                    284.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                68.47854289898775,
+                70
+              ],
+              "coordinate_iou_at_0_5": [
+                70,
+                70
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "english-skew.pdf",
+          "sha256": "2b8662d4528f1d1609c1b37420a13e3da99e41ebbbeccf209878425eae92c727",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6543295039999748,
+            "peak_rss_mib": 72.73828125,
+            "reported": {
+              "timing_s": 0.5906197859999338,
+              "peak_rss_mb": 72.73828125
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-skew",
+              "source": "OCR",
+              "language": "eng",
+              "condition": {
+                "dpi": 200,
+                "skew": 4,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                3,
+                429
+              ],
+              "words": [
+                6,
+                70
+              ],
+              "critical": {
+                "number": {
+                  "correct": 4,
+                  "total": 8,
+                  "unexpected": 1
+                },
+                "money": {
+                  "correct": 3,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 1,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "date",
+                  "error": "wrong",
+                  "expected": "01/06/2026",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "evidence": [
+                    {
+                      "text": "/06/2026.",
+                      "bbox": [
+                        343.44,
+                        84.24,
+                        404.28,
+                        101.88
+                      ],
+                      "source": "OCR",
+                      "conf": 90.645416,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "/06/2026.",
+                          "conf": 90.645416,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "/06/2026.",
+                      "location": [
+                        2,
+                        10
+                      ]
+                    }
+                  ],
+                  "page_text": "/06/2026.",
+                  "bbox": [
+                    326.628,
+                    85.3068,
+                    404.5928,
+                    101.4796
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "1",
+                  "span": [
+                    64,
+                    65
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    218.1597,
+                    278.0523,
+                    228.6345,
+                    289.8631
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "7",
+                  "span": [
+                    65,
+                    66
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1,7,",
+                      "bbox": [
+                        218.51999999999998,
+                        277.2,
+                        244.79999999999998,
+                        289.44
+                      ],
+                      "source": "OCR",
+                      "conf": 0.0,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1,7,",
+                          "conf": 0.0,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1,7,",
+                      "location": [
+                        8,
+                        6
+                      ]
+                    }
+                  ],
+                  "page_text": "1,7,",
+                  "bbox": [
+                    233.9611,
+                    276.9222,
+                    244.7951,
+                    288.7582
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "missing",
+                  "expected": "8",
+                  "span": [
+                    66,
+                    67
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    249.7625,
+                    275.7922,
+                    260.9556,
+                    287.6532
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "wrong",
+                  "expected": "11",
+                  "span": [
+                    67,
+                    68
+                  ],
+                  "evidence": [
+                    {
+                      "text": "8,11",
+                      "bbox": [
+                        250.56,
+                        274.68,
+                        280.8,
+                        287.28
+                      ],
+                      "source": "OCR",
+                      "conf": 0.0,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "8,11",
+                          "conf": 0.0,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "8,11",
+                      "location": [
+                        8,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "8,11",
+                  "bbox": [
+                    266.6413,
+                    274.411,
+                    280.5818,
+                    284.6773
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "number",
+                  "error": "unexpected",
+                  "expected": null,
+                  "span": null,
+                  "evidence": [
+                    {
+                      "text": "01",
+                      "bbox": [
+                        327.24,
+                        90.0,
+                        341.64,
+                        99.72
+                      ],
+                      "source": "OCR",
+                      "conf": 96.140694,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "01",
+                          "conf": 96.140694,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "01",
+                      "location": [
+                        2,
+                        9
+                      ]
+                    }
+                  ],
+                  "page_text": "01",
+                  "bbox": [
+                    327.24,
+                    90.0,
+                    341.64,
+                    99.72
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                59.07250699888573,
+                70
+              ],
+              "coordinate_iou_at_0_5": [
+                66,
+                70
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "mixed.pdf",
+          "sha256": "dc5b9bf1531a70b95dec67339448903d6d30f091b26c2d3f09c8108395475728",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 2.4069907360000116,
+            "peak_rss_mib": 74.77734375,
+            "reported": {
+              "timing_s": 2.339298797999959,
+              "peak_rss_mb": 74.77734375
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "english-digital",
+              "source": "PDF_TEXT",
+              "language": "eng",
+              "condition": {},
+              "warnings": [],
+              "characters": [
+                0,
+                429
+              ],
+              "words": [
+                0,
+                70
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 3,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [],
+              "coordinate_iou": [
+                44.82597222851792,
+                70
+              ],
+              "coordinate_iou_at_0_5": [
+                66,
+                70
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            },
+            {
+              "page": 2,
+              "name": "vietnamese-mixed-scan",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 120,
+                "skew": 0,
+                "blur": 0,
+                "noise": 13,
+                "contrast": [
+                  91,
+                  228
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                7,
+                366
+              ],
+              "words": [
+                7,
+                75
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        84.24,
+                        126.36,
+                        147.96,
+                        136.44
+                      ],
+                      "source": "OCR",
+                      "conf": 93.300186,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.300186,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        152.28,
+                        126.0,
+                        159.84,
+                        138.24
+                      ],
+                      "source": "OCR",
+                      "conf": 93.228638,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.228638,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    84.0,
+                    126.0,
+                    160.2,
+                    138.6
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        189.35999999999999,
+                        246.6,
+                        245.88,
+                        256.32
+                      ],
+                      "source": "OCR",
+                      "conf": 93.164726,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.164726,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        250.2,
+                        245.88,
+                        257.76,
+                        258.12
+                      ],
+                      "source": "OCR",
+                      "conf": 93.140785,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.140785,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 đ",
+                  "bbox": [
+                    189.0,
+                    246.0,
+                    258.0,
+                    258.6
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                71.77269108388268,
+                75
+              ],
+              "coordinate_iou_at_0_5": [
+                75,
+                75
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "vietnamese-blur.pdf",
+          "sha256": "9645965353e56c4b11e15f4013507fd253b1ee7e7789dafb79906fd0d9718b2c",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6348317430000634,
+            "peak_rss_mib": 74.328125,
+            "reported": {
+              "timing_s": 0.5625773279999748,
+              "peak_rss_mb": 74.328125
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "vietnamese-blur",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 1.45,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                7,
+                366
+              ],
+              "words": [
+                7,
+                75
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        83.52,
+                        126.36,
+                        146.51999999999998,
+                        136.44
+                      ],
+                      "source": "OCR",
+                      "conf": 93.301102,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.301102,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        150.12,
+                        125.64,
+                        157.68,
+                        138.24
+                      ],
+                      "source": "OCR",
+                      "conf": 93.292831,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.292831,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    83.16,
+                    126.0,
+                    157.68,
+                    137.88
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        185.4,
+                        246.23999999999998,
+                        241.2,
+                        256.32
+                      ],
+                      "source": "OCR",
+                      "conf": 93.299973,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.299973,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        244.79999999999998,
+                        245.51999999999998,
+                        252.35999999999999,
+                        258.12
+                      ],
+                      "source": "OCR",
+                      "conf": 93.279907,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.279907,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 đ",
+                  "bbox": [
+                    185.04,
+                    245.88,
+                    252.36,
+                    257.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                70.36896229580181,
+                75
+              ],
+              "coordinate_iou_at_0_5": [
+                75,
+                75
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "vietnamese-borderless-table.pdf",
+          "sha256": "b55d090cef610f453015be5b2ff17bda51afbc4b6c1844688faea11d448a3a4e",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.7021818590000066,
+            "peak_rss_mib": 74.12890625,
+            "reported": {
+              "timing_s": 0.6376864399999249,
+              "peak_rss_mb": 74.12890625
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "vietnamese-borderless-table",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 200,
+                "skew": -1.3,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "borderless",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                28,
+                509
+              ],
+              "words": [
+                14,
+                101
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 6,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 4,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        87.84,
+                        123.11999999999999,
+                        150.48,
+                        133.92
+                      ],
+                      "source": "OCR",
+                      "conf": 93.283363,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.283363,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        154.79999999999998,
+                        123.83999999999999,
+                        162.0,
+                        135.72
+                      ],
+                      "source": "OCR",
+                      "conf": 92.399582,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 92.399582,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    87.4669,
+                    122.9402,
+                    162.1964,
+                    135.788
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        187.2,
+                        245.16,
+                        242.64,
+                        255.95999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 93.279762,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.279762,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        246.95999999999998,
+                        245.88,
+                        254.16,
+                        258.12
+                      ],
+                      "source": "OCR",
+                      "conf": 93.246552,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.246552,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 đ",
+                  "bbox": [
+                    186.6009,
+                    245.1008,
+                    254.1322,
+                    257.7852
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.001.080 ₫",
+                  "span": [
+                    87,
+                    89
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.001.080",
+                      "bbox": [
+                        284.03999999999996,
+                        408.59999999999997,
+                        334.08,
+                        418.32
+                      ],
+                      "source": "OCR",
+                      "conf": 93.223907,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.001.080",
+                          "conf": 93.223907,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.001.080",
+                      "location": [
+                        10,
+                        4
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        338.4,
+                        409.32,
+                        344.88,
+                        420.47999999999996
+                      ],
+                      "source": "OCR",
+                      "conf": 91.953789,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 91.953789,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        10,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "1.001.080 đ",
+                  "bbox": [
+                    283.7404,
+                    408.2662,
+                    344.769,
+                    420.0839
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "missing",
+                  "expected": "0,50%",
+                  "span": [
+                    89,
+                    90
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    409.2991,
+                    411.1167,
+                    441.9358,
+                    422.649
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    93,
+                    95
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        283.32,
+                        448.56,
+                        333.36,
+                        458.28
+                      ],
+                      "source": "OCR",
+                      "conf": 93.020828,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.020828,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        11,
+                        4
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        337.32,
+                        449.28,
+                        344.15999999999997,
+                        460.44
+                      ],
+                      "source": "OCR",
+                      "conf": 93.020828,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.020828,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        11,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 đ",
+                  "bbox": [
+                    282.8338,
+                    448.216,
+                    343.8624,
+                    460.0336
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "percent",
+                  "error": "missing",
+                  "expected": "5,05%",
+                  "span": [
+                    95,
+                    96
+                  ],
+                  "evidence": [],
+                  "page_text": "",
+                  "bbox": [
+                    408.3925,
+                    451.0664,
+                    441.0292,
+                    462.5987
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.011.010 ₫",
+                  "span": [
+                    99,
+                    101
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.011.010",
+                      "bbox": [
+                        282.24,
+                        488.52,
+                        332.28,
+                        498.24
+                      ],
+                      "source": "OCR",
+                      "conf": 93.296577,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.011.010",
+                          "conf": 93.296577,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.011.010",
+                      "location": [
+                        12,
+                        4
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        336.59999999999997,
+                        489.24,
+                        343.08,
+                        500.4
+                      ],
+                      "source": "OCR",
+                      "conf": 93.048927,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.048927,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        12,
+                        5
+                      ]
+                    }
+                  ],
+                  "page_text": "1.011.010 đ",
+                  "bbox": [
+                    281.9273,
+                    488.1657,
+                    342.9558,
+                    499.9833
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                90.41370509731398,
+                101
+              ],
+              "coordinate_iou_at_0_5": [
+                97,
+                101
+              ],
+              "tables": {
+                "cell": [
+                  10,
+                  16
+                ],
+                "row_structure": [
+                  1,
+                  4
+                ],
+                "column_structure": [
+                  3,
+                  4
+                ]
+              },
+              "table_failures": [
+                {
+                  "table": 1,
+                  "row": 0,
+                  "column": 3,
+                  "text": "Tỷ lệ",
+                  "bbox": [
+                    402.4408,
+                    354.4415,
+                    465.3324,
+                    395.8378
+                  ],
+                  "start": 82,
+                  "end": 84,
+                  "observed": "",
+                  "membership_correct": false
+                },
+                {
+                  "table": 1,
+                  "row": 1,
+                  "column": 2,
+                  "text": "1.001.080 ₫",
+                  "bbox": [
+                    275.5658,
+                    391.5726,
+                    402.4408,
+                    434.4209
+                  ],
+                  "start": 87,
+                  "end": 89,
+                  "observed": "1.001.080 đ",
+                  "membership_correct": true
+                },
+                {
+                  "table": 1,
+                  "row": 1,
+                  "column": 3,
+                  "text": "0,50%",
+                  "bbox": [
+                    401.5333,
+                    394.4312,
+                    464.4249,
+                    435.8275
+                  ],
+                  "start": 89,
+                  "end": 90,
+                  "observed": "",
+                  "membership_correct": false
+                },
+                {
+                  "table": 1,
+                  "row": 2,
+                  "column": 2,
+                  "text": "1.007.800 ₫",
+                  "bbox": [
+                    274.6583,
+                    431.5623,
+                    401.5333,
+                    474.4106
+                  ],
+                  "start": 93,
+                  "end": 95,
+                  "observed": "1.007.800 đ",
+                  "membership_correct": true
+                },
+                {
+                  "table": 1,
+                  "row": 2,
+                  "column": 3,
+                  "text": "5,05%",
+                  "bbox": [
+                    400.6258,
+                    434.4209,
+                    463.5174,
+                    475.8173
+                  ],
+                  "start": 95,
+                  "end": 96,
+                  "observed": "",
+                  "membership_correct": false
+                },
+                {
+                  "table": 1,
+                  "row": 3,
+                  "column": 2,
+                  "text": "1.011.010 ₫",
+                  "bbox": [
+                    273.7508,
+                    471.552,
+                    400.6258,
+                    514.4003
+                  ],
+                  "start": 99,
+                  "end": 101,
+                  "observed": "1.011.010 đ",
+                  "membership_correct": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "document": "vietnamese-clean.pdf",
+          "sha256": "2c3ccc7268fae00e57bfecf7363750da74d64654212c2f731a3db3d34f12c554",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6022569030000113,
+            "peak_rss_mib": 75.28125,
+            "reported": {
+              "timing_s": 0.5395791150000377,
+              "peak_rss_mb": 75.28125
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "vietnamese-clean",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                7,
+                366
+              ],
+              "words": [
+                7,
+                75
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        83.52,
+                        126.72,
+                        146.16,
+                        136.07999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 93.291176,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.291176,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        150.48,
+                        126.0,
+                        157.68,
+                        137.88
+                      ],
+                      "source": "OCR",
+                      "conf": 93.224808,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.224808,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    83.16,
+                    126.0,
+                    157.68,
+                    137.88
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        185.4,
+                        246.6,
+                        240.84,
+                        255.95999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 93.262939,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.262939,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "d",
+                      "bbox": [
+                        245.16,
+                        245.88,
+                        252.35999999999999,
+                        257.76
+                      ],
+                      "source": "OCR",
+                      "conf": 91.8423,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "d",
+                          "conf": 91.8423,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "d",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 d",
+                  "bbox": [
+                    185.04,
+                    245.88,
+                    252.36,
+                    257.76
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                73.70776389591718,
+                75
+              ],
+              "coordinate_iou_at_0_5": [
+                75,
+                75
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "vietnamese-low-dpi.pdf",
+          "sha256": "a595e7ab3a31c21696da2a95cf44719eb504d8bbc1a47ad01d9d4c39003fd41e",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.5942917659999694,
+            "peak_rss_mib": 74.06640625,
+            "reported": {
+              "timing_s": 0.5266548089999787,
+              "peak_rss_mb": 74.06640625
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "vietnamese-low-dpi",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 85,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 0,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                7,
+                366
+              ],
+              "words": [
+                7,
+                75
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        83.16,
+                        127.44,
+                        142.92,
+                        136.44
+                      ],
+                      "source": "OCR",
+                      "conf": 93.301949,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.301949,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        146.88,
+                        126.72,
+                        154.07999999999998,
+                        137.88
+                      ],
+                      "source": "OCR",
+                      "conf": 93.297798,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.297798,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    83.0118,
+                    127.0588,
+                    154.1647,
+                    138.0706
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        183.23999999999998,
+                        246.95999999999998,
+                        236.16,
+                        255.95999999999998
+                      ],
+                      "source": "OCR",
+                      "conf": 93.301407,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.301407,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        240.12,
+                        246.23999999999998,
+                        247.32,
+                        257.4
+                      ],
+                      "source": "OCR",
+                      "conf": 93.255043,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.255043,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 đ",
+                  "bbox": [
+                    182.9647,
+                    246.4941,
+                    247.3412,
+                    257.5059
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                70.38005019447597,
+                75
+              ],
+              "coordinate_iou_at_0_5": [
+                75,
+                75
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        },
+        {
+          "document": "vietnamese-pdf-rotation.pdf",
+          "sha256": "aa05d82fbab0acc2e821cf9e6a4682d1cdbb2b4054456298ee964d7808e0d342",
+          "execution_error": null,
+          "schema_issues": [],
+          "process": {
+            "wall_s": 0.6557978480000202,
+            "peak_rss_mib": 75.16015625,
+            "reported": {
+              "timing_s": 0.5896933440000112,
+              "peak_rss_mb": 75.16015625
+            }
+          },
+          "pages": [
+            {
+              "page": 1,
+              "name": "vietnamese-pdf-rotation",
+              "source": "OCR",
+              "language": "vie",
+              "condition": {
+                "dpi": 200,
+                "skew": 0,
+                "blur": 0,
+                "noise": 0,
+                "contrast": [
+                  24,
+                  250
+                ],
+                "quarter_turn": 0,
+                "rotation": 90,
+                "table": "",
+                "adversarial": false
+              },
+              "warnings": [],
+              "characters": [
+                7,
+                366
+              ],
+              "words": [
+                7,
+                75
+              ],
+              "critical": {
+                "number": {
+                  "correct": 8,
+                  "total": 8,
+                  "unexpected": 0
+                },
+                "money": {
+                  "correct": 1,
+                  "total": 3,
+                  "unexpected": 0
+                },
+                "date": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "percent": {
+                  "correct": 2,
+                  "total": 2,
+                  "unexpected": 0
+                },
+                "negation": {
+                  "correct": 5,
+                  "total": 5,
+                  "unexpected": 0
+                }
+              },
+              "critical_errors": [
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "10.001.080 ₫",
+                  "span": [
+                    17,
+                    19
+                  ],
+                  "evidence": [
+                    {
+                      "text": "10.001.080",
+                      "bbox": [
+                        126.72,
+                        357.84000000000003,
+                        136.07999999999998,
+                        420.48
+                      ],
+                      "source": "OCR",
+                      "conf": 93.295837,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "10.001.080",
+                          "conf": 93.295837,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "10.001.080",
+                      "location": [
+                        3,
+                        3
+                      ]
+                    },
+                    {
+                      "text": "đ",
+                      "bbox": [
+                        126.0,
+                        346.32,
+                        137.88,
+                        353.52
+                      ],
+                      "source": "OCR",
+                      "conf": 93.23896,
+                      "critical": "money",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "đ",
+                          "conf": 93.23896,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "đ",
+                      "location": [
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "page_text": "10.001.080 đ",
+                  "bbox": [
+                    126.0,
+                    346.32,
+                    137.88,
+                    420.84
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                },
+                {
+                  "kind": "money",
+                  "error": "wrong",
+                  "expected": "1.007.800 ₫",
+                  "span": [
+                    58,
+                    60
+                  ],
+                  "evidence": [
+                    {
+                      "text": "1.007.800",
+                      "bbox": [
+                        246.6,
+                        263.15999999999997,
+                        255.95999999999998,
+                        318.6
+                      ],
+                      "source": "OCR",
+                      "conf": 93.285278,
+                      "critical": "number",
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "1.007.800",
+                          "conf": 93.285278,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "1.007.800",
+                      "location": [
+                        7,
+                        6
+                      ]
+                    },
+                    {
+                      "text": "d",
+                      "bbox": [
+                        245.88,
+                        252.0,
+                        257.76,
+                        258.84000000000003
+                      ],
+                      "source": "OCR",
+                      "conf": 91.6175,
+                      "critical": null,
+                      "verified": false,
+                      "readings": [
+                        {
+                          "text": "d",
+                          "conf": 91.6175,
+                          "config": "tesseract dpi=200 lang=eng+vie psm=3"
+                        }
+                      ],
+                      "raw_text": "d",
+                      "location": [
+                        7,
+                        7
+                      ]
+                    }
+                  ],
+                  "page_text": "1.007.800 d",
+                  "bbox": [
+                    245.88,
+                    251.64,
+                    257.76,
+                    318.96
+                  ],
+                  "verified": false,
+                  "warning": null,
+                  "silent": true
+                }
+              ],
+              "coordinate_iou": [
+                73.61217280047924,
+                75
+              ],
+              "coordinate_iou_at_0_5": [
+                75,
+                75
+              ],
+              "tables": {
+                "cell": [
+                  0,
+                  0
+                ],
+                "row_structure": [
+                  0,
+                  0
+                ],
+                "column_structure": [
+                  0,
+                  0
+                ]
+              },
+              "table_failures": []
+            }
+          ]
+        }
+      ],
+      "by_language": {
+        "eng": {
+          "coordinate_iou": {
+            "numerator": 381.1193485845272,
+            "denominator": 499,
+            "value": 0.763766229628311
+          },
+          "coordinate_iou_at_0_5": {
+            "numerator": 419,
+            "denominator": 499,
+            "value": 0.8396793587174348
+          },
+          "cer": {
+            "numerator": 813,
+            "denominator": 3050,
+            "value": 0.2665573770491803
+          },
+          "wer": {
+            "numerator": 147,
+            "denominator": 499,
+            "value": 0.29458917835671344
+          },
+          "critical": {
+            "number": {
+              "numerator": 32,
+              "denominator": 52,
+              "value": 0.6153846153846154,
+              "unexpected": 8
+            },
+            "money": {
+              "numerator": 16,
+              "denominator": 22,
+              "value": 0.7272727272727273,
+              "unexpected": 0
+            },
+            "date": {
+              "numerator": 12,
+              "denominator": 17,
+              "value": 0.7058823529411765,
+              "unexpected": 1
+            },
+            "percent": {
+              "numerator": 13,
+              "denominator": 17,
+              "value": 0.7647058823529411,
+              "unexpected": 0
+            },
+            "negation": {
+              "numerator": 25,
+              "denominator": 35,
+              "value": 0.7142857142857143,
+              "unexpected": 0
+            }
+          },
+          "tables": {
+            "cell": {
+              "numerator": 16,
+              "denominator": 16,
+              "value": 1.0
+            },
+            "row_structure": {
+              "numerator": 4,
+              "denominator": 4,
+              "value": 1.0
+            },
+            "column_structure": {
+              "numerator": 4,
+              "denominator": 4,
+              "value": 1.0
+            }
+          },
+          "critical_error_count": 54,
+          "silent_errors": 54,
+          "silent_by_kind": {
+            "number": 28,
+            "money": 6,
+            "date": 6,
+            "percent": 4,
+            "negation": 10
+          }
+        },
+        "vie": {
+          "coordinate_iou": {
+            "numerator": 450.25534536787086,
+            "denominator": 476,
+            "value": 0.9459145911089724
+          },
+          "coordinate_iou_at_0_5": {
+            "numerator": 472,
+            "denominator": 476,
+            "value": 0.9915966386554622
+          },
+          "cer": {
+            "numerator": 63,
+            "denominator": 2339,
+            "value": 0.026934587430525864
+          },
+          "wer": {
+            "numerator": 49,
+            "denominator": 476,
+            "value": 0.10294117647058823
+          },
+          "critical": {
+            "number": {
+              "numerator": 48,
+              "denominator": 48,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "money": {
+              "numerator": 6,
+              "denominator": 21,
+              "value": 0.2857142857142857,
+              "unexpected": 0
+            },
+            "date": {
+              "numerator": 15,
+              "denominator": 15,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "percent": {
+              "numerator": 12,
+              "denominator": 14,
+              "value": 0.8571428571428571,
+              "unexpected": 0
+            },
+            "negation": {
+              "numerator": 30,
+              "denominator": 30,
+              "value": 1.0,
+              "unexpected": 0
+            }
+          },
+          "tables": {
+            "cell": {
+              "numerator": 10,
+              "denominator": 16,
+              "value": 0.625
+            },
+            "row_structure": {
+              "numerator": 1,
+              "denominator": 4,
+              "value": 0.25
+            },
+            "column_structure": {
+              "numerator": 3,
+              "denominator": 4,
+              "value": 0.75
+            }
+          },
+          "critical_error_count": 17,
+          "silent_errors": 17,
+          "silent_by_kind": {
+            "number": 0,
+            "money": 15,
+            "date": 0,
+            "percent": 2,
+            "negation": 0
+          }
+        }
+      },
+      "by_source": {
+        "OCR": {
+          "coordinate_iou": {
+            "numerator": 786.5487217238801,
+            "denominator": 905,
+            "value": 0.8691146096396466
+          },
+          "coordinate_iou_at_0_5": {
+            "numerator": 825,
+            "denominator": 905,
+            "value": 0.9116022099447514
+          },
+          "cer": {
+            "numerator": 876,
+            "denominator": 4960,
+            "value": 0.17661290322580644
+          },
+          "wer": {
+            "numerator": 196,
+            "denominator": 905,
+            "value": 0.2165745856353591
+          },
+          "critical": {
+            "number": {
+              "numerator": 72,
+              "denominator": 92,
+              "value": 0.782608695652174,
+              "unexpected": 8
+            },
+            "money": {
+              "numerator": 19,
+              "denominator": 40,
+              "value": 0.475,
+              "unexpected": 0
+            },
+            "date": {
+              "numerator": 25,
+              "denominator": 30,
+              "value": 0.8333333333333334,
+              "unexpected": 1
+            },
+            "percent": {
+              "numerator": 23,
+              "denominator": 29,
+              "value": 0.7931034482758621,
+              "unexpected": 0
+            },
+            "negation": {
+              "numerator": 50,
+              "denominator": 60,
+              "value": 0.8333333333333334,
+              "unexpected": 0
+            }
+          },
+          "tables": {
+            "cell": {
+              "numerator": 26,
+              "denominator": 32,
+              "value": 0.8125
+            },
+            "row_structure": {
+              "numerator": 5,
+              "denominator": 8,
+              "value": 0.625
+            },
+            "column_structure": {
+              "numerator": 7,
+              "denominator": 8,
+              "value": 0.875
+            }
+          },
+          "critical_error_count": 71,
+          "silent_errors": 71,
+          "silent_by_kind": {
+            "number": 28,
+            "money": 21,
+            "date": 6,
+            "percent": 6,
+            "negation": 10
+          }
+        },
+        "PDF_TEXT": {
+          "coordinate_iou": {
+            "numerator": 44.82597222851792,
+            "denominator": 70,
+            "value": 0.6403710318359703
+          },
+          "coordinate_iou_at_0_5": {
+            "numerator": 66,
+            "denominator": 70,
+            "value": 0.9428571428571428
+          },
+          "cer": {
+            "numerator": 0,
+            "denominator": 429,
+            "value": 0.0
+          },
+          "wer": {
+            "numerator": 0,
+            "denominator": 70,
+            "value": 0.0
+          },
+          "critical": {
+            "number": {
+              "numerator": 8,
+              "denominator": 8,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "money": {
+              "numerator": 3,
+              "denominator": 3,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "date": {
+              "numerator": 2,
+              "denominator": 2,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "percent": {
+              "numerator": 2,
+              "denominator": 2,
+              "value": 1.0,
+              "unexpected": 0
+            },
+            "negation": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0,
+              "unexpected": 0
+            }
+          },
+          "tables": {
+            "cell": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "row_structure": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "column_structure": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            }
+          },
+          "critical_error_count": 0,
+          "silent_errors": 0,
+          "silent_by_kind": {
+            "number": 0,
+            "money": 0,
+            "date": 0,
+            "percent": 0,
+            "negation": 0
+          }
+        }
+      }
+    }
+  }
+}
