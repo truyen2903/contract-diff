@@ -253,15 +253,34 @@ def collect(truth, result, parsed, pages, *, scorer_version=1):
 
     tables, rows, columns, changes = set(), set(), set(), set()
     reports = []
+    paired_grid_keys = {"old": set(), "new": set()}
+    for alignment in result["alignments"]:
+        for diff in alignment.get("table_diffs", ()):
+            if diff["table_status"] == "REFUSED_IRREGULAR":
+                continue
+            i = diff["table_index"]
+            old_nid = alignment.get("old_node_id")
+            new_nid = diff.get("new_node_id") or alignment.get("new_node_id")
+            new_index = diff.get("new_table_index")
+            ni = i if new_index is None else new_index
+            if (old_nid, i) in grids["old"] and (new_nid, ni) in grids["new"]:
+                paired_grid_keys["old"].add((old_nid, i))
+                paired_grid_keys["new"].add((new_nid, ni))
+
     for alignment in result["alignments"]:
         if scorer_version >= 2:
             for side, other, category in (("old", "new", "DELETED"), ("new", "old", "ADDED")):
                 if alignment.get("category") == category and alignment.get(f"{other}_node_id") is None:
-                    for grid in grids_by_node[side].get(alignment.get(f"{side}_node_id"), ()):
-                        _collect_unmatched_node(grid, side, tables, rows, columns, changes)
+                    side_nid = alignment.get(f"{side}_node_id")
+                    for g_idx, grid in enumerate(grids_by_node[side].get(side_nid, ())):
+                        if (side_nid, g_idx) not in paired_grid_keys[side]:
+                            _collect_unmatched_node(grid, side, tables, rows, columns, changes)
         for diff in alignment.get("table_diffs", ()):
             i = diff["table_index"]
-            node_ids = {side: alignment.get(f"{side}_node_id") for side in SIDES}
+            node_ids = {
+                "old": alignment.get("old_node_id"),
+                "new": diff.get("new_node_id") or alignment.get("new_node_id"),
+            }
             new_index = diff.get("new_table_index")
             old = grids["old"].get((node_ids["old"], i))
             new = grids["new"].get((node_ids["new"], i if new_index is None else new_index))
@@ -438,6 +457,7 @@ def main():
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--label")
     parser.add_argument("--dev-only", action="store_true", help="run only pairs with holdout: false")
+    parser.add_argument("--min-pair", type=int, help="run only pairs at or above this numeric fixture prefix")
     parser.add_argument("--max-pair", type=int, help="run only pairs at or below this numeric fixture prefix")
     parser.add_argument("--aggregate-holdout", action="store_true", help="report holdout only in aggregate")
     parser.add_argument("--timeout", type=float, default=90)
@@ -453,6 +473,9 @@ def main():
     if not args.label or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.label):
         parser.error("--label must contain only letters, digits, underscores, dots, or hyphens")
     paths = sorted((ROOT / "ground_truth").glob("*.json"))
+    if args.min_pair is not None:
+        paths = [path for path in paths if (prefix := path.stem.partition("-")[0]).isdigit()
+                 and int(prefix) >= args.min_pair]
     if args.max_pair is not None:
         paths = [path for path in paths if (prefix := path.stem.partition("-")[0]).isdigit()
                  and int(prefix) <= args.max_pair]

@@ -56,6 +56,15 @@ interface RawAnchor {
   tooltip: string
 }
 
+const RELATION_TOOLTIPS: Record<NodeRelation['relation_type'], string> = {
+  ONE_TO_MANY_SPLIT: 'Tách điều khoản',
+  MANY_TO_ONE_MERGE: 'Gộp điều khoản',
+  MANY_TO_MANY_RESTRUCTURE: 'Tái cấu trúc điều khoản',
+  CROSS_TYPE_MATCH: 'Đối chiếu khác cấp cấu trúc',
+  PARAGRAPH_MOVE: 'Di chuyển đoạn văn',
+  TABLE_ROW_MOVE: 'Di chuyển hàng bảng',
+}
+
 export function rowHasVisibleChange(row: AlignmentRow): boolean {
   return row.category !== 'UNCHANGED' || (row.change_types?.length ?? 0) > 0
 }
@@ -150,7 +159,7 @@ export function buildEvidenceSegments(
           : 'split_merge'
       for (const m of rel.members) {
         if (m.side === side && m.node_id === node.node_id && validNonEmptySpan(m.span, maxCp)) {
-          ranges.push({ kind, start: m.span.start, end: m.span.end, priority: 1, tooltip: rel.relation_type })
+          ranges.push({ kind, start: m.span.start, end: m.span.end, priority: 1, tooltip: RELATION_TOOLTIPS[rel.relation_type] ?? rel.relation_type })
         }
       }
     }

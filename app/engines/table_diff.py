@@ -74,6 +74,18 @@ _ROMAN_VALS = {
     "xvi": 16, "xvii": 17, "xviii": 18, "xix": 19, "xx": 20,
 }
 _CROSS_REF_HINT_RE = re.compile(r"\b(?:điều|khoản|điểm)\b", re.I)
+COLUMN_ALIGNMENT_AMBIGUOUS = "COLUMN_ALIGNMENT_AMBIGUOUS"
+TABLE_REVIEW_WARNING_CODES = frozenset({
+    "IRREGULAR_TABLE_STRUCTURE",
+    "TABLE_REQUIRES_MANUAL_REVIEW",
+    "TABLE_BUDGET_EXCEEDED",
+    "TABLE_GRID_TOO_LARGE",
+    COLUMN_ALIGNMENT_AMBIGUOUS,
+})
+_COL_EVIDENCE_SAMPLE_LIMIT = 32
+_COL_NUMERIC_VALUE_RATIO = 0.50
+_COL_TOKEN_SIMILARITY_MIN = 0.50
+_PLACEHOLDER_CELL_RE = re.compile(r"^(?:n/?a|n\.a\.?|none|null|nil|tbd|tba)$", re.I)
 
 
 def _norm_cell(text: str) -> str:
@@ -178,6 +190,44 @@ def _header_core(label: str) -> str:
     cleaned = re.sub(r"\([^)]*\)|\[[^\]]*\]|\*+", " ", s)
     cleaned = re.sub(r"[):;\]]+$", " ", cleaned)
     return " ".join(cleaned.split())
+
+
+def _is_non_identifying_header(header: str | None) -> bool:
+    """Match generic headers directly and on the leaf of merged 'Parent / Leaf' headers."""
+    if not header:
+        return False
+    candidates = [_norm_cell(header), _header_core(header)]
+    if "/" in header:
+        leaf = header.rsplit("/", 1)[-1]
+        candidates.extend((_norm_cell(leaf), _header_core(leaf)))
+    return any(cand and bool(_NON_IDENTIFYING_HEADER_RE.match(cand)) for cand in candidates)
+
+
+def _is_placeholder_cell(norm_val: str) -> bool:
+    if not norm_val or not any(ch.isalnum() for ch in norm_val):
+        return True
+    return bool(_PLACEHOLDER_CELL_RE.fullmatch(norm_val))
+
+
+def _distinct_col_values_in_order(data: list[list[str]], col_idx: int) -> list[str]:
+    """Collect distinct non-placeholder normalized cell values in deterministic row-index order."""
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for row in data:
+        val = _norm_cell(row[col_idx])
+        if _is_placeholder_cell(val) or val in seen:
+            continue
+        seen.add(val)
+        ordered.append(val)
+    return ordered
+
+
+def _is_pure_numeric_sample(values: list[str]) -> bool:
+    if not values:
+        return False
+    sample = values[:_COL_EVIDENCE_SAMPLE_LIMIT]
+    num_cnt = sum(1 for v in sample if _PURE_NUM_RE.fullmatch(v))
+    return (num_cnt / len(sample)) >= _COL_NUMERIC_VALUE_RATIO
 
 
 def _has_header_labels(row: list[str]) -> bool:
@@ -372,7 +422,7 @@ def _keep_mutual_best(matrix: list[list[float | None]]) -> None:
                 scores[j] = None
 
 
-def _align_columns(
+def _align_columns_with_meta(
     old_data: list[list[str]],
     new_data: list[list[str]],
     old_headers: list[str | None],
@@ -380,12 +430,13 @@ def _align_columns(
     budget: AlignmentBudget,
     *,
     inferred_header: bool = False,
-) -> list[dict]:
-    """Align columns by labels, cell values, or anchored positions."""
+) -> tuple[list[dict], list[tuple[int, int]]]:
+    """Align columns by labels, cell values, or anchored positions; also return header-only pairs."""
     n_old_cols = len(old_headers)
     n_new_cols = len(new_headers)
 
     matched_pairs: list[tuple[int, int]] = []
+    header_only_pairs: list[tuple[int, int]] = []
     used_old: set[int] = set()
     used_new: set[int] = set()
 
@@ -398,6 +449,7 @@ def _align_columns(
         oc = old_by_label.get(label)
         if oc is not None and new_count[label] == 1:
             matched_pairs.append((oc, nc))
+            header_only_pairs.append((oc, nc))
             used_old.add(oc)
             used_new.add(nc)
 
@@ -415,6 +467,7 @@ def _align_columns(
             oc = old_by_core.get(core)
             if oc is not None and rem_new_core_cnt[core] == 1:
                 matched_pairs.append((oc, nc))
+                header_only_pairs.append((oc, nc))
                 used_old.add(oc)
                 used_new.add(nc)
         rem_old_tok = [c for c in range(n_old_cols) if c not in used_old]
@@ -441,6 +494,7 @@ def _align_columns(
             for i, j in h_pairs:
                 oc, nc = rem_old_tok[i], rem_new_tok[j]
                 matched_pairs.append((oc, nc))
+                header_only_pairs.append((oc, nc))
                 used_old.add(oc)
                 used_new.add(nc)
 
@@ -523,6 +577,22 @@ def _align_columns(
         item["old_col"] if item["old_col"] is not None else 10**6,
         item["new_col"] if item["new_col"] is not None else 10**6,
     ))
+    return columns, sorted(header_only_pairs)
+
+
+def _align_columns(
+    old_data: list[list[str]],
+    new_data: list[list[str]],
+    old_headers: list[str | None],
+    new_headers: list[str | None],
+    budget: AlignmentBudget,
+    *,
+    inferred_header: bool = False,
+) -> list[dict]:
+    """Align columns by labels, cell values, or anchored positions."""
+    columns, _ = _align_columns_with_meta(
+        old_data, new_data, old_headers, new_headers, budget, inferred_header=inferred_header,
+    )
     return columns
 
 
@@ -627,6 +697,38 @@ def _identifying_cols_conflict_completely(
     return has_both
 
 
+def _is_header_only_ambiguous_column(
+    oc: int,
+    nc: int,
+    old_header: str | None,
+    new_header: str | None,
+    old_data: list[list[str]],
+    new_data: list[list[str]],
+) -> bool:
+    """True when a column paired only by header label has populated bodies that share nothing."""
+    old_vals = _distinct_col_values_in_order(old_data, oc)
+    new_vals = _distinct_col_values_in_order(new_data, nc)
+    if not old_vals or not new_vals:
+        return False
+    if _is_consecutive_sequence([r[oc] for r in old_data]) and _is_consecutive_sequence([r[nc] for r in new_data]):
+        return False
+    new_lookup = set(new_vals)
+    if any(val in new_lookup for val in old_vals):
+        return False
+    old_sample = old_vals[:_COL_EVIDENCE_SAMPLE_LIMIT]
+    new_sample = new_vals[:_COL_EVIDENCE_SAMPLE_LIMIT]
+    if any(
+        _cell_token_similarity(ov, nv) >= _COL_TOKEN_SIMILARITY_MIN
+        for ov in old_sample
+        for nv in new_sample
+    ):
+        return False
+    is_generic = _is_non_identifying_header(old_header) or _is_non_identifying_header(new_header)
+    if not is_generic and _is_pure_numeric_sample(old_vals) and _is_pure_numeric_sample(new_vals):
+        return False
+    return True
+
+
 def _classify_identifying_cols(
     aligned_cols: list[dict],
     eligible: list[int],
@@ -638,10 +740,11 @@ def _classify_identifying_cols(
     label_cols: set[int] = set()
     non_id_cols: set[int] = set()
     for k in eligible:
-        headers = [_norm_cell(h) for h in (aligned_cols[k]["old_header"], aligned_cols[k]["new_header"]) if h]
+        raw_headers = [h for h in (aligned_cols[k]["old_header"], aligned_cols[k]["new_header"]) if h]
+        headers = [_norm_cell(h) for h in raw_headers]
         if any(_IDENTIFIER_HEADER_RE.match(h) for h in headers):
             identifier_cols.add(k)
-        elif any(_NON_IDENTIFYING_HEADER_RE.match(h) for h in headers):
+        elif any(_is_non_identifying_header(h) for h in raw_headers):
             non_id_cols.add(k)
         elif any(_LABEL_HEADER_RE.match(h) for h in headers):
             label_cols.add(k)
@@ -1459,8 +1562,17 @@ def _diff_single_grid(
     has_header = bool(old_start or new_start)
     old_data = old_cell_texts[old_start:]
     new_data = new_cell_texts[new_start:]
-    columns = _align_columns(old_data, new_data, _column_headers(old_cell_texts, old_start),
-                             _column_headers(new_cell_texts, new_start), budget, inferred_header=inferred_header)
+    old_headers = _column_headers(old_cell_texts, old_start)
+    new_headers = _column_headers(new_cell_texts, new_start)
+    columns, header_only_pairs = _align_columns_with_meta(
+        old_data, new_data, old_headers, new_headers, budget, inferred_header=inferred_header,
+    )
+    has_ambiguous_col = any(
+        _is_header_only_ambiguous_column(
+            oc, nc, old_headers[oc], new_headers[nc], old_data, new_data,
+        )
+        for oc, nc in header_only_pairs
+    )
     aligned_cols = [c for c in columns if c["old_col"] is not None and c["new_col"] is not None]
     aligned_runs: list[list[tuple[int, int]]] = []
     for c in aligned_cols:
@@ -1611,6 +1723,10 @@ def _diff_single_grid(
     table_base_prio = "LOW"
     all_signals: set[str] = set()
     all_reasons: set[str] = set()
+    if has_ambiguous_col:
+        table_base_prio = max_priority(table_base_prio, "HIGH")
+        table_own_warns.add(COLUMN_ALIGNMENT_AMBIGUOUS)
+        all_reasons.add(COLUMN_ALIGNMENT_AMBIGUOUS)
     row_diffs: list[dict] = []
     row_move_rels: list[dict] = []
     overflowed = False
@@ -2164,52 +2280,150 @@ def numbered_form_caption(node, budget):
     return caption if _has_numbered_form_header(rows, _geometry_header_depth(rows)) else ""
 
 
+def _grid_content_profile(raw_rows: list[list[str]], rows: list[list[str]], depth: int):
+    col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []
+    body_rows = rows[depth:] if len(rows) > depth else rows[1:]
+    values = set().union(*body_rows) - {""} if body_rows else (set().union(*rows) - {""})
+    headers = ({_norm_cell(h) for h in col_hdrs if h} | {_header_core(h) for h in col_hdrs if h}) - {""}
+    if depth and not headers and rows:
+        headers = set(rows[0]) - {""}
+    tokens = {tok for h in headers for tok in re.findall(r"\w+", h)}
+    features = {("c", ci, val) for row in body_rows for ci, val in enumerate(row) if val}
+    features.update(("r", tuple(row)) for row in body_rows if any(row))
+    return values, headers, tokens, features
+
+
+def _node_grid_profiles(node: dict):
+    text = node["own_text"]
+    previous_end = node.get("body_offset", 0)
+    heading_span = node.get("heading_span")
+    if heading_span and heading_span["end"] > previous_end:
+        previous_end = heading_span["end"]
+    for grid in node.get("table_grids", ()):
+        raw_rows = [[_cell_text(text, cell) for cell in row["cells"]] for row in grid["rows"]]
+        depth = (_geometry_header_depth(raw_rows) if grid["delimiter"] == "PDF_GEOMETRY"
+                 else 2 if _multi_row_header(raw_rows) else 1)
+        rows = [[_norm_cell(c) for c in row] for row in raw_rows]
+        profile = _grid_content_profile(raw_rows, rows, depth)
+        variants = {depth: profile}
+        if depth == 0 and len(rows) >= 2:
+            variants[1] = _grid_content_profile(raw_rows, rows, 1)
+            if _is_col_index_row(raw_rows[1]):
+                variants[2] = _grid_content_profile(raw_rows, rows, 2)
+        caption_lines = [_norm_cell(line) for line in text[previous_end:grid["span"]["start"]].splitlines()
+                         if line.strip()][-2:]
+        caption_tokens = {tok for line in caption_lines
+                          for tok in _NUMBERED_TABLE_CAPTION_RE.sub("", line).lstrip(" .:)-").split()}
+        yield raw_rows, depth, variants, caption_lines, caption_tokens
+        previous_end = grid["span"]["end"]
+
+
+def _set_overlap(left: set, right: set) -> float:
+    if not left or not right:
+        return 0.0
+    shared = len(left & right)
+    return shared / (len(left) + len(right) - shared)
+
+
+def _weighted_set_overlap(left: set, right: set, freq_l: Counter, freq_r: Counter) -> float:
+    if not left or not right:
+        return 0.0
+    union = left | right
+    num = sum(1.0 / max(freq_l.get(item, 0), freq_r.get(item, 0), 1) for item in (left & right))
+    den = sum(1.0 / max(freq_l.get(item, 0), freq_r.get(item, 0), 1) for item in union)
+    return num / den if den > 0 else 0.0
+
+
+def _substantive_cross_profile(raw_rows: list[list[str]], rows: list[list[str]], depth: int):
+    """Extract non-ordinal, non-generic-unit body features and substantive text in deterministic order."""
+    if not raw_rows or not rows:
+        return set(), set(), [], []
+    ncols = len(rows[0])
+    col_hdrs = _column_headers(raw_rows, depth) if depth else [None] * ncols
+    body_rows = rows[depth:] if len(rows) > depth else rows[1:]
+    if not body_rows:
+        return set(), set(), [], []
+
+    # Exclude trailing summary row ('Tổng cộng' / 'Total') so boilerplate summary rows do not act as identity.
+    eff_rows = body_rows
+    if len(body_rows) >= 2:
+        first_last = next((c.strip() for c in raw_rows[-1] if c.strip()), "")
+        if first_last and _SUMMARY_ROW_RE.match(first_last):
+            eff_rows = body_rows[:-1]
+
+    ord_cols: set[int] = set()
+    non_id_cols: set[int] = set()
+    id_label_cols: set[int] = set()
+    for ci in range(ncols):
+        hdr = col_hdrs[ci] if ci < len(col_hdrs) else None
+        norm_h = _norm_cell(hdr) if hdr else ""
+        col_vals = [r[ci] for r in eff_rows if ci < len(r)]
+        if (
+            (depth > 0 and norm_h and _ORDINAL_HEADER_RE.match(norm_h))
+            or _is_consecutive_sequence(col_vals)
+            or (ci == 0 and not depth and col_vals and all(not v or _GRID_ORDINAL_RE.fullmatch(v.strip()) for v in col_vals))
+        ):
+            ord_cols.add(ci)
+            continue
+        if depth > 0 and hdr and _is_non_identifying_header(hdr):
+            non_id_cols.add(ci)
+            continue
+        if depth > 0 and norm_h and (_IDENTIFIER_HEADER_RE.match(norm_h) or _LABEL_HEADER_RE.match(norm_h)):
+            id_label_cols.add(ci)
+
+    pos_cols = [ci for ci in range(ncols) if ci not in ord_cols and ci not in non_id_cols]
+    pos_values: set[str] = set()
+    pos_features: set[tuple] = set()
+    subst_seen: set[str] = set()
+    subst_list: list[str] = []
+    col_alpha: dict[int, list[str]] = {ci: [] for ci in pos_cols}
+    col_alpha_seen: dict[int, set[str]] = {ci: set() for ci in pos_cols}
+
+    for r in eff_rows:
+        row_sig = []
+        for ci in pos_cols:
+            val = r[ci] if ci < len(r) else ""
+            if _is_placeholder_cell(val):
+                row_sig.append("")
+                continue
+            row_sig.append(val)
+            pos_values.add(val)
+            pos_features.add(("c", ci, val))
+            pos_features.add(("v", val))
+            if any(ch.isalpha() for ch in val):
+                if val not in subst_seen:
+                    subst_seen.add(val)
+                    subst_list.append(val)
+                if val not in col_alpha_seen[ci]:
+                    col_alpha_seen[ci].add(val)
+                    col_alpha[ci].append(val)
+        if any(row_sig):
+            pos_features.add(("r", tuple(row_sig)))
+
+    # Select primary identifying text cells in deterministic column/row order.
+    primary_cols = [ci for ci in pos_cols if ci in id_label_cols and col_alpha[ci]]
+    if not primary_cols:
+        primary_cols = [
+            ci for ci in pos_cols
+            if any((" " in v) or (any(c.isalpha() for c in v) and any(c.isdigit() for c in v)) for v in col_alpha[ci])
+        ]
+    if primary_cols:
+        prim_seen: set[str] = set()
+        prim_list: list[str] = []
+        for ci in primary_cols:
+            for val in col_alpha[ci]:
+                if val not in prim_seen:
+                    prim_seen.add(val)
+                    prim_list.append(val)
+    else:
+        prim_list = list(subst_list)
+
+    return pos_values, pos_features, subst_list, prim_list
+
+
 def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list[tuple[int, int]]:
     """Match consolidated logical grids by content and nearby captions."""
-
-    def content_profile(raw_rows, rows, depth):
-        col_hdrs = _column_headers(raw_rows, depth) if raw_rows else []
-        body_rows = rows[depth:] if len(rows) > depth else rows[1:]
-        values = set().union(*body_rows) - {""} if body_rows else (set().union(*rows) - {""})
-        headers = ({_norm_cell(h) for h in col_hdrs if h} | {_header_core(h) for h in col_hdrs if h}) - {""}
-        if depth and not headers and rows:
-            headers = set(rows[0]) - {""}
-        tokens = {tok for h in headers for tok in re.findall(r"\w+", h)}
-        features = {("c", ci, val) for row in body_rows for ci, val in enumerate(row) if val}
-        features.update(("r", tuple(row)) for row in body_rows if any(row))
-        return values, headers, tokens, features
-
-    def profiles(node):
-        text = node["own_text"]
-        previous_end = node.get("body_offset", 0)
-        heading_span = node.get("heading_span")
-        if heading_span and heading_span["end"] > previous_end:
-            previous_end = heading_span["end"]
-        for grid in node.get("table_grids", ()):
-            raw_rows = [[_cell_text(text, cell) for cell in row["cells"]] for row in grid["rows"]]
-            depth = (_geometry_header_depth(raw_rows) if grid["delimiter"] == "PDF_GEOMETRY"
-                     else 2 if _multi_row_header(raw_rows) else 1)
-            rows = [[_norm_cell(c) for c in row] for row in raw_rows]
-            profile = content_profile(raw_rows, rows, depth)
-            variants = {depth: profile}
-            if depth == 0 and len(rows) >= 2:
-                variants[1] = content_profile(raw_rows, rows, 1)
-                if _is_col_index_row(raw_rows[1]):
-                    variants[2] = content_profile(raw_rows, rows, 2)
-            caption_lines = [_norm_cell(line) for line in text[previous_end:grid["span"]["start"]].splitlines()
-                             if line.strip()][-2:]
-            caption_tokens = {tok for line in caption_lines
-                              for tok in _NUMBERED_TABLE_CAPTION_RE.sub("", line).lstrip(" .:)-").split()}
-            yield raw_rows, depth, variants, caption_lines, caption_tokens
-            previous_end = grid["span"]["end"]
-
-    def overlap(left, right):
-        if not left or not right:
-            return 0.0
-        shared = len(left & right)
-        return shared / (len(left) + len(right) - shared)
-
-    old, new = list(profiles(old_node)), list(profiles(new_node))
+    old, new = list(_node_grid_profiles(old_node)), list(_node_grid_profiles(new_node))
     multi = len(old) > 1 or len(new) > 1
     old_labels = [_numbered_table_caption(cap) for _, _, _, cap, _ in old] if multi else []
     new_labels = [_numbered_table_caption(cap) for _, _, _, cap, _ in new] if multi else []
@@ -2221,14 +2435,6 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
     new_feat_freq = Counter(f for _, depth, variants, _, _ in new for f in variants[depth][3]) if multi else Counter()
     old_cap_freq = Counter(t for _, _, _, _, toks in old for t in toks) if multi else Counter()
     new_cap_freq = Counter(t for _, _, _, _, toks in new for t in toks) if multi else Counter()
-
-    def weighted_overlap(left, right, freq_l, freq_r):
-        if not left or not right:
-            return 0.0
-        union = left | right
-        num = sum(1.0 / max(freq_l.get(item, 0), freq_r.get(item, 0), 1) for item in (left & right))
-        den = sum(1.0 / max(freq_l.get(item, 0), freq_r.get(item, 0), 1) for item in union)
-        return num / den if den > 0 else 0.0
 
     def descriptions(rows, depth):
         first_body = rows[depth:]
@@ -2259,9 +2465,9 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
             old_depth, new_depth = _paired_geometry_header_depths(orows, od, nrows, nd)
             ov, oh, oh_toks, ofeat = oprofiles[old_depth]
             nv, nh, nh_toks, nfeat = nprofiles[new_depth]
-            body = overlap(ov, nv)
-            headers = overlap(oh, nh)
-            hdr_tok_ov = overlap(oh_toks, nh_toks)
+            body = _set_overlap(ov, nv)
+            headers = _set_overlap(oh, nh)
+            hdr_tok_ov = _set_overlap(oh_toks, nh_toks)
             eff_headers = max(headers, 0.85 * hdr_tok_ov)
             shared_labels = sum(_cell_matches_header_lexeme(label) for label in oh & nh)
             if (
@@ -2284,9 +2490,9 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
                     if (old_details or new_details) and not old_details & new_details:
                         continue
             if multi:
-                w_body = weighted_overlap(ofeat, nfeat, old_feat_freq, new_feat_freq)
+                w_body = _weighted_set_overlap(ofeat, nfeat, old_feat_freq, new_feat_freq)
                 eff_body = 0.4 * body + 0.6 * w_body
-                w_cap = weighted_overlap(ocap_toks, ncap_toks, old_cap_freq, new_cap_freq)
+                w_cap = _weighted_set_overlap(ocap_toks, ncap_toks, old_cap_freq, new_cap_freq)
                 cap_bonus = 0.15 * w_cap
             else:
                 eff_body = body
@@ -2368,6 +2574,213 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
     return matched
 
 
+def _pair_residual_grids_cross_node(
+    residual_old: list[tuple[int, str, int]],
+    residual_new: list[tuple[int, str, int]],
+    old_nodes: dict[str, dict],
+    new_nodes: dict[str, dict],
+    budget: AlignmentBudget,
+) -> list[tuple[tuple[int, str, int], tuple[int, str, int]]]:
+    """Bounded document-wide second pass over residual unpaired grids across different alignment rows.
+
+    Requires positive non-ordinal, non-unit body overlap (weighted by document-wide inverse frequency)
+    and substantive text agreement when text is present, and accepts only strict single-round
+    mutual-best matches clearing _GRID_MATCH_MARGIN.
+    """
+    if not residual_old or not residual_new:
+        return []
+
+    def build_doc_catalog(nodes_map: dict[str, dict]):
+        by_key: dict[tuple[str, int], dict] = {}
+        feat_freq: Counter = Counter()
+        cap_freq: Counter = Counter()
+        text_freq: Counter = Counter()
+        for nid, node in nodes_map.items():
+            grids = node.get("table_grids") or ()
+            if not grids:
+                continue
+            for gi, (raw_rows, depth, variants, cap_lines, cap_toks) in enumerate(_node_grid_profiles(node)):
+                grid = grids[gi]
+                norm_rows = [[_norm_cell(c) for c in r] for r in raw_rows]
+                irregular = _is_irregular_grid(grid, raw_rows, 2 if _multi_row_header(raw_rows) else 1)
+                subst_variants = {
+                    d: _substantive_cross_profile(raw_rows, norm_rows, d)
+                    for d in variants
+                }
+                pos_vals, pos_feats, subst_list, _ = subst_variants[depth]
+                feat_freq.update(pos_feats)
+                cap_freq.update(cap_toks)
+                text_freq.update(subst_list)
+                by_key[(nid, gi)] = {
+                    "raw_rows": raw_rows,
+                    "norm_rows": norm_rows,
+                    "depth": depth,
+                    "variants": variants,
+                    "subst_variants": subst_variants,
+                    "cap_lines": cap_lines,
+                    "cap_toks": cap_toks,
+                    "irregular": irregular,
+                    "index_tokens": pos_vals | {tok for v in subst_list for tok in re.findall(r"\w+", v) if len(tok) >= 2},
+                }
+        return by_key, feat_freq, cap_freq, text_freq
+
+    old_cat, old_feat_freq, old_cap_freq, old_text_freq = build_doc_catalog(old_nodes)
+    new_cat, new_feat_freq, new_cap_freq, new_text_freq = build_doc_catalog(new_nodes)
+
+    old_entries = [old_cat[(nid, gi)] for _, nid, gi in residual_old]
+    new_entries = [new_cat[(nid, gi)] for _, nid, gi in residual_new]
+
+    # Bounded candidate generation via inverted index when residual grid pair count is large.
+    candidate_pairs: list[tuple[int, int]] = []
+    if len(residual_old) * len(residual_new) > 64:
+        postings: dict[str, list[int]] = defaultdict(list)
+        for nj, n_ent in enumerate(new_entries):
+            if n_ent["irregular"]:
+                continue
+            for tok in sorted(n_ent["index_tokens"]):
+                postings[tok].append(nj)
+        max_post = max(16, len(residual_new) // 2)
+        for oi, (o_ridx, _, _) in enumerate(residual_old):
+            o_ent = old_entries[oi]
+            if o_ent["irregular"]:
+                continue
+            try:
+                budget.charge("score_work", max(1, len(o_ent["index_tokens"])), "TABLE_GRID_ALIGN")
+            except AlignmentBudgetError:
+                return []
+            toks = sorted(o_ent["index_tokens"], key=lambda t: (len(postings.get(t, ())), t))
+            hits: set[int] = set()
+            for tok in toks:
+                plist = postings.get(tok)
+                if not plist:
+                    continue
+                if len(plist) > max_post and hits:
+                    break
+                hits.update(plist[:max_post] if len(plist) > max_post else plist)
+            for nj in sorted(hits):
+                if residual_new[nj][0] != o_ridx:
+                    candidate_pairs.append((oi, nj))
+    else:
+        for oi, (o_ridx, _, _) in enumerate(residual_old):
+            if old_entries[oi]["irregular"]:
+                continue
+            for nj, (n_ridx, _, _) in enumerate(residual_new):
+                if o_ridx != n_ridx and not new_entries[nj]["irregular"]:
+                    candidate_pairs.append((oi, nj))
+
+    old_labels = [_numbered_table_caption(e["cap_lines"]) for e in old_entries]
+    new_labels = [_numbered_table_caption(e["cap_lines"]) for e in new_entries]
+    new_label_counts = Counter(new_labels)
+    unique_labels = {
+        lbl for lbl, cnt in Counter(old_labels).items()
+        if lbl and cnt == new_label_counts[lbl] == 1
+    }
+
+    scores: dict[tuple[int, int], float] = {}
+    content_scores: dict[tuple[int, int], float] = {}
+    for oi, nj in candidate_pairs:
+        o_ent = old_entries[oi]
+        n_ent = new_entries[nj]
+        ov0, oh0, _, _ = o_ent["variants"][o_ent["depth"]]
+        nv0, nh0, _, _ = n_ent["variants"][n_ent["depth"]]
+        try:
+            budget.charge("score_work", min(len(ov0), len(nv0)) + min(len(oh0), len(nh0)) + 1, "TABLE_GRID_ALIGN")
+        except AlignmentBudgetError:
+            return []
+
+        old_d, new_d = _paired_geometry_header_depths(
+            o_ent["raw_rows"], o_ent["depth"], n_ent["raw_rows"], n_ent["depth"],
+        )
+        o_subst_var = o_ent["subst_variants"].get(old_d) or _substantive_cross_profile(
+            o_ent["raw_rows"], o_ent["norm_rows"], old_d,
+        )
+        n_subst_var = n_ent["subst_variants"].get(new_d) or _substantive_cross_profile(
+            n_ent["raw_rows"], n_ent["norm_rows"], new_d,
+        )
+        o_pos_vals, o_pos_feats, o_subst_list, o_prim_list = o_subst_var
+        n_pos_vals, n_pos_feats, n_subst_list, n_prim_list = n_subst_var
+        if not o_pos_vals or not n_pos_vals:
+            continue
+
+        pos_body = _set_overlap(o_pos_vals, n_pos_vals)
+        w_pos_body = _weighted_set_overlap(o_pos_feats, n_pos_feats, old_feat_freq, new_feat_freq)
+        if pos_body <= 0.0 or (pos_body < 0.25 and w_pos_body < 0.25):
+            continue
+
+        # When substantive alphabetic text is present on either side, require substantive text agreement.
+        if bool(o_subst_list) != bool(n_subst_list):
+            continue
+        if o_subst_list:
+            n_prim_set = set(n_prim_list)
+            n_prim_sample = n_prim_list[:_COL_EVIDENCE_SAMPLE_LIMIT]
+            matched_prim = sum(
+                1 for ov in o_prim_list
+                if ov in n_prim_set
+                or any(_cell_token_similarity(ov, nv) >= _COL_TOKEN_SIMILARITY_MIN for nv in n_prim_sample)
+            )
+            prim_cov = matched_prim / max(1, min(len(o_prim_list), len(n_prim_list)))
+            if matched_prim < 1 or prim_cov < 0.34:
+                continue
+            w_text = _weighted_set_overlap(set(o_subst_list), set(n_subst_list), old_text_freq, new_text_freq)
+            if w_text <= 0.0 and prim_cov < 0.50:
+                continue
+
+        _, oh, oh_toks, _ = (o_ent["variants"].get(old_d) or _grid_content_profile(o_ent["raw_rows"], o_ent["norm_rows"], old_d))
+        _, nh, nh_toks, _ = (n_ent["variants"].get(new_d) or _grid_content_profile(n_ent["raw_rows"], n_ent["norm_rows"], new_d))
+        eff_headers = max(_set_overlap(oh, nh), 0.85 * _set_overlap(oh_toks, nh_toks))
+        eff_body = 0.4 * pos_body + 0.6 * w_pos_body
+        content = 0.7 * eff_body + 0.3 * eff_headers
+        if content < _GRID_MATCH_THRESHOLD:
+            continue
+        w_cap = _weighted_set_overlap(o_ent["cap_toks"], n_ent["cap_toks"], old_cap_freq, new_cap_freq)
+        score = content + 0.15 * w_cap
+        scores[(oi, nj)] = score
+        if unique_labels:
+            content_scores[(oi, nj)] = content
+
+    if not scores:
+        return []
+
+    if unique_labels:
+        best_old, best_new = defaultdict(float), defaultdict(float)
+        for (oi, nj), sc in content_scores.items():
+            best_old[oi] = max(best_old[oi], sc)
+            best_new[nj] = max(best_new[nj], sc)
+        for (oi, nj), sc in content_scores.items():
+            lbl = old_labels[oi]
+            if (
+                lbl in unique_labels
+                and lbl == new_labels[nj]
+                and max(best_old[oi], best_new[nj]) - sc < _GRID_MATCH_MARGIN
+            ):
+                scores[(oi, nj)] += _GRID_CAPTION_BONUS
+
+    # Single-round strict mutual-best ambiguity guard (never peel away competitors to force leftover lookalikes).
+    def unambiguous(choices: list[tuple[float, int]]) -> int | None:
+        if choices and (len(choices) == 1 or choices[0][0] - choices[1][0] >= _GRID_MATCH_MARGIN):
+            return choices[0][1]
+        return None
+
+    old_choices: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    new_choices: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    for (oi, nj), sc in scores.items():
+        old_choices[oi].append((sc, nj))
+        new_choices[nj].append((sc, oi))
+    for ch in old_choices.values():
+        ch.sort(reverse=True)
+    for ch in new_choices.values():
+        ch.sort(reverse=True)
+    old_best = {oi: unambiguous(ch) for oi, ch in old_choices.items()}
+    new_best = {nj: unambiguous(ch) for nj, ch in new_choices.items()}
+
+    matched: list[tuple[tuple[int, str, int], tuple[int, str, int]]] = []
+    for oi in sorted(old_best):
+        nj = old_best[oi]
+        if nj is not None and new_best.get(nj) == oi:
+            matched.append((residual_old[oi], residual_new[nj]))
+    return matched
+
+
 def evaluate_table_diffs(
     records: list[dict],
     old_nodes: dict[str, dict],
@@ -2375,7 +2788,7 @@ def evaluate_table_diffs(
     renumbered_targets: dict[str, str],
     budget: AlignmentBudget,
 ) -> tuple[dict[int, dict], list[dict], list[dict], list[str]]:
-    """Evaluate all paired table grids across alignment rows.
+    """Evaluate all paired table grids across alignment rows (Pass 1 intra-node + Pass 2 cross-node).
 
     Returns:
       - row_table_info: dict keyed by row index in `records` containing:
@@ -2384,26 +2797,68 @@ def evaluate_table_diffs(
       - decisions: list of RoutingDecisions
       - limitations: list of limitation strings (e.g. 'TABLE_BUDGET_EXCEEDED')
     """
-    # Count total paired grids up front for fair-share entity cap (M8 §3.1).
-    total_paired_tables = 0
-    for row in records:
-        if row["old_node_id"] is None or row["new_node_id"] is None:
-            continue
-        on = old_nodes[row["old_node_id"]]
-        nn = new_nodes[row["new_node_id"]]
-        og = on.get("table_grids") or []
-        ng = nn.get("table_grids") or []
-        total_paired_tables += min(len(og), len(ng))
+    any_old_grids = any(n.get("table_grids") for n in old_nodes.values())
+    any_new_grids = any(n.get("table_grids") for n in new_nodes.values())
+    if not any_old_grids and not any_new_grids:
+        return {}, [], [], []
 
+    # Pass 1: Intra-row pairing within aligned node pairs (unchanged behavior).
+    intra_pairs_by_row: dict[int, list[tuple[int, int]]] = {}
+    paired_old_keys: set[tuple[str, int]] = set()
+    paired_new_keys: set[tuple[str, int]] = set()
+    for row_idx, row in enumerate(records):
+        old_nid, new_nid = row["old_node_id"], row["new_node_id"]
+        if old_nid is None or new_nid is None:
+            continue
+        old_node = old_nodes[old_nid]
+        new_node = new_nodes[new_nid]
+        old_grids = old_node.get("table_grids") or []
+        new_grids = new_node.get("table_grids") or []
+        if not old_grids and not new_grids:
+            continue
+        gpairs = _pair_grids(old_node, new_node, budget)
+        intra_pairs_by_row[row_idx] = gpairs
+        for oi, ni in gpairs:
+            paired_old_keys.add((old_nid, oi))
+            paired_new_keys.add((new_nid, ni))
+
+    # Pass 2: Bounded document-wide second pass over residual unpaired grids across different rows.
+    residual_old: list[tuple[int, str, int]] = []
+    residual_new: list[tuple[int, str, int]] = []
+    for row_idx, row in enumerate(records):
+        old_nid = row["old_node_id"]
+        if old_nid is not None:
+            for oi in range(len(old_nodes[old_nid].get("table_grids") or ())):
+                if (old_nid, oi) not in paired_old_keys:
+                    residual_old.append((row_idx, old_nid, oi))
+        new_nid = row["new_node_id"]
+        if new_nid is not None:
+            for ni in range(len(new_nodes[new_nid].get("table_grids") or ())):
+                if (new_nid, ni) not in paired_new_keys:
+                    residual_new.append((row_idx, new_nid, ni))
+
+    cross_matches = _pair_residual_grids_cross_node(
+        residual_old, residual_new, old_nodes, new_nodes, budget,
+    )
+    cross_by_old_row: dict[int, list[tuple[int, int, str, int]]] = defaultdict(list)
+    cross_old_keys: set[tuple[str, int]] = set()
+    cross_new_keys: set[tuple[str, int]] = set()
+    for (o_ridx, old_nid, oi), (n_ridx, new_nid, ni) in cross_matches:
+        paired_old_keys.add((old_nid, oi))
+        paired_new_keys.add((new_nid, ni))
+        cross_old_keys.add((old_nid, oi))
+        cross_new_keys.add((new_nid, ni))
+        cross_by_old_row[o_ridx].append((oi, n_ridx, new_nid, ni))
+
+    total_paired_tables = sum(len(v) for v in intra_pairs_by_row.values()) + len(cross_matches)
     if total_paired_tables == 0:
-        # Check if any paired row has a one-sided table_grid (emit REFUSED_IRREGULAR without excluding!)
-        has_one_sided = any(
+        has_paired_unmatched_grid = any(
             row["old_node_id"] is not None
             and row["new_node_id"] is not None
-            and bool(old_nodes[row["old_node_id"]].get("table_grids")) != bool(new_nodes[row["new_node_id"]].get("table_grids"))
+            and (bool(old_nodes[row["old_node_id"]].get("table_grids")) or bool(new_nodes[row["new_node_id"]].get("table_grids")))
             for row in records
         )
-        if not has_one_sided:
+        if not has_paired_unmatched_grid:
             return {}, [], [], []
 
     per_table_entity_cap = min(
@@ -2422,27 +2877,40 @@ def evaluate_table_diffs(
         rel_counter += 1
         return f"rel-{prefix}-{rel_counter:04d}"
 
+    def ensure_info(r_idx: int) -> dict:
+        info = row_table_info.get(r_idx)
+        if info is None:
+            info = {
+                "table_diffs": [],
+                "exclude_old": [],
+                "exclude_new": [],
+                "projections": [],
+                "priority": "LOW",
+                "warnings": set(),
+                "reasons": set(),
+                "signals": set(),
+                "relation_ids": [],
+            }
+            row_table_info[r_idx] = info
+        return info
+
     for row_idx, row in enumerate(records):
-        if row["old_node_id"] is None or row["new_node_id"] is None:
-            continue
-        old_node = old_nodes[row["old_node_id"]]
-        new_node = new_nodes[row["new_node_id"]]
-        old_grids = old_node.get("table_grids") or []
-        new_grids = new_node.get("table_grids") or []
-        if not old_grids and not new_grids:
+        old_nid, new_nid = row["old_node_id"], row["new_node_id"]
+        old_node = old_nodes[old_nid] if old_nid is not None else None
+        new_node = new_nodes[new_nid] if new_nid is not None else None
+        old_grids = (old_node.get("table_grids") or []) if old_node else []
+        new_grids = (new_node.get("table_grids") or []) if new_node else []
+        grid_pairs = intra_pairs_by_row.get(row_idx, [])
+        cross_list = sorted(cross_by_old_row.get(row_idx, []))
+
+        has_paired_row_grids = old_node is not None and new_node is not None and bool(old_grids or new_grids)
+        if not grid_pairs and not cross_list and not has_paired_row_grids:
             continue
 
-        table_diffs: list[dict] = []
-        exclude_old: list[tuple[int, int]] = []
-        exclude_new: list[tuple[int, int]] = []
-        projections: list[tuple[dict, dict, list[tuple[int, int]]]] = []
-        agg_prio = "LOW"
-        agg_warns: set[str] = set()
-        agg_reasons: set[str] = set()
-        agg_signals: set[str] = set()
-        row_rel_ids: list[str] = []
+        info = ensure_info(row_idx)
+        intra_projections: list[tuple[dict, dict, list[tuple[int, int]]]] = []
 
-        grid_pairs = _pair_grids(old_node, new_node, budget)
+        # 1. Intra-node grid pairs (new_node_id omitted / None as today)
         for t_idx, new_idx in grid_pairs:
             og = old_grids[t_idx]
             ng = new_grids[new_idx]
@@ -2451,7 +2919,7 @@ def evaluate_table_diffs(
             )
             if new_idx != t_idx:
                 t_res["new_table_index"] = new_idx
-            table_diffs.append(t_res)
+            info["table_diffs"].append(t_res)
             if summary["exclude_from_b3"]:
                 old_rh_spans = _repeated_panel_header_spans(og)
                 new_rh_spans = _repeated_panel_header_spans(ng)
@@ -2459,20 +2927,20 @@ def evaluate_table_diffs(
                     idx for idx, (o_hs, n_hs) in enumerate(zip(old_rh_spans, new_rh_spans))
                     if old_node["own_text"][o_hs[0]:o_hs[1]].strip() != new_node["own_text"][n_hs[0]:n_hs[1]].strip()
                 }
-                exclude_old.extend(_panel_exclude_spans(og, changed_rh))
-                exclude_new.extend(_panel_exclude_spans(ng, changed_rh))
+                info["exclude_old"].extend(_panel_exclude_spans(og, changed_rh))
+                info["exclude_new"].extend(_panel_exclude_spans(ng, changed_rh))
                 if not (og.get("panel_spans") or ng.get("panel_spans")
                         or _has_overlapping_rows(og) or _has_overlapping_rows(ng)):
-                    projections.append((og, ng, stable_rows))
-            agg_prio = max_priority(agg_prio, summary["priority"])
-            agg_warns |= summary["warnings"]
-            agg_reasons |= summary["reasons"]
-            agg_signals |= summary["signals"]
+                    intra_projections.append((og, ng, stable_rows))
+            info["priority"] = max_priority(info["priority"], summary["priority"])
+            info["warnings"] |= summary["warnings"]
+            info["reasons"] |= summary["reasons"]
+            info["signals"] |= summary["signals"]
             if summary["overflow"] and "TABLE_BUDGET_EXCEEDED" not in limitations:
                 limitations.append("TABLE_BUDGET_EXCEEDED")
             for rel in t_rels:
                 relations.append(rel)
-                row_rel_ids.append(rel["relation_id"])
+                info["relation_ids"].append(rel["relation_id"])
 
             decisions.append({
                 "scope": f"table:{old_node['node_id']}:{t_idx}",
@@ -2484,58 +2952,108 @@ def evaluate_table_diffs(
                 "new_node_ids": [new_node["node_id"]],
             })
 
-        # Unpaired extra grids on either side -> REFUSED_IRREGULAR, NEVER excluded from row B3!
-        paired_old = {oi for oi, _ in grid_pairs}
-        paired_new = {ni for _, ni in grid_pairs}
-        unpaired = [i for i in range(len(old_grids)) if i not in paired_old]
-        extra_new = len(new_grids) - len(paired_new)
-        # A refused grid on each side can share one review record.
-        unpaired.extend(range(len(old_grids), len(old_grids) + max(0, extra_new - len(unpaired))))
-        for extra_idx in unpaired:
-            table_diffs.append({
-                "table_index": extra_idx,
-                "table_status": "REFUSED_IRREGULAR",
-                "has_header": False,
-                "key_columns": [],
-                "columns": [],
-                "rows": [],
-                "review_priority": "HIGH",
-                "warnings": ["IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"],
-                "needs_review": True,
-            })
-            agg_prio = max_priority(agg_prio, "HIGH")
-            agg_warns |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
-            agg_reasons |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
-
-        # Group-heading lines between/adjacent to table rows (e.g. 'B. Hardware' -> 'C. Software'):
-        # keep them out of cell text while preserving HIGH / needs_review parity when edited.
-        if _adjacent_group_headings(old_node, old_grids) != _adjacent_group_headings(new_node, new_grids):
-            agg_prio = max_priority(agg_prio, "HIGH")
-            agg_warns.add("TABLE_REQUIRES_MANUAL_REVIEW")
-            agg_reasons.add("TABLE_REQUIRES_MANUAL_REVIEW")
-            for t_res in table_diffs:
+        # 2. Cross-node grid pairs attached to old_node's row with new_node_id = target_new_nid
+        for t_idx, target_new_ridx, target_new_nid, new_idx in cross_list:
+            og = old_grids[t_idx]
+            target_new_node = new_nodes[target_new_nid]
+            ng = target_new_node["table_grids"][new_idx]
+            t_res, t_rels, summary, _ = _diff_single_grid(
+                t_idx, og, ng, old_node, target_new_node, renumbered_targets, budget, per_table_entity_cap, next_rel_id,
+            )
+            t_res["new_node_id"] = target_new_nid
+            if new_idx != t_idx:
+                t_res["new_table_index"] = new_idx
+            if _adjacent_group_headings(old_node, [og]) != _adjacent_group_headings(target_new_node, [ng]):
                 t_res["review_priority"] = max_priority(t_res["review_priority"], "HIGH")
                 if "TABLE_REQUIRES_MANUAL_REVIEW" not in t_res["warnings"]:
                     t_res["warnings"] = sorted([*t_res["warnings"], "TABLE_REQUIRES_MANUAL_REVIEW"])
                 t_res["needs_review"] = True
+                summary["priority"] = max_priority(summary["priority"], "HIGH")
+                summary["warnings"].add("TABLE_REQUIRES_MANUAL_REVIEW")
+                summary["reasons"].add("TABLE_REQUIRES_MANUAL_REVIEW")
+            info["table_diffs"].append(t_res)
+            target_info = ensure_info(target_new_ridx)
+            if summary["exclude_from_b3"]:
+                old_rh_spans = _repeated_panel_header_spans(og)
+                new_rh_spans = _repeated_panel_header_spans(ng)
+                changed_rh = {
+                    idx for idx, (o_hs, n_hs) in enumerate(zip(old_rh_spans, new_rh_spans))
+                    if old_node["own_text"][o_hs[0]:o_hs[1]].strip() != target_new_node["own_text"][n_hs[0]:n_hs[1]].strip()
+                }
+                info["exclude_old"].extend(_panel_exclude_spans(og, changed_rh))
+                target_info["exclude_new"].extend(_panel_exclude_spans(ng, changed_rh))
+            info["priority"] = max_priority(info["priority"], summary["priority"])
+            info["warnings"] |= summary["warnings"]
+            info["reasons"] |= summary["reasons"]
+            info["signals"] |= summary["signals"]
+            if summary["overflow"] and "TABLE_BUDGET_EXCEEDED" not in limitations:
+                limitations.append("TABLE_BUDGET_EXCEEDED")
+            for rel in t_rels:
+                relations.append(rel)
+                info["relation_ids"].append(rel["relation_id"])
+                target_info["relation_ids"].append(rel["relation_id"])
 
-        # Crossing table matches cannot be projected onto a monotone edit
-        # stream. The enclosing node's regular word diff covers those spans.
-        if any(left[1] > right[1] for left, right in zip(grid_pairs, grid_pairs[1:])):
-            projections = []
-        row_table_info[row_idx] = {
-            "table_diffs": sorted(table_diffs, key=lambda diff: diff["table_index"]),
-            "exclude_old": exclude_old,
-            "exclude_new": exclude_new,
-            "projections": projections,
-            "priority": agg_prio,
-            "warnings": agg_warns,
-            "reasons": agg_reasons,
-            "signals": agg_signals,
-            "relation_ids": row_rel_ids,
-        }
+            decisions.append({
+                "scope": f"table:{old_node['node_id']}:{t_idx}",
+                "route_class": "BUDGET_LIMITED" if summary["overflow"] else "FULL_STRUCTURED",
+                "stage1_strategy": "TABLE_DIFF",
+                "stage2_actions": ["UNRESOLVED_FALLBACK"] if summary["overflow"] else [],
+                "reason": f"Cross-node table grid {t_idx}->{target_new_nid}:{new_idx} evaluated with status={t_res['table_status']}",
+                "old_node_ids": [old_node["node_id"]],
+                "new_node_ids": [target_new_nid],
+            })
 
-    return row_table_info, relations, decisions, limitations
+        # 3. Remaining unpaired grids on paired rows -> REFUSED_IRREGULAR, NEVER excluded from row B3!
+        if old_node is not None and new_node is not None:
+            unpaired = [i for i in range(len(old_grids)) if (old_nid, i) not in paired_old_keys]
+            extra_new = sum(1 for j in range(len(new_grids)) if (new_nid, j) not in paired_new_keys)
+            unpaired.extend(range(len(old_grids), len(old_grids) + max(0, extra_new - len(unpaired))))
+            for extra_idx in unpaired:
+                info["table_diffs"].append({
+                    "table_index": extra_idx,
+                    "table_status": "REFUSED_IRREGULAR",
+                    "has_header": False,
+                    "key_columns": [],
+                    "columns": [],
+                    "rows": [],
+                    "review_priority": "HIGH",
+                    "warnings": ["IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"],
+                    "needs_review": True,
+                })
+                info["priority"] = max_priority(info["priority"], "HIGH")
+                info["warnings"] |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
+                info["reasons"] |= {"IRREGULAR_TABLE_STRUCTURE", "TABLE_REQUIRES_MANUAL_REVIEW"}
+
+            intra_old_grids = [g for i, g in enumerate(old_grids) if (old_nid, i) not in cross_old_keys]
+            intra_new_grids = [g for j, g in enumerate(new_grids) if (new_nid, j) not in cross_new_keys]
+            if (intra_old_grids or intra_new_grids) and (
+                _adjacent_group_headings(old_node, intra_old_grids) != _adjacent_group_headings(new_node, intra_new_grids)
+            ):
+                info["priority"] = max_priority(info["priority"], "HIGH")
+                info["warnings"].add("TABLE_REQUIRES_MANUAL_REVIEW")
+                info["reasons"].add("TABLE_REQUIRES_MANUAL_REVIEW")
+                for t_res in info["table_diffs"]:
+                    if t_res.get("new_node_id") is None:
+                        t_res["review_priority"] = max_priority(t_res["review_priority"], "HIGH")
+                        if "TABLE_REQUIRES_MANUAL_REVIEW" not in t_res["warnings"]:
+                            t_res["warnings"] = sorted([*t_res["warnings"], "TABLE_REQUIRES_MANUAL_REVIEW"])
+                        t_res["needs_review"] = True
+
+            # Crossing table matches cannot be projected onto a monotone edit stream.
+            if not any(left[1] > right[1] for left, right in zip(grid_pairs, grid_pairs[1:])):
+                info["projections"] = intra_projections
+
+    # Finalize deterministic ordering and prune empty info entries (e.g. paired rows whose grids all moved away)
+    finalized: dict[int, dict] = {}
+    for r_idx, info in row_table_info.items():
+        if not (info["table_diffs"] or info["exclude_old"] or info["exclude_new"] or info["relation_ids"]):
+            continue
+        info["table_diffs"].sort(key=lambda diff: diff["table_index"])
+        info["exclude_old"].sort()
+        info["exclude_new"].sort()
+        finalized[r_idx] = info
+
+    return finalized, relations, decisions, limitations
 
 
 def _diff_chunk_shifted(

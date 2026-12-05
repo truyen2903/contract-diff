@@ -497,7 +497,8 @@ def test_compare_and_structured_pdf_routes_return_422_with_side_attribution(clie
         )
         assert resp.status_code == 422, (url, resp.text)
         data = resp.json()
-        assert set(data.keys()) == {"error_code", "detail"}
+        assert set(data.keys()) == {"error_code", "detail", "side"}  # additive optional key (owner-approved F-1)
+        assert data["side"] == "new"  # the oversized upload is the new file
         assert data["error_code"] == "PDF_RESOURCE_LIMIT_EXCEEDED"
         assert "evil_new.pdf" in data["detail"]
 

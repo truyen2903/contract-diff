@@ -802,6 +802,10 @@ def _recompute_member_row_for_verbatim_rule5(row: dict, matched_entity_ids: set[
         prio = "HIGH"
     else:
         prio = "MEDIUM"
+    for td in row.get("table_diffs", ()):
+        prio = max_priority(prio, td.get("review_priority", "LOW"))
+    if prio == "CRITICAL" and "CRITICAL_PRIORITY_CHANGE" not in base_warnings:
+        base_warnings.append("CRITICAL_PRIORITY_CHANGE")
 
     row["review_priority"] = prio
     row["warnings"] = sorted(set(base_warnings))
@@ -1375,6 +1379,12 @@ def recover_relationships(
             )
         )
         claimed_restructure: set[tuple[str, str]] = set()
+        for r in records:
+            for td in r.get("table_diffs", ()):
+                if td.get("new_node_id") is not None:
+                    if r.get("old_node_id") is not None:
+                        claimed_restructure.add(("old", r["old_node_id"]))
+                    claimed_restructure.add(("new", td["new_node_id"]))
         accepted_restructures: list[dict] = []
         for cand in restructure_candidates:
             members_keys = {("old", u) for u in cand["left_ids"]} | {("new", v) for v in cand["right_ids"]}

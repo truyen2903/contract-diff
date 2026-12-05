@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "pair": "51-doi-cho-hai-dong-khong-ma",
+  "seed": 20261254,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "corridor_power",
+      "table_mapping": {
+        "old": {
+          "id": "corridor_power",
+          "index": 0
+        },
+        "new": {
+          "id": "corridor_power",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 3
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 1
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "corridor_power",
+          "row": "r01",
+          "column": "qty",
+          "old": "160",
+          "new": "175",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "corridor_power",
+          "row": "r00",
+          "column": "item",
+          "old": "Tủ phân phối hạ thế MSB",
+          "new": "Tủ phân phối hạ thế MSB",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r00",
+          "column": "area",
+          "old": "Phòng kỹ thuật tầng 1",
+          "new": "Phòng kỹ thuật tầng 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r00",
+          "column": "unit",
+          "old": "tủ",
+          "new": "tủ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r00",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r00",
+          "column": "price",
+          "old": "45.000.000",
+          "new": "45.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r01",
+          "column": "item",
+          "old": "Cáp đồng ngầm CU/XLPE/PVC",
+          "new": "Cáp đồng ngầm CU/XLPE/PVC",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r01",
+          "column": "area",
+          "old": "Hành lang trục Bắc",
+          "new": "Hành lang trục Bắc",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r01",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r01",
+          "column": "price",
+          "old": "280.000",
+          "new": "280.000",
+          "old_row_index": 1,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r02",
+          "column": "item",
+          "old": "Máng cáp sơn tĩnh điện 300x100",
+          "new": "Máng cáp sơn tĩnh điện 300x100",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r02",
+          "column": "area",
+          "old": "Trục đứng kỹ thuật",
+          "new": "Trục đứng kỹ thuật",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r02",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r02",
+          "column": "qty",
+          "old": "85",
+          "new": "85",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r02",
+          "column": "price",
+          "old": "190.000",
+          "new": "190.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r03",
+          "column": "item",
+          "old": "Đèn chiếu sáng sự cố LED",
+          "new": "Đèn chiếu sáng sự cố LED",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r03",
+          "column": "area",
+          "old": "Lối thoát hiểm",
+          "new": "Lối thoát hiểm",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r03",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r03",
+          "column": "qty",
+          "old": "24",
+          "new": "24",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r03",
+          "column": "price",
+          "old": "650.000",
+          "new": "650.000",
+          "old_row_index": 3,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r04",
+          "column": "item",
+          "old": "Hệ thống tiếp địa an toàn",
+          "new": "Hệ thống tiếp địa an toàn",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r04",
+          "column": "area",
+          "old": "Sân trạm ngoài trời",
+          "new": "Sân trạm ngoài trời",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r04",
+          "column": "unit",
+          "old": "hệ",
+          "new": "hệ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r04",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "corridor_power",
+          "row": "r04",
+          "column": "price",
+          "old": "18.000.000",
+          "new": "18.000.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "corridor_power",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "unit": [
+            420.000000037875,
+            518.1944444696944
+          ],
+          "qty": [
+            518.1944444696944,
+            630.4166666666666
+          ],
+          "price": [
+            630.4166666666666,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "corridor_power",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "unit": [
+            420.000000037875,
+            518.1944444696944
+          ],
+          "qty": [
+            518.1944444696944,
+            630.4166666666666
+          ],
+          "price": [
+            630.4166666666666,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}

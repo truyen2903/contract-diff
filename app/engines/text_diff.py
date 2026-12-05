@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections import Counter
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
+import math
 import re
 import unicodedata
+
+from app.parsers.sentence_splitter import segment_sentences
+
+TEXT_MOVED_ELSEWHERE = "TEXT_MOVED_ELSEWHERE"
 
 # High-frequency Vietnamese function words excluded from non_stop_max_freq (M9-2).
 _DIFF_STOPWORDS = frozenset({
@@ -397,3 +402,404 @@ def diff_words_with_anchors(old_text: str, new_text: str) -> list[dict]:
 def diff_words(old_text: str, new_text: str) -> list[dict]:
     changes, _ = diff_words_with_meta(old_text, new_text)
     return changes
+
+
+_MOVED_WORD_RE = re.compile(r"\w+")
+_LEADING_LABEL_RE = re.compile(
+    r"^\s*(?:(?:\w+\s+)?\d+(?:\.\d+)*[.):–—-]+|(?:[ivxlcdm]+|[a-zđ])[.)])\s+",
+    re.I,
+)
+_MIN_MOVED_WORDS = 6
+_MIN_MOVED_ALNUM_CHARS = 20
+_MOVED_SIM_THRESHOLD = 0.85
+_MOVED_MARGIN = 0.05
+_MOVED_SHINGLE_K = 3
+_MAX_SHINGLE_POSTINGS = 32
+_MAX_CANDIDATES_PER_SOURCE = 16
+_MAX_MOVED_CANDIDATE_EVALS = 4_096
+
+
+def _mask_spans_blank(text: str, spans: list[tuple[int, int]] | None) -> str:
+    if not spans:
+        return text
+    chars = list(text)
+    n = len(chars)
+    for s, e in spans:
+        for idx in range(max(0, s), min(n, e)):
+            if not chars[idx].isspace():
+                chars[idx] = " "
+    return "".join(chars)
+
+
+def _norm_words(text: str) -> tuple[str, ...]:
+    norm = unicodedata.normalize("NFC", text).casefold()
+    return tuple(_MOVED_WORD_RE.findall(norm))
+
+
+def _moved_token_variants(text: str) -> tuple[tuple[str, ...] | None, list[tuple[str, ...]]]:
+    raw_toks = _norm_words(text)
+    stripped_text = _LEADING_LABEL_RE.sub("", text)
+    stripped_toks = _norm_words(stripped_text) if stripped_text != text else raw_toks
+
+    valid: list[tuple[str, ...]] = []
+    for cand in (stripped_toks, raw_toks):
+        if (
+            len(cand) >= _MIN_MOVED_WORDS
+            and sum(len(w) for w in cand) >= _MIN_MOVED_ALNUM_CHARS
+            and cand not in valid
+        ):
+            valid.append(cand)
+    if not valid:
+        return None, []
+    return valid[0], valid
+
+
+def _shingles_3(tokens: tuple[str, ...]) -> list[tuple[str, str, str]]:
+    seen: set[tuple[str, str, str]] = set()
+    out: list[tuple[str, str, str]] = []
+    for i in range(len(tokens) - _MOVED_SHINGLE_K + 1):
+        sh = (tokens[i], tokens[i + 1], tokens[i + 2])
+        if sh not in seen:
+            seen.add(sh)
+            out.append(sh)
+    return out
+
+
+def _extract_target_fragments(
+    row: dict,
+    new_node: dict,
+    old_node: dict | None,
+    ex_new: list[tuple[int, int]] | None,
+) -> list[str]:
+    """Extract candidate inserted text units from an ADDED or MODIFIED/MOVED_AND_MODIFIED row."""
+    masked_new = _mask_spans_blank(new_node["own_text"], ex_new)
+    cat = row["category"]
+    raw_candidates: list[str] = []
+    if cat == "ADDED":
+        body = masked_new[new_node.get("body_offset", 0):]
+        if not body.strip():
+            body = masked_new
+        raw_candidates.append(body)
+        if "\n" in body:
+            raw_candidates.extend(ln for ln in body.splitlines() if ln.strip())
+        sents = segment_sentences(body)
+        if len(sents) > 1:
+            raw_candidates.extend(body[s:e] for s, e in sents)
+    elif cat in ("MODIFIED", "MOVED_AND_MODIFIED"):
+        old_text = old_node["own_text"] if old_node else ""
+        for wc in row.get("word_changes", ()):
+            nsp = wc.get("new_span")
+            if nsp is None:
+                continue
+            seg = masked_new[nsp["start"]:nsp["end"]]
+            if not seg.strip():
+                continue
+            if wc["type"] == "insert":
+                raw_candidates.append(seg)
+                if "\n" in seg:
+                    raw_candidates.extend(ln for ln in seg.splitlines() if ln.strip())
+                sents = segment_sentences(seg)
+                if len(sents) > 1:
+                    raw_candidates.extend(seg[s:e] for s, e in sents)
+            elif wc["type"] == "replace":
+                osp = wc.get("old_span")
+                old_seg = old_text[osp["start"]:osp["end"]] if osp else ""
+                old_w = _norm_words(old_seg)
+                new_w = _norm_words(seg)
+                if len(new_w) - len(old_w) < _MIN_MOVED_WORDS:
+                    continue
+                old_w_set = set(old_w)
+                if "\n" in seg:
+                    for ln in seg.splitlines():
+                        lw = _norm_words(ln)
+                        if len(lw) >= _MIN_MOVED_WORDS and len(set(lw) - old_w_set) >= max(3, len(set(lw)) // 2):
+                            raw_candidates.append(ln)
+                for s, e in segment_sentences(seg):
+                    sub = seg[s:e]
+                    sw = _norm_words(sub)
+                    if len(sw) >= _MIN_MOVED_WORDS and len(set(sw) - old_w_set) >= max(3, len(set(sw)) // 2):
+                        raw_candidates.append(sub)
+    return raw_candidates
+
+
+def detect_moved_text(
+    records: list[dict],
+    old_nodes: dict[str, dict],
+    new_nodes: dict[str, dict],
+) -> None:
+    """Populate additive `moved_text` links and `TEXT_MOVED_ELSEWHERE` warning/reason in one bounded post-pass.
+
+    Never alters `category`, `review_priority`, `change_types`, `word_changes`, or row/entity counts.
+    """
+    for row in records:
+        row.setdefault("moved_text", [])
+
+    ex_old_by_node: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    ex_new_by_node: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for row in records:
+        onid = row.get("old_node_id")
+        for td in row.get("table_diffs", ()):
+            if td.get("table_status") == "REFUSED_IRREGULAR":
+                continue
+            t_idx = td["table_index"]
+            if onid is not None and onid in old_nodes:
+                ogrids = old_nodes[onid].get("table_grids") or ()
+                if 0 <= t_idx < len(ogrids):
+                    osp = ogrids[t_idx]["span"]
+                    ex_old_by_node[onid].append((osp["start"], osp["end"]))
+            nnid = td.get("new_node_id") or row.get("new_node_id")
+            nt_idx = t_idx if td.get("new_table_index") is None else td["new_table_index"]
+            if nnid is not None and nnid in new_nodes:
+                ngrids = new_nodes[nnid].get("table_grids") or ()
+                if 0 <= nt_idx < len(ngrids):
+                    nsp = ngrids[nt_idx]["span"]
+                    ex_new_by_node[nnid].append((nsp["start"], nsp["end"]))
+
+    sources: list[tuple[int, str, tuple[str, ...], list[tuple[str, ...]]]] = []
+    targets: list[tuple[int, str, int, tuple[str, ...], list[tuple[str, ...]]]] = []
+
+    for r_idx, row in enumerate(records):
+        cat = row["category"]
+        if cat == "DELETED" and row.get("old_node_id") is not None:
+            src_id = row["old_node_id"]
+            onode = old_nodes[src_id]
+            masked_old = _mask_spans_blank(onode["own_text"], ex_old_by_node.get(src_id))
+            body = masked_old[onode.get("body_offset", 0):]
+            if not body.strip():
+                body = masked_old
+            primary, variants = _moved_token_variants(body)
+            if primary is not None:
+                sources.append((r_idx, src_id, primary, variants))
+        elif cat in ("ADDED", "MODIFIED", "MOVED_AND_MODIFIED") and row.get("new_node_id") is not None:
+            dst_id = row["new_node_id"]
+            nnode = new_nodes[dst_id]
+            onode = old_nodes.get(row["old_node_id"]) if row.get("old_node_id") else None
+            ex_new = ex_new_by_node.get(dst_id)
+            seen_t: set[tuple[str, ...]] = set()
+            for frag_idx, frag in enumerate(_extract_target_fragments(row, nnode, onode, ex_new)):
+                primary, variants = _moved_token_variants(frag)
+                if primary is not None and primary not in seen_t:
+                    seen_t.add(primary)
+                    targets.append((r_idx, dst_id, frag_idx, primary, variants))
+
+    if not sources or not targets:
+        return
+
+    # Single linear corpus pass for document-internal word IDF & verbatim boilerplate repetition check.
+    word_df: Counter[str] = Counter()
+    old_word_str: dict[str, str] = {}
+    new_word_str: dict[str, str] = {}
+    old_word_nodes: dict[str, list[str]] = defaultdict(list)
+    new_word_nodes: dict[str, list[str]] = defaultdict(list)
+
+    for nid, node in old_nodes.items():
+        toks = _norm_words(node["own_text"])
+        old_word_str[nid] = " " + " ".join(toks) + " "
+        uniq = sorted(set(toks))
+        for w in uniq:
+            word_df[w] += 1
+            old_word_nodes[w].append(nid)
+    for nid, node in new_nodes.items():
+        toks = _norm_words(node["own_text"])
+        new_word_str[nid] = " " + " ".join(toks) + " "
+        uniq = sorted(set(toks))
+        for w in uniq:
+            word_df[w] += 1
+            new_word_nodes[w].append(nid)
+
+    n_docs = len(old_nodes) + len(new_nodes)
+    common_df_cutoff = max(3, int(0.25 * n_docs))
+
+    def idf_val(w: str) -> float:
+        return 1.0 + math.log((1.0 + n_docs) / (1.0 + word_df.get(w, 0)))
+
+    def idf_cosine(ta: tuple[str, ...], tb: tuple[str, ...]) -> float:
+        ca = Counter(ta)
+        cb = Counter(tb)
+        na_sq = 0.0
+        wa: dict[str, float] = {}
+        for w, c in ca.items():
+            v = c * idf_val(w)
+            wa[w] = v
+            na_sq += v * v
+        nb_sq = 0.0
+        dot = 0.0
+        for w, c in cb.items():
+            v = c * idf_val(w)
+            nb_sq += v * v
+            if w in wa:
+                dot += wa[w] * v
+        if na_sq <= 0.0 or nb_sq <= 0.0:
+            return 0.0
+        return dot / (math.sqrt(na_sq) * math.sqrt(nb_sq))
+
+    def count_verbatim_occurrences(toks: tuple[str, ...], side: str) -> int:
+        if not toks:
+            return 0
+        rare_w = min(toks, key=lambda w: (word_df.get(w, 0), w))
+        node_list = old_word_nodes.get(rare_w, ()) if side == "old" else new_word_nodes.get(rare_w, ())
+        str_map = old_word_str if side == "old" else new_word_str
+        needle = " " + " ".join(toks) + " "
+        hits = 0
+        for nid in node_list:
+            if needle in str_map[nid]:
+                hits += 1
+                if hits >= 2:
+                    return hits
+        return hits
+
+    def is_repeated_boilerplate(ta: tuple[str, ...], tb: tuple[str, ...]) -> bool:
+        return (
+            count_verbatim_occurrences(ta, "old") >= 2
+            or count_verbatim_occurrences(ta, "new") >= 2
+            or count_verbatim_occurrences(tb, "old") >= 2
+            or count_verbatim_occurrences(tb, "new") >= 2
+        )
+
+    # Index targets by exact variant tuples and 3-word shingles in deterministic target order.
+    exact_index: dict[tuple[str, ...], list[int]] = defaultdict(list)
+    shingle_index: dict[tuple[str, str, str], list[int]] = defaultdict(list)
+    target_shingles: list[set[tuple[str, str, str]]] = []
+    for t_idx, (_, _, _, t_prim, t_vars) in enumerate(targets):
+        for v in t_vars:
+            exact_index[v].append(t_idx)
+        sh_list = _shingles_3(t_prim)
+        target_shingles.append(set(sh_list))
+        for sh in sh_list:
+            shingle_index[sh].append(t_idx)
+
+    # Score candidate (source_idx, target_idx) pairs with bounded shingle lookup.
+    pair_scores: dict[tuple[int, int], tuple[float, tuple[str, ...], tuple[str, ...]]] = {}
+    eval_count = 0
+
+    for s_idx, (_, _, s_prim, s_vars) in enumerate(sources):
+        cand_counts: Counter[int] = Counter()
+        for sv in s_vars:
+            for t_idx in exact_index.get(sv, ()):
+                cand_counts[t_idx] += 1000
+        s_shingles = _shingles_3(s_prim)
+        s_shingle_set = set(s_shingles)
+        ordered_sh = sorted(s_shingles, key=lambda sh: (len(shingle_index.get(sh, ())), sh))
+        for sh in ordered_sh:
+            plist = shingle_index.get(sh)
+            if not plist:
+                continue
+            if len(plist) > _MAX_SHINGLE_POSTINGS and cand_counts:
+                break
+            for t_idx in (plist[:_MAX_SHINGLE_POSTINGS] if len(plist) > _MAX_SHINGLE_POSTINGS else plist):
+                cand_counts[t_idx] += 1
+
+        if not cand_counts:
+            continue
+        ranked_targets = sorted(cand_counts.items(), key=lambda item: (-item[1], item[0]))[:_MAX_CANDIDATES_PER_SOURCE]
+
+        for t_idx, _ in ranked_targets:
+            _, _, _, t_prim, t_vars = targets[t_idx]
+            # 1. Exact normalized match across variants
+            exact_shared = next((sv for sv in s_vars if sv in t_vars), None)
+            if exact_shared is not None:
+                pair_scores[(s_idx, t_idx)] = (1.0, exact_shared, exact_shared)
+                continue
+
+            if eval_count >= _MAX_MOVED_CANDIDATE_EVALS:
+                continue
+            eval_count += 1
+
+            # 2. High-similarity slightly-edited check
+            best_sim = 0.0
+            best_pair_toks: tuple[tuple[str, ...], tuple[str, ...]] | None = None
+            for sv in s_vars:
+                for tv in t_vars:
+                    la, lb = len(sv), len(tv)
+                    if min(la, lb) / max(la, lb) < 0.75:
+                        continue
+                    sh_a = s_shingle_set if sv is s_prim else set(_shingles_3(sv))
+                    sh_b = target_shingles[t_idx] if tv is t_prim else set(_shingles_3(tv))
+                    if sh_a and sh_b:
+                        sh_union = len(sh_a | sh_b)
+                        if sh_union and (len(sh_a & sh_b) / sh_union) < 0.55:
+                            continue
+                    # Specific-token guard against repeated document templates (e.g. 'phân khu 04' vs 'phân khu 25')
+                    if n_docs >= 10:
+                        spec_a = {w for w in sv if word_df.get(w, 0) <= common_df_cutoff}
+                        spec_b = {w for w in tv if word_df.get(w, 0) <= common_df_cutoff}
+                        if spec_a or spec_b:
+                            spec_cov = len(spec_a & spec_b) / max(1, min(len(spec_a), len(spec_b)) if (spec_a and spec_b) else max(len(spec_a), len(spec_b)))
+                            if spec_cov < 0.50:
+                                continue
+                    if idf_cosine(sv, tv) < _MOVED_SIM_THRESHOLD:
+                        continue
+                    matcher = SequenceMatcher(None, sv, tv, autojunk=False)
+                    sim = matcher.ratio()
+                    if sim < _MOVED_SIM_THRESHOLD:
+                        continue
+                    # Reject multi-word topic replacements inside a shared legal boilerplate frame.
+                    topic_conflict = False
+                    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+                        if tag == "replace" and (i2 - i1) >= 4 and (j2 - j1) >= 4:
+                            if not (set(sv[i1:i2]) & set(tv[j1:j2])):
+                                topic_conflict = True
+                                break
+                    if topic_conflict:
+                        continue
+                    if sim > best_sim:
+                        best_sim = sim
+                        best_pair_toks = (sv, tv)
+
+            if best_pair_toks is not None and best_sim >= _MOVED_SIM_THRESHOLD:
+                pair_scores[(s_idx, t_idx)] = (round(min(1.0, best_sim), 6), best_pair_toks[0], best_pair_toks[1])
+
+    if not pair_scores:
+        return
+
+    # Aggregate best fragment score per (source_idx, dst_row_idx) so sub-spans inside the same target row do not self-compete.
+    row_pair_scores: dict[tuple[int, int], tuple[float, int, tuple[str, ...], tuple[str, ...]]] = {}
+    for (s_idx, t_idx), (sim, sv, tv) in pair_scores.items():
+        dst_ridx = targets[t_idx][0]
+        key = (s_idx, dst_ridx)
+        prev = row_pair_scores.get(key)
+        if prev is None or (sim, -t_idx) > (prev[0], -prev[1]):
+            row_pair_scores[key] = (sim, t_idx, sv, tv)
+
+    # Strict mutual-best selection across (s_idx, dst_ridx)
+    src_choices: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    dst_choices: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    for (s_idx, dst_ridx), (sim, _, _, _) in row_pair_scores.items():
+        src_choices[s_idx].append((sim, dst_ridx))
+        dst_choices[dst_ridx].append((sim, s_idx))
+
+    for ch in src_choices.values():
+        ch.sort(key=lambda item: (-item[0], item[1]))
+    for ch in dst_choices.values():
+        ch.sort(key=lambda item: (-item[0], item[1]))
+
+    def unambiguous_choice(ch: list[tuple[float, int]]) -> int | None:
+        if ch and (len(ch) == 1 or ch[0][0] - ch[1][0] >= _MOVED_MARGIN):
+            return ch[0][1]
+        return None
+
+    src_best = {s_idx: unambiguous_choice(ch) for s_idx, ch in src_choices.items()}
+    dst_best = {d_ridx: unambiguous_choice(ch) for d_ridx, ch in dst_choices.items()}
+
+    for s_idx in sorted(src_best):
+        dst_ridx = src_best[s_idx]
+        if dst_ridx is None or dst_best.get(dst_ridx) != s_idx:
+            continue
+        sim, _, sv, tv = row_pair_scores[(s_idx, dst_ridx)]
+        if is_repeated_boilerplate(sv, tv):
+            continue
+        src_ridx, src_nid, _, _ = sources[s_idx]
+        dst_nid = records[dst_ridx]["new_node_id"]
+        link = {
+            "from_node_id": src_nid,
+            "to_node_id": dst_nid,
+            "similarity": sim,
+        }
+        for r_idx in (src_ridx, dst_ridx):
+            row = records[r_idx]
+            if link not in row["moved_text"]:
+                row["moved_text"].append(link)
+            row["warnings"] = sorted(set(row["warnings"]) | {TEXT_MOVED_ELSEWHERE})
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | {TEXT_MOVED_ELSEWHERE})
+            row["needs_review"] = True
+

@@ -1,0 +1,616 @@
+{
+  "schema_version": 1,
+  "pair": "58-tach-mot-dong-thanh-hai",
+  "seed": 20261261,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "fire_pump_room",
+      "table_mapping": {
+        "old": {
+          "id": "fire_pump_room",
+          "index": 0
+        },
+        "new": {
+          "id": "fire_pump_room",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": null
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 3
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 4
+        },
+        {
+          "row": "r01a",
+          "old_index": null,
+          "new_index": 1
+        },
+        {
+          "row": "r01b",
+          "old_index": null,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "amount",
+          "old_index": 5,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "item",
+          "old": "Van cổng DN125 và van một chiều DN125",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "area",
+          "old": "Cụm đầu đẩy",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "unit",
+          "old": "bộ",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "qty",
+          "old": "6",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "price",
+          "old": "4.500.000",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01",
+          "column": "amount",
+          "old": "27.000.000",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": null,
+          "kind": "deleted"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "item",
+          "old": null,
+          "new": "Van cổng DN125",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "area",
+          "old": null,
+          "new": "Cụm đầu đẩy",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "unit",
+          "old": null,
+          "new": "bộ",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "qty",
+          "old": null,
+          "new": "4",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "price",
+          "old": null,
+          "new": "4.800.000",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01a",
+          "column": "amount",
+          "old": null,
+          "new": "19.200.000",
+          "old_row_index": null,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "item",
+          "old": null,
+          "new": "Van một chiều DN125",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "area",
+          "old": null,
+          "new": "Cụm đầu đẩy",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "unit",
+          "old": null,
+          "new": "bộ",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "qty",
+          "old": null,
+          "new": "2",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "price",
+          "old": null,
+          "new": "3.900.000",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r01b",
+          "column": "amount",
+          "old": null,
+          "new": "7.800.000",
+          "old_row_index": null,
+          "new_row_index": 2,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "item",
+          "old": "Máy bơm chữa cháy trục ngang",
+          "new": "Máy bơm chữa cháy trục ngang",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "area",
+          "old": "Phòng bơm cứu hỏa",
+          "new": "Phòng bơm cứu hỏa",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "price",
+          "old": "68.000.000",
+          "new": "68.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r00",
+          "column": "amount",
+          "old": "136.000.000",
+          "new": "136.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "item",
+          "old": "Bình tích áp màng 300 lít",
+          "new": "Bình tích áp màng 300 lít",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "area",
+          "old": "Phòng bơm cứu hỏa",
+          "new": "Phòng bơm cứu hỏa",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "unit",
+          "old": "bình",
+          "new": "bình",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "price",
+          "old": "19.500.000",
+          "new": "19.500.000",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r02",
+          "column": "amount",
+          "old": "19.500.000",
+          "new": "19.500.000",
+          "old_row_index": 2,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "item",
+          "old": "Tủ điều khiển bơm chữa cháy",
+          "new": "Tủ điều khiển bơm chữa cháy",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "area",
+          "old": "Phòng trực kỹ thuật",
+          "new": "Phòng trực kỹ thuật",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "unit",
+          "old": "tủ",
+          "new": "tủ",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "price",
+          "old": "34.000.000",
+          "new": "34.000.000",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "fire_pump_room",
+          "row": "r03",
+          "column": "amount",
+          "old": "34.000.000",
+          "new": "34.000.000",
+          "old_row_index": 3,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "fire_pump_room",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          191
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            268.5
+          ],
+          "area": [
+            268.5,
+            404.85
+          ],
+          "unit": [
+            404.85,
+            465.45000000000005
+          ],
+          "qty": [
+            465.45000000000005,
+            541.2
+          ],
+          "price": [
+            541.2,
+            662.4000000000001
+          ],
+          "amount": [
+            662.4000000000001,
+            798.7500000000001
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "fire_pump_room",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01a",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r01b",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            268.5
+          ],
+          "area": [
+            268.5,
+            404.85
+          ],
+          "unit": [
+            404.85,
+            465.45000000000005
+          ],
+          "qty": [
+            465.45000000000005,
+            541.2
+          ],
+          "price": [
+            541.2,
+            662.4000000000001
+          ],
+          "amount": [
+            662.4000000000001,
+            798.7500000000001
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}

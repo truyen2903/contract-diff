@@ -31,34 +31,37 @@ def safe_filename(filename: str | None, fallback: str) -> str:
     return cleaned[:128]
 
 
-def http_error(status_code, error_code, detail):
+def http_error(status_code, error_code, detail, side=None):
+    body = {"error_code": error_code, "detail": detail}
+    if side in ("old", "new"):
+        body["side"] = side
     return HTTPException(
         status_code=status_code,
-        detail={"error_code": error_code, "detail": detail},
+        detail=body,
     )
 
-def validate_pdf_stream(filename, file_stream):
+def validate_pdf_stream(filename, file_stream, side=None):
     # Kiểm tra rẻ trước khi parse: kích thước bằng seek, không đọc toàn tệp.
     size = file_stream.seek(0, os.SEEK_END)
     file_stream.seek(0)
     if size > MAX_UPLOAD_FILE_BYTES:
-        raise http_error(413, "PAYLOAD_TOO_LARGE", f"{filename}: tệp vượt quá {MAX_UPLOAD_FILE_BYTES} byte")
+        raise http_error(413, "PAYLOAD_TOO_LARGE", f"{filename}: tệp vượt quá {MAX_UPLOAD_FILE_BYTES} byte", side=side)
     header = file_stream.read(5)
     file_stream.seek(0)
     if header != b"%PDF-":
-        raise http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{filename}: không phải tệp PDF")
+        raise http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{filename}: không phải tệp PDF", side=side)
 
-def document_error(filename, error):
+def document_error(filename, error, side=None):
     prefix = f"{filename}: " if filename else ""
     if isinstance(error, InvalidPDFError):
-        return http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{prefix}{error}")
+        return http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{prefix}{error}", side=side)
     if isinstance(error, PDFPageLimitError):
-        return http_error(422, "PDF_TOO_MANY_PAGES", f"{prefix}{error}")
+        return http_error(422, "PDF_TOO_MANY_PAGES", f"{prefix}{error}", side=side)
     if isinstance(error, PDFResourceLimitError):
-        return http_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED", f"{prefix}{error}")
+        return http_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED", f"{prefix}{error}", side=side)
     if isinstance(error, CombiningMarkRunError):
-        return http_error(422, "INVALID_TEXT_COMBINING_RUN", f"{prefix}{error}")
-    return http_error(422, "TEXT_TOO_LONG", f"{prefix}{error}")
+        return http_error(422, "INVALID_TEXT_COMBINING_RUN", f"{prefix}{error}", side=side)
+    return http_error(422, "TEXT_TOO_LONG", f"{prefix}{error}", side=side)
 
 def extract_document(filename, file_stream):
     validate_pdf_stream(filename, file_stream)

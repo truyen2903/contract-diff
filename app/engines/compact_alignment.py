@@ -25,7 +25,13 @@ from app.engines.similarity import (
     is_polarity_safe_format_only as _is_polarity_safe_format_only,
 )
 from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
-from app.engines.text_diff import diff_words, diff_words_with_anchors, diff_words_with_anchors_and_meta, tokenize_with_spans
+from app.engines.text_diff import (
+    detect_moved_text,
+    diff_words,
+    diff_words_with_anchors,
+    diff_words_with_anchors_and_meta,
+    tokenize_with_spans,
+)
 from app.parsers.contract_parser import TABLE_PARSE_BUDGET_WARNING
 
 _ORIG_DIFF_WORDS = diff_words
@@ -567,7 +573,8 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None):
             row["_body_format_only"] = False
         # M8 §3.1 (R4-M8-2, R5-M8-1, N6-1): Merge structured table evidence into owning row.
         if tinfo:
-            row["table_diffs"] = tinfo["table_diffs"]
+            if tinfo["table_diffs"]:
+                row["table_diffs"] = tinfo["table_diffs"]
             merged_prio = max_priority(row["review_priority"], tinfo["priority"])
             merged_warns = set(row["warnings"]) | set(tinfo["warnings"])
             merged_reasons = set(row["review_reasons"]) | set(tinfo["reasons"]) | set(tinfo["warnings"])
@@ -661,7 +668,8 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
         for row_idx, row in enumerate(records):
             tinfo = row_table_info.get(row_idx)
             if tinfo:
-                row["table_diffs"] = tinfo["table_diffs"]
+                if tinfo["table_diffs"]:
+                    row["table_diffs"] = tinfo["table_diffs"]
                 if tinfo["relation_ids"]:
                     row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
             row.update(old_entities=[], new_entities=[], entity_deltas=[], semantic_signals=[],
@@ -708,6 +716,9 @@ def build_result(old, new, *, alignment_config=None, budget=None, force_full_str
         relations.extend(s3_relations)
         routing_decisions.extend(s3_decisions)
         limitations.extend(s3_limitations)
+
+    if shortcut_records is None and semantic_stage["status"] == "COMPLETE":
+        detect_moved_text(records, old_nodes, new_nodes)
 
     warnings = sorted(
         {w for row in records for w in row["warnings"]}

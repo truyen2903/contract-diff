@@ -1,0 +1,1058 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { FullDocumentView } from './components/FullDocumentView'
+import { TableDiffView } from './components/TableDiffView'
+import { buildFullDocumentEntries, FULL_DOCUMENT_FALLBACK } from './fullDocument'
+import { buildInlineTextDiff } from './inlineDiff'
+import { buildHtmlReport } from './report'
+import { makeResult } from './test/fixtures'
+import type {
+  AlignmentRow,
+  CompactNode,
+  StructuredResult,
+  TableDiffResult,
+  TableGrid,
+} from './types'
+
+const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function cpLen(text: string): number {
+  return [...text].length
+}
+
+function makeDocNode(
+  id: string,
+  ownText: string,
+  page = 1,
+  overrides: Partial<CompactNode> = {},
+): CompactNode {
+  const len = cpLen(ownText)
+  return {
+    node_id: id,
+    node_type: 'CLAUSE',
+    parent_id: null,
+    own_text: ownText,
+    section_context: null,
+    number_label: null,
+    title: null,
+    warnings: [],
+    body_offset: 0,
+    raw_offsets_exact: true,
+    source_segments: [{
+      page,
+      own_start: 0,
+      own_end: len,
+      clean_start: 0,
+      clean_end: len,
+      raw_start: 0,
+      raw_end: len,
+      raw_exact: true,
+    }],
+    ...overrides,
+  }
+}
+
+function makeDocAlignment(overrides: Partial<AlignmentRow> = {}): AlignmentRow {
+  return {
+    old_node_id: 'n1',
+    new_node_id: 'n1',
+    node_type: 'CLAUSE',
+    category: 'UNCHANGED',
+    alignment_stage: 'CLAUSE',
+    parent_status: 'SAME',
+    parent_changed: false,
+    similarity_score: 1,
+    alignment_confidence: 1,
+    second_best_gap: 1,
+    alternative_candidates: [],
+    warnings: [],
+    needs_review: false,
+    word_changes: [],
+    old_entities: [],
+    new_entities: [],
+    entity_deltas: [],
+    semantic_signals: [],
+    review_priority: 'LOW',
+    review_reasons: [],
+    change_types: [],
+    label_change: null,
+    relation_ids: [],
+    table_diffs: [],
+    moved_text: [],
+    ...overrides,
+  }
+}
+
+async function submitAndOpen(payload: StructuredResult) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation(async () => new Response(JSON.stringify(payload), { status: 200 })),
+  )
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const user = userEvent.setup()
+  const rendered = render(<App />)
+  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Bản cũ')
+  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Bản mới')
+  await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+  await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+  return { user, ...rendered }
+}
+
+function extractClauseSideText(clauseEl: Element, side: 'old' | 'new'): string {
+  const fallbackSide = clauseEl.querySelector(`.full-fallback-side[data-side="${side}"] .full-clause-text`)
+  if (fallbackSide) {
+    return fallbackSide.textContent ?? ''
+  }
+  if (clauseEl.querySelector('.full-fallback-versions')) {
+    return ''
+  }
+  const textBox = clauseEl.querySelector(':scope > .full-clause-text')
+  if (!textBox) return ''
+  const clone = textBox.cloneNode(true) as HTMLElement
+  const drop = side === 'old' ? 'ins, .inline-tag, .inline-arrow' : 'del, .inline-tag, .inline-arrow'
+  for (const el of clone.querySelectorAll(drop)) {
+    el.remove()
+  }
+  return clone.textContent ?? ''
+}
+
+function assertFullDocumentCompletenessAndOrder(result: StructuredResult) {
+  const entries = buildFullDocumentEntries(result)
+  const { container, unmount } = render(
+    <FullDocumentView
+      result={result}
+      selected={0}
+      onSelectClause={() => {}}
+      onScrollActiveClause={() => {}}
+      onJumpToRow={() => {}}
+    />,
+  )
+  try {
+    const clauseEls = Array.from(container.querySelectorAll('article.full-clause'))
+    expect(clauseEls).toHaveLength(entries.length)
+
+    // 1. Every new_document node appears in exact new_document reading order with exact own_text
+    const renderedNewTexts: { id: string; text: string }[] = []
+    entries.forEach((entry, idx) => {
+      if (entry.newNode) {
+        renderedNewTexts.push({
+          id: entry.newNode.node_id,
+          text: extractClauseSideText(clauseEls[idx], 'new'),
+        })
+      } else {
+        expect(extractClauseSideText(clauseEls[idx], 'new')).toBe('')
+      }
+    })
+    expect(renderedNewTexts).toEqual(
+      result.new_document.nodes.map((n) => ({ id: n.node_id, text: n.own_text })),
+    )
+
+    // 2. Every old_document node is present with exact own_text, and stationary + deleted nodes preserve old order
+    const renderedOldById = new Map<string, string>()
+    const nonMovedOldOrderIds: string[] = []
+    entries.forEach((entry, idx) => {
+      if (entry.oldNode) {
+        const oldSideText = extractClauseSideText(clauseEls[idx], 'old')
+        expect(oldSideText).toBe(entry.oldNode.own_text)
+        renderedOldById.set(entry.oldNode.node_id, oldSideText)
+        const isMoved =
+          entry.row.category === 'MOVED'
+          || entry.row.category === 'MOVED_AND_MODIFIED'
+          || (entry.row.change_types ?? []).includes('MOVED')
+        if (!isMoved) {
+          nonMovedOldOrderIds.push(entry.oldNode.node_id)
+        }
+      } else {
+        expect(extractClauseSideText(clauseEls[idx], 'old')).toBe('')
+      }
+    })
+    for (const oldNode of result.old_document.nodes) {
+      expect(renderedOldById.get(oldNode.node_id)).toBe(oldNode.own_text)
+    }
+    const movedOldIdSet = new Set(
+      entries
+        .filter((e) => e.oldNode && (e.row.category === 'MOVED' || e.row.category === 'MOVED_AND_MODIFIED' || (e.row.change_types ?? []).includes('MOVED')))
+        .map((e) => e.oldNode!.node_id),
+    )
+    expect(nonMovedOldOrderIds).toEqual(
+      result.old_document.nodes.filter((n) => !movedOldIdSet.has(n.node_id)).map((n) => n.node_id),
+    )
+  } finally {
+    unmount()
+  }
+}
+
+describe('Toàn văn (FullDocumentView) mode, document order, completeness, and scroll sync', () => {
+  it('makes "Toàn văn" the default mode for every new result and switches cleanly across Song song | Gộp | Toàn văn', async () => {
+    const payload = makeResult()
+    const { user, container } = await submitAndOpen(payload)
+
+    const modeGroup = screen.getByRole('group', { name: 'Chế độ hiển thị' })
+    const buttons = within(modeGroup).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(['Song song', 'Gộp', 'Toàn văn'])
+    expect(buttons[2]).toHaveAttribute('aria-pressed', 'true')
+    expect(container.querySelector('.full-document-view')).not.toBeNull()
+
+    await user.click(buttons[0])
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(container.querySelector('.comparison-panes')).not.toBeNull()
+
+    await user.click(buttons[1])
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true')
+    expect(container.querySelector('.inline-diff-pane')).not.toBeNull()
+
+    // Submitting a brand-new comparison defaults back to "Toàn văn"
+    await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))
+    await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Bản cũ 2')
+    await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Bản mới 2')
+    await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+    await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+    expect(screen.getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('preserves exact document order, page separators, fallback full old/new text, and complete own_text across diverse fixtures', () => {
+    // Fixture 1: Deleted preamble at start, deleted middle clause (even when alignments lists it at end!),
+    // added clause at new position, standalone MOVED clause with jump link, and multi-page source_segments
+    const f1OldNodes: CompactNode[] = [
+      makeDocNode('p-del', 'Căn cứ thông tư cũ đã hết hiệu lực.', 1, { node_type: 'PREAMBLE' }),
+      makeDocNode('a1', 'Điều 1. Phạm vi công việc', 1, { node_type: 'ARTICLE', number_label: 'Điều 1', title: 'Phạm vi công việc' }),
+      makeDocNode('c1-1', '1. Bên B cung cấp thiết bị theo danh mục.', 1, { parent_id: 'a1', number_label: '1' }),
+      makeDocNode('c1-del', '2. Bên A tạm ứng bằng tiền mặt tại quầy.', 1, { parent_id: 'a1', number_label: '2' }),
+      makeDocNode('c-mov', '3. Bảo hành miễn phí 24 tháng tận nơi.', 2, { parent_id: 'a1', number_label: '3' }),
+      makeDocNode('a2', 'Điều 2. Giá trị và thanh toán', 2, { node_type: 'ARTICLE', number_label: 'Điều 2', title: 'Giá trị và thanh toán' }),
+      makeDocNode('c2-1', '1. Giá trị hợp đồng là 100 triệu đồng.', 3, { parent_id: 'a2', number_label: '1' }),
+    ]
+    const f1NewNodes: CompactNode[] = [
+      makeDocNode('a1', 'Điều 1. Phạm vi công việc', 1, { node_type: 'ARTICLE', number_label: 'Điều 1', title: 'Phạm vi công việc' }),
+      makeDocNode('c1-1', '1. Bên B cung cấp thiết bị theo danh mục.', 1, { parent_id: 'a1', number_label: '1' }),
+      makeDocNode('c1-add', '2. Toàn bộ chứng từ gửi qua cổng điện tử.', 2, { parent_id: 'a1', number_label: '2' }),
+      makeDocNode('a2', 'Điều 2. Giá trị và thanh toán', 2, { node_type: 'ARTICLE', number_label: 'Điều 2', title: 'Giá trị và thanh toán' }),
+      makeDocNode('c2-1', '1. Giá trị hợp đồng là 250 triệu đồng.', 3, { parent_id: 'a2', number_label: '1' }),
+      makeDocNode('c-mov', '2. Bảo hành miễn phí 24 tháng tận nơi.', 3, { parent_id: 'a2', number_label: '2' }),
+    ]
+    const fixture1 = makeResult({
+      b3_schema_version: 'b3-v2',
+      old_document: { side: 'old', source_type: 'PDF_DIGITAL', page_count: 3, page_warnings: [], warnings: [], needs_review: false, nodes: f1OldNodes },
+      new_document: { side: 'new', source_type: 'PDF_DIGITAL', page_count: 3, page_warnings: [], warnings: [], needs_review: false, nodes: f1NewNodes },
+      // Intentionally place DELETED rows at the end of alignments to prove document-order reconstruction
+      alignments: [
+        makeDocAlignment({ old_node_id: 'a1', new_node_id: 'a1', node_type: 'ARTICLE', category: 'UNCHANGED' }),
+        makeDocAlignment({ old_node_id: 'c1-1', new_node_id: 'c1-1', category: 'UNCHANGED' }),
+        makeDocAlignment({ old_node_id: null, new_node_id: 'c1-add', category: 'ADDED', change_types: ['ADDED'] }),
+        makeDocAlignment({ old_node_id: 'a2', new_node_id: 'a2', node_type: 'ARTICLE', category: 'UNCHANGED' }),
+        makeDocAlignment({
+          old_node_id: 'c2-1',
+          new_node_id: 'c2-1',
+          category: 'MODIFIED',
+          change_types: ['CONTENT_MODIFIED'],
+          word_changes: [{ type: 'replace', old_span: { start: 23, end: 26 }, new_span: { start: 23, end: 26 } }],
+        }),
+        makeDocAlignment({
+          old_node_id: 'c-mov',
+          new_node_id: 'c-mov',
+          category: 'MOVED_AND_MODIFIED',
+          change_types: ['MOVED', 'RENUMBERED'],
+          parent_status: 'CHANGED',
+          parent_changed: true,
+          label_change: {
+            old_label: '3',
+            new_label: '2',
+            old_canonical: '3',
+            new_canonical: '2',
+            old_span: { start: 0, end: 1 },
+            new_span: { start: 0, end: 1 },
+            kind: 'RENUMBERED',
+          },
+        }),
+        makeDocAlignment({ old_node_id: 'p-del', new_node_id: null, node_type: 'PREAMBLE', category: 'DELETED', change_types: ['DELETED'] }),
+        makeDocAlignment({ old_node_id: 'c1-del', new_node_id: null, category: 'DELETED', change_types: ['DELETED'] }),
+      ],
+    })
+    assertFullDocumentCompletenessAndOrder(fixture1)
+
+    // Verify page separators ("Trang 1", "Trang 2", "Trang 3") and moved jump badge on Fixture 1
+    const { container, unmount } = render(
+      <FullDocumentView
+        result={fixture1}
+        selected={4}
+        onSelectClause={() => {}}
+        onScrollActiveClause={() => {}}
+        onJumpToRow={() => {}}
+      />,
+    )
+    const pageSeps = Array.from(container.querySelectorAll('.doc-page-separator'), (el) => el.textContent)
+    expect(pageSeps).toEqual(['Trang 1', 'Trang 2', 'Trang 3'])
+    expect(screen.getByText('Đã chuyển từ Điều 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đi tới Điều 1' })).toBeInTheDocument()
+    unmount()
+
+    // Fixture 2: Clause where inline marks cannot be built (missing word_changes on modified prose)
+    // -> must show reason AND both old and new full own_text labelled ("Phiên bản cũ" / "Phiên bản mới")
+    const f2Old = [
+      makeDocNode('u0', 'Điều 1. Giữ nguyên.', 1, { node_type: 'ARTICLE', number_label: 'Điều 1' }),
+      makeDocNode('bad1', '1. Thời hạn thanh toán là 30 ngày kể từ ngày nhận hóa đơn.', 1, { parent_id: 'u0', number_label: '1' }),
+    ]
+    const f2New = [
+      makeDocNode('u0', 'Điều 1. Giữ nguyên.', 1, { node_type: 'ARTICLE', number_label: 'Điều 1' }),
+      makeDocNode('bad1', '1. Thời hạn thanh toán là 45 ngày làm việc kể từ ngày nghiệm thu.', 1, { parent_id: 'u0', number_label: '1' }),
+    ]
+    const fixture2 = makeResult({
+      old_document: { side: 'old', source_type: 'PDF_DIGITAL', page_count: 1, page_warnings: [], warnings: [], needs_review: false, nodes: f2Old },
+      new_document: { side: 'new', source_type: 'PDF_DIGITAL', page_count: 1, page_warnings: [], warnings: [], needs_review: false, nodes: f2New },
+      alignments: [
+        makeDocAlignment({ old_node_id: 'u0', new_node_id: 'u0', node_type: 'ARTICLE', category: 'UNCHANGED' }),
+        makeDocAlignment({ old_node_id: 'bad1', new_node_id: 'bad1', category: 'MODIFIED', change_types: ['CONTENT_MODIFIED'], word_changes: [] }),
+      ],
+    })
+    assertFullDocumentCompletenessAndOrder(fixture2)
+
+    const { unmount: unmount2 } = render(
+      <FullDocumentView
+        result={fixture2}
+        selected={1}
+        onSelectClause={() => {}}
+        onScrollActiveClause={() => {}}
+        onJumpToRow={() => {}}
+      />,
+    )
+    expect(screen.getByText(FULL_DOCUMENT_FALLBACK)).toBeInTheDocument()
+    expect(screen.getByText('Phiên bản cũ')).toBeInTheDocument()
+    expect(screen.getByText('Phiên bản mới')).toBeInTheDocument()
+    expect(screen.getByText(f2Old[1].own_text)).toBeInTheDocument()
+    expect(screen.getByText(f2New[1].own_text)).toBeInTheDocument()
+    unmount2()
+
+    // Fixture 3: Unreferenced orphan nodes in old_document and new_document are still preserved in order
+    const f3Old = [makeDocNode('o-keep', 'Điều 1. Chung.', 1), makeDocNode('o-orphan', 'Khoản cũ bị sót alignment.', 1)]
+    const f3New = [makeDocNode('o-keep', 'Điều 1. Chung.', 1), makeDocNode('n-orphan', 'Khoản mới bị sót alignment.', 2)]
+    const fixture3 = makeResult({
+      old_document: { side: 'old', source_type: 'PDF_DIGITAL', page_count: 2, page_warnings: [], warnings: [], needs_review: false, nodes: f3Old },
+      new_document: { side: 'new', source_type: 'PDF_DIGITAL', page_count: 2, page_warnings: [], warnings: [], needs_review: false, nodes: f3New },
+      alignments: [makeDocAlignment({ old_node_id: 'o-keep', new_node_id: 'o-keep', category: 'UNCHANGED' })],
+    })
+    assertFullDocumentCompletenessAndOrder(fixture3)
+  })
+
+  it('syncs tree selection, scrolls on tree click / Trước-Sau / j-k / moved jump, follows scroll position, and expands compact clause review', async () => {
+    const scrollSpy = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollSpy })
+
+    const oldNodes = [
+      makeDocNode('a1', 'Điều 1. Giao hàng', 1, { node_type: 'ARTICLE', number_label: 'Điều 1', title: 'Giao hàng' }),
+      makeDocNode('c-del', '1. Giao tại kho Hà Nội.', 1, { parent_id: 'a1', number_label: '1' }),
+      makeDocNode('a2', 'Điều 2. Phạt vi phạm', 2, { node_type: 'ARTICLE', number_label: 'Điều 2', title: 'Phạt vi phạm' }),
+      makeDocNode('c-mod', '1. Mức phạt là 5% giá trị.', 2, { parent_id: 'a2', number_label: '1' }),
+    ]
+    const newNodes = [
+      makeDocNode('a1', 'Điều 1. Giao hàng', 1, { node_type: 'ARTICLE', number_label: 'Điều 1', title: 'Giao hàng' }),
+      makeDocNode('a2', 'Điều 2. Phạt vi phạm', 2, { node_type: 'ARTICLE', number_label: 'Điều 2', title: 'Phạt vi phạm' }),
+      makeDocNode('c-mod', '1. Mức phạt là 12% giá trị.', 2, { parent_id: 'a2', number_label: '1' }),
+      makeDocNode('c-dest', '2. Giao tại kho Hà Nội và Đà Nẵng.', 2, { parent_id: 'a2', number_label: '2' }),
+    ]
+    const moveLink = { from_node_id: 'c-del', to_node_id: 'c-dest', similarity: 0.91 }
+    const payload = makeResult({
+      b3_schema_version: 'b3-v2',
+      old_document: { side: 'old', source_type: 'PDF_DIGITAL', page_count: 2, page_warnings: [], warnings: [], needs_review: false, nodes: oldNodes },
+      new_document: { side: 'new', source_type: 'PDF_DIGITAL', page_count: 2, page_warnings: [], warnings: [], needs_review: false, nodes: newNodes },
+      alignments: [
+        makeDocAlignment({ old_node_id: 'a1', new_node_id: 'a1', node_type: 'ARTICLE', category: 'UNCHANGED' }),
+        makeDocAlignment({
+          old_node_id: 'c-del',
+          new_node_id: null,
+          category: 'DELETED',
+          change_types: ['DELETED'],
+          moved_text: [moveLink],
+        }),
+        makeDocAlignment({ old_node_id: 'a2', new_node_id: 'a2', node_type: 'ARTICLE', category: 'UNCHANGED' }),
+        makeDocAlignment({
+          old_node_id: 'c-mod',
+          new_node_id: 'c-mod',
+          category: 'MODIFIED',
+          change_types: ['CONTENT_MODIFIED'],
+          word_changes: [{ type: 'replace', old_span: { start: 15, end: 17 }, new_span: { start: 15, end: 18 } }],
+          needs_review: true,
+          review_priority: 'HIGH',
+          review_reasons: ['PERCENTAGE_CHANGE_MATERIAL'],
+        }),
+        makeDocAlignment({
+          old_node_id: null,
+          new_node_id: 'c-dest',
+          category: 'ADDED',
+          change_types: ['ADDED'],
+          moved_text: [moveLink],
+        }),
+      ],
+    })
+
+    const { user, container } = await submitAndOpen(payload)
+
+    // Initially highlights first changed row (alignmentIndex 1 = c-del)
+    expect(container.querySelector('#full-clause-1')).toHaveClass('is-selected')
+
+    // Compact review pill on non-selected row 3 (c-mod) expands inline review reasons on click
+    const reviewPill = screen.getByRole('button', { name: /Thay đổi tỷ lệ phần trăm trọng yếu/ })
+    await user.click(reviewPill)
+    expect(within(container.querySelector('#full-clause-3') as HTMLElement).getByText('Thay đổi tỷ lệ phần trăm trọng yếu')).toBeInTheDocument()
+
+    // Clicking "Sau" scrolls to next changed clause (index 3) and highlights it
+    scrollSpy.mockClear()
+    await user.click(screen.getByRole('button', { name: /Thay đổi sau/ }))
+    expect(container.querySelector('#full-clause-3')).toHaveClass('is-selected')
+    expect(scrollSpy).toHaveBeenCalled()
+
+    // Keyboard 'j' advances to index 4 (c-dest) and 'k' returns to index 3
+    await user.keyboard('j')
+    expect(container.querySelector('#full-clause-4')).toHaveClass('is-selected')
+
+    // Jump link from c-dest ("Đi tới Điều 1, khoản 1") scrolls back to index 1
+    await user.click(screen.getByRole('button', { name: 'Đi tới Điều 1, khoản 1' }))
+    expect(container.querySelector('#full-clause-1')).toHaveClass('is-selected')
+    expect(screen.getAllByRole('treeitem')[1]).toHaveAttribute('aria-selected', 'true')
+
+    // A reader scroll resumes tracking after the explicit jump.
+    fireEvent.wheel(window, { deltaY: 400 })
+    const clauseArticles = Array.from(container.querySelectorAll<HTMLElement>('article.full-clause'))
+    const topsById: Record<string, number> = {
+      'full-clause-0': -420,
+      'full-clause-1': -260,
+      'full-clause-2': -80,
+      'full-clause-3': 110, // Last clause with top <= 160px reading line!
+      'full-clause-4': 380,
+    }
+    for (const el of clauseArticles) {
+      const top = topsById[el.id] ?? 500
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+        top,
+        bottom: top + 120,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: 120,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      } as DOMRect)
+    }
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(16)
+      return 1
+    })
+
+    act(() => {
+      fireEvent.scroll(window)
+    })
+    expect(screen.getAllByRole('treeitem')[3]).toHaveAttribute('aria-selected', 'true')
+    expect(container.querySelector('#full-clause-3')).toHaveClass('is-selected')
+  })
+
+  it('uses content-visibility for 50+ page / 200+ clause documents without hiding text from search or HTML export', () => {
+    expect(cssSource).toMatch(/\.full-clause\s*\{[\s\S]*?content-visibility:\s*auto/)
+    expect(cssSource).toContain('overflow-x: clip')
+
+    const totalClauses = 210
+    const oldNodes: CompactNode[] = []
+    const newNodes: CompactNode[] = []
+    const alignments: AlignmentRow[] = []
+
+    for (let i = 0; i < totalClauses; i += 1) {
+      const page = Math.floor(i / 4) + 1 // 53 pages (1..53)
+      const id = `long-${i}`
+      const isChanged = i === 0 || i === 105 || i === 209
+      const oldTxt = `${i + 1}. Điều khoản kiểm thử hiệu năng số ${i + 1} mức phí 100.`
+      const newTxt = isChanged
+        ? `${i + 1}. Điều khoản kiểm thử hiệu năng số ${i + 1} mức phí 250.`
+        : oldTxt
+      oldNodes.push(makeDocNode(id, oldTxt, page, { number_label: String(i + 1) }))
+      newNodes.push(makeDocNode(id, newTxt, page, { number_label: String(i + 1) }))
+      const startOff = oldTxt.indexOf('100')
+      alignments.push(makeDocAlignment({
+        old_node_id: id,
+        new_node_id: id,
+        category: isChanged ? 'MODIFIED' : 'UNCHANGED',
+        change_types: isChanged ? ['CONTENT_MODIFIED'] : [],
+        word_changes: isChanged
+          ? [{ type: 'replace', old_span: { start: startOff, end: startOff + 3 }, new_span: { start: startOff, end: startOff + 3 } }]
+          : [],
+      }))
+    }
+
+    const bigResult = makeResult({
+      old_document: { side: 'old', source_type: 'PDF_DIGITAL', page_count: 53, page_warnings: [], warnings: [], needs_review: false, nodes: oldNodes },
+      new_document: { side: 'new', source_type: 'PDF_DIGITAL', page_count: 53, page_warnings: [], warnings: [], needs_review: false, nodes: newNodes },
+      alignments,
+    })
+
+    const { container } = render(
+      <FullDocumentView
+        result={bigResult}
+        selected={0}
+        onSelectClause={() => {}}
+        onScrollActiveClause={() => {}}
+        onJumpToRow={() => {}}
+      />,
+    )
+
+    expect(container.querySelectorAll('.doc-page-separator')).toHaveLength(53)
+    expect(screen.getByText('Trang 53')).toBeInTheDocument()
+    // Off-screen late clauses remain in DOM for find-in-page search and in HTML export
+    expect(container.textContent).toContain('Điều khoản kiểm thử hiệu năng số 210')
+    const html = buildHtmlReport(bigResult)
+    expect(html).toContain('Điều khoản kiểm thử hiệu năng số 210')
+  })
+})
+
+describe('Document-style tables: contextual title, plain-Vietnamese summary, within-cell spans, and unchanged collapse', () => {
+  it('builds exact plain-Vietnamese summary, uses within-cell word_changes spans, omits duplicate Hàng/Cũ/Mới clutter, and collapses unchanged tables to one line', async () => {
+    const user = userEvent.setup()
+
+    const oldTblText = 'Biểu khối lượng thiết bị:\nThiết bị | Khối lượng | Tiến độ giao\nĐồng hồ đo lưu lượng DN80 | 4 | Giao trong 30 ngày làm việc\nVan bướm DN100 | 2 | Giao trong 15 ngày làm việc'
+    const newTblText = 'Biểu khối lượng thiết bị:\nThiết bị | Khối lượng | Tiến độ giao\nĐồng hồ đo lưu lượng DN80 | 5 | Giao trong 30 ngày làm việc\nVan bướm DN100 | 2 | Giao trong 15 ngày làm việc'
+
+    function buildPipeGrid(fullText: string): TableGrid {
+      const startIdx = fullText.indexOf('Thiết bị')
+      const startCp = cpLen(fullText.slice(0, startIdx))
+      const sub = fullText.slice(startIdx)
+      let cur = startCp
+      const rows = sub.split('\n').map((line, rIdx) => {
+        const len = cpLen(line)
+        const rSpan = { start: cur, end: cur + len }
+        let cCur = cur
+        const cells = line.split('|').map((part, cIdx) => {
+          const lead = cpLen(part.slice(0, part.length - part.trimStart().length))
+          const trimmedLen = cpLen(part.trim())
+          const cSpan = { start: cCur + lead, end: cCur + lead + trimmedLen }
+          cCur += cpLen(part) + 1
+          return { col_index: cIdx, span: cSpan }
+        })
+        cur += len + 1
+        return { row_index: rIdx, span: rSpan, cells }
+      })
+      return { delimiter: 'PIPE', span: { start: startCp, end: startCp + cpLen(sub) }, col_count: 3, rows }
+    }
+
+    const oldGrid = buildPipeGrid(oldTblText)
+    const newGrid = buildPipeGrid(newTblText)
+    const oldNode = makeDocNode('art-tbl', oldTblText, 2, {
+      node_type: 'ARTICLE',
+      number_label: 'Điều 4',
+      title: 'Khối lượng vật tư',
+      table_grids: [oldGrid],
+    })
+    const newNode = makeDocNode('art-tbl', newTblText, 2, {
+      node_type: 'ARTICLE',
+      number_label: 'Điều 4',
+      title: 'Khối lượng vật tư',
+      table_grids: [newGrid],
+    })
+
+    // 1. Single-cell change -> exact owner summary + caption title + no duplicate row-label column
+    const singleCellTd: TableDiffResult = {
+      table_index: 0,
+      table_status: 'COMPLETE',
+      has_header: true,
+      key_columns: [0],
+      columns: [
+        { old_col: 0, new_col: 0, old_header: 'Thiết bị', new_header: 'Thiết bị', status: 'MATCHED' },
+        { old_col: 1, new_col: 1, old_header: 'Khối lượng', new_header: 'Khối lượng', status: 'MATCHED' },
+        { old_col: 2, new_col: 2, old_header: 'Tiến độ giao', new_header: 'Tiến độ giao', status: 'MATCHED' },
+      ],
+      rows: [
+        {
+          row_key: 'Đồng hồ đo lưu lượng DN80',
+          old_row_index: 1,
+          new_row_index: 1,
+          old_row_span: oldGrid.rows[1].span,
+          new_row_span: newGrid.rows[1].span,
+          status: 'MODIFIED',
+          review_priority: 'HIGH',
+          warnings: [],
+          needs_review: true,
+          cell_diffs: [{
+            col_index_old: 1,
+            col_index_new: 1,
+            column_header: 'Khối lượng',
+            old_span: oldGrid.rows[1].cells[1].span,
+            new_span: newGrid.rows[1].cells[1].span,
+            word_changes: [],
+            entity_deltas: [],
+            review_priority: 'HIGH',
+            warnings: [],
+            needs_review: true,
+          }],
+        },
+        {
+          row_key: 'Van bướm DN100',
+          old_row_index: 2,
+          new_row_index: 2,
+          old_row_span: oldGrid.rows[2].span,
+          new_row_span: newGrid.rows[2].span,
+          status: 'UNCHANGED',
+          review_priority: 'LOW',
+          warnings: [],
+          needs_review: false,
+          cell_diffs: [],
+        },
+      ],
+      review_priority: 'HIGH',
+      warnings: [],
+      needs_review: true,
+    }
+
+    const { unmount } = render(
+      <TableDiffView tables={[singleCellTd]} oldNode={oldNode} newNode={newNode} />,
+    )
+
+    // Contextual caption title (not bare "Bảng #1")
+    expect(screen.getByRole('heading', { name: 'Bảng #1 — Biểu khối lượng thiết bị' })).toBeInTheDocument()
+    // Exact plain-Vietnamese one-line summary
+    expect(
+      screen.getByText("1 ô đổi: Khối lượng của 'Đồng hồ đo lưu lượng DN80' từ 4 thành 5"),
+    ).toBeInTheDocument()
+
+    const tbl = screen.getByRole('table', { name: 'Bảng #1' })
+    const headers = within(tbl).getAllByRole('columnheader').map((th) => th.textContent)
+    expect(headers).toEqual(['Thiết bị', 'Khối lượng', 'Tiến độ giao'])
+    expect(within(tbl).queryByText('Cũ')).toBeNull()
+    expect(within(tbl).queryByText('Mới')).toBeNull()
+    // Both rows shown by default, and 'Đồng hồ đo lưu lượng DN80' appears ONCE in its row (not duplicated by a Hàng column)
+    expect(within(tbl).getAllByRole('row')).toHaveLength(3)
+    expect(within(tbl).getAllByText('Đồng hồ đo lưu lượng DN80')).toHaveLength(1)
+    unmount()
+
+    // 2. Within-cell server word_changes spans highlight ONLY the changed words inside the cell
+    const oldWithinText = 'Thiết bị | Tiến độ\nBơm ly tâm | Giao trong 30 ngày làm việc'
+    const newWithinText = 'Thiết bị | Tiến độ\nBơm ly tâm | Giao trong 15 ngày làm việc'
+    const oldCellStart = cpLen('Thiết bị | Tiến độ\nBơm ly tâm | ')
+    const oldCellEnd = cpLen(oldWithinText)
+    const withinTd: TableDiffResult = {
+      table_index: 0,
+      table_status: 'COMPLETE',
+      has_header: true,
+      key_columns: [0],
+      columns: [
+        { old_col: 0, new_col: 0, old_header: 'Thiết bị', new_header: 'Thiết bị', status: 'MATCHED' },
+        { old_col: 1, new_col: 1, old_header: 'Tiến độ', new_header: 'Tiến độ', status: 'MATCHED' },
+      ],
+      rows: [{
+        row_key: 'Bơm ly tâm',
+        old_row_index: 1,
+        new_row_index: 1,
+        old_row_span: { start: cpLen('Thiết bị | Tiến độ\n'), end: oldCellEnd },
+        new_row_span: { start: cpLen('Thiết bị | Tiến độ\n'), end: oldCellEnd },
+        status: 'MODIFIED',
+        review_priority: 'MEDIUM',
+        warnings: [],
+        needs_review: false,
+        cell_diffs: [{
+          col_index_old: 1,
+          col_index_new: 1,
+          column_header: 'Tiến độ',
+          old_span: { start: oldCellStart, end: oldCellEnd },
+          new_span: { start: oldCellStart, end: oldCellEnd },
+          // Server within-cell span covering only "30" -> "15" (node-relative code-point offsets!)
+          word_changes: [{
+            type: 'replace',
+            old_span: { start: oldCellStart + 11, end: oldCellStart + 13 },
+            new_span: { start: oldCellStart + 11, end: oldCellStart + 13 },
+          }],
+          entity_deltas: [],
+          review_priority: 'MEDIUM',
+          warnings: [],
+          needs_review: false,
+        }],
+      }],
+      review_priority: 'MEDIUM',
+      warnings: [],
+      needs_review: false,
+    }
+    const { unmount: unmountWithin } = render(
+      <TableDiffView
+        tables={[withinTd]}
+        oldNode={makeDocNode('w1', oldWithinText, 1, { node_type: 'ARTICLE', number_label: 'Điều 6' })}
+        newNode={makeDocNode('w1', newWithinText, 1, { node_type: 'ARTICLE', number_label: 'Điều 6' })}
+      />,
+    )
+    const withinTable = screen.getByRole('table', { name: 'Bảng #1' })
+    expect(withinTable.querySelector('del')?.textContent).toBe('30')
+    expect(withinTable.querySelector('ins')?.textContent).toBe('15')
+    expect(withinTable.textContent).toContain('Giao trong ')
+    expect(withinTable.textContent).toContain(' ngày làm việc')
+    unmountWithin()
+
+    // 3. Unchanged table collapses to single-line "Bảng ... không đổi" with button to expand all rows
+    const unchangedTd: TableDiffResult = {
+      ...singleCellTd,
+      review_priority: 'LOW',
+      needs_review: false,
+      warnings: [],
+      rows: [
+        { ...singleCellTd.rows[0], status: 'UNCHANGED', review_priority: 'LOW', needs_review: false, cell_diffs: [] },
+        singleCellTd.rows[1],
+      ],
+    }
+    render(<TableDiffView tables={[unchangedTd]} oldNode={oldNode} newNode={oldNode} />)
+    expect(screen.getByText('Bảng #1 — Biểu khối lượng thiết bị không đổi')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Hiện bảng' }))
+    const expandedTbl = screen.getByRole('table', { name: 'Bảng #1' })
+    // Never shows an empty table body with only an expand bar — all rows render immediately
+    expect(within(expandedTbl).getAllByRole('row')).toHaveLength(3)
+    expect(within(expandedTbl).getByText('Đồng hồ đo lưu lượng DN80')).toBeInTheDocument()
+    expect(within(expandedTbl).getByText('Van bướm DN100')).toBeInTheDocument()
+  })
+})
+
+function reviewResult(oldNodes: CompactNode[], newNodes: CompactNode[], alignments: AlignmentRow[]) {
+  const base = makeResult()
+  return makeResult({
+    old_document: { ...base.old_document, nodes: oldNodes, page_warnings: [], warnings: [] },
+    new_document: { ...base.new_document, nodes: newNodes, page_warnings: [], warnings: [] },
+    alignments,
+  })
+}
+
+function renderDocument(result: StructuredResult, selected = 0) {
+  return render(
+    <FullDocumentView result={result} selected={selected} onSelectClause={vi.fn()}
+      onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />,
+  )
+}
+
+function reviewGridNode(id: string, lines: string[], before = '', after = '') {
+  let start = cpLen(before)
+  const rows = lines.map((line, row_index) => {
+    const span = { start, end: start + cpLen(line) }
+    const split = start + line.indexOf('|')
+    start = span.end + 1
+    return { row_index, span, cells: [
+      { col_index: 0, span: { start: span.start, end: split } },
+      { col_index: 1, span: { start: split + 1, end: span.end } },
+    ] }
+  })
+  return makeDocNode(id, before + lines.join('\n') + after, 1, {
+    table_grids: [{ delimiter: 'PIPE', col_count: 2, span: { start: cpLen(before), end: start - 1 }, rows }],
+  })
+}
+
+function reviewTable(oldNode: CompactNode, newNode: CompactNode): TableDiffResult {
+  const oldRows = oldNode.table_grids![0].rows
+  const newRows = newNode.table_grids![0].rows
+  return {
+    table_index: 0, table_status: 'COMPLETE', has_header: true, key_columns: [0],
+    columns: [
+      { old_col: 0, new_col: 0, old_header: 'Mã', new_header: 'Mã', status: 'MATCHED' },
+      { old_col: 1, new_col: 1, old_header: 'Giá', new_header: 'Giá', status: 'MATCHED' },
+    ],
+    rows: newRows.slice(1).map((next, index) => {
+      const previous = oldRows[index + 1]
+      return {
+        row_key: newNode.own_text.slice(next.cells[0].span.start, next.cells[0].span.end), old_row_index: previous?.row_index ?? null, new_row_index: next.row_index,
+        old_row_span: previous?.span ?? null, new_row_span: next.span,
+        status: previous ? 'UNCHANGED' : 'ADDED', review_priority: 'LOW', warnings: [], needs_review: false, cell_diffs: [],
+      }
+    }),
+    review_priority: 'LOW', warnings: [], needs_review: false,
+  }
+}
+
+it('places a table once between its surrounding prose and marks only the added row in Toàn văn', () => {
+  const old = reviewGridNode('n1', ['Mã|Giá', 'A|100', 'B|200'], 'Trước.\n', '\nSau.')
+  const next = reviewGridNode('n1', ['Mã|Giá', 'A|100', 'B|200', 'C|300'], 'Trước.\n', '\nSau.')
+  const row = makeDocAlignment({ category: 'MODIFIED', table_diffs: [reviewTable(old, next)] })
+  const result = reviewResult([old], [next], [row])
+  const { container } = renderDocument(result)
+  const grid = screen.getByRole('table')
+  expect(container.textContent).not.toContain('A|100')
+  expect(Array.from(container.querySelectorAll('ins'), (el) => el.textContent)).toEqual(['C', '300'])
+  expect(container.querySelector('del')).toBeNull()
+  expect(within(grid).getByRole('rowheader', { name: /Không đổi.*A|A.*Không đổi/ })).toBeInTheDocument()
+  expect(screen.getByText('Trước.').compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(grid.compareDocumentPosition(screen.getByText('Sau.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('places a moved table at its destination and leaves a jump at its source', () => {
+  const old = reviewGridNode('source', ['Mã|Giá', 'A|100'])
+  const next = reviewGridNode('dest', ['Mã|Giá', 'A|100'])
+  const result = reviewResult([old], [next], [
+    makeDocAlignment({ old_node_id: 'source', new_node_id: null, category: 'DELETED',
+      table_diffs: [{ ...reviewTable(old, next), new_node_id: 'dest' }] }),
+    makeDocAlignment({ old_node_id: null, new_node_id: 'dest', category: 'ADDED' }),
+  ])
+  const { container } = renderDocument(result)
+  expect(within(container.querySelector('#full-clause-0') as HTMLElement).getByRole('button', { name: /Đi tới/ })).toBeInTheDocument()
+  expect(within(container.querySelector('#full-clause-1') as HTMLElement).getByRole('table')).toBeInTheDocument()
+  expect(screen.getAllByRole('table')).toHaveLength(1)
+  expect(container.textContent).not.toContain('A|100')
+  expect(container.querySelector('ins, del')).toBeNull()
+})
+
+it('shows pairing and format cues in Toàn văn without asserting ambiguous value changes', () => {
+  const base = makeResult()
+  const node = makeDocNode('n1', 'Điều khoản.')
+  const delta = base.alignments[0].entity_deltas[0]
+  const row = makeDocAlignment({ entity_deltas: [
+    { ...delta, pairing_status: 'AMBIGUOUS', summary: 'Kiểm tra giá trị gốc' },
+    { ...delta, pairing_status: 'PAIRED', is_value_changed: false },
+    { ...delta, pairing_status: 'ADDED' },
+    { ...delta, pairing_status: 'DELETED' },
+  ] })
+  const { container } = renderDocument(reviewResult([node], [node], [row]))
+  for (const label of ['Cần đối chiếu', 'Kiểm tra giá trị gốc', 'Định dạng', 'Thêm mới', 'Đã xóa']) {
+    expect(screen.getByText(label)).toBeInTheDocument()
+  }
+  expect(container.querySelector('[data-pairing="AMBIGUOUS"]')?.textContent).not.toContain('→')
+  expect(container.querySelector('[data-pairing="PAIRED"]')?.textContent).not.toContain('→')
+})
+
+it('labels a relation-only split fragment with its version and review warning', () => {
+  const old = makeDocNode('n1', 'Nội dung gốc.')
+  const split = makeDocNode('split', 'Phần tách cần giữ lại.')
+  const result = reviewResult([old], [old, split], [makeDocAlignment({ relation_ids: ['split-1'] })])
+  result.relations = [{
+    relation_id: 'split-1', relation_type: 'ONE_TO_MANY_SPLIT', confidence: 0.8,
+    members: [{ side: 'new', node_id: 'split', role: 'PART', span: { start: 0, end: cpLen(split.own_text) } }],
+    evidence: [], warnings: [], needs_review: true, review_priority: 'HIGH', review_reasons: [],
+  }]
+  renderDocument(result)
+  expect(screen.getByText(split.own_text).closest('ins, del')).toBeNull()
+  expect(screen.queryByText('Đã thêm')).toBeNull()
+  expect(screen.getByText('Phiên bản mới')).toBeInTheDocument()
+  expect(screen.getByText('Chưa có đối chiếu cho mục này. Cần kiểm tra thủ công.')).toBeInTheDocument()
+})
+
+it('places a deleted clause after the surviving siblings in its moved article', () => {
+  const a1 = makeDocNode('a1', 'Điều 1', 1, { node_type: 'ARTICLE' })
+  const a2 = makeDocNode('a2', 'Điều 2', 1, { node_type: 'ARTICLE' })
+  const c1 = makeDocNode('c1', '1.1', 1, { parent_id: 'a1' })
+  const c2 = makeDocNode('c2', '2.1', 1, { parent_id: 'a2' })
+  const deleted = makeDocNode('del', '2.2', 1, { parent_id: 'a2' })
+  const result = reviewResult([a1, c1, a2, c2, deleted], [a2, c2, a1, c1], [
+    ...[a1, c1, a2, c2].map((node) => makeDocAlignment({
+      old_node_id: node.node_id, new_node_id: node.node_id,
+      category: node === a2 || node === c2 ? 'MOVED' : 'UNCHANGED',
+    })),
+    makeDocAlignment({ old_node_id: 'del', new_node_id: null, category: 'DELETED' }),
+  ])
+  expect(buildFullDocumentEntries(result).map((entry) => entry.oldNode?.node_id)).toEqual(['a2', 'c2', 'del', 'a1', 'c1'])
+})
+
+it('keeps both clause controls focused through disclosure toggles and selection', async () => {
+  const node = makeDocNode('n1', 'Điều khoản.', 1, { number_label: '1.2' })
+  const row = makeDocAlignment({ needs_review: true, review_reasons: ['PERCENTAGE_CHANGE_MATERIAL'] })
+  const result = reviewResult([node], [node], [row])
+  const user = userEvent.setup()
+  const { rerender } = renderDocument(result, -1)
+  const pill = screen.getByRole('button', { name: /Thay đổi tỷ lệ phần trăm trọng yếu/ })
+  await user.click(pill)
+  expect(pill).toHaveFocus()
+  expect(pill).toHaveAttribute('aria-expanded', 'true')
+  await user.keyboard('{Enter}')
+  expect(pill).toHaveAttribute('aria-expanded', 'false')
+  const details = screen.getByRole('button', { name: /Chi tiết/ })
+  details.focus()
+  rerender(<FullDocumentView result={result} selected={0} onSelectClause={vi.fn()}
+    onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />)
+  expect(details).toHaveFocus()
+  const heading = screen.getByRole('heading', { name: /1.2/ })
+  expect(screen.getByRole('article', { name: heading.textContent! })).toContainElement(heading)
+})
+
+it('associates all source pages with the spanning clause, even when the next clause starts on its last page', () => {
+  const node = makeDocNode('n1', 'Nội dung qua hai trang.')
+  node.source_segments.push({ ...node.source_segments[0], page: 2 })
+  const next = makeDocNode('n2', 'Nội dung tiếp theo.', 2)
+  renderDocument(reviewResult([node, next], [node, next], [
+    makeDocAlignment(), makeDocAlignment({ old_node_id: 'n2', new_node_id: 'n2' }),
+  ]), 1)
+  const article = screen.getAllByRole('article')[0]
+  expect(within(article).getByText(/Trang 1.*2/)).toBeInTheDocument()
+  expect(screen.getAllByRole('separator', { name: 'Trang 2' })).toHaveLength(1)
+})
+
+it('tracks scroll with logarithmic geometry reads and preserves the explicit jump until reader input', () => {
+  const nodes = Array.from({ length: 256 }, (_, i) => makeDocNode(`n${i}`, `Khoản ${i}`))
+  const result = reviewResult(nodes, nodes, nodes.map((node) =>
+    makeDocAlignment({ old_node_id: node.node_id, new_node_id: node.node_id })))
+  const onScrollActiveClause = vi.fn()
+  const scrollIntoView = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { cb(16); return 1 })
+  const props = { result, selected: 220, scrollRequest: { index: 220, seq: 1 },
+    onSelectClause: vi.fn(), onScrollActiveClause, onJumpToRow: vi.fn() }
+  const { container, rerender } = render(<FullDocumentView {...props} />)
+  let reads = 0
+  let offset = -21200
+  const articles = Array.from(container.querySelectorAll('article'))
+  articles.forEach((el, i) => {
+    Object.defineProperty(el, 'scrollIntoView', { value: scrollIntoView })
+    vi.spyOn(el, 'getBoundingClientRect').mockImplementation(() => {
+      reads += 1
+      const top = i * 100 + offset
+      return { top, bottom: top + 100, height: 100 } as DOMRect
+    })
+  })
+  rerender(<FullDocumentView {...props} scrollRequest={{ index: 220, seq: 2 }} />)
+  expect(scrollIntoView).toHaveBeenCalled()
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2000)
+  fireEvent.scroll(window)
+  expect(onScrollActiveClause).not.toHaveBeenCalled()
+  offset = -21700
+  fireEvent.wheel(container, { deltaY: 700 })
+  fireEvent.scroll(window)
+  expect(onScrollActiveClause).toHaveBeenCalledTimes(1)
+  expect(reads).toBeLessThanOrEqual(12)
+})
+
+it('indexes cross-references once across a long comparison', () => {
+  const nodes = Array.from({ length: 256 }, (_, i) => makeDocNode(`n${i}`, `Khoản ${i}`))
+  const result = reviewResult(nodes, nodes, nodes.map((node) =>
+    makeDocAlignment({ old_node_id: node.node_id, new_node_id: node.node_id })))
+  let reads = 0
+  result.alignments = new Proxy(result.alignments, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  expect(buildFullDocumentEntries(result)).toHaveLength(nodes.length)
+  expect(reads).toBeLessThan(nodes.length * 8)
+})
+
+it('projects backend-added and deleted table rows in Gộp without replacing their unchanged neighbors', () => {
+  const old = reviewGridNode('n1', ['Mã|Giá', 'A|100', 'B|200'])
+  const next = reviewGridNode('n1', ['Mã|Giá', 'A|100', 'B|200', 'C|300'])
+  const base = reviewTable(old, next)
+  const addition = buildInlineTextDiff(makeDocAlignment({ category: 'MODIFIED', table_diffs: [base] }), old, next)
+  expect(addition.status === 'ready' && addition.segments.filter((segment) => segment.kind !== 'equal')).toEqual([
+    { kind: 'insert', newText: '\nC|300' },
+  ])
+  const removal = buildInlineTextDiff(makeDocAlignment({ category: 'MODIFIED', table_diffs: [{
+    ...base,
+    rows: base.rows.map((row) => ({
+      ...row, old_row_index: row.new_row_index, old_row_span: row.new_row_span,
+      new_row_index: row.old_row_index, new_row_span: row.old_row_span,
+      status: row.status === 'ADDED' ? 'DELETED' : row.status,
+    })),
+  }] }), next, old)
+  expect(removal.status === 'ready' && removal.segments.filter((segment) => segment.kind !== 'equal')).toEqual([
+    { kind: 'delete', oldText: '\nC|300' },
+  ])
+})
+
+it('keeps unaligned source text visible when there are no alignment rows', async () => {
+  const old = makeDocNode('only', 'Nguyên văn chưa có kết quả ghép.')
+  const { user } = await submitAndOpen(reviewResult([old], [], []))
+  expect(screen.getByText(old.own_text)).toBeInTheDocument()
+  expect(screen.getByText('Phiên bản cũ')).toBeInTheDocument()
+  expect(screen.getByText('Chưa có đối chiếu cho mục này. Cần kiểm tra thủ công.')).toBeInTheDocument()
+  const item = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
+  await user.click(within(item).getByRole('button'))
+  expect(item).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('button', { name: /Cần xem lại 1/ })).toBeInTheDocument()
+})
+
+it('preserves a backend-reordered table in Toàn văn', () => {
+  const old = reviewGridNode('n1', ['Mã|Giá', 'A|100'], '', '\nMã|Giá\nB|200')
+  const next = reviewGridNode('n1', ['Mã|Giá', 'A|100'], 'Mã|Giá\nB|200\n')
+  const otherOld = reviewGridNode('n1', ['Mã|Giá', 'B|200'], 'Mã|Giá\nA|100\n')
+  const otherNew = reviewGridNode('n1', ['Mã|Giá', 'B|200'], '', '\nMã|Giá\nA|100')
+  const diffs = [
+    { ...reviewTable(old, next), new_table_index: 1 },
+    { ...reviewTable(otherOld, otherNew), table_index: 1, new_table_index: 0 },
+  ]
+  old.table_grids!.push(otherOld.table_grids![0])
+  next.table_grids!.unshift(otherNew.table_grids![0])
+  const result = reviewResult([old], [next], [makeDocAlignment({ category: 'MODIFIED', table_diffs: diffs })])
+  renderDocument(result)
+  expect(screen.getAllByRole('table').map((grid) => grid.getAttribute('aria-label'))).toEqual(['Bảng #2', 'Bảng #1'])
+  expect(screen.getAllByRole('button', { name: /Đổi vị trí bảng/ })).toHaveLength(2)
+  expect(screen.queryByText(/A\|100/)).toBeNull()
+})
+
+it('preserves both raw table rows when a reported amount change omits a separator-spacing difference', () => {
+  const old = reviewGridNode('n1', ['Mã|Giá', 'A |100'])
+  const next = reviewGridNode('n1', ['Mã|Giá', 'A|150'])
+  const oldRow = old.table_grids![0].rows[1]
+  const nextRow = next.table_grids![0].rows[1]
+  oldRow.cells[0].span.end -= 1
+  const table = reviewTable(old, next)
+  table.rows[0] = {
+    ...table.rows[0], row_key: 'A', status: 'MODIFIED', cell_diffs: [{
+      col_index_old: 1, col_index_new: 1, column_header: 'Giá',
+      old_span: oldRow.cells[1].span, new_span: nextRow.cells[1].span,
+      word_changes: [], entity_deltas: [], warnings: [], needs_review: false, review_priority: 'LOW',
+    }],
+  }
+  const result = reviewResult([old], [next], [makeDocAlignment({ category: 'MODIFIED', table_diffs: [table] })])
+  const { container } = renderDocument(result)
+  expect(container.querySelector('[data-side="old"] .full-clause-text')?.textContent).toBe(old.own_text)
+  expect(container.querySelector('[data-side="new"] .full-clause-text')?.textContent).toBe(next.own_text)
+  expect(container.querySelector('del, ins')).toBeNull()
+})
+
+it('keeps source cells labelled when the reported row does not explain a column change', () => {
+  const old = reviewGridNode('n1', ['Mã|Giá', 'A|100'])
+  const next = reviewGridNode('n1', ['Mã|Giá', 'A|150'])
+  const table = reviewTable(old, next)
+  const result = reviewResult([old], [next], [makeDocAlignment({ category: 'MODIFIED', table_diffs: [table] })])
+  const { container } = renderDocument(result)
+  const grid = screen.getByRole('table')
+  expect(within(grid).getByText('Phiên bản cũ')).toBeInTheDocument()
+  expect(within(grid).getByText('Phiên bản mới')).toBeInTheDocument()
+  expect(within(grid).getByText('100')).toBeInTheDocument()
+  expect(within(grid).getByText('150')).toBeInTheDocument()
+  expect(container.querySelector('del, ins')).toBeNull()
+  expect(buildInlineTextDiff(result.alignments[0], old, next).status).toBe('unavailable')
+})
+
+it('projects consecutive additions ahead of the first original row when the table has no header', () => {
+  const old = reviewGridNode('n1', ['B|200'])
+  const next = reviewGridNode('n1', ['C|300', 'D|400', 'B|200'])
+  const oldRow = old.table_grids![0].rows[0]
+  const newRows = next.table_grids![0].rows
+  const table: TableDiffResult = {
+    ...reviewTable(old, next), has_header: false,
+    rows: newRows.map((row, index) => ({
+      row_key: null, old_row_span: index === 2 ? oldRow.span : null, old_row_index: index === 2 ? 0 : null,
+      new_row_span: row.span, new_row_index: index, status: index === 2 ? 'UNCHANGED' : 'ADDED',
+      review_priority: 'LOW', warnings: [], needs_review: false, cell_diffs: [],
+    })),
+  }
+  const diff = buildInlineTextDiff(makeDocAlignment({ category: 'MODIFIED', table_diffs: [table] }), old, next)
+  expect(diff.status).toBe('ready')
+  if (diff.status !== 'ready') return
+  expect(diff.segments.filter((part) => part.kind === 'insert').map((part) => part.newText).join('')).toBe('C|300\nD|400\n')
+  expect(diff.segments.filter((part) => part.kind === 'equal').map((part) => part.text).join('')).toBe('B|200')
+})
+
+it('keeps every table row available within a 150-word Toàn văn screen for a compact comparison', async () => {
+  const rows = Array.from({ length: 20 }, (_, i) => `Mục-${i + 1}|${100 + i}`)
+  const old = reviewGridNode('n1', ['Mã|Giá', ...rows])
+  const next = reviewGridNode('n1', ['Mã|Giá', ...rows, 'Mục-21|120'])
+  const result = reviewResult([old], [next], [
+    makeDocAlignment({ category: 'MODIFIED', table_diffs: [reviewTable(old, next)] }),
+  ])
+  const { container } = await submitAndOpen(result)
+  expect(screen.getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
+  const table = screen.getByRole('table')
+  expect(within(table).getAllByRole('row')).toHaveLength(22)
+  expect(within(table).getAllByRole('rowheader')).toHaveLength(21)
+
+  const desktop = container.cloneNode(true) as HTMLElement
+  desktop.querySelectorAll('.mobile-side-tabs, .mobile-tree-toggle, .sr-only').forEach((el) => el.remove())
+  const walker = document.createTreeWalker(desktop, NodeFilter.SHOW_TEXT)
+  const visibleText: string[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) visibleText.push(node.textContent ?? '')
+  expect(visibleText.join(' ').match(/\p{L}[\p{L}\p{M}\p{N}_-]*|\d+/gu)?.length).toBeLessThan(150)
+})

@@ -39,8 +39,8 @@ def compare_text(old_text: str, new_text: str):
 
 def compare_document(old_filename, old_file_stream, new_filename, new_file_stream):
     # Kiểm tra rẻ cả hai tệp trước khi giao cho worker parse.
-    validate_pdf_stream(old_filename, old_file_stream)
-    validate_pdf_stream(new_filename, new_file_stream)
+    validate_pdf_stream(old_filename, old_file_stream, side="old")
+    validate_pdf_stream(new_filename, new_file_stream, side="new")
 
     approximated = False
     try:
@@ -60,7 +60,7 @@ def compare_document(old_filename, old_file_stream, new_filename, new_file_strea
         # Worker ghi side ("old"/"new") vào lỗi để biết tệp nào hỏng.
         side = getattr(error, "side", None)
         filename = old_filename if side == "old" else (new_filename if side == "new" else None)
-        raise document_error(filename, error) from error
+        raise document_error(filename, error, side=side) from error
 
     old_document = {"filename": old_filename, "page_count": len(old_pages), "pages": old_pages}
     new_document = {"filename": new_filename, "page_count": len(new_pages), "pages": new_pages}

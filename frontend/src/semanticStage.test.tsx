@@ -48,7 +48,8 @@ it('labels safety net and backend warning/reason codes in Vietnamese', () => {
   expect(reasonLabel('UNKNOWN_REASON')).toBe('UNKNOWN_REASON')
 })
 
-it('renders row warnings in AnalysisPanel when needs_review is true without entity deltas', () => {
+it('renders row warnings in AnalysisPanel when needs_review is true without entity deltas', async () => {
+  const user = userEvent.setup()
   const result = makeResult()
   result.alignments[0] = {
     ...result.alignments[0],
@@ -59,9 +60,11 @@ it('renders row warnings in AnalysisPanel when needs_review is true without enti
     entity_deltas: [],
   }
   render(<AnalysisPanel result={result} row={result.alignments[0]} />)
-  expect(screen.getByText('Không có entity delta tự động; nút này có cảnh báo cần người xem lại.')).toBeInTheDocument()
   expect(screen.getByText('Từ phủ định thay đổi chưa được giải thích')).toBeInTheDocument()
   expect(screen.getByText('Lỗi mã hóa ký tự trong trang PDF')).toBeInTheDocument()
+  expect(document.body.textContent).not.toMatch(/entity delta|pipeline/i)
+  await user.click(screen.getByRole('button', { name: /^Chi tiết$/ }))
+  expect(screen.getByText('Không phát hiện thay đổi số liệu hoặc mốc thời gian.')).toBeInTheDocument()
 })
 
 it('surfaces page warnings in the results UI without falsely claiming full processing', async () => {
@@ -91,9 +94,10 @@ it('surfaces page warnings in the results UI without falsely claiming full proce
   await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
   await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
   expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
-  expect(screen.getByText('1 cảnh báo ở mức trang tài liệu')).toBeInTheDocument()
-  expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
+  expect(screen.getByText('Có nội dung cần xem lại')).toBeInTheDocument()
   expect(screen.queryByText('Các phiên bản đã được xử lý đầy đủ')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /1 cảnh báo/ }))
+  expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
 })
 
 describe('incomplete semantic analysis', () => {
@@ -133,7 +137,8 @@ describe('incomplete semantic analysis', () => {
     await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
     expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
-    expect(screen.getByText('Semantic chưa đánh giá')).toBeInTheDocument()
+    expect(screen.getByText('Tín hiệu chưa đánh giá')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\bSemantic\b/)
     expect(screen.getAllByText(/Phân tích tín hiệu chưa hoàn tất/).length).toBeGreaterThan(0)
   })
 })
@@ -154,14 +159,16 @@ describe('H7-B3 empty alignment warning and export preservation', () => {
   it('renders the table parse budget count underneath the corresponding version', async () => {
     const base = makeResult()
     const code = 'TABLE_PARSE_BUDGET_EXCEEDED:2'
-    await renderSubmittedResult({
+    const user = await renderSubmittedResult({
       ...base,
       needs_review: true,
       warnings: [code],
       old_document: { ...base.old_document, warnings: [code], needs_review: true },
       routing_metadata: { processing_status: 'PARTIAL', decisions: [], limitations: ['TABLE_PARSE_BUDGET_EXCEEDED'] },
     })
-    expect(await screen.findByText(/Cũ \(Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý\)/)).toBeInTheDocument()
+    const warnBtn = await screen.findByRole('button', { name: /1 cảnh báo/ })
+    await user.click(warnBtn)
+    expect(screen.getByText(/Cũ \(Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý\)/)).toBeInTheDocument()
     expect(screen.getAllByText(/Không phân tích cấu trúc 2 bảng/)).toHaveLength(1)
   })
 
@@ -190,10 +197,10 @@ describe('H7-B3 empty alignment warning and export preservation', () => {
         page_warnings: [{ page_number: 1, warnings: ['EMPTY_TEXT', 'EMPTY_OR_SCANNED_PAGE'] }],
       },
     }
-    await renderSubmittedResult(blankPdfs)
+    const user = await renderSubmittedResult(blankPdfs)
     expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
     expect(screen.getByText('Có nội dung cần xem lại')).toBeInTheDocument()
-    expect(screen.getByText('2 cảnh báo ở mức trang tài liệu')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /2 cảnh báo/ }))
     expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
     expect(screen.getByText(/Tài liệu không có nội dung văn bản/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Xuất báo cáo/ })).toBeInTheDocument()
@@ -228,8 +235,9 @@ describe('H7-B3 empty alignment warning and export preservation', () => {
         page_warnings: [],
       },
     }
-    await renderSubmittedResult(oneSided)
+    const user = await renderSubmittedResult(oneSided)
     expect(await screen.findByRole('heading', { name: 'Kết quả phân tích' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /3 cảnh báo/ }))
     expect(screen.getByText(/Không nhận diện được cấu trúc điều khoản/)).toBeInTheDocument()
     expect(screen.getByText(/Toàn bộ nội dung bị che bởi bộ lọc bố cục/)).toBeInTheDocument()
     expect(screen.getByText(/Trang trống hoặc PDF scan không có text đọc được/)).toBeInTheDocument()
@@ -252,6 +260,6 @@ describe('H7-B3 empty alignment warning and export preservation', () => {
     }
     await renderSubmittedResult(cleanEmpty)
     expect(await screen.findByText('Chưa có kết quả')).toBeInTheDocument()
-    expect(screen.getByText('Không có bản ghi alignment để hiển thị.')).toBeInTheDocument()
+    expect(screen.getByText('Không có điều khoản để hiển thị.')).toBeInTheDocument()
   })
 })

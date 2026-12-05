@@ -227,6 +227,7 @@ export interface TableRowDiff {
 export interface TableDiffResult {
   table_index: number
   new_table_index?: number | null
+  new_node_id?: string | null
   table_status: TableStatus
   has_header: boolean
   key_columns: number[]
@@ -235,6 +236,12 @@ export interface TableDiffResult {
   review_priority: ReviewPriority
   warnings: string[]
   needs_review: boolean
+}
+
+export interface MovedTextLink {
+  from_node_id: string
+  to_node_id: string
+  similarity: number
 }
 
 export interface AlignmentRow {
@@ -262,6 +269,7 @@ export interface AlignmentRow {
   label_change?: LabelChange | null
   relation_ids?: string[]
   table_diffs?: TableDiffResult[]
+  moved_text?: MovedTextLink[]
   cross_type_match?: boolean
   new_node_type?: NodeType | null
   evidence_basis?: string | null

@@ -13,6 +13,8 @@ from app.engines.similarity import (
     canonical_label_key,
     is_polarity_safe_format_only,
 )
+from app.engines.table_diff import COLUMN_ALIGNMENT_AMBIGUOUS, TABLE_REVIEW_WARNING_CODES
+from app.engines.text_diff import TEXT_MOVED_ELSEWHERE
 from app.extractors.layout_cleaner import REVIEW_PAGE_WARNINGS
 
 
@@ -474,6 +476,7 @@ class TableRowDiff(CompactModel):
 class TableDiffResult(CompactModel):
     table_index: Offset = 0
     new_table_index: Offset | None = None
+    new_node_id: NodeID | None = None
     table_status: TableStatus
     has_header: bool = False
     key_columns: list[Offset] = Field(default_factory=list)
@@ -482,6 +485,18 @@ class TableDiffResult(CompactModel):
     review_priority: ReviewPriority = "HIGH"
     warnings: list[str] = Field(default_factory=list)
     needs_review: bool = True
+
+    @model_validator(mode="after")
+    def check_review_warnings(self):
+        if (set(self.warnings) & TABLE_REVIEW_WARNING_CODES) and not self.needs_review:
+            raise ValueError("table review warning requires needs_review")
+        return self
+
+
+class MovedTextLink(CompactModel):
+    from_node_id: NodeID
+    to_node_id: NodeID
+    similarity: Score
 
 
 class AlignedPair(CompactModel):
@@ -512,6 +527,7 @@ class AlignedPair(CompactModel):
     cross_type_match: bool = False
     new_node_type: Kind | None = None
     table_diffs: list[TableDiffResult] = Field(default_factory=list)
+    moved_text: list[MovedTextLink] = Field(default_factory=list)
     evidence_basis: str | None = None
 
 
@@ -784,6 +800,60 @@ def validate_pair(row, nodes, parents, paired_parents, *, is_v2=False, row_relat
             raise ValueError("duplicate entity identifier")
     if row.review_priority == "CRITICAL" and not row.needs_review:
         raise ValueError("critical priority requires review")
+    if not is_v2:
+        if any(td.new_node_id is not None for td in row.table_diffs):
+            raise ValueError("b3-v1 response cannot contain TableDiffResult.new_node_id")
+        if row.moved_text:
+            raise ValueError("b3-v1 response cannot contain moved_text")
+    else:
+        for td in row.table_diffs:
+            if td.new_node_id is not None:
+                if old is None:
+                    raise ValueError("cross-node table_diff requires old_node_id on owning row")
+                if td.new_node_id not in nodes["new"]:
+                    raise ValueError("unknown TableDiffResult.new_node_id")
+                if td.new_node_id == row.new_node_id:
+                    raise ValueError("intra-pair TableDiffResult must omit new_node_id")
+            if td.table_status != "REFUSED_IRREGULAR":
+                td_new = nodes["new"].get(td.new_node_id) if td.new_node_id is not None else new
+                if old is None or td_new is None:
+                    raise ValueError("evaluated table_diff requires valid old and new nodes")
+                if not (0 <= td.table_index < len(old.table_grids)):
+                    raise ValueError("table_diff.table_index out of range on old node")
+                target_new_idx = td.table_index if td.new_table_index is None else td.new_table_index
+                if not (0 <= target_new_idx < len(td_new.table_grids)):
+                    raise ValueError("table_diff new_table_index out of range on target new node")
+                og = old.table_grids[td.table_index]
+                ng = td_new.table_grids[target_new_idx]
+                og_row_spans = {(r.span.start, r.span.end) for r in og.rows}
+                ng_row_spans = {(r.span.start, r.span.end) for r in ng.rows}
+                for tr in td.rows:
+                    if tr.old_row_span is not None:
+                        if (tr.old_row_span.start, tr.old_row_span.end) not in og_row_spans:
+                            raise ValueError("table_diff old_row_span does not match old table_grid")
+                    if tr.new_row_span is not None:
+                        if (tr.new_row_span.start, tr.new_row_span.end) not in ng_row_spans:
+                            raise ValueError("table_diff new_row_span does not match target new table_grid")
+                    for cd in tr.cell_diffs:
+                        if cd.old_span is not None and tr.old_row_span is not None:
+                            if not (tr.old_row_span.start <= cd.old_span.start <= cd.old_span.end <= tr.old_row_span.end):
+                                raise ValueError("table_diff cell old_span outside old_row_span")
+                        if cd.new_span is not None and tr.new_row_span is not None:
+                            if not (tr.new_row_span.start <= cd.new_span.start <= cd.new_span.end <= tr.new_row_span.end):
+                                raise ValueError("table_diff cell new_span outside new_row_span")
+            if not incomplete and COLUMN_ALIGNMENT_AMBIGUOUS in td.warnings:
+                if COLUMN_ALIGNMENT_AMBIGUOUS not in row.warnings or COLUMN_ALIGNMENT_AMBIGUOUS not in row.review_reasons:
+                    raise ValueError("COLUMN_ALIGNMENT_AMBIGUOUS must propagate to owning alignment warnings and review_reasons")
+        for mt in row.moved_text:
+            if mt.from_node_id not in nodes["old"] or mt.to_node_id not in nodes["new"]:
+                raise ValueError("moved_text references unknown node_id")
+            is_src = row.old_node_id == mt.from_node_id and row.category == "DELETED"
+            is_dst = row.new_node_id == mt.to_node_id and row.category in ("ADDED", "MODIFIED", "MOVED_AND_MODIFIED")
+            if not (is_src or is_dst):
+                raise ValueError("moved_text inconsistent with owning alignment row")
+        if row.moved_text and not incomplete:
+            if TEXT_MOVED_ELSEWHERE not in row.warnings or TEXT_MOVED_ELSEWHERE not in row.review_reasons:
+                raise ValueError("TEXT_MOVED_ELSEWHERE must propagate to moved_text alignment warnings and review_reasons")
     validate_edits(old, new, row.word_changes)
 
 
@@ -1008,6 +1078,18 @@ class StructuredComparisonResponse(CompactModel):
             validate_pair(row, nodes, parents, paired, is_v2=is_v2, row_relations=row_rels, incomplete=incomplete)
         if any(seen[s] != nodes[s].keys() for s in nodes):
             raise ValueError("missing alignment record")
+        if is_v2:
+            moved_from: set[tuple[str, str, float]] = set()
+            moved_to: set[tuple[str, str, float]] = set()
+            for row in self.alignments:
+                for mt in row.moved_text:
+                    key = (mt.from_node_id, mt.to_node_id, mt.similarity)
+                    if row.old_node_id == mt.from_node_id and row.category == "DELETED":
+                        moved_from.add(key)
+                    if row.new_node_id == mt.to_node_id and row.category in ("ADDED", "MODIFIED", "MOVED_AND_MODIFIED"):
+                        moved_to.add(key)
+            if moved_from != moved_to:
+                raise ValueError("asymmetric moved_text links across alignments")
         expected = set(self.old_document.warnings + self.new_document.warnings)
         expected.update(w for row in self.alignments for w in row.warnings)
         expected.update(w for rel in self.relations for w in rel.warnings)
@@ -1040,6 +1122,7 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "relation_ids",
     "relations",
     "table_diffs",
+    "moved_text",
     "routing_metadata",
     "new_node_type",
     "evidence_basis",
@@ -1053,6 +1136,8 @@ def _strip_default_v2_optionals(obj):
         cleaned = {}
         for k, v in obj.items():
             if k == "cross_type_match" and v is False:
+                continue
+            if k == "new_node_id" and v is None and "table_status" in obj:
                 continue
             if k in _OMIT_IF_NULL_OR_EMPTY_V2_KEYS and (v is None or v == []):
                 continue

@@ -1,67 +1,318 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { BarChart3, BookOpen, Download, FileDiff, HelpCircle, LayoutDashboard, Menu, Plus, RefreshCw, ShieldCheck, X } from 'lucide-react'
-import { ComparisonForm } from './components/ComparisonForm'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Download } from 'lucide-react'
 import { AnalysisPanel } from './components/AnalysisPanel'
+import { ComparisonForm } from './components/ComparisonForm'
 import { DiffPane } from './components/DiffPane'
+import { FullDocumentView } from './components/FullDocumentView'
+import { InlineDiffView } from './components/InlineDiffView'
+import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
+import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl'
 import { StructuralTree } from './components/StructuralTree'
 import { TableDiffView } from './components/TableDiffView'
-import { Alert, Badge, Button, Card, EmptyState } from './components/ui'
-import { downloadHtmlReport, nodeFor } from './report'
+import { TopBar } from './components/TopBar'
+import { Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
-import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, reasonLabel, tableParseBudgetWarning } from './semanticStage'
+import { unalignedDocumentNodes } from './fullDocument'
+import type { DiffViewMode } from './inlineDiff'
+import { smoothScrollBehavior } from './motion'
+import { downloadHtmlReport, nodeFor } from './report'
+import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
 import type { StructuredResult } from './types'
 
-type View = 'overview' | 'new' | 'results'
+type View = 'new' | 'results'
+type MobileSide = 'old' | 'new' | 'both'
+
+const DIFF_MODE_OPTIONS: readonly SegmentedOption<DiffViewMode>[] = [
+  { value: 'side-by-side', label: 'Song song' },
+  { value: 'inline', label: 'Gộp' },
+  { value: 'full-document', label: 'Toàn văn' },
+]
+
+const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
+  { value: 'old', label: 'Phiên bản cũ' },
+  { value: 'new', label: 'Phiên bản mới' },
+  { value: 'both', label: 'Xếp chồng' },
+]
 
 export default function App() {
-  const [view, setView] = useState<View>('overview')
+  const [view, setView] = useState<View>('new')
   const [result, setResult] = useState<StructuredResult | null>(null)
-  const [mobileMenu, setMobileMenu] = useState(false)
-  function showView(next: View) { setView(next); setMobileMenu(false) }
-  function onComplete(next: StructuredResult) { setResult(next); setView('results'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  return <div className="app-shell"><header className="topbar"><button className="mobile-menu" aria-label="Mở menu" onClick={() => setMobileMenu((open) => !open)}>{mobileMenu ? <X size={19} /> : <Menu size={19} />}</button><button className="brand" onClick={() => showView('overview')}><span className="brand-mark"><FileDiff size={18} /></span><span>Contract<span className="brand-accent">Diff</span></span></button><nav className="topnav" aria-label="Điều hướng chính"><button onClick={() => showView('overview')} className={view === 'overview' ? 'active' : ''}>Tổng quan</button><button onClick={() => showView('new')} className={view === 'new' ? 'active' : ''}>So sánh mới</button><button onClick={() => result && showView('results')} disabled={!result} className={view === 'results' ? 'active' : ''}>Kết quả</button></nav><div className="top-actions"><span className="research-pill"><ShieldCheck size={14} /> Môi trường nghiên cứu</span><button className="icon-button" aria-label="Trợ giúp"><HelpCircle size={19} /></button></div></header>{mobileMenu && <nav className="mobile-nav" aria-label="Điều hướng mobile"><button onClick={() => showView('overview')}>Tổng quan</button><button onClick={() => showView('new')}>So sánh mới</button><button onClick={() => result && showView('results')} disabled={!result}>Kết quả</button></nav>}<div className="body-layout"><aside className="sidebar"><div className="sidebar-label">Không gian làm việc</div><button className={view === 'overview' ? 'selected' : ''} onClick={() => showView('overview')}><LayoutDashboard size={17} /> Tổng quan</button><button className={view === 'new' ? 'selected' : ''} onClick={() => showView('new')}><Plus size={17} /> So sánh mới</button><button className={view === 'results' ? 'selected' : ''} onClick={() => result && showView('results')} disabled={!result}><BarChart3 size={17} /> Kết quả phân tích</button><div className="sidebar-rule" /><div className="sidebar-label">Tài liệu</div><button onClick={() => showView('overview')}><BookOpen size={17} /> Hướng dẫn nhanh</button><div className="sidebar-footer"><ShieldCheck size={16} /><span>Dữ liệu xử lý tạm thời<br />trên máy chủ trong phiên này.</span></div></aside><main className="main-content">{view === 'overview' && <Overview onNew={() => showView('new')} />} {view === 'new' && <NewComparison onComplete={onComplete} />} {view === 'results' && result && <Results result={result} onNew={() => showView('new')} onHome={() => showView('overview')} />}</main></div></div>
-}
+  const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
 
-function Overview({ onNew }: { onNew: () => void }) {
-  return <div className="page-wrap overview-page"><div className="hero"><div className="hero-copy"><div className="eyebrow">ContractDiff · Legal document intelligence</div><h1>Nhìn thấy điều khoản<br /><em>thực sự thay đổi.</em></h1><p>So sánh hai phiên bản hợp đồng tiếng Việt với cấu trúc điều khoản, nguồn tham chiếu và tín hiệu semantic được trình bày rõ ràng cho người kiểm tra.</p><Button onClick={onNew}>Tạo lần so sánh mới <Plus size={17} /></Button></div><div className="hero-art" aria-hidden="true"><div className="art-sheet sheet-back"><span /><span /><span /><span /></div><div className="art-sheet sheet-front"><div className="art-heading"><span /><i /></div><div className="art-line" /><div className="art-line short" /><div className="art-change"><b /><span /></div><div className="art-line" /><div className="art-line medium" /></div><div className="art-badge"><FileDiff size={16} /><span>Semantic<br /><strong>review</strong></span></div></div></div><div className="section-intro"><div><p className="eyebrow">Quy trình</p><h2>Một quy trình rõ ràng từ văn bản đến review</h2></div><p className="muted section-note">B1 parsing · B2 alignment · B3 semantic analysis</p></div><div className="feature-grid"><Feature number="01" title="Đọc theo cấu trúc" text="Điều và khoản được căn chỉnh theo cây tài liệu, kể cả khi có thêm, xóa, di chuyển hoặc đánh số lại." icon={<LayoutDashboard size={19} />} /><Feature number="02" title="Theo dõi giá trị" text="Tiền, thời hạn, tỷ lệ, tình thái và dẫn chiếu nội bộ được đặt cạnh thay đổi văn bản tương ứng." icon={<BarChart3 size={19} />} /><Feature number="03" title="Review có căn cứ" text="Mỗi cảnh báo giữ lại review priority, lý do, nguồn trang và mức độ mơ hồ từ backend." icon={<ShieldCheck size={19} />} /></div><div className="notice-strip"><ShieldCheck size={18} /><div><strong>Research prototype</strong><span>ContractDiff chưa phải công cụ tư vấn pháp lý và chưa được phê duyệt cho hợp đồng mật trong môi trường production.</span></div></div></div>
-}
-
-function Feature({ number, title, text, icon }: { number: string; title: string; text: string; icon: ReactNode }) { return <Card className="feature-card"><div className="feature-top"><span className="feature-number">{number}</span><span className="feature-icon">{icon}</span></div><h3>{title}</h3><p>{text}</p></Card> }
-
-function NewComparison({ onComplete }: { onComplete: (result: StructuredResult) => void }) { return <div className="page-wrap form-page"><div className="page-heading"><div><p className="eyebrow">New comparison</p><h1>So sánh hợp đồng</h1><p className="muted">Chọn văn bản hoặc hai file PDF kỹ thuật số để bắt đầu.</p></div><Badge tone="neutral">B1 · B2 · B3</Badge></div><ComparisonForm onComplete={onComplete} /><div className="form-help"><BookOpen size={17} /><span><strong>Gợi ý</strong> Bắt đầu với văn bản nếu bạn muốn kiểm tra nhanh một thay đổi cụ thể. PDF giữ lại tham chiếu trang và cảnh báo layout.</span></div></div> }
-
-function Results({ result, onNew, onHome }: { result: StructuredResult; onNew: () => void; onHome: () => void }) {
-  const [selected, setSelected] = useState(0)
-  const [mobileSide, setMobileSide] = useState<'old' | 'new'>('old')
-  const row = result.alignments[selected] ?? result.alignments[0]
-  const counts = useMemo(() => summarize(result), [result])
-  const topWarnings = useMemo(
-    () => [...new Set(result.warnings ?? [])].filter((code) =>
-      !tableParseBudgetWarning.test(code) && !(isSemanticIncomplete(result) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE'),
-    ),
+  const changedCount = useMemo(
+    () => (result ? result.alignments.filter(rowHasVisibleChange).length : 0),
     [result],
   )
-  const docWarnings = useMemo(() => documentWarnings(result), [result])
-  const pageWarnings = useMemo(() => documentPageWarnings(result), [result])
-  const hasAlerts = hasResultWarningsOrReview(result)
-  if (!row && !hasAlerts) return <div className="page-wrap"><EmptyState title="Chưa có kết quả" action={<Button onClick={onNew}>So sánh tài liệu</Button>}>Không có bản ghi alignment để hiển thị.</EmptyState></div>
-  return <div className="results-page"><div className="results-toolbar"><div><button className="back-link" onClick={onHome}>← Tổng quan</button><h1>Kết quả phân tích</h1><p className="muted">{result.old_document.source_type === 'PDF_DIGITAL' || result.new_document.source_type === 'PDF_DIGITAL' ? 'PDF kỹ thuật số' : 'Văn bản'} · {result.alignments.length} nút cấu trúc</p></div><div className="toolbar-actions"><Button variant="secondary" onClick={() => downloadHtmlReport(result)}><Download size={16} /> Xuất báo cáo</Button><Button onClick={onNew}><RefreshCw size={16} /> So sánh khác</Button></div></div><SummaryBar result={result} counts={counts} pageWarningCount={pageWarnings.length} docWarningCount={docWarnings.reduce((total, entry) => total + entry.warnings.length, 0)} />{isSemanticIncomplete(result) && <Alert>{incompleteSemanticMessage}</Alert>}{topWarnings.length > 0 && <Alert>Cảnh báo xử lý: {topWarnings.map(reasonLabel).join(' · ')}</Alert>}{docWarnings.length > 0 && <Alert>Cảnh báo tài liệu: {docWarnings.map((entry) => `${entry.side === 'old' ? 'Cũ' : 'Mới'} (${entry.warnings.map(reasonLabel).join(', ')})`).join(' · ')}</Alert>}{pageWarnings.length > 0 && <Alert>Cảnh báo trang tài liệu: {pageWarnings.map((entry) => `${entry.side === 'old' ? 'Cũ' : 'Mới'} trang ${entry.page} (${entry.warnings.map(reasonLabel).join(', ')})`).join(' · ')}</Alert>}{row ? <div className="review-grid"><StructuralTree result={result} selected={selected} onSelect={setSelected} /><section className="workspace-card">{row.table_diffs?.length ? <TableDiffView key={selected} tables={row.table_diffs} oldNode={nodeFor(row, 'old', result)} newNode={nodeFor(row, 'new', result)} /> : null}<div className="mobile-side-tabs"><button className={mobileSide === 'old' ? 'active' : ''} onClick={() => setMobileSide('old')}>Cũ</button><button className={mobileSide === 'new' ? 'active' : ''} onClick={() => setMobileSide('new')}>Mới</button></div><div className="comparison-panes"><DiffPane result={result} row={row} side="old" mobileActive={mobileSide === 'old'} /><div className="pane-divider" aria-hidden="true" /><DiffPane result={result} row={row} side="new" mobileActive={mobileSide === 'new'} /></div><AnalysisPanel result={result} row={row} /></section></div> : <EmptyState title="Không có bản ghi alignment" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>Không có nút cấu trúc nào để đối chiếu trực tiếp. Vui lòng kiểm tra các cảnh báo ở trên hoặc xuất báo cáo HTML để lưu bằng chứng review.</EmptyState>}</div>
+
+  function onComplete(next: StructuredResult) {
+    setResult(next)
+    setDiffMode('full-document')
+    setView('results')
+    window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
+  }
+
+  return (
+    <div className="app-shell">
+      <TopBar
+        view={view}
+        hasResult={Boolean(result)}
+        changedCount={changedCount}
+        onNew={() => setView('new')}
+        onResults={() => result && setView('results')}
+      />
+      <main className="main-content">
+        {view === 'new' && <NewComparison onComplete={onComplete} />}
+        {view === 'results' && result && (
+          <Results
+            result={result}
+            diffMode={diffMode}
+            onDiffModeChange={setDiffMode}
+            onNew={() => setView('new')}
+          />
+        )}
+      </main>
+    </div>
+  )
 }
 
-function SummaryBar({ result, counts, pageWarningCount, docWarningCount }: { result: StructuredResult; counts: Record<string, number>; pageWarningCount: number; docWarningCount: number }) {
-  const needsReview = hasResultWarningsOrReview(result)
-  const statusDetail = result.warnings.length
-    ? `${result.warnings.length} cảnh báo từ pipeline`
-    : pageWarningCount
-      ? `${pageWarningCount} cảnh báo ở mức trang tài liệu`
-      : docWarningCount
-        ? `${docWarningCount} cảnh báo ở mức tài liệu`
-        : isSemanticIncomplete(result)
-          ? 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý'
-          : needsReview
-            ? 'Có cảnh báo ở mức tài liệu cần xem lại'
-            : 'Các phiên bản đã được xử lý đầy đủ'
-  return <div className="summary-bar"><div className="summary-main"><span className="summary-icon"><FileDiff size={18} /></span><div><strong>{needsReview ? 'Có nội dung cần xem lại' : 'Không có cảnh báo review'}</strong><span>{statusDetail}</span></div></div><div className="summary-stats"><SummaryStat label="Thay đổi" value={counts.changed} /><SummaryStat label={isSemanticIncomplete(result) ? 'Semantic chưa đánh giá' : 'Semantic'} value={isSemanticIncomplete(result) ? '—' : counts.semantic} /><SummaryStat label="Cần review" value={counts.review} tone={counts.review ? 'critical' : undefined} /></div></div>
+function NewComparison({ onComplete }: { onComplete: (result: StructuredResult) => void }) {
+  return (
+    <div className="page-wrap form-page">
+      <div className="form-page-header">
+        <h1>So sánh hợp đồng</h1>
+      </div>
+      <ComparisonForm onComplete={onComplete} />
+    </div>
+  )
 }
-function SummaryStat({ label, value, tone }: { label: string; value: number | string; tone?: string }) { return <div className="summary-stat"><span>{label}</span><strong className={tone}>{value}</strong></div> }
-function summarize(result: StructuredResult) { return result.alignments.reduce((summary, row) => { if (rowHasVisibleChange(row)) summary.changed += 1; summary.semantic += row.entity_deltas.length; if (row.needs_review) summary.review += 1; return summary }, { changed: 0, semantic: 0, review: 0 }) }
+
+function firstChangedIndex(result: StructuredResult): number {
+  const index = result.alignments.findIndex(rowHasVisibleChange)
+  return index >= 0 ? index : 0
+}
+
+function initialMobileSide(result: StructuredResult, index: number): MobileSide {
+  const target = result.alignments[index]
+  if (target && target.old_node_id === null && target.new_node_id !== null) return 'new'
+  if (target && target.new_node_id === null && target.old_node_id !== null) return 'old'
+  return 'old'
+}
+
+function Results({
+  result,
+  diffMode,
+  onDiffModeChange,
+  onNew,
+}: {
+  result: StructuredResult
+  diffMode: DiffViewMode
+  onDiffModeChange: (mode: DiffViewMode) => void
+  onNew: () => void
+}) {
+  const [selected, setSelected] = useState(() => firstChangedIndex(result))
+  const [filterMode, setFilterMode] = useState<TreeFilterMode>('all')
+  const [mobileSide, setMobileSide] = useState<MobileSide>(() =>
+    initialMobileSide(result, firstChangedIndex(result)),
+  )
+  const [prevResult, setPrevResult] = useState(result)
+  if (prevResult !== result) {
+    const initialIdx = firstChangedIndex(result)
+    setPrevResult(result)
+    setSelected(initialIdx)
+    setFilterMode('all')
+    setMobileSide(initialMobileSide(result, initialIdx))
+  }
+
+  const [focusRequest, setFocusRequest] = useState<{ index: number; seq: number } | null>(null)
+  const [scrollRequest, setScrollRequest] = useState<{ index: number; seq: number } | null>(null)
+  const [modeFocusSeq, setModeFocusSeq] = useState(0)
+  const diffSwitchRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (modeFocusSeq === 0 || diffMode !== 'side-by-side') return
+    diffSwitchRef.current?.querySelector<HTMLButtonElement>('button.active, button')?.focus()
+  }, [diffMode, modeFocusSeq])
+
+  const applyMobileSideForIndex = useCallback((targetIndex: number) => {
+    const side = initialMobileSide(result, targetIndex)
+    const target = result.alignments[targetIndex]
+    if (target && ((target.old_node_id === null) !== (target.new_node_id === null))) {
+      setMobileSide((current) => current === 'both' ? current : side)
+    }
+  }, [result])
+
+  const selectRow = useCallback((targetIndex: number) => {
+    applyMobileSideForIndex(targetIndex)
+    setSelected(targetIndex)
+    setScrollRequest((prev) => ({ index: targetIndex, seq: (prev?.seq ?? 0) + 1 }))
+  }, [applyMobileSideForIndex])
+
+  const selectFromDocument = useCallback((targetIndex: number) => {
+    applyMobileSideForIndex(targetIndex)
+    setSelected(targetIndex)
+  }, [applyMobileSideForIndex])
+
+  const jumpToRow = useCallback((targetIndex: number) => {
+    const target = result.alignments[targetIndex]
+    if (!target) return
+    setFilterMode((current) => {
+      if ((current === 'changed' && !rowHasVisibleChange(target))
+        || (current === 'review' && !shouldShowRowReview(target, result))) return 'all'
+      return current
+    })
+    selectRow(targetIndex)
+    setFocusRequest((prev) => ({ index: targetIndex, seq: (prev?.seq ?? 0) + 1 }))
+  }, [result, selectRow])
+
+  function handleSwitchFromInlineFallback() {
+    onDiffModeChange('side-by-side')
+    setModeFocusSeq((seq) => seq + 1)
+  }
+
+  const row = result.alignments[selected] ?? result.alignments[0]
+  const unaligned = useMemo(() => unalignedDocumentNodes(result), [result])
+  const visibleUnaligned = diffMode === 'full-document' ? unaligned : undefined
+  const counts = useMemo(() => {
+    const summary = summarize(result)
+    return { ...summary, review: summary.review + (visibleUnaligned?.length ?? 0) }
+  }, [result, visibleUnaligned])
+  const hasAlerts = useMemo(() => hasResultWarningsOrReview(result), [result])
+  const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
+  const showWorkspace = row || (diffMode === 'full-document' && hasDocument)
+
+  if (!showWorkspace && !hasAlerts && !hasDocument) {
+    return (
+      <div className="page-wrap">
+        <EmptyState title="Chưa có kết quả" action={<Button onClick={onNew}>So sánh tài liệu</Button>}>
+          Không có điều khoản để hiển thị.
+        </EmptyState>
+      </div>
+    )
+  }
+
+  return (
+    <div className="results-page">
+      <div className="results-toolbar">
+        <h1>Kết quả phân tích</h1>
+        <div className="toolbar-actions">
+          <SegmentedControl
+            containerRef={diffSwitchRef}
+            options={DIFF_MODE_OPTIONS}
+            value={diffMode}
+            onChange={onDiffModeChange}
+            ariaLabel="Chế độ hiển thị"
+            className="diff-mode-switch"
+          />
+          <Button type="button" variant="secondary" onClick={() => downloadHtmlReport(result)}>
+            <Download size={16} aria-hidden="true" /> Xuất báo cáo
+          </Button>
+        </div>
+      </div>
+
+      <ResultSummary
+        result={result}
+        counts={counts}
+        hasUnaligned={Boolean(visibleUnaligned?.length)}
+        activeFilter={filterMode}
+        onFilterChange={setFilterMode}
+      />
+
+      {showWorkspace ? (
+        <div className="review-grid">
+          <StructuralTree
+            result={result}
+            selected={selected}
+            onSelect={selectRow}
+            unaligned={visibleUnaligned}
+            focusRequest={focusRequest}
+            filterMode={filterMode}
+            onFilterModeChange={setFilterMode}
+            followSelectionScroll={diffMode === 'full-document'}
+          />
+          <section className="workspace-card">
+            {diffMode === 'full-document' ? (
+              <FullDocumentView
+                result={result}
+                selected={selected}
+                scrollRequest={scrollRequest}
+                onSelectClause={selectFromDocument}
+                onScrollActiveClause={selectFromDocument}
+                onJumpToRow={jumpToRow}
+              />
+            ) : !row ? null : diffMode === 'inline' ? (
+              <div key={`inline-${selected}`} className="clause-stage">
+                <InlineDiffView
+                  result={result}
+                  row={row}
+                  onJumpToRow={jumpToRow}
+                  onSwitchToSideBySide={handleSwitchFromInlineFallback}
+                />
+                <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} hideMovedTextLinks />
+              </div>
+            ) : (
+              <>
+                {row.table_diffs?.length ? (
+                  <TableDiffView
+                    key={`tbl-${selected}`}
+                    tables={row.table_diffs}
+                    oldNode={nodeFor(row, 'old', result)}
+                    newNode={nodeFor(row, 'new', result)}
+                    row={row}
+                    result={result}
+                    onJumpToRow={jumpToRow}
+                  />
+                ) : null}
+
+                <SegmentedControl
+                  options={MOBILE_SIDE_OPTIONS}
+                  value={mobileSide}
+                  onChange={setMobileSide}
+                  ariaLabel="Chọn phiên bản hiển thị"
+                  className="mobile-side-tabs"
+                />
+
+                <div key={`sbs-${selected}`} className="clause-stage">
+                  <div className="comparison-panes">
+                    <DiffPane
+                      result={result}
+                      row={row}
+                      side="old"
+                      mobileActive={mobileSide === 'old' || mobileSide === 'both'}
+                      onJumpToRow={jumpToRow}
+                    />
+                    <div className="pane-divider" aria-hidden="true" />
+                    <DiffPane
+                      result={result}
+                      row={row}
+                      side="new"
+                      mobileActive={mobileSide === 'new' || mobileSide === 'both'}
+                      onJumpToRow={jumpToRow}
+                    />
+                  </div>
+
+                  <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} />
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      ) : (
+        <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
+          Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
+        </EmptyState>
+      )}
+    </div>
+  )
+}
+
+function summarize(result: StructuredResult) {
+  return result.alignments.reduce(
+    (summary, row) => {
+      if (rowHasVisibleChange(row)) summary.changed += 1
+      summary.semantic += row.entity_deltas.length
+      if (shouldShowRowReview(row, result)) summary.review += 1
+      return summary
+    },
+    { changed: 0, semantic: 0, review: 0 },
+  )
+}

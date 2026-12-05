@@ -1,0 +1,615 @@
+{
+  "schema_version": 1,
+  "pair": "57-xoa-cot-them-cot-cung-tieu-de",
+  "seed": 20261260,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "cable_testing",
+      "table_mapping": {
+        "old": {
+          "id": "cable_testing",
+          "index": 0
+        },
+        "new": {
+          "id": "cable_testing",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "old_note",
+          "old_index": 2,
+          "new_index": null
+        },
+        {
+          "column": "unit",
+          "old_index": 3,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 4,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 5,
+          "new_index": 4
+        },
+        {
+          "column": "new_note",
+          "old_index": null,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "old_note",
+          "old": "TCVN 5935-1",
+          "new": null,
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "deleted"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "new_note",
+          "old": null,
+          "new": "Thanh toán đợt 1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "added"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "old_note",
+          "old": "IEC 60502-4",
+          "new": null,
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "deleted"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "new_note",
+          "old": null,
+          "new": "Thanh toán đợt 2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "added"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "old_note",
+          "old": "IEEE 404",
+          "new": null,
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "deleted"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "new_note",
+          "old": null,
+          "new": "Nghiệm thu đóng điện",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "added"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "old_note",
+          "old": "TCVN 7305",
+          "new": null,
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "deleted"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "new_note",
+          "old": null,
+          "new": "Tạm ứng vật tư",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "added"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "old_note",
+          "old": "TCVN 8699",
+          "new": null,
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "deleted"
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "new_note",
+          "old": null,
+          "new": "Giữ lại bảo hành",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "added"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "item",
+          "old": "Cáp ngầm trung thế 24kV 3x120",
+          "new": "Cáp ngầm trung thế 24kV 3x120",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "area",
+          "old": "Tuyến trạm Bắc",
+          "new": "Tuyến trạm Bắc",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "qty",
+          "old": "250",
+          "new": "250",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r00",
+          "column": "price",
+          "old": "890.000",
+          "new": "890.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "item",
+          "old": "Đầu cáp co nguội ngoài trời",
+          "new": "Đầu cáp co nguội ngoài trời",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "area",
+          "old": "Cột xuất tuyến",
+          "new": "Cột xuất tuyến",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "qty",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r01",
+          "column": "price",
+          "old": "4.200.000",
+          "new": "4.200.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "item",
+          "old": "Hộp nối cáp ngầm chống nước",
+          "new": "Hộp nối cáp ngầm chống nước",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "area",
+          "old": "Hố ga cáp số 3",
+          "new": "Hố ga cáp số 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "qty",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r02",
+          "column": "price",
+          "old": "7.500.000",
+          "new": "7.500.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "item",
+          "old": "Ống bảo vệ cáp qua đường D160",
+          "new": "Ống bảo vệ cáp qua đường D160",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "area",
+          "old": "Nút giao nội bộ",
+          "new": "Nút giao nội bộ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "qty",
+          "old": "48",
+          "new": "48",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r03",
+          "column": "price",
+          "old": "185.000",
+          "new": "185.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "item",
+          "old": "Băng cảnh báo cáp ngầm cao thế",
+          "new": "Băng cảnh báo cáp ngầm cao thế",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "area",
+          "old": "Rãnh cáp chính",
+          "new": "Rãnh cáp chính",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "unit",
+          "old": "cuộn",
+          "new": "cuộn",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "qty",
+          "old": "5",
+          "new": "5",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "cable_testing",
+          "row": "r04",
+          "column": "price",
+          "old": "320.000",
+          "new": "320.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "cable_testing",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            209.5833333165
+          ],
+          "area": [
+            209.5833333165,
+            325.3125
+          ],
+          "old_note": [
+            325.3125,
+            514.6875
+          ],
+          "unit": [
+            514.6875,
+            588.3333333165
+          ],
+          "qty": [
+            588.3333333165,
+            672.4999999747499
+          ],
+          "price": [
+            672.4999999747499,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "cable_testing",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            209.5833333165
+          ],
+          "area": [
+            209.5833333165,
+            325.3125
+          ],
+          "unit": [
+            325.3125,
+            398.9583333165
+          ],
+          "qty": [
+            398.9583333165,
+            483.12499997475
+          ],
+          "price": [
+            483.12499997475,
+            609.375
+          ],
+          "new_note": [
+            609.375,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}

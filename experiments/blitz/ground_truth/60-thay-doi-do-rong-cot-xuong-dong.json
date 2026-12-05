@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "pair": "60-thay-doi-do-rong-cot-xuong-dong",
+  "seed": 20261263,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "wastewater_pumps",
+      "table_mapping": {
+        "old": {
+          "id": "wastewater_pumps",
+          "index": 0
+        },
+        "new": {
+          "id": "wastewater_pumps",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 4
+        },
+        {
+          "column": "note",
+          "old_index": 5,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "qty",
+          "old": "4",
+          "new": "6",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "item",
+          "old": "Máy bơm chìm nước thải thân gang cánh hở",
+          "new": "Máy bơm chìm nước thải thân gang cánh hở",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "area",
+          "old": "Bể điều hòa",
+          "new": "Bể điều hòa",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "price",
+          "old": "28.500.000",
+          "new": "28.500.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r00",
+          "column": "note",
+          "old": "Kèm khớp nối nhanh chân đế tự động",
+          "new": "Kèm khớp nối nhanh chân đế tự động",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "item",
+          "old": "Máy thổi khí cạn ba thùy giảm âm đồng bộ",
+          "new": "Máy thổi khí cạn ba thùy giảm âm đồng bộ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "area",
+          "old": "Bể sinh học hiếu khí",
+          "new": "Bể sinh học hiếu khí",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "price",
+          "old": "42.000.000",
+          "new": "42.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r01",
+          "column": "note",
+          "old": "Đã gồm vỏ cách âm và van an toàn",
+          "new": "Đã gồm vỏ cách âm và van an toàn",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "item",
+          "old": "Đĩa phân phối khí tinh màng đàn hồi EPDM",
+          "new": "Đĩa phân phối khí tinh màng đàn hồi EPDM",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "area",
+          "old": "Đáy bể hiếu khí",
+          "new": "Đáy bể hiếu khí",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "price",
+          "old": "460.000",
+          "new": "460.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r02",
+          "column": "note",
+          "old": "Bao gồm khớp nối ren trong chống rò khí",
+          "new": "Bao gồm khớp nối ren trong chống rò khí",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "item",
+          "old": "Bơm định lượng hóa chất màng cơ khí chính xác",
+          "new": "Bơm định lượng hóa chất màng cơ khí chính xác",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": true
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "area",
+          "old": "Nhà pha hóa chất",
+          "new": "Nhà pha hóa chất",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "qty",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "price",
+          "old": "9.800.000",
+          "new": "9.800.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "wastewater_pumps",
+          "row": "r03",
+          "column": "note",
+          "old": "Kèm van lupe hút và van châm đầu đẩy",
+          "new": "Kèm van lupe hút và van châm đầu đẩy",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": true
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "wastewater_pumps",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          231
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              147
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              147,
+              798.75,
+              175
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              175,
+              798.75,
+              203
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              203,
+              798.75,
+              231
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            177.6
+          ],
+          "area": [
+            177.6,
+            291.225
+          ],
+          "unit": [
+            291.225,
+            351.82500000000005
+          ],
+          "qty": [
+            351.82500000000005,
+            420.00000000000006
+          ],
+          "price": [
+            420.00000000000006,
+            533.625
+          ],
+          "note": [
+            533.625,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "wastewater_pumps",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          231
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              147
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              147,
+              798.75,
+              175
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              175,
+              798.75,
+              203
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              203,
+              798.75,
+              231
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            313.95
+          ],
+          "area": [
+            313.95,
+            427.575
+          ],
+          "unit": [
+            427.575,
+            488.175
+          ],
+          "qty": [
+            488.175,
+            556.35
+          ],
+          "price": [
+            556.35,
+            669.975
+          ],
+          "note": [
+            669.975,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}
