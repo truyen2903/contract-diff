@@ -330,7 +330,7 @@ def _minimal_exception_snapshot(err: BaseException) -> _ExceptionSnapshot:
     try:
         exc_type = type(err)
         return _ExceptionSnapshot(exc_type=exc_type, message=f"<{_safe_type_name(exc_type)}: unformattable>")
-    except BaseException:
+    except Exception:
         return _FALLBACK_CLOSE_FAILURE_RECORD.error
 
 
@@ -413,14 +413,16 @@ def _build_close_failure_record(
 ) -> _CloseFailureRecord:
     try:
         error_snap = _snapshot_exception(err)
-    except BaseException:
+    except Exception:
         error_snap = _minimal_exception_snapshot(err)
     try:
         recorded_at = time.monotonic()
-    except BaseException:
+    except Exception:
         recorded_at = 0.0
     try:
         safe_pid = pid if (isinstance(pid, int) and not isinstance(pid, bool)) else None
+        if safe_pid is not None and type(safe_pid) is not int:
+            safe_pid = int.__int__(safe_pid)
         return _CloseFailureRecord(
             error=error_snap,
             pid=safe_pid,
@@ -428,7 +430,7 @@ def _build_close_failure_record(
             closed_fd_count=fd_stats.get("closed", 0),
             recorded_at=recorded_at,
         )
-    except BaseException:
+    except Exception:
         return _FALLBACK_CLOSE_FAILURE_RECORD
 
 
@@ -541,12 +543,58 @@ def _consume_deferred_close_error(process, error: BaseException) -> bool:
     return False
 
 
+def _attach_close_error_context(interrupt: BaseException, close_err: BaseException) -> None:
+    if interrupt is close_err or getattr(interrupt, "__context__", None) is close_err:
+        return
+    cur: BaseException | None = close_err
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        if cur is interrupt:
+            return
+        seen.add(id(cur))
+        try:
+            cur = BaseException.__context__.__get__(cur)
+        except Exception:
+            break
+    try:
+        BaseException.__context__.__set__(interrupt, close_err)
+    except Exception:
+        pass
+
+
 class _ProcessCloseGuard:
-    """Non-blocking operation-refcount gate coordinating process.close() with concurrent watchdog ops."""
+    """Non-blocking operation-refcount gate coordinating process.close() with concurrent watchdog ops.
+
+    Close-failure propagation contract (R8):
+    - Standard `Exception`s (including `MemoryError` and hostile formatter/property errors) inside
+      diagnostic snapshot or registry bookkeeping are absorbed so the original close error object
+      propagates unchanged (identity preserved).
+    - Non-`Exception` `BaseException`s (e.g. `KeyboardInterrupt`, `SystemExit`) inside bookkeeping
+      are never swallowed; they propagate with the exact original close error attached as
+      `__context__`, while the guard's terminal failed state is already published in place in its
+      preallocated `_TERMINAL_CLOSE_GUARD_SLOTS` slot so subsequent `release_worker()` lookups
+      always discover the failure without re-calling `process.close()` or pinning the process.
+    """
+
+    __slots__ = (
+        "_process",
+        "_proc_id",
+        "_process_weakref",
+        "_failed_pid",
+        "_lock",
+        "_active_ops",
+        "_close_requested",
+        "_closing",
+        "_closed",
+        "_close_failure",
+        "__weakref__",
+    )
 
     def __init__(self, process):
         self._process = process
         self._proc_id = id(process)
+        self._process_weakref: weakref.ref | None = None
+        self._failed_pid: int | None = None
         self._lock = threading.Lock()
         self._active_ops = 0
         self._close_requested = False
@@ -623,19 +671,38 @@ class _ProcessCloseGuard:
                         if not (getattr(process, "_closed", False) or getattr(process, "closed", False)):
                             raise
         except BaseException as err:
+            safe_pid = pid if (isinstance(pid, int) and not isinstance(pid, bool)) else None
+            if safe_pid is not None and type(safe_pid) is not int:
+                try:
+                    safe_pid = int.__int__(safe_pid)
+                except Exception:
+                    safe_pid = None
+            # Publish terminal failed state in place on preallocated slots BEFORE diagnostic or
+            # registry allocations so no MemoryError or BaseException can lose terminal state.
+            with self._lock:
+                self._closing = False
+                self._closed = False
+                self._close_failure = _FALLBACK_CLOSE_FAILURE_RECORD
+                self._failed_pid = safe_pid
             record = _FALLBACK_CLOSE_FAILURE_RECORD
             try:
-                built = _build_close_failure_record(err, pid, fd_stats)
+                built = _build_close_failure_record(err, safe_pid, fd_stats)
                 if isinstance(built, _CloseFailureRecord):
                     record = built
-            except BaseException:
+            except Exception:
                 pass
+            except BaseException as snap_err:
+                _attach_close_error_context(snap_err, err)
+                raise
             finally:
-                with self._lock:
-                    self._closing = False
-                    self._closed = False
-                    self._close_failure = record
-                _transition_guard_to_failed(self, process, record)
+                if record is not _FALLBACK_CLOSE_FAILURE_RECORD:
+                    with self._lock:
+                        self._close_failure = record
+                try:
+                    _transition_guard_to_failed(self, process, record)
+                except BaseException as bookkeeping_err:
+                    _attach_close_error_context(bookkeeping_err, err)
+                    raise
             raise
         else:
             with self._lock:
@@ -651,17 +718,42 @@ _FAILED_PROCESS_CLOSE_GUARDS: dict[int, tuple[weakref.ref, _ProcessCloseGuard]] 
 _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK: collections.OrderedDict[int, tuple[object, _ProcessCloseGuard]] = (
     collections.OrderedDict()
 )
+# Preallocated per-guard lookup slot inserted at registration time (holding zero strong reference to
+# `process` once `guard._process` is cleared). Removed when close succeeds or when weak/fallback
+# failed-registry recording succeeds; retained (bounded to 64 terminal entries) if recording fails.
+_TERMINAL_CLOSE_GUARD_SLOTS: collections.OrderedDict[int, _ProcessCloseGuard] = collections.OrderedDict()
 _FAILED_PROCESS_CLOSES: collections.deque[_CloseFailureRecord] = collections.deque(
     maxlen=_MAX_FAILED_PROCESS_CLOSE_RECORDS
 )
 _FAILED_PROCESS_CLOSE_TOTAL = 0
 
 
+def _prune_terminal_close_guard_slots(keep_guard: _ProcessCloseGuard | None = None) -> None:
+    terminal_count = 0
+    for slot_guard in _TERMINAL_CLOSE_GUARD_SLOTS.values():
+        if slot_guard._close_failure is not None:
+            terminal_count += 1
+    while terminal_count > _MAX_FAILED_PROCESS_CLOSE_RECORDS:
+        victim_id = None
+        for cand_id, cand_guard in _TERMINAL_CLOSE_GUARD_SLOTS.items():
+            if cand_guard is not keep_guard and cand_guard._close_failure is not None:
+                victim_id = cand_id
+                break
+        if victim_id is None:
+            break
+        _TERMINAL_CLOSE_GUARD_SLOTS.pop(victim_id, None)
+        terminal_count -= 1
+
+
 def _unregister_active_guard(guard: _ProcessCloseGuard) -> None:
     with _PROCESS_CLOSE_GUARDS_LOCK:
-        if _PROCESS_CLOSE_GUARDS.get(guard._proc_id) is guard:
-            _PROCESS_CLOSE_GUARDS.pop(guard._proc_id, None)
+        proc_id = guard._proc_id
+        if _PROCESS_CLOSE_GUARDS.get(proc_id) is guard:
+            _PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+        if _TERMINAL_CLOSE_GUARD_SLOTS.get(proc_id) is guard:
+            _TERMINAL_CLOSE_GUARD_SLOTS.pop(proc_id, None)
         guard._process = None
+        guard._process_weakref = None
 
 
 def _transition_guard_to_failed(
@@ -671,17 +763,31 @@ def _transition_guard_to_failed(
 ) -> None:
     global _FAILED_PROCESS_CLOSE_TOTAL
     with _PROCESS_CLOSE_GUARDS_LOCK:
-        # Unconditionally detach from active registry and release strong process reference FIRST.
-        if _PROCESS_CLOSE_GUARDS.get(guard._proc_id) is guard:
-            _PROCESS_CLOSE_GUARDS.pop(guard._proc_id, None)
+        proc_id = guard._proc_id
+        # Step 1 (allocation-free): Detach active registry entry and release strong process ref.
+        # `guard` is already marked failed in-place and pre-indexed in `_TERMINAL_CLOSE_GUARD_SLOTS`
+        # without any strong reference to `process`, so terminal state is immediately discoverable.
+        if _PROCESS_CLOSE_GUARDS.get(proc_id) is guard:
+            _PROCESS_CLOSE_GUARDS.pop(proc_id, None)
         guard._process = None
+        try:
+            if _TERMINAL_CLOSE_GUARD_SLOTS.get(proc_id) is guard:
+                _TERMINAL_CLOSE_GUARD_SLOTS.move_to_end(proc_id)
+            _prune_terminal_close_guard_slots(keep_guard=guard)
+        except Exception:
+            pass
+        try:
+            _FAILED_PROCESS_CLOSES.append(record)
+            _FAILED_PROCESS_CLOSE_TOTAL += 1
+        except Exception:
+            pass
         if process is not None:
-            proc_id = guard._proc_id
             try:
                 def _evict(
                     _ref,
                     _lock=_PROCESS_CLOSE_GUARDS_LOCK,
                     _table=_FAILED_PROCESS_CLOSE_GUARDS,
+                    _slots=_TERMINAL_CLOSE_GUARD_SLOTS,
                     _pid=proc_id,
                     _guard=guard,
                 ):
@@ -689,23 +795,39 @@ def _transition_guard_to_failed(
                         entry = _table.get(_pid)
                         if entry is not None and entry[1] is _guard:
                             _table.pop(_pid, None)
+                        if _slots.get(_pid) is _guard:
+                            _slots.pop(_pid, None)
 
-                _FAILED_PROCESS_CLOSE_GUARDS[proc_id] = (weakref.ref(process, _evict), guard)
-                _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
-            except Exception:
+                wref = weakref.ref(process, _evict)
+            except TypeError:
+                # Strong fallback is strictly reserved for objects that genuinely do not support
+                # weakrefs (TypeError), bounded to _MAX_FAILED_PROCESS_CLOSE_RECORDS (64).
                 try:
                     _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
+                    while (
+                        len(_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) >= _MAX_FAILED_PROCESS_CLOSE_RECORDS
+                        and proc_id not in _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK
+                    ):
+                        _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.popitem(last=False)
                     _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK[proc_id] = (process, guard)
                     _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.move_to_end(proc_id)
-                    while len(_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) > _MAX_FAILED_PROCESS_CLOSE_RECORDS:
-                        _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.popitem(last=False)
+                    if _TERMINAL_CLOSE_GUARD_SLOTS.get(proc_id) is guard:
+                        _TERMINAL_CLOSE_GUARD_SLOTS.pop(proc_id, None)
                 except Exception:
                     pass
-        try:
-            _FAILED_PROCESS_CLOSES.append(record)
-            _FAILED_PROCESS_CLOSE_TOTAL += 1
-        except Exception:
-            pass
+            except Exception:
+                # Never strongly retain a weakref-capable process on allocation/runtime failure;
+                # retain preallocated unpinned slot in `_TERMINAL_CLOSE_GUARD_SLOTS`.
+                pass
+            else:
+                guard._process_weakref = wref
+                try:
+                    _FAILED_PROCESS_CLOSE_GUARDS[proc_id] = (wref, guard)
+                    _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
+                    if _TERMINAL_CLOSE_GUARD_SLOTS.get(proc_id) is guard:
+                        _TERMINAL_CLOSE_GUARD_SLOTS.pop(proc_id, None)
+                except Exception:
+                    pass
 
 
 def _register_process_close_guard(process) -> _ProcessCloseGuard:
@@ -713,6 +835,9 @@ def _register_process_close_guard(process) -> _ProcessCloseGuard:
     proc_id = id(process)
     with _PROCESS_CLOSE_GUARDS_LOCK:
         _PROCESS_CLOSE_GUARDS[proc_id] = guard
+        _TERMINAL_CLOSE_GUARD_SLOTS[proc_id] = guard
+        _TERMINAL_CLOSE_GUARD_SLOTS.move_to_end(proc_id)
+        _prune_terminal_close_guard_slots(keep_guard=guard)
         _FAILED_PROCESS_CLOSE_GUARDS.pop(proc_id, None)
         _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.pop(proc_id, None)
     return guard
@@ -737,6 +862,28 @@ def _get_process_close_guard(process) -> _ProcessCloseGuard | None:
         fallback_entry = _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.get(proc_id)
         if fallback_entry is not None and fallback_entry[0] is process:
             return fallback_entry[1]
+        slot_guard = _TERMINAL_CLOSE_GUARD_SLOTS.get(proc_id)
+        if slot_guard is not None and slot_guard._close_failure is not None:
+            wref = slot_guard._process_weakref
+            if wref is not None:
+                target = wref()
+                if target is process:
+                    return slot_guard
+                if target is None:
+                    _TERMINAL_CLOSE_GUARD_SLOTS.pop(proc_id, None)
+                return None
+            if slot_guard._failed_pid is not None:
+                try:
+                    live_pid = process.pid
+                    if (
+                        isinstance(live_pid, int)
+                        and not isinstance(live_pid, bool)
+                        and int.__int__(live_pid) != slot_guard._failed_pid
+                    ):
+                        return None
+                except Exception:
+                    pass
+            return slot_guard
         return None
 
 
