@@ -3639,28 +3639,25 @@ def test_r7_deferred_watchdog_unformattable_close_error_preserves_original_error
     assert multiprocessing.active_children() == []
 
 
-def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blocks_second_close(monkeypatch):
-    """R8 / Codex R7-1 (1): When both weakref failed-guard recording and strong fallback recording raise
-    MemoryError, the first release_worker() must re-raise the exact original OSError(EIO) instance,
+def test_r8_memory_error_in_diagnostics_preserves_eio_and_blocks_second_close(monkeypatch):
+    """When diagnostic recording raises MemoryError, the first release_worker() must re-raise
+    the exact original OSError(EIO) instance,
     a second release_worker() must NOT call process.close() again and must replay the failure (never
     return success), and slot accounting must stay exact across every release_worker() call."""
     import collections
     import errno
     import gc
     import threading
+    import weakref
 
-    class _OOMFallbackDict(collections.OrderedDict):
-        def __setitem__(self, key, value):
-            raise MemoryError("injected fallback OrderedDict OOM")
-
-    class _OOMFailedDict(dict):
-        def __setitem__(self, key, value):
-            raise MemoryError("injected failed dict OOM")
+    class _OOMDiagnostics(collections.deque):
+        def append(self, record):
+            raise MemoryError("injected diagnostic append OOM")
 
     def _oom_weakref_ref(*_args, **_kwargs):
         raise MemoryError("injected weakref.ref OOM")
 
-    # Subcase A: weakref.ref raises MemoryError AND strong fallback raises MemoryError.
+    # Subcase A: Weakref creation and diagnostic append are unavailable.
     orig_err_a = OSError(errno.EIO, "r8 first close EIO under dual OOM")
 
     class _CloseOnceFailProcA:
@@ -3681,8 +3678,8 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
     slots_a = threading.BoundedSemaphore(1)
 
     with monkeypatch.context() as mp:
-        mp.setattr(worker.weakref, "ref", _oom_weakref_ref)
-        mp.setattr(worker, "_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK", _OOMFallbackDict())
+        mp.setattr(weakref, "ref", _oom_weakref_ref)
+        mp.setattr(worker, "_FAILED_PROCESS_CLOSES", _OOMDiagnostics())
 
         assert slots_a.acquire(blocking=False)
         with pytest.raises(OSError) as first_exc_a:
@@ -3714,9 +3711,11 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
     assert proc_a._closed is False
     assert slots_a._value == 1
 
-    # Subcase B: weakref.ref succeeds, _FAILED_PROCESS_CLOSE_GUARDS.__setitem__ raises MemoryError,
-    # and _FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.__setitem__ also raises MemoryError.
-    orig_err_b = OSError(errno.EIO, "r8 first close EIO under dict setitem dual OOM")
+    # Subcase B: Snapshot timestamp capture and diagnostic append both fail.
+    orig_err_b = OSError(errno.EIO, "r8 first close EIO under dual diagnostic OOM")
+
+    def _oom_clock():
+        raise MemoryError("injected diagnostic timestamp OOM")
 
     class _CloseOnceFailProcB:
         def __init__(self):
@@ -3736,8 +3735,8 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
     slots_b = threading.BoundedSemaphore(1)
 
     with monkeypatch.context() as mp:
-        mp.setattr(worker, "_FAILED_PROCESS_CLOSE_GUARDS", _OOMFailedDict())
-        mp.setattr(worker, "_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK", _OOMFallbackDict())
+        mp.setattr(worker.time, "monotonic", _oom_clock)
+        mp.setattr(worker, "_FAILED_PROCESS_CLOSES", _OOMDiagnostics())
 
         assert slots_b.acquire(blocking=False)
         with pytest.raises(OSError) as first_exc_b:
@@ -3756,11 +3755,11 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
         assert proc_b._closed is False
         assert slots_b._value == 1
 
-    # Subcase C: Genuine non-weakref __slots__ stub (TypeError on weakref.ref) + MemoryError on strong fallback.
-    orig_err_c = OSError(errno.EIO, "r8 slots stub close EIO under fallback OOM")
+    # Subcase C: A slot-only process without weakrefs keeps replay when diagnostic append fails.
+    orig_err_c = OSError(errno.EIO, "r8 slots stub close EIO under diagnostic OOM")
 
     class _SlotsCloseOnceFailProc:
-        __slots__ = ("pid", "_closed", "close_calls")
+        __slots__ = ("pid", "_closed", "close_calls", "_contractdiff_close_guard")
 
         def __init__(self):
             self.pid = 980103
@@ -3779,7 +3778,7 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
     slots_c = threading.BoundedSemaphore(1)
 
     with monkeypatch.context() as mp:
-        mp.setattr(worker, "_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK", _OOMFallbackDict())
+        mp.setattr(worker, "_FAILED_PROCESS_CLOSES", _OOMDiagnostics())
 
         assert slots_c.acquire(blocking=False)
         with pytest.raises(OSError) as first_exc_c:
@@ -3817,10 +3816,7 @@ def test_r8_memory_error_on_both_weak_and_strong_recording_preserves_eio_and_blo
 
 
 def test_r8_memory_error_on_weakref_creation_never_strongly_retains_weakref_capable_process(monkeypatch):
-    """R8 / Codex R7-1 (2): When only weakref creation raises MemoryError for a weakref-capable process,
-    no strong reference may be kept (test weakref dies after dropping external refs + gc.collect()),
-    strong fallback stays strictly reserved for TypeError (bounded at 64), and the failed state stays
-    discoverable through release_worker() while the process remains alive."""
+    """Replay survives unavailable weakref allocation, and the process is collectable."""
     import errno
     import gc
     import threading
@@ -3855,19 +3851,18 @@ def test_r8_memory_error_on_weakref_creation_never_strongly_retains_weakref_capa
     slots = threading.BoundedSemaphore(1)
 
     with monkeypatch.context() as mp:
-        mp.setattr(worker.weakref, "ref", _oom_only_weakref)
+        mp.setattr(weakref, "ref", _oom_only_weakref)
 
         assert slots.acquire(blocking=False)
         with pytest.raises(OSError) as first_exc:
             worker.release_worker(proc, None, None, slots)
 
-    assert weakref_attempts >= 1
+    assert weakref_attempts == 0
     assert first_exc.value is orig_err
     assert slots._value == 1
     assert proc.close_calls == 1
     assert proc._closed is False
     assert proc_id not in worker._PROCESS_CLOSE_GUARDS
-    assert proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK
 
     # Terminal failed state remains discoverable through release_worker() while caller holds proc.
     assert slots.acquire(blocking=False)
@@ -3883,38 +3878,36 @@ def test_r8_memory_error_on_weakref_creation_never_strongly_retains_weakref_capa
     del proc, first_exc, second_exc, orig_err
     gc.collect()
     assert proc_wref() is None, "Weakref-capable process was strongly retained after weakref MemoryError"
-    assert proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK
 
-    # Genuine TypeError non-weakref __slots__ objects still use strong fallback bounded at 64.
+    # Retain over 64 non-weakref processes and verify each keeps its own failure.
     class _NonWeakSlotsProc:
-        __slots__ = ("pid", "_closed")
+        __slots__ = ("pid", "_closed", "close_calls", "_contractdiff_close_guard")
 
         def __init__(self, pid):
             self.pid = pid
             self._closed = False
+            self.close_calls = 0
 
         def close(self):
+            self.close_calls += 1
             raise OSError(errno.EIO, f"non-weak slots close fail {self.pid}")
 
-    try:
-        for idx in range(70):
-            sproc = _NonWeakSlotsProc(980300 + idx)
-            worker._register_process_close_guard(sproc)
-            s_slots = threading.BoundedSemaphore(1)
-            assert s_slots.acquire(blocking=False)
-            with pytest.raises(OSError):
-                worker.release_worker(sproc, None, None, s_slots)
-        assert len(worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) == worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
-    finally:
-        with worker._PROCESS_CLOSE_GUARDS_LOCK:
-            worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK.clear()
+    processes = [_NonWeakSlotsProc(980300 + idx) for idx in range(70)]
+    for sproc in processes:
+        worker._register_process_close_guard(sproc)
+        with pytest.raises(OSError) as first:
+            _release_and_check_slot(sproc)
+        assert first.value.errno == errno.EIO
+    for sproc in processes:
+        with pytest.raises(OSError) as replay:
+            _release_and_check_slot(sproc)
+        assert replay.value.errno == errno.EIO
+        assert sproc.close_calls == 1
 
 
-def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_terminal_state(monkeypatch):
-    """R8 / Codex R7-1 (3): When KeyboardInterrupt (non-Exception BaseException) is raised during
-    weakref creation in close-failure bookkeeping, the interrupt propagates (never swallowed) with the
-    exact original OSError(EIO) preserved as __context__, slot accounting stays intact, no strong
-    process reference is retained, and the failed terminal state stays discoverable via release_worker()."""
+def test_r8_keyboard_interrupt_during_diagnostic_append_preserves_context_and_terminal_state(monkeypatch):
+    """An interrupted diagnostic append keeps the original close error as context and allows replay and GC."""
+    import collections
     import errno
     import gc
     import threading
@@ -3922,7 +3915,7 @@ def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_ter
 
     real_weakref_ref = weakref.ref
     orig_err = OSError(errno.EIO, "r8 primary close EIO before KeyboardInterrupt")
-    injected_kb = KeyboardInterrupt("injected interrupt during weakref creation")
+    injected_kb = KeyboardInterrupt("injected interrupt during diagnostic append")
 
     class _InterruptableProc:
         def __init__(self):
@@ -3936,8 +3929,9 @@ def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_ter
                 raise orig_err
             self._closed = True
 
-    def _interrupting_weakref(*_args, **_kwargs):
-        raise injected_kb
+    class _InterruptedDiagnostics(collections.deque):
+        def append(self, record):
+            raise injected_kb
 
     proc = _InterruptableProc()
     proc_id = id(proc)
@@ -3946,7 +3940,7 @@ def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_ter
     slots = threading.BoundedSemaphore(1)
 
     with monkeypatch.context() as mp:
-        mp.setattr(worker.weakref, "ref", _interrupting_weakref)
+        mp.setattr(worker, "_FAILED_PROCESS_CLOSES", _InterruptedDiagnostics())
 
         assert slots.acquire(blocking=False)
         with pytest.raises(KeyboardInterrupt) as kb_exc:
@@ -3960,7 +3954,6 @@ def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_ter
     assert proc.close_calls == 1
     assert proc._closed is False
     assert proc_id not in worker._PROCESS_CLOSE_GUARDS
-    assert proc_id not in worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK
 
     # Second release_worker() finds the terminal failed state, does NOT call close() again, and replays EIO.
     assert slots.acquire(blocking=False)
@@ -3973,14 +3966,11 @@ def test_r8_keyboard_interrupt_during_weakref_creation_preserves_context_and_ter
 
     del proc, kb_exc, second_exc, injected_kb, orig_err
     gc.collect()
-    assert proc_wref() is None, "Process remained strongly pinned after KeyboardInterrupt during weakref creation"
+    assert proc_wref() is None, "Process remained strongly pinned after interrupted diagnostic append"
 
 
-def test_r8_terminal_slot_boundedness_and_non_weakref_interrupt_context(monkeypatch):
-    """R8 / Codex R7-1 (C & D): Repeated weakref-creation MemoryErrors on weakref-capable processes
-    keep preallocated terminal slots bounded at _MAX_FAILED_PROCESS_CLOSE_RECORDS (64) while retaining
-    zero strong process references, and KeyboardInterrupt inside non-weakref fallback bookkeeping
-    attaches the original close OSError(EIO) directly as __context__ (not the internal TypeError)."""
+def test_r8_terminal_guard_collection_and_non_weakref_interrupt_context(monkeypatch):
+    """Terminal guards are collected and a nested diagnostic interrupt preserves close error context."""
     import collections
     import errno
     import gc
@@ -4004,41 +3994,36 @@ def test_r8_terminal_slot_boundedness_and_non_weakref_interrupt_context(monkeypa
                 raise OSError(errno.EIO, f"weak stub EIO {self.pid}")
             self._closed = True
 
-    wrefs = []
-    try:
-        with monkeypatch.context() as mp:
-            mp.setattr(worker.weakref, "ref", _oom_weakref)
-            for idx in range(80):
-                p = _WeakStub(980500 + idx)
-                wrefs.append(real_weakref_ref(p))
-                worker._register_process_close_guard(p)
-                slots = threading.BoundedSemaphore(1)
-                assert slots.acquire(blocking=False)
-                with pytest.raises(OSError) as err_info:
-                    worker.release_worker(p, None, None, slots)
-                assert err_info.value.errno == errno.EIO
-                assert slots._value == 1
-                del p, err_info
-        gc.collect()
-        assert all(r() is None for r in wrefs), "A weakref-capable process was strongly retained"
-        assert len(worker._PROCESS_CLOSE_GUARDS) == 0
-        assert len(worker._FAILED_PROCESS_CLOSE_GUARDS_FALLBACK) == 0
-        assert len(worker._TERMINAL_CLOSE_GUARD_SLOTS) <= worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
-    finally:
-        with worker._PROCESS_CLOSE_GUARDS_LOCK:
-            worker._TERMINAL_CLOSE_GUARD_SLOTS.clear()
+    process_refs = []
+    guard_refs = []
+    with monkeypatch.context() as mp:
+        mp.setattr(weakref, "ref", _oom_weakref)
+        for idx in range(80):
+            p = _WeakStub(980500 + idx)
+            process_refs.append(real_weakref_ref(p))
+            guard_refs.append(real_weakref_ref(worker._register_process_close_guard(p)))
+            with pytest.raises(OSError) as err_info:
+                _release_and_check_slot(p)
+            assert err_info.value.errno == errno.EIO
+            del p, err_info
+    gc.collect()
+    assert all(ref() is None for ref in process_refs)
+    assert all(ref() is None for ref in guard_refs)
+    assert len(worker._FAILED_PROCESS_CLOSES) <= worker._MAX_FAILED_PROCESS_CLOSE_RECORDS
 
-    # Non-weakref __slots__ stub interrupted during fallback insertion keeps orig_err as __context__
-    # (not the internal weakref TypeError) and preserves discoverable failed terminal state.
-    orig_slots_err = OSError(errno.EIO, "r8 non-weakref close EIO before fallback KeyboardInterrupt")
-    injected_kb = KeyboardInterrupt("injected fallback KeyboardInterrupt")
+    # Inject a nested interrupt after the non-weakref process's replay record is available.
+    orig_slots_err = OSError(errno.EIO, "r8 non-weakref close EIO before diagnostic KeyboardInterrupt")
+    injected_kb = KeyboardInterrupt("injected nested diagnostic KeyboardInterrupt")
 
-    class _InterruptingFallbackDict(collections.OrderedDict):
-        def __setitem__(self, key, value):
-            raise injected_kb
+    class _NestedInterruptDiagnostics(collections.deque):
+        def append(self, record):
+            try:
+                raise TypeError("diagnostic dependency failed")
+            except TypeError:
+                raise injected_kb
 
     class _SlotsOnceFailProc:
-        __slots__ = ("pid", "_closed", "close_calls")
+        __slots__ = ("pid", "_closed", "close_calls", "_contractdiff_close_guard")
 
         def __init__(self):
             self.pid = 980699
@@ -4054,26 +4039,261 @@ def test_r8_terminal_slot_boundedness_and_non_weakref_interrupt_context(monkeypa
     sproc = _SlotsOnceFailProc()
     worker._register_process_close_guard(sproc)
     sslots = threading.BoundedSemaphore(1)
-    try:
-        with monkeypatch.context() as mp:
-            mp.setattr(worker, "_FAILED_PROCESS_CLOSE_GUARDS_FALLBACK", _InterruptingFallbackDict())
-            assert sslots.acquire(blocking=False)
-            with pytest.raises(KeyboardInterrupt) as kb_info:
-                worker.release_worker(sproc, None, None, sslots)
-
-        assert kb_info.value is injected_kb
-        assert kb_info.value.__context__ is orig_slots_err
-        assert sslots._value == 1
-        assert sproc.close_calls == 1
-        assert sproc._closed is False
-
+    with monkeypatch.context() as mp:
+        mp.setattr(worker, "_FAILED_PROCESS_CLOSES", _NestedInterruptDiagnostics())
         assert sslots.acquire(blocking=False)
-        with pytest.raises(OSError) as replay_info:
+        with pytest.raises(KeyboardInterrupt) as kb_info:
             worker.release_worker(sproc, None, None, sslots)
-        assert replay_info.value.errno == errno.EIO
-        assert sproc.close_calls == 1
-        assert sproc._closed is False
-        assert sslots._value == 1
+
+    assert kb_info.value is injected_kb
+    assert kb_info.value.__context__ is orig_slots_err
+    assert sslots._value == 1
+    assert sproc.close_calls == 1
+    assert sproc._closed is False
+
+    assert sslots.acquire(blocking=False)
+    with pytest.raises(OSError) as replay_info:
+        worker.release_worker(sproc, None, None, sslots)
+    assert replay_info.value.errno == errno.EIO
+    assert sproc.close_calls == 1
+    assert sproc._closed is False
+    assert sslots._value == 1
+
+
+class _R9CloseOnce:
+    def __init__(self, pid, error=None):
+        self.pid = pid
+        self.close_calls = 0
+        self._closed = False
+        self.error = error
+
+    def close(self):
+        self.close_calls += 1
+        if self.close_calls == 1 and self.error is not None:
+            raise self.error
+        self._closed = True
+
+
+def _release_and_check_slot(process):
+    import threading
+
+    slots = threading.BoundedSemaphore(1)
+    assert slots.acquire(blocking=False)
+    try:
+        worker.release_worker(process, None, None, slots)
     finally:
-        with worker._PROCESS_CLOSE_GUARDS_LOCK:
-            worker._TERMINAL_CLOSE_GUARD_SLOTS.pop(id(sproc), None)
+        assert slots._value == 1
+
+
+@pytest.fixture
+def r9_recording_faults(monkeypatch):
+    import collections
+    import weakref
+
+    real_ref = weakref.ref
+    excluded = set()
+
+    def fail_ref(obj, *args, **kwargs):
+        if isinstance(obj, _R9CloseOnce) and obj.pid not in excluded:
+            raise MemoryError("close recording could not allocate a weakref")
+        return real_ref(obj, *args, **kwargs)
+
+    monkeypatch.setattr(weakref, "ref", fail_ref)
+    monkeypatch.setattr(worker, "_TERMINAL_CLOSE_GUARD_SLOTS", collections.OrderedDict(), raising=False)
+    return real_ref, excluded
+
+
+def _r9_failed_process(pid):
+    import errno
+
+    process = _R9CloseOnce(pid, OSError(errno.EIO, f"close failure for {pid}"))
+    worker._register_process_close_guard(process)
+    return process
+
+
+def _r9_first_failure(process):
+    with pytest.raises(OSError) as first:
+        _release_and_check_slot(process)
+    assert first.value is process.error
+
+
+def _r9_replay(process):
+    import errno
+
+    with pytest.raises(OSError) as replay:
+        _release_and_check_slot(process)
+    assert replay.value.errno == errno.EIO
+    assert replay.value is not process.error
+    assert replay.value.strerror == process.error.strerror
+    assert process.close_calls == 1
+
+
+def test_r9_65_live_failures_all_remain_replayable(r9_recording_faults):
+    processes = [_r9_failed_process(pid) for pid in range(65)]
+    for process in processes:
+        _r9_first_failure(process)
+    for process in processes:
+        _r9_replay(process)
+
+
+def test_r9_concurrent_publication_during_paused_snapshot(monkeypatch, r9_recording_faults):
+    import threading
+
+    _, allow_ref = r9_recording_faults
+    paused = _r9_failed_process(100)
+    processes = [_r9_failed_process(pid) for pid in range(63)]
+    for process in processes:
+        _r9_first_failure(process)
+    concurrent = _r9_failed_process(101)
+    allow_ref.add(concurrent.pid)
+    entered = threading.Event()
+    resume = threading.Event()
+    errors = []
+    build = worker._build_close_failure_record
+
+    def pause_snapshot(err, pid, fd_stats):
+        if pid == paused.pid:
+            entered.set()
+            if not resume.wait(timeout=5):
+                errors.append("snapshot timed out")
+        return build(err, pid, fd_stats)
+
+    def release_paused():
+        try:
+            _release_and_check_slot(paused)
+        except BaseException as err:
+            errors.append(err)
+
+    monkeypatch.setattr(worker, "_build_close_failure_record", pause_snapshot)
+    thread = threading.Thread(target=release_paused)
+    thread.start()
+    try:
+        assert entered.wait(timeout=5)
+        _r9_first_failure(concurrent)
+        with pytest.raises(RuntimeError, match="diagnostic snapshot unavailable"):
+            _release_and_check_slot(paused)
+        assert paused.close_calls == 1
+    finally:
+        resume.set()
+        thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert errors == [paused.error]
+    _r9_replay(paused)
+
+
+def test_r9_reused_identity_does_not_replay_on_unregistered_replacement(monkeypatch, r9_recording_faults):
+    import gc
+
+    real_ref, _ = r9_recording_faults
+    # Force the same registry key deterministically, independent of the allocator's address reuse.
+    monkeypatch.setattr(worker, "id", lambda obj: 1 if isinstance(obj, _R9CloseOnce) else id(obj), raising=False)
+    failed = _r9_failed_process(200)
+    failed_ref = real_ref(failed)
+    _r9_first_failure(failed)
+    del failed
+    gc.collect()
+    assert failed_ref() is None
+
+    replacement = _R9CloseOnce(200)
+    _release_and_check_slot(replacement)
+    assert replacement.close_calls == 1
+    assert replacement._closed
+
+
+def test_r9_registry_lock_interrupt_cannot_pin_failed_process(monkeypatch, r9_recording_faults):
+    import errno
+    import gc
+
+    real_ref, _ = r9_recording_faults
+    captures = []
+    interrupt_on_acquire = False
+
+    class _InterruptOnAcquire:
+        def __enter__(self):
+            if interrupt_on_acquire:
+                raise KeyboardInterrupt("interrupted while acquiring registry lock")
+
+        def __exit__(self, *_args):
+            pass
+
+    class _InterruptingClose(_R9CloseOnce):
+        def close(self):
+            nonlocal interrupt_on_acquire
+            interrupt_on_acquire = True
+            super().close()
+
+    monkeypatch.setattr(worker, "_PROCESS_CLOSE_GUARDS_LOCK", _InterruptOnAcquire())
+    monkeypatch.setattr(worker, "_PROCESS_CLOSE_GUARDS", {})
+
+    process = _InterruptingClose(201, OSError(errno.EIO, "primary close error"))
+    worker._register_process_close_guard(process)
+    process_ref = real_ref(process)
+    try:
+        _release_and_check_slot(process)
+    except BaseException as err:
+        captures.append(err is process.error)
+    interrupt_on_acquire = False
+    _r9_replay(process)
+    del process
+    gc.collect()
+    assert process_ref() is None
+    assert captures == [True]
+
+
+def test_r9_allocation_pressure_does_not_keep_terminal_guards_globally(
+    monkeypatch, r9_recording_faults,
+):
+    import collections
+    import gc
+
+    real_ref, _ = r9_recording_faults
+    refs = []
+
+    class _OutOfMemoryDuringPruning(collections.OrderedDict):
+        def values(self):
+            if fail_pruning:
+                raise MemoryError("cannot allocate the terminal slot view")
+            return super().values()
+
+    class _OutOfMemoryDuringDiagnostics(collections.deque):
+        def append(self, record):
+            raise MemoryError("cannot grow the diagnostic log")
+
+    fail_pruning = False
+    monkeypatch.setattr(worker, "_TERMINAL_CLOSE_GUARD_SLOTS", _OutOfMemoryDuringPruning(), raising=False)
+    monkeypatch.setattr(worker, "_FAILED_PROCESS_CLOSES", _OutOfMemoryDuringDiagnostics())
+    for pid in range(65):
+        process = _r9_failed_process(pid)
+        refs.append((real_ref(process), real_ref(worker._get_process_close_guard(process))))
+        fail_pruning = True
+        try:
+            _r9_first_failure(process)
+            _r9_replay(process)
+        finally:
+            fail_pruning = False
+        del process
+    gc.collect()
+    assert all(ref() is None for process_and_guard in refs for ref in process_and_guard)
+
+
+@pytest.mark.parametrize("supports_weakref", [False, True])
+def test_r9_process_without_guard_storage_fails_closed(supports_weakref):
+    class _NoGuardStorage:
+        __slots__ = ("close_calls",)
+        pid = 202
+
+        def __init__(self):
+            self.close_calls = 0
+
+        def close(self):
+            self.close_calls += 1
+
+    class _WeakrefOnly(_NoGuardStorage):
+        __slots__ = ("__weakref__",)
+
+    process = _WeakrefOnly() if supports_weakref else _NoGuardStorage()
+    worker._register_process_close_guard(process)
+    for _ in range(2):
+        with pytest.raises(TypeError, match="cannot store close state"):
+            _release_and_check_slot(process)
+    assert process.close_calls == 0
