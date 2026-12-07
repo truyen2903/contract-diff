@@ -86,10 +86,17 @@ def test_http_structured_text_emits_moved_text_and_omits_when_empty(client):
 
     # DELETED AlignedPair MUST retain explicit "new_node_id": null on wire!
     assert "new_node_id" in del_row and del_row["new_node_id"] is None
+    moved_line = "1.2. Bên B cung cấp chứng nhận xuất xứ và chứng nhận chất lượng bản gốc của phòng thương mại."
+    new_dst_node = next(n for n in data["new_document"]["nodes"] if n["node_id"] == mod_row["new_node_id"])
+    dst_offset = new_dst_node["own_text"].index(moved_line)
     assert del_row["moved_text"] == [{
         "from_node_id": del_row["old_node_id"],
         "to_node_id": mod_row["new_node_id"],
         "similarity": 1.0,
+        "from_start": 0,
+        "from_end": len(moved_line),
+        "to_start": dst_offset,
+        "to_end": dst_offset + len(moved_line),
     }]
     assert mod_row["moved_text"] == del_row["moved_text"]
     assert "TEXT_MOVED_ELSEWHERE" in del_row["warnings"]

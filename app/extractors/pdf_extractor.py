@@ -84,6 +84,9 @@ _FAST_OP_CLOSE_FOR = {b"<<": b">>", b"[": b"]", b"{": b"}"}
 _FAST_OP_BOOL_KEYWORDS = frozenset({b"true", b"false"})
 _FAST_OP_INLINE_KEYWORDS = frozenset({b"BI", b"ID", b"EI"})
 _FAST_OP_WS_END = b" \t\r\n\x0c"
+_MAX_PAGE_NONPRODUCTIVE_OPS = 8_192
+_MAX_TOTAL_NONPRODUCTIVE_OPS = 32_768
+_OUTPUT_OP_CREDIT = 8
 
 
 def _fast_prescan_count_ops(chunks: list[bytes], *, stop_at: int | None = None) -> int | None:
@@ -279,6 +282,8 @@ class _PreflightBudget:
     deadline: float | None = None
     page_ops: int = 0
     total_ops: int = 0
+    page_nonproductive_ops: int = 0
+    prior_pages_nonproductive_ops: int = 0
     xobject_depth: int = 0
     xobject_calls: int = 0
     page_decoded_chars: int = 0
@@ -292,6 +297,8 @@ class _PreflightBudget:
 
     def reset_for_page(self, remaining_text_chars: int | None) -> None:
         self.page_ops = 0
+        self.prior_pages_nonproductive_ops += self.page_nonproductive_ops
+        self.page_nonproductive_ops = 0
         self.page_decoded_chars = 0
         if remaining_text_chars is None:
             self.page_decoded_char_limit = self.max_page_decoded_chars
@@ -300,6 +307,10 @@ class _PreflightBudget:
                 max(0, remaining_text_chars) + 65_536,
                 self.max_page_decoded_chars,
             )
+
+    def credit_output(self, work: int) -> None:
+        # Output can pay for preceding setup on this page only.
+        self.page_nonproductive_ops = max(0, self.page_nonproductive_ops - work)
 
 
 def _is_image_stream(stream: PDFStream) -> bool:
@@ -486,10 +497,12 @@ class _BudgetedUnicodeDevice(PDFDevice):
         font = textstate.font
         if font is None:
             return
+        glyphs = 0
         for item in seq:
             if not isinstance(item, bytes):
                 continue
             for cid in font.decode(item):
+                glyphs += 1
                 try:
                     decoded = font.to_unichr(cid)
                     self.budget.page_decoded_chars += len(decoded)
@@ -499,6 +512,17 @@ class _BudgetedUnicodeDevice(PDFDevice):
                     raise PDFResourceLimitError(
                         f"Số ký tự giải mã trên một trang PDF vượt quá giới hạn ({self.budget.page_decoded_char_limit})"
                     )
+        # A single long string can cover its setup, without clearing a page of padding.
+        if glyphs:
+            self.budget.credit_output(_OUTPUT_OP_CREDIT * min(glyphs, 8))
+
+    def paint_path(self, graphicstate, stroke, fill, evenodd, path) -> None:
+        segments = sum(segment[0] in ("l", "c", "v", "y") for segment in path)
+        if segments:
+            self.budget.credit_output(_OUTPUT_OP_CREDIT + 2 * segments)
+
+    def render_image(self, name, stream) -> None:
+        self.budget.credit_output(_OUTPUT_OP_CREDIT)
 
 
 class _BudgetedPageInterpreter(PDFPageInterpreter):
@@ -548,6 +572,7 @@ class _BudgetedPageInterpreter(PDFPageInterpreter):
                 if (budget.total_ops & 1023) == 0 and budget.deadline is not None:
                     if time.monotonic() > budget.deadline:
                         raise PDFExtractionTimeoutError("Quá thời gian tiền kiểm tra PDF")
+                budget.page_nonproductive_ops += 1
                 name = keyword_name(obj)
                 method = "do_{}".format(
                     name.replace("*", "_a").replace('"', "_w").replace("'", "_q")
@@ -563,6 +588,16 @@ class _BudgetedPageInterpreter(PDFPageInterpreter):
                         func()
                 elif pdfminer_settings.STRICT:
                     raise PDFInterpreterError(f"Unknown operator: {name!r}")
+                if budget.page_nonproductive_ops > _MAX_PAGE_NONPRODUCTIVE_OPS:
+                    raise PDFResourceLimitError(
+                        f"Trang PDF vượt quá giới hạn {_MAX_PAGE_NONPRODUCTIVE_OPS} toán tử "
+                        "không tạo nội dung (ví dụ: q/Q)"
+                    )
+                if budget.prior_pages_nonproductive_ops + budget.page_nonproductive_ops > _MAX_TOTAL_NONPRODUCTIVE_OPS:
+                    raise PDFResourceLimitError(
+                        f"Tệp PDF vượt quá giới hạn {_MAX_TOTAL_NONPRODUCTIVE_OPS} toán tử "
+                        "không tạo nội dung (ví dụ: q/Q)"
+                    )
             else:
                 self.push(obj)
 
@@ -575,6 +610,8 @@ class _BudgetedPageInterpreter(PDFPageInterpreter):
         subtype = xobj.get("Subtype")
         # R3-SB-1: strictly skip Image XObjects (never decode or charge image streams!).
         if subtype is LITERAL_IMAGE or (isinstance(subtype, PSLiteral) and literal_name(subtype) == "Image"):
+            if "Width" in xobj and "Height" in xobj:
+                self.budget.credit_output(_OUTPUT_OP_CREDIT)
             return
         if subtype is LITERAL_FORM and "BBox" in xobj:
             budget = self.budget
@@ -961,6 +998,8 @@ def read_page_layouts(
                         raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
                     width = float(page.width)
                     height = float(page.height)
+                    rotation = page.rotation
+                    x0, top = map(float, page.bbox[:2])
                 except (TextTooLongError, PDFResourceLimitError, PDFExtractionTimeoutError):
                     raise
                 except Exception as error:
@@ -972,6 +1011,9 @@ def read_page_layouts(
                 "text": text,
                 "width": width,
                 "height": height,
+                "rotation": rotation,
+                "x0": x0,
+                "top": top,
                 "line_boxes": boxes,
                 "line_words": page_line_words(boxes, raw_words),
                 "image_coverage": image_coverage(images, width, height),

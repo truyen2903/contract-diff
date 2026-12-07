@@ -204,6 +204,7 @@ function InlineTableSection({
         newNode={newNode}
         row={row}
         result={result}
+        headingLevel="h3"
         onJumpToRow={onJumpToRow}
       />
     )
@@ -217,7 +218,7 @@ function InlineTableSection({
     <Card className="table-diff-card">
       <header className="table-diff-heading">
         <div className="table-title-line">
-          <h2>{view.title}</h2>
+          <h3>{view.title}</h3>
           {view.mapping && <span className="table-inline-note">{view.mapping}</span>}
           {tableNotes.map(({ code, label }) => (
             <span key={code} className="table-inline-note is-warning" data-status={code} tabIndex={0}>

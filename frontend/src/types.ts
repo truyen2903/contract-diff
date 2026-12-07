@@ -31,6 +31,23 @@ export interface SourceSegment {
 
 export interface Span { start: number; end: number }
 
+export interface LayoutBox {
+  page: number
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+}
+
+export interface PageDimensions {
+  page_number: number
+  width: number
+  height: number
+  rotation: number
+  x0?: number
+  top?: number
+}
+
 export interface TableGridCell {
   col_index: number
   span: Span
@@ -66,6 +83,8 @@ export interface CompactNode {
   label_span?: Span | null
   heading_span?: Span | null
   body_span?: Span | null
+  layout_bbox?: LayoutBox | null
+  layout_boxes?: LayoutBox[]
   table_grids?: TableGrid[]
 }
 
@@ -73,6 +92,7 @@ export interface CompactDocument {
   side: 'old' | 'new'
   source_type: 'PLAIN_TEXT' | 'PDF_DIGITAL'
   page_count: number
+  page_dimensions?: PageDimensions[]
   page_warnings: { page_number: number; warnings: string[] }[]
   warnings: string[]
   needs_review: boolean
@@ -242,6 +262,10 @@ export interface MovedTextLink {
   from_node_id: string
   to_node_id: string
   similarity: number
+  from_start?: number | null
+  from_end?: number | null
+  to_start?: number | null
+  to_end?: number | null
 }
 
 export interface AlignmentRow {

@@ -138,6 +138,14 @@ function isValidMovedTextEntry(value: unknown): boolean {
   if (typeof value.similarity !== 'number' || !Number.isFinite(value.similarity) || value.similarity < 0 || value.similarity > 1) {
     return false
   }
+  const spans = [value.from_start, value.from_end, value.to_start, value.to_end]
+  const present = spans.map((item) => item !== undefined && item !== null)
+  if (present.some(Boolean)) {
+    if (!present.every(Boolean)) return false
+    if (!spans.every((item) => typeof item === 'number' && Number.isInteger(item) && item >= 0)) return false
+    if ((value.from_start as number) >= (value.from_end as number)) return false
+    if ((value.to_start as number) >= (value.to_end as number)) return false
+  }
   return true
 }
 

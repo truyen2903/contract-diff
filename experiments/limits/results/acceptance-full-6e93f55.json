@@ -1,0 +1,2438 @@
+{
+  "seed": 7246,
+  "page_counts": [
+    50,
+    75,
+    100
+  ],
+  "complete": true,
+  "cases": [
+    {
+      "case": "normal_prose",
+      "pages": 50,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "2001e73a9bdd8e3fe2c7d919c4260137a888ef2a1fc02b7df8e714d0cfa997a2",
+          "source_lines": 400,
+          "source_nodes": 400,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "ca0719ccb674adc8d643eaf943fa32d363f0a5e98e3fd8261f03df10fa88f861",
+          "source_lines": 400,
+          "source_nodes": 400,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 1.6402,
+          "worker_cpu_s": 1.6043,
+          "peak_rss_kib": 85100,
+          "sampled_vmhwm_kib": 85316,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 396,
+            "MODIFIED": 4
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "5551837edae24a1ddd0ea0cf237f002b561b5a4d6640990b5ece0845bf7dbec7",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=LARGE overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000, 'max_score_work': 25000000, 'max_pairs': 60000}"
+          ]
+        },
+        {
+          "wall_s": 1.6281,
+          "worker_cpu_s": 1.5963,
+          "peak_rss_kib": 85880,
+          "sampled_vmhwm_kib": 86288,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 396,
+            "MODIFIED": 4
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "5551837edae24a1ddd0ea0cf237f002b561b5a4d6640990b5ece0845bf7dbec7",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=LARGE overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000, 'max_score_work': 25000000, 'max_pairs': 60000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "many_tables",
+      "pages": 50,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "77a264fc36aaf79cd72c68ffdb4adc6f65d830a1b0b7520e6a4d194c8fb950f3",
+          "source_lines": 950,
+          "source_nodes": 25,
+          "source_tables": 25
+        },
+        "new": {
+          "pdf_sha256": "ebdb639cf7a5a689c92c0b0f0843577dea0a9f71dc2f7f306ab04849d6effcd9",
+          "source_lines": 950,
+          "source_nodes": 25,
+          "source_tables": 25
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 2.1239,
+          "worker_cpu_s": 2.0476,
+          "peak_rss_kib": 108212,
+          "sampled_vmhwm_kib": 108212,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "MODIFIED": 25
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 25
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 25,
+                "source_nodes": 25,
+                "source_lines": 950,
+                "source_tables": 25,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 925
+                },
+                "parsed_grids": 25,
+                "parsed_cells": 6475,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 25,
+                "source_nodes": 25,
+                "source_lines": 950,
+                "source_tables": 25,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 925
+                },
+                "parsed_grids": 25,
+                "parsed_cells": 6475,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "e3f189a5dcac0cce352040a33d9108fb06fd3fc5834411b1f655b9634e799a41",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=STANDARD overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000}"
+          ]
+        },
+        {
+          "wall_s": 2.1065,
+          "worker_cpu_s": 2.0146,
+          "peak_rss_kib": 108204,
+          "sampled_vmhwm_kib": 108204,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "MODIFIED": 25
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 25
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 25,
+                "source_nodes": 25,
+                "source_lines": 950,
+                "source_tables": 25,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 925
+                },
+                "parsed_grids": 25,
+                "parsed_cells": 6475,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 25,
+                "source_nodes": 25,
+                "source_lines": 950,
+                "source_tables": 25,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 925
+                },
+                "parsed_grids": 25,
+                "parsed_cells": 6475,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "e3f189a5dcac0cce352040a33d9108fb06fd3fc5834411b1f655b9634e799a41",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=STANDARD overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "near_duplicate_clauses",
+      "pages": 50,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "1d0c78c721db1fb3a66fb544e574424ba840f0c6d8aeb95227cf0ec9230dfc77",
+          "source_lines": 1100,
+          "source_nodes": 400,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "fe1e95caa6f5a469ccbaeb62c1fd1f2585f8e8793c96b9b95fea4eb6236ed747",
+          "source_lines": 1100,
+          "source_nodes": 400,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 3.4809,
+          "worker_cpu_s": 3.4403,
+          "peak_rss_kib": 97540,
+          "sampled_vmhwm_kib": 97848,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20006 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20006 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 397,
+            "MODIFIED": 3
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 1100,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 1100,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "dbfddf8cc10a73f0c9032ba05067b5f18ba00cbb8f6bc3c4dee406c08d6f897a",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        },
+        {
+          "wall_s": 3.5147,
+          "worker_cpu_s": 3.4736,
+          "peak_rss_kib": 97576,
+          "sampled_vmhwm_kib": 97796,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20006 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20006 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 397,
+            "MODIFIED": 3
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 1100,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 1100,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "dbfddf8cc10a73f0c9032ba05067b5f18ba00cbb8f6bc3c4dee406c08d6f897a",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "heavy_change",
+      "pages": 50,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "95f8415219772f8dbf92775f619cd4474ddab9e3e966af0cd7a89a78a75a918a",
+          "source_lines": 400,
+          "source_nodes": 400,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "dccf74bed011dd096c28e50f5fee2ccf0d6c836a8a6e9a8c41ea7ca752046774",
+          "source_lines": 400,
+          "source_nodes": 400,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 1.8032,
+          "worker_cpu_s": 1.7326,
+          "peak_rss_kib": 85116,
+          "sampled_vmhwm_kib": 85792,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 67,
+            "MODIFIED": 250,
+            "RENUMBERED": 58,
+            "MOVED": 25
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "8b0901d22f50d2dfc40d17d87ccb07dac9e9f83e38b61da4f8ab3dd62e5849ee",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=LARGE overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000, 'max_score_work': 25000000, 'max_pairs': 60000}"
+          ]
+        },
+        {
+          "wall_s": 1.8447,
+          "worker_cpu_s": 1.7824,
+          "peak_rss_kib": 85456,
+          "sampled_vmhwm_kib": 85948,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 67,
+            "MODIFIED": 250,
+            "RENUMBERED": 58,
+            "MOVED": 25
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 50,
+                "response_pages": 50,
+                "response_nodes": 400,
+                "source_nodes": 400,
+                "source_lines": 400,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "8b0901d22f50d2dfc40d17d87ccb07dac9e9f83e38b61da4f8ab3dd62e5849ee",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=LARGE alignment=LARGE overrides={'max_b3_entities': 5000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 200000, 'max_b3_token_ops': 120000, 'max_table_cells': 16000, 'max_table_entities': 4096, 'max_recovery_work': 750000, 'max_score_work': 25000000, 'max_pairs': 60000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "hostile_near_duplicate",
+      "pages": 50,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "586f273550d802b6444bb8520c29ab878da5c7f1ef94aa846fd1b698bb0191bb",
+          "source_lines": 1250,
+          "source_nodes": 650,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "5298eed65be880044aa600ea4412699528a49ac26b9af8e11918aa5650f1e838",
+          "source_lines": 1250,
+          "source_nodes": 650,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 0.1971,
+          "worker_cpu_s": 0.1947,
+          "peak_rss_kib": 73876,
+          "sampled_vmhwm_kib": 55292,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": []
+        },
+        {
+          "wall_s": 0.1989,
+          "worker_cpu_s": 0.1964,
+          "peak_rss_kib": 74008,
+          "sampled_vmhwm_kib": 55132,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": []
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "normal_prose",
+      "pages": 75,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "069554f9ec2d4409ae7d560493546b6fee18d6ceb99bcb7b3248b5f914c0c42c",
+          "source_lines": 600,
+          "source_nodes": 600,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "701fc75b5c43528e38f8b69ade8726f2ee46dd1564815fc27dcb7d67c781253b",
+          "source_lines": 600,
+          "source_nodes": 600,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 2.4402,
+          "worker_cpu_s": 2.3672,
+          "peak_rss_kib": 106356,
+          "sampled_vmhwm_kib": 106412,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 594,
+            "MODIFIED": 6
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "5ca72011fde3ce7940adc726e226f6281a27b55b2fb2dd9a96f2f6b4f6e899ee",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        },
+        {
+          "wall_s": 2.4472,
+          "worker_cpu_s": 2.378,
+          "peak_rss_kib": 106280,
+          "sampled_vmhwm_kib": 106560,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 594,
+            "MODIFIED": 6
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "5ca72011fde3ce7940adc726e226f6281a27b55b2fb2dd9a96f2f6b4f6e899ee",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "many_tables",
+      "pages": 75,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "dc2bfd2e9ec78011b97adced65c17cdd172db5e338602fc6e396d825fba2bf18",
+          "source_lines": 1426,
+          "source_nodes": 38,
+          "source_tables": 38
+        },
+        "new": {
+          "pdf_sha256": "6b8f86c32a52b9122b1d7d6c6beecfb5de441dd315988a349c839cfeaa3a280e",
+          "source_lines": 1426,
+          "source_nodes": 38,
+          "source_tables": 38
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 3.1202,
+          "worker_cpu_s": 2.9755,
+          "peak_rss_kib": 131940,
+          "sampled_vmhwm_kib": 131940,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "MODIFIED": 38
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 38
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 38,
+                "source_nodes": 38,
+                "source_lines": 1426,
+                "source_tables": 38,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1388
+                },
+                "parsed_grids": 38,
+                "parsed_cells": 9716,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 38,
+                "source_nodes": 38,
+                "source_lines": 1426,
+                "source_tables": 38,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1388
+                },
+                "parsed_grids": 38,
+                "parsed_cells": 9716,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "e23c765e1099ad73010284e4791693ca5ed306d619436200555c7db22b72722b",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=STANDARD overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000}"
+          ]
+        },
+        {
+          "wall_s": 3.1058,
+          "worker_cpu_s": 2.9847,
+          "peak_rss_kib": 131996,
+          "sampled_vmhwm_kib": 131996,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "MODIFIED": 38
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 38
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 38,
+                "source_nodes": 38,
+                "source_lines": 1426,
+                "source_tables": 38,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1388
+                },
+                "parsed_grids": 38,
+                "parsed_cells": 9716,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 38,
+                "source_nodes": 38,
+                "source_lines": 1426,
+                "source_tables": 38,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1388
+                },
+                "parsed_grids": 38,
+                "parsed_cells": 9716,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "e23c765e1099ad73010284e4791693ca5ed306d619436200555c7db22b72722b",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=STANDARD overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "near_duplicate_clauses",
+      "pages": 75,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "0341dfa843e7e9a11375caf8e08a89b916032fe58534d5fae976275876da61dd",
+          "source_lines": 1650,
+          "source_nodes": 600,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "b0f2830bdf52f2ea194e0704ff25f5cfe2c91e9e373ff42895d4d2bfdd6dbe4a",
+          "source_lines": 1650,
+          "source_nodes": 600,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 5.2305,
+          "worker_cpu_s": 5.1727,
+          "peak_rss_kib": 151136,
+          "sampled_vmhwm_kib": 151432,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "PARENT_ALIGNMENT_UNKNOWN",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20001 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_INTRA_CLAUSE: score_work 5000009 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            },
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20001 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 590,
+            "DELETED": 10,
+            "ADDED": 10
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 1650,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 1650,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "24afb6b8afeb0e7a84cc6f8def4c47b16533a69eaae4ce7b72132692b90d2d0b",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        },
+        {
+          "wall_s": 5.1513,
+          "worker_cpu_s": 5.0805,
+          "peak_rss_kib": 151232,
+          "sampled_vmhwm_kib": 144524,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "PARENT_ALIGNMENT_UNKNOWN",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20001 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_INTRA_CLAUSE: score_work 5000009 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            },
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20001 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 590,
+            "DELETED": 10,
+            "ADDED": 10
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 1650,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 1650,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "24afb6b8afeb0e7a84cc6f8def4c47b16533a69eaae4ce7b72132692b90d2d0b",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "heavy_change",
+      "pages": 75,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "4ced3fe91c309e42a408200b9fc0cdba96a4da1bcc53c3bfa36d6d0a1bbb99c7",
+          "source_lines": 600,
+          "source_nodes": 600,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "dfc6715698ef50b9b6db0d0f9147238af7db25a642a93aebf9834082dd138865",
+          "source_lines": 600,
+          "source_nodes": 600,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 2.7336,
+          "worker_cpu_s": 2.647,
+          "peak_rss_kib": 103020,
+          "sampled_vmhwm_kib": 103020,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 100,
+            "MODIFIED": 375,
+            "RENUMBERED": 88,
+            "MOVED": 37
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "c9bcbb7a7d9ce4ba24657844572c7c85a450c82c111c1bf74b3ac8c592c1e8c7",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        },
+        {
+          "wall_s": 2.7723,
+          "worker_cpu_s": 2.6859,
+          "peak_rss_kib": 102960,
+          "sampled_vmhwm_kib": 103176,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 100,
+            "MODIFIED": 375,
+            "RENUMBERED": 88,
+            "MOVED": 37
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 75,
+                "response_pages": 75,
+                "response_nodes": 600,
+                "source_nodes": 600,
+                "source_lines": 600,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "c9bcbb7a7d9ce4ba24657844572c7c85a450c82c111c1bf74b3ac8c592c1e8c7",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "hostile_near_duplicate",
+      "pages": 75,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "1f53f03b23727387d31fe57c670f588c8a14651d5b6f282da1c29a537cb1ab45",
+          "source_lines": 1875,
+          "source_nodes": 975,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "bf5f4c4eed1174e254d215c65ef927279e5e47d3330673a799f034c4977180f2",
+          "source_lines": 1875,
+          "source_nodes": 975,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 0.1952,
+          "worker_cpu_s": 0.1927,
+          "peak_rss_kib": 73948,
+          "sampled_vmhwm_kib": 55064,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": []
+        },
+        {
+          "wall_s": 0.1958,
+          "worker_cpu_s": 0.1928,
+          "peak_rss_kib": 73588,
+          "sampled_vmhwm_kib": 54820,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": []
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "normal_prose",
+      "pages": 100,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "00c008ad84cf35a02809583e4d6ad514ae5da0ba8087e54a96c2c1f6b15e40fc",
+          "source_lines": 800,
+          "source_nodes": 800,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "c99ef01c6a09efa6f063cc1af35f0dc72595342a76b471c4ba95a74d63f13826",
+          "source_lines": 800,
+          "source_nodes": 800,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 3.3268,
+          "worker_cpu_s": 3.2428,
+          "peak_rss_kib": 128188,
+          "sampled_vmhwm_kib": 128188,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 791,
+            "MODIFIED": 9
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "076235bb8c2de20d08875dc2360f43e232d4f2e15704ce0ddb0d658100276735",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        },
+        {
+          "wall_s": 3.3128,
+          "worker_cpu_s": 3.2404,
+          "peak_rss_kib": 127564,
+          "sampled_vmhwm_kib": 127568,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "AMBIGUOUS_CLAUSE_ALIGNMENT"
+          ],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 791,
+            "MODIFIED": 9
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "076235bb8c2de20d08875dc2360f43e232d4f2e15704ce0ddb0d658100276735",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "many_tables",
+      "pages": 100,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "9bdad7557b335b668f302a163a2a697e53e5f9d63fe708a0a75905e4bb629dba",
+          "source_lines": 1900,
+          "source_nodes": 50,
+          "source_tables": 50
+        },
+        "new": {
+          "pdf_sha256": "21c3d89a0fdc9da1d3ea52667cadd9e0c8544eb64cf00749dec3be767c200f9a",
+          "source_lines": 1900,
+          "source_nodes": 50,
+          "source_tables": 50
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 5.8575,
+          "worker_cpu_s": 5.6829,
+          "peak_rss_kib": 159116,
+          "sampled_vmhwm_kib": 159116,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "AMBIGUOUS_CLAUSE_ALIGNMENT",
+            "CRITICAL_PRIORITY_CHANGE",
+            "TABLE_PARSE_BUDGET_EXCEEDED:4",
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "TABLE_PARSE_BUDGET_EXCEEDED"
+          ],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_ARTICLE: score_work 5000295 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "MODIFIED": 50
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 46
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 50,
+                "source_nodes": 50,
+                "source_lines": 1900,
+                "source_tables": 50,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1702,
+                  "PARSER_BUDGET_FLAG": 148
+                },
+                "parsed_grids": 46,
+                "parsed_cells": 11914,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 50,
+                "source_nodes": 50,
+                "source_lines": 1900,
+                "source_tables": 50,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1702,
+                  "PARSER_BUDGET_FLAG": 148
+                },
+                "parsed_grids": 46,
+                "parsed_cells": 11914,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "a0cb9326815fc44674e998a55b16be6cce1e7cdebea1d5b6bd6be3b338532b8b",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=STANDARD overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000}"
+          ]
+        },
+        {
+          "wall_s": 5.9697,
+          "worker_cpu_s": 5.7889,
+          "peak_rss_kib": 158932,
+          "sampled_vmhwm_kib": 158932,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "AMBIGUOUS_CLAUSE_ALIGNMENT",
+            "CRITICAL_PRIORITY_CHANGE",
+            "TABLE_PARSE_BUDGET_EXCEEDED:4",
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "TABLE_PARSE_BUDGET_EXCEEDED"
+          ],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_ARTICLE: score_work 5000295 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "MODIFIED": 50
+          },
+          "table_diff_statuses": {
+            "COMPLETE": 46
+          },
+          "table_warnings": [
+            "UNEXPLAINED_NUMBER_CHANGE"
+          ],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 50,
+                "source_nodes": 50,
+                "source_lines": 1900,
+                "source_tables": 50,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1702,
+                  "PARSER_BUDGET_FLAG": 148
+                },
+                "parsed_grids": 46,
+                "parsed_cells": 11914,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 50,
+                "source_nodes": 50,
+                "source_lines": 1900,
+                "source_tables": 50,
+                "source_table_rows_by_trace": {
+                  "COMPLETE": 1702,
+                  "PARSER_BUDGET_FLAG": 148
+                },
+                "parsed_grids": 46,
+                "parsed_cells": 11914,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "a0cb9326815fc44674e998a55b16be6cce1e7cdebea1d5b6bd6be3b338532b8b",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=STANDARD overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "near_duplicate_clauses",
+      "pages": 100,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "337184f47e9c5676cbf645ceecc6ef1ad411be9d85a0179b168d39e389db4ad9",
+          "source_lines": 2200,
+          "source_nodes": 800,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "ba09710a134ccd7b517d59a6fe10cfb1ee5c473f9d665212cea2cb29f40af74d",
+          "source_lines": 2200,
+          "source_nodes": 800,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 6.8906,
+          "worker_cpu_s": 6.8083,
+          "peak_rss_kib": 141160,
+          "sampled_vmhwm_kib": 141396,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "PARENT_ALIGNMENT_UNKNOWN",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20001 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_ARTICLE: score_work 6983160 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            },
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20001 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 786,
+            "DELETED": 14,
+            "ADDED": 14
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 2200,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 2200,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "94fb38a410f94b29e718aefa81472cf3b92cc279b46603153760feb7dcf9a640",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        },
+        {
+          "wall_s": 8.4359,
+          "worker_cpu_s": 8.3267,
+          "peak_rss_kib": 140276,
+          "sampled_vmhwm_kib": 141012,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "PARTIAL",
+          "error": null,
+          "error_code": null,
+          "warnings": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "PARENT_ALIGNMENT_UNKNOWN",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "limitations": [
+            "ALIGNMENT_ANALYSIS_INCOMPLETE",
+            "SEMANTIC_ANALYSIS_INCOMPLETE"
+          ],
+          "semantic_stage": {
+            "status": "INCOMPLETE_BUDGET",
+            "error": {
+              "error_code": "ALIGNMENT_BUDGET_EXCEEDED",
+              "detail": "B3 tokenization: b3_token_ops 20001 > 20000"
+            }
+          },
+          "budget_decisions": [
+            {
+              "scope": "alignment",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "STAGE1_ARTICLE: score_work 6983160 > 5000000. Kept unique exact matches and single-table caption matches. Alternative candidates were not assessed and remaining nodes may be unpaired.",
+              "old_node_ids": [],
+              "new_node_ids": []
+            },
+            {
+              "scope": "semantic_stage",
+              "route_class": "BUDGET_LIMITED",
+              "stage1_strategy": "STRUCTURED_DIFF",
+              "stage2_actions": [
+                "UNRESOLVED_FALLBACK"
+              ],
+              "reason": "B3 tokenization: b3_token_ops 20001 > 20000",
+              "old_node_ids": [],
+              "new_node_ids": []
+            }
+          ],
+          "alignment_categories": {
+            "UNCHANGED": 786,
+            "DELETED": 14,
+            "ADDED": 14
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 2200,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 2200,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "94fb38a410f94b29e718aefa81472cf3b92cc279b46603153760feb7dcf9a640",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=STANDARD alignment=STANDARD overrides={}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "heavy_change",
+      "pages": 100,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "2c1b85c421960de6f6bf6880e6459fb342f4f368dc5a4a3fb744bc1c7d8cf589",
+          "source_lines": 800,
+          "source_nodes": 800,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "3794068e823e93fa72dedc41f3cf723a75827d0a107b9f0436e9d8ed35a1bfcd",
+          "source_lines": 800,
+          "source_nodes": 800,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 3.6986,
+          "worker_cpu_s": 3.587,
+          "peak_rss_kib": 124592,
+          "sampled_vmhwm_kib": 124592,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 133,
+            "MODIFIED": 500,
+            "RENUMBERED": 117,
+            "MOVED": 50
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "162aee4a7b99e339696acd7cf874f2c20bf5cdf137db972da0f71906f2c71766",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        },
+        {
+          "wall_s": 3.7259,
+          "worker_cpu_s": 3.6279,
+          "peak_rss_kib": 124600,
+          "sampled_vmhwm_kib": 124600,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "COMPLETE",
+          "error": null,
+          "error_code": null,
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": {
+            "status": "COMPLETE",
+            "error": null
+          },
+          "budget_decisions": [],
+          "alignment_categories": {
+            "UNCHANGED": 133,
+            "MODIFIED": 500,
+            "RENUMBERED": 117,
+            "MOVED": 50
+          },
+          "table_diff_statuses": {},
+          "table_warnings": [],
+          "silent_loss": {
+            "status": "PASS",
+            "sides": {
+              "old": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              },
+              "new": {
+                "expected_pages": 100,
+                "response_pages": 100,
+                "response_nodes": 800,
+                "source_nodes": 800,
+                "source_lines": 800,
+                "source_tables": 0,
+                "source_table_rows_by_trace": {},
+                "parsed_grids": 0,
+                "parsed_cells": 0,
+                "untraced_node_ids": [],
+                "untraced_source_nodes": [],
+                "untraced_source_lines": [],
+                "untraced_tables": []
+              }
+            }
+          },
+          "canonical_sha256": "162aee4a7b99e339696acd7cf874f2c20bf5cdf137db972da0f71906f2c71766",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": [
+            "Structured PDF budget tier volume=XLARGE alignment=XLARGE overrides={'max_b3_entities': 8000, 'max_b3_entities_per_node': 160, 'max_b3_pair_candidates': 16384, 'max_b3_pair_candidates_total': 250000, 'max_b3_token_ops': 200000, 'max_table_cells': 24000, 'max_table_entities': 6144, 'max_recovery_work': 1000000, 'max_score_work': 48000000, 'max_pairs': 75000}"
+          ]
+        }
+      ],
+      "canonical_hashes_match": true
+    },
+    {
+      "case": "hostile_near_duplicate",
+      "pages": 100,
+      "inputs": {
+        "old": {
+          "pdf_sha256": "fc4d7f58ddcbf5393e680d52aaa4db297e530e3061db0b51e88e795a17dfcf1a",
+          "source_lines": 2500,
+          "source_nodes": 1300,
+          "source_tables": 0
+        },
+        "new": {
+          "pdf_sha256": "d95e8d123e6bf39c022415d354bde66cf32e7ea4f3e8793469eeac44c1e67641",
+          "source_lines": 2500,
+          "source_nodes": 1300,
+          "source_tables": 0
+        }
+      },
+      "runs": [
+        {
+          "wall_s": 0.2052,
+          "worker_cpu_s": 0.2017,
+          "peak_rss_kib": 73804,
+          "sampled_vmhwm_kib": 55100,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 1,
+          "python_hash_seed": 1,
+          "worker_log": []
+        },
+        {
+          "wall_s": 0.2004,
+          "worker_cpu_s": 0.1966,
+          "peak_rss_kib": 73932,
+          "sampled_vmhwm_kib": 54840,
+          "worker_started": true,
+          "worker_timeout_s": 30.0,
+          "worker_rss_limit_bytes": 805306368,
+          "worker_as_limit_bytes": 1610612736,
+          "env_budget_overrides": [],
+          "status": "REFUSED",
+          "error": {
+            "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+            "detail": "old.pdf: PDF exceeds 4096 consecutive empty q/Q pairs",
+            "side": "old"
+          },
+          "error_code": "PDF_RESOURCE_LIMIT_EXCEEDED",
+          "warnings": [],
+          "limitations": [],
+          "semantic_stage": null,
+          "budget_decisions": [],
+          "silent_loss": {
+            "status": "NOT_APPLICABLE",
+            "reason": "No comparison payload was returned"
+          },
+          "canonical_sha256": "64fa52d0af6c295c5e51d58c7e39a8f3fecf5fc1b2159f218be569e94d5c7958",
+          "run": 2,
+          "python_hash_seed": 2,
+          "worker_log": []
+        }
+      ],
+      "canonical_hashes_match": true
+    }
+  ]
+}

@@ -653,3 +653,124 @@ def test_generated_pdf_pair_completes_with_raised_b3_budget_in_worker(tmp_path, 
     assert result["semantic_stage"]["status"] == "COMPLETE"
     assert sum(len(r["old_entities"]) + len(r["new_entities"]) for r in result["alignments"]) > 512
     assert "Structured PDF budget tier volume=MEDIUM" in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("table_heavy", [False, True])
+def test_pdf_score_budget_keeps_anchored_content(table_heavy, monkeypatch):
+    monkeypatch.setattr(config, "MAX_SCORE_WORK", 100)
+    old_pages, new_pages = [], []
+    for page in range(1, 5):
+        caption = f"Điều {page}. Materials delivery schedule {page}"
+        if table_heavy:
+            old_body = "\nCode | Item | Qty\n01 | Cable | 15\n02 | Motor | 24"
+            new_body = old_body.replace("Motor | 24", "Motor | 27")
+        else:
+            old_body = f"\nKhoản 1. The supplier shall file a signed inspection notice for shipment X{page:03d}."
+            new_body = old_body
+        old_pages.append({"page_number": page, "text": caption + old_body})
+        new_pages.append({"page_number": page, "text": caption + new_body})
+    old = parse_contract_pages(old_pages, "PDF_DIGITAL")
+    new = parse_contract_pages(new_pages, "PDF_DIGITAL")
+    result = StructuredComparisonResponse.model_validate(ca.build_result(old, new, force_full_structured=True))
+    assert result.routing_metadata.processing_status == "PARTIAL"
+    assert "ALIGNMENT_ANALYSIS_INCOMPLETE" in result.routing_metadata.limitations
+    decision, = [item for item in result.routing_metadata.decisions if item.scope == "alignment"]
+    assert decision.route_class == "BUDGET_LIMITED"
+    assert "score_work" in decision.reason
+    assert {row.old_node_id for row in result.alignments} == {node.node_id for node in result.old_document.nodes}
+    assert {row.new_node_id for row in result.alignments} == {node.node_id for node in result.new_document.nodes}
+    if table_heavy:
+        assert len(result.alignments) == len(old_pages)
+        assert all(row.table_diffs and row.table_diffs[0].table_status == "COMPLETE"
+                   for row in result.alignments)
+    else:
+        assert all(row.alignment_stage == "EXACT_ANCHOR" for row in result.alignments)
+
+
+def test_pdf_score_budget_refuses_without_anchored_coverage(monkeypatch):
+    monkeypatch.setattr(config, "MAX_SCORE_WORK", 100)
+    old = parse_contract_pages([{"page_number": 1, "text": "Điều 1. Equipment delivery inspection and approval"}],
+                               "PDF_DIGITAL")
+    new = parse_contract_pages([{"page_number": 1, "text": "Điều 1. General terms for registry submissions"}],
+                               "PDF_DIGITAL")
+    with pytest.raises(AlignmentBudgetError, match="score_work"):
+        ca.build_result(old, new, force_full_structured=True)
+
+
+@pytest.mark.parametrize("edit", ["unique_clause", "duplicate_boilerplate"])
+def test_pdf_score_budget_keeps_edited_clause_visible(edit, monkeypatch):
+    monkeypatch.setattr(config, "MAX_SCORE_WORK", 100)
+    boilerplate = "The supplier shall pay undisputed invoices within thirty (30) days of receipt."
+
+    def build(side):
+        pages = []
+        for page in range(1, 41):
+            party = "seller" if side == "new" and edit == "unique_clause" and page == 11 else "buyer"
+            lines = [
+                f"Điều {page}. Unique subject number {page} governing item {page:03d}",
+                f"Khoản 1. Specific obligation for work package {page:03d} with reference ZX{page:04d}.",
+                f"Khoản 2. Inspection report {page:03d} must be filed by the {party}.",
+            ]
+            if page in (3, 11, 25, 31):
+                body = boilerplate
+                if side == "new" and edit == "duplicate_boilerplate" and page == 11:
+                    body = body.replace("thirty (30)", "three (3)")
+                lines.append(f"Khoản 3. {body}")
+            pages.append({"page_number": page, "text": "\n".join(lines)})
+        return parse_contract_pages(pages, "PDF_DIGITAL")
+
+    result = StructuredComparisonResponse.model_validate(
+        ca.build_result(build("old"), build("new"), force_full_structured=True)
+    )
+    warning = "ALIGNMENT_ANALYSIS_INCOMPLETE"
+    assert result.routing_metadata.processing_status == "PARTIAL"
+    assert warning in result.routing_metadata.limitations
+    assert warning in result.warnings
+    assert all(row.needs_review and warning in row.warnings for row in result.alignments)
+
+    affected_clause = "Khoản 2." if edit == "unique_clause" else "Khoản 3."
+    old_marker, new_marker = ("buyer", "seller") if edit == "unique_clause" else ("(30)", "(3)")
+    for side, document, marker in [
+        ("old", result.old_document, old_marker), ("new", result.new_document, new_marker),
+    ]:
+        article, = [node for node in document.nodes if node.own_text.startswith("Điều 11.")]
+        clause, = [
+            node for node in document.nodes
+            if node.parent_id == article.node_id and node.own_text.startswith(affected_clause)
+        ]
+        assert marker in clause.own_text
+        row, = [row for row in result.alignments if getattr(row, f"{side}_node_id") == clause.node_id]
+        assert row.category in {"MODIFIED", "DELETED" if side == "old" else "ADDED"}
+
+
+def test_pdf_score_fallback_has_own_table_score_allowance(monkeypatch):
+    monkeypatch.setattr(config, "MAX_SCORE_WORK", 100)
+
+    def build(edited):
+        pages = []
+        for page in range(1, 41):
+            lines = [
+                f"Điều {page}. Materials delivery schedule {page}",
+                f"Code {page} | Item | Unit | Qty | Batch | Depot | State",
+            ]
+            for row in range(1, 11):
+                qty = 999 if edited and (page, row) == (12, 3) else 100 + 7 * row + page
+                lines.append(
+                    f"S{page:03d}R{row:02d} | cable type {row} | unit | {qty}"
+                    f" | lot-{page}-{row} | Depot {row % 3} | received"
+                )
+            pages.append({"page_number": page, "text": "\n".join(lines)})
+        return parse_contract_pages(pages, "PDF_DIGITAL")
+
+    result = StructuredComparisonResponse.model_validate(
+        ca.build_result(build(False), build(True), force_full_structured=True)
+    )
+    assert "ALIGNMENT_ANALYSIS_INCOMPLETE" in result.routing_metadata.limitations
+    tables = [table for row in result.alignments for table in row.table_diffs]
+    assert len(tables) == 40
+    assert {table.table_status for table in tables} == {"COMPLETE"}
+    qty_change, = [
+        cell for table in tables for row in table.rows for cell in row.cell_diffs
+        if cell.column_header == "Qty" and cell.word_changes
+    ]
+    assert qty_change.word_changes[0].type == "replace"

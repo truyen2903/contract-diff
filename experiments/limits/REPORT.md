@@ -1,6 +1,6 @@
 # Large-document budgets and worker measurements
 
-The standard resource defaults are unchanged. Automatic increases apply to digital PDF comparisons when both documents have enough substantive, varied content. The worker logs the selected volume and alignment tiers and the effective budget overrides at INFO. The response schema and payload fields are unchanged.
+The standard resource defaults are unchanged. Automatic increases apply to digital PDF comparisons when both documents have enough substantive, varied content. The selected volume and alignment tiers and the effective budget overrides are available only in the worker's INFO log and are not returned in the comparison response.
 
 ## Tier qualification
 
@@ -30,7 +30,7 @@ Pair budgets use the lower eligible tier of the two documents. Alignment eligibi
 
 ² Each Hungarian entity subproblem also has a 1,024-cell cap. The aggregate row counter can include unchanged entities even when pairing is skipped.
 
-Each worker reads and validates its environment when it imports configuration. A valid explicit value, including the standard default, pins that field. The newly exposed environment limits accept values up to the applicable automatic ceiling. The previously supported parser cell, B3 total-entity and B3 per-row candidate variables retain their existing validation ranges. Programmatic `config.MAX_*` values that differ from the built-in defaults also take precedence within that process.
+Each worker reads and validates its environment when it imports configuration. A valid explicit value, including the standard default, pins that field. Before automatic tiering, only `MAX_PARSE_TABLE_CELLS` was configurable through the environment. It retains its range of 1 to 400,000. Automatic tiering added environment support for `MAX_ALIGNMENT_PAIRS`, `MAX_SCORE_WORK`, `MAX_RECOVERY_WORK`, `MAX_B3_ENTITIES_PER_NODE`, `MAX_B3_ENTITIES_TOTAL`, `MAX_B3_PAIR_CANDIDATES`, `MAX_B3_PAIR_CANDIDATES_TOTAL`, `MAX_B3_TOKEN_OPERATIONS`, `MAX_TABLE_CELLS_TOTAL`, and `MAX_TABLE_ENTITIES_TOTAL`. The upper bounds for `MAX_B3_ENTITIES_TOTAL` and `MAX_B3_PAIR_CANDIDATES` are 100,000 and 65,536 respectively. The other new variables are bounded by their automatic ceilings. Programmatic `config.MAX_*` values that differ from the built-in defaults also take precedence within that process.
 
 ## Compatibility and guardrails
 
@@ -42,6 +42,12 @@ Each worker reads and validates its environment when it imports configuration. A
 ## Worker measurements
 
 Measurements use `run_in_worker` with the production PDF job, process watchdogs and limits. Wall time includes process startup, file staging, extraction and receiving the result or error. Peak RSS is the Linux child-process high-water mark from `getrusage(RUSAGE_CHILDREN)` in a fresh runner process.
+
+### PDF preflight residual (F1)
+
+At `5b50988` (the same tree as `b040fa5`), the preflight stops operator padding that produces no output once the page or document budget is exhausted. Cheap fake text or graphics output can earn enough credit for padding to pass. Antigravity measured about 13–17 seconds per file for these inputs, or about 27–34 seconds of extraction work for two files. The credit mechanism provides no tighter time or memory bound. The worker stops the comparison at 30 seconds, with memory capped at 768 MiB RSS and 1.5 GiB address space. A legitimate 100-page file with dense rulings and short text at about 16,000 operators per page took a comparable 12.7 seconds. The credit design cannot distinguish these workloads by their cost.
+
+Round 3 (`f32f7a7`) tried to close this gap by charging at least half of every page's operators to the 32,768-unit document budget. The resulting 65,536-operator cap refused the previous padding probes in 0.06–1.12 seconds per file. It also falsely refused the Cairo Vietnamese `synth_50`, `synth_75`, and `synth_100` contracts at roughly pages 46–47 with `PDF_RESOURCE_LIMIT_EXCEEDED`. The measured files had 72,461, 104,116, and 140,501 operators respectively. The 100-page example extracted 246,077 characters on `b040fa5`. A 100-page ReportLab schedule with 22 × 6 bordered cells per page was also falsely refused. `5b50988` reverted round 3, and the output-credit residual remains.
 
 ### Existing benchmark PDFs
 

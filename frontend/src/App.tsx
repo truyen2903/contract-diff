@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download } from 'lucide-react'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { ComparisonForm } from './components/ComparisonForm'
@@ -15,6 +15,7 @@ import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes } from './fullDocument'
 import type { DiffViewMode } from './inlineDiff'
 import { smoothScrollBehavior } from './motion'
+import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
 import type { StructuredResult } from './types'
@@ -22,10 +23,13 @@ import type { StructuredResult } from './types'
 type View = 'new' | 'results'
 type MobileSide = 'old' | 'new' | 'both'
 
+const OverlayView = lazy(() => import('./components/OverlayView'))
+
 const DIFF_MODE_OPTIONS: readonly SegmentedOption<DiffViewMode>[] = [
   { value: 'side-by-side', label: 'Song song' },
   { value: 'inline', label: 'Gộp' },
   { value: 'full-document', label: 'Toàn văn' },
+  { value: 'overlay', label: 'Overlay' },
 ]
 
 const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
@@ -36,16 +40,17 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
 
 export default function App() {
   const [view, setView] = useState<View>('new')
-  const [result, setResult] = useState<StructuredResult | null>(null)
+  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
+  const result = comparison?.result
 
   const changedCount = useMemo(
     () => (result ? result.alignments.filter(rowHasVisibleChange).length : 0),
     [result],
   )
 
-  function onComplete(next: StructuredResult) {
-    setResult(next)
+  function onComplete(next: StructuredResult, files: OverlayFiles | null) {
+    setComparison({ result: next, files })
     setDiffMode('full-document')
     setView('results')
     window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
@@ -62,9 +67,9 @@ export default function App() {
       />
       <main className="main-content">
         {view === 'new' && <NewComparison onComplete={onComplete} />}
-        {view === 'results' && result && (
+        {view === 'results' && comparison && (
           <Results
-            result={result}
+            {...comparison}
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
             onNew={() => setView('new')}
@@ -75,7 +80,7 @@ export default function App() {
   )
 }
 
-function NewComparison({ onComplete }: { onComplete: (result: StructuredResult) => void }) {
+function NewComparison({ onComplete }: { onComplete: (result: StructuredResult, files: OverlayFiles | null) => void }) {
   return (
     <div className="page-wrap form-page">
       <div className="form-page-header">
@@ -100,11 +105,13 @@ function initialMobileSide(result: StructuredResult, index: number): MobileSide 
 
 function Results({
   result,
+  files,
   diffMode,
   onDiffModeChange,
   onNew,
 }: {
   result: StructuredResult
+  files: OverlayFiles | null
   diffMode: DiffViewMode
   onDiffModeChange: (mode: DiffViewMode) => void
   onNew: () => void
@@ -152,7 +159,7 @@ function Results({
     setSelected(targetIndex)
   }, [applyMobileSideForIndex])
 
-  const jumpToRow = useCallback((targetIndex: number) => {
+  const jumpToRow = useCallback((targetIndex: number, focus = true) => {
     const target = result.alignments[targetIndex]
     if (!target) return
     setFilterMode((current) => {
@@ -161,24 +168,158 @@ function Results({
       return current
     })
     selectRow(targetIndex)
-    setFocusRequest((prev) => ({ index: targetIndex, seq: (prev?.seq ?? 0) + 1 }))
+    if (focus) setFocusRequest((prev) => ({ index: targetIndex, seq: (prev?.seq ?? 0) + 1 }))
   }, [result, selectRow])
 
+  const unaligned = useMemo(() => unalignedDocumentNodes(result), [result])
+  const unalignedIndices = useMemo(() => new Set(unaligned.map(({ index }) => index)), [unaligned])
+  const visibleUnaligned = diffMode === 'full-document' ? unaligned : undefined
+
+  const firstMatchingAlignmentIndex = useCallback((mode: TreeFilterMode): number => {
+    if (result.alignments.length === 0) return -1
+    if (mode === 'review') {
+      return result.alignments.findIndex((r) => shouldShowRowReview(r, result))
+    }
+    if (mode === 'changed') {
+      return result.alignments.findIndex((r) => rowHasVisibleChange(r))
+    }
+    return 0
+  }, [result])
+
+  const selectionMatchesFilter = useCallback(
+    (idx: number, mode: TreeFilterMode, viewMode: DiffViewMode): boolean => {
+      if (mode === 'all') {
+        if (viewMode === 'full-document') {
+          return (idx >= 0 && idx < result.alignments.length) || unalignedIndices.has(idx)
+        }
+        return idx >= 0 && idx < result.alignments.length
+      }
+      if (mode === 'review') {
+        if (idx >= 0 && idx < result.alignments.length) {
+          return shouldShowRowReview(result.alignments[idx], result)
+        }
+        return viewMode === 'full-document' && unalignedIndices.has(idx)
+      }
+      return idx >= 0 && idx < result.alignments.length && rowHasVisibleChange(result.alignments[idx])
+    },
+    [result, unalignedIndices],
+  )
+
+  const canSelectDocumentClause = useCallback(
+    (index: number) => selectionMatchesFilter(index, filterMode, 'full-document'),
+    [filterMode, selectionMatchesFilter],
+  )
+
+  const effectiveSelected = useMemo(() => {
+    if (diffMode === 'full-document') return selected
+    if (selectionMatchesFilter(selected, filterMode, diffMode)) return selected
+    const matchIdx = firstMatchingAlignmentIndex(filterMode)
+    return matchIdx >= 0 ? matchIdx : 0
+  }, [diffMode, filterMode, firstMatchingAlignmentIndex, selected, selectionMatchesFilter])
+
+  const handleFilterModeChange = useCallback((nextFilter: TreeFilterMode) => {
+    if (nextFilter === 'review' && diffMode !== 'full-document') {
+      const firstRev = firstMatchingAlignmentIndex('review')
+      if (firstRev >= 0) {
+        setFilterMode('review')
+        if (!selectionMatchesFilter(selected, 'review', diffMode)) {
+          selectRow(firstRev)
+        }
+        return
+      }
+      if (unaligned.length > 0) {
+        setFilterMode('review')
+        onDiffModeChange('full-document')
+        selectRow(unaligned[0].index)
+        return
+      }
+    }
+
+    setFilterMode(nextFilter)
+    if (!selectionMatchesFilter(selected, nextFilter, diffMode)) {
+      if (nextFilter === 'review') {
+        const firstRev = firstMatchingAlignmentIndex('review')
+        if (firstRev >= 0) {
+          selectRow(firstRev)
+        } else if (diffMode === 'full-document' && unaligned.length > 0) {
+          selectRow(unaligned[0].index)
+        }
+      } else if (nextFilter === 'changed') {
+        const firstChg = firstMatchingAlignmentIndex('changed')
+        if (firstChg >= 0) {
+          selectRow(firstChg)
+        }
+      } else if (diffMode !== 'full-document' && result.alignments.length > 0) {
+        selectRow(0)
+      }
+    }
+  }, [
+    diffMode,
+    firstMatchingAlignmentIndex,
+    onDiffModeChange,
+    result.alignments.length,
+    selectRow,
+    selected,
+    selectionMatchesFilter,
+    unaligned,
+  ])
+
+  const handleDiffModeChange = useCallback((nextMode: DiffViewMode) => {
+    if (nextMode !== 'full-document') {
+      if (!selectionMatchesFilter(selected, filterMode, nextMode)) {
+        const matchIdx = firstMatchingAlignmentIndex(filterMode)
+        if (matchIdx >= 0) {
+          applyMobileSideForIndex(matchIdx)
+          setSelected(matchIdx)
+        } else {
+          setFilterMode('all')
+          const fallbackIdx = firstChangedIndex(result)
+          if (result.alignments.length > 0) {
+            applyMobileSideForIndex(fallbackIdx)
+          }
+          setSelected(fallbackIdx)
+        }
+      }
+    } else if (!selectionMatchesFilter(selected, filterMode, 'full-document')) {
+      if (filterMode === 'review') {
+        const matchIdx = firstMatchingAlignmentIndex('review')
+        if (matchIdx >= 0) {
+          setSelected(matchIdx)
+        } else if (unaligned.length > 0) {
+          setSelected(unaligned[0].index)
+        }
+      } else if (filterMode === 'changed') {
+        const matchIdx = firstMatchingAlignmentIndex('changed')
+        if (matchIdx >= 0) {
+          setSelected(matchIdx)
+        }
+      }
+    }
+    onDiffModeChange(nextMode)
+  }, [
+    applyMobileSideForIndex,
+    filterMode,
+    firstMatchingAlignmentIndex,
+    onDiffModeChange,
+    result,
+    selected,
+    selectionMatchesFilter,
+    unaligned,
+  ])
+
   function handleSwitchFromInlineFallback() {
-    onDiffModeChange('side-by-side')
+    handleDiffModeChange('side-by-side')
     setModeFocusSeq((seq) => seq + 1)
   }
 
-  const row = result.alignments[selected] ?? result.alignments[0]
-  const unaligned = useMemo(() => unalignedDocumentNodes(result), [result])
-  const visibleUnaligned = diffMode === 'full-document' ? unaligned : undefined
+  const row = result.alignments[effectiveSelected] ?? result.alignments[0]
   const counts = useMemo(() => {
     const summary = summarize(result)
-    return { ...summary, review: summary.review + (visibleUnaligned?.length ?? 0) }
-  }, [result, visibleUnaligned])
+    return { ...summary, review: summary.review + unaligned.length }
+  }, [result, unaligned])
   const hasAlerts = useMemo(() => hasResultWarningsOrReview(result), [result])
   const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
-  const showWorkspace = row || (diffMode === 'full-document' && hasDocument)
+  const showWorkspace = row || diffMode === 'overlay' || (diffMode === 'full-document' && hasDocument)
 
   if (!showWorkspace && !hasAlerts && !hasDocument) {
     return (
@@ -199,7 +340,7 @@ function Results({
             containerRef={diffSwitchRef}
             options={DIFF_MODE_OPTIONS}
             value={diffMode}
-            onChange={onDiffModeChange}
+            onChange={handleDiffModeChange}
             ariaLabel="Chế độ hiển thị"
             className="diff-mode-switch"
           />
@@ -212,35 +353,41 @@ function Results({
       <ResultSummary
         result={result}
         counts={counts}
-        hasUnaligned={Boolean(visibleUnaligned?.length)}
+        hasUnaligned={unaligned.length > 0}
         activeFilter={filterMode}
-        onFilterChange={setFilterMode}
+        onFilterChange={handleFilterModeChange}
       />
 
       {showWorkspace ? (
         <div className="review-grid">
           <StructuralTree
             result={result}
-            selected={selected}
+            selected={effectiveSelected}
             onSelect={selectRow}
             unaligned={visibleUnaligned}
             focusRequest={focusRequest}
             filterMode={filterMode}
-            onFilterModeChange={setFilterMode}
-            followSelectionScroll={diffMode === 'full-document'}
+            onFilterModeChange={handleFilterModeChange}
+            followSelectionScroll={diffMode === 'full-document' || diffMode === 'overlay'}
           />
           <section className="workspace-card">
-            {diffMode === 'full-document' ? (
+            {diffMode === 'overlay' ? (
+              <Suspense fallback={<p role="status" className="overlay-status">Đang mở Overlay…</p>}>
+                <OverlayView result={result} files={files} selected={effectiveSelected}
+                  onSelect={(index) => jumpToRow(index, false)} />
+              </Suspense>
+            ) : diffMode === 'full-document' ? (
               <FullDocumentView
                 result={result}
-                selected={selected}
+                selected={effectiveSelected}
                 scrollRequest={scrollRequest}
+                canSelectClause={filterMode === 'all' ? undefined : canSelectDocumentClause}
                 onSelectClause={selectFromDocument}
                 onScrollActiveClause={selectFromDocument}
                 onJumpToRow={jumpToRow}
               />
             ) : !row ? null : diffMode === 'inline' ? (
-              <div key={`inline-${selected}`} className="clause-stage">
+              <div key={`inline-${effectiveSelected}`} className="clause-stage">
                 <InlineDiffView
                   result={result}
                   row={row}
@@ -253,7 +400,7 @@ function Results({
               <>
                 {row.table_diffs?.length ? (
                   <TableDiffView
-                    key={`tbl-${selected}`}
+                    key={`tbl-${effectiveSelected}`}
                     tables={row.table_diffs}
                     oldNode={nodeFor(row, 'old', result)}
                     newNode={nodeFor(row, 'new', result)}
@@ -271,7 +418,7 @@ function Results({
                   className="mobile-side-tabs"
                 />
 
-                <div key={`sbs-${selected}`} className="clause-stage">
+                <div key={`sbs-${effectiveSelected}`} className="clause-stage">
                   <div className="comparison-panes">
                     <DiffPane
                       result={result}

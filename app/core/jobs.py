@@ -1,6 +1,7 @@
 """Job thuần chạy trong worker con: không import FastAPI, nhận đường dẫn và giới hạn tường minh."""
 
 import json
+import math
 import pickle
 import time
 
@@ -131,6 +132,34 @@ def check_compact_size(result):
         raise AlignmentResultTooLargeError("compact JSON exceeds 8 MiB")
 
 
+def _page_dimensions(pages):
+    dimensions = []
+    for page in pages:
+        width, height = page.get("width", 0), page.get("height", 0)
+        rotation = page.get("rotation")
+        x0, top = page.get("x0", 0), page.get("top", 0)
+        if (not all(math.isfinite(v) for v in (width, height, x0, top))
+                or min(width, height) <= 0 or rotation not in (0, 90, 180, 270)):
+            return []
+        entry = {"page_number": page["page_number"], "width": width, "height": height, "rotation": rotation}
+        if x0:
+            entry["x0"] = x0
+        if top:
+            entry["top"] = top
+        dimensions.append(entry)
+    return dimensions
+
+
+def _add_pdf_overlay(document, dimensions, tree):
+    if dimensions:
+        document["page_dimensions"] = dimensions
+    for node, parsed in zip(document["nodes"], tree["nodes"], strict=True):
+        boxes = [span["bbox"] for span in parsed["source_spans"]]
+        if (len(boxes) > 1 and node.get("layout_bbox") is not None
+                and all(box and all(math.isfinite(box[k]) for k in ("x0", "top", "x1", "bottom")) for box in boxes)):
+            node["layout_boxes"] = boxes
+
+
 def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None):
     from app.engines.compact_alignment import build_result
     from app.extractors.pdf_extractor import extract_pdf_lines
@@ -138,11 +167,13 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
 
     deadline = _job_deadline()
     trees = []
+    dimensions = []
     for side, value in (("old", old_input), ("new", new_input)):
         try:
             if source_type == "PDF_DIGITAL":
                 with open(value, "rb") as stream:
                     pages = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
+                dimensions.append(_page_dimensions(pages))
             else:
                 pages = [{"page_number": 1, "text": value}]
             length = sum(len(p["text"]) for p in pages) + 2 * max(0, len(pages) - 1)
@@ -167,7 +198,20 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
     # Use the shared extraction clock for automatic tiers and reserve time for
     # response serialization and IPC before the outer worker timeout.
     result = build_result(*trees, tier_deadline=deadline - 3.0)
-    check_compact_size(result)
+    documents = (result["old_document"], result["new_document"])
+    for document, pages, tree in zip(documents, dimensions, trees):
+        _add_pdf_overlay(document, pages, tree)
+    try:
+        check_compact_size(result)
+    except AlignmentResultTooLargeError:
+        if not dimensions:
+            raise
+        # Preserve the existing comparison when optional geometry crosses the wire cap.
+        for document in documents:
+            document.pop("page_dimensions", None)
+            for node in document["nodes"]:
+                node.pop("layout_boxes", None)
+        check_compact_size(result)
     return result
 
 

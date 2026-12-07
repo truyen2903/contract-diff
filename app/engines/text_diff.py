@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from difflib import SequenceMatcher
 import math
 import re
@@ -465,42 +466,71 @@ def _shingles_3(tokens: tuple[str, ...]) -> list[tuple[str, str, str]]:
     return out
 
 
-def _extract_target_fragments(
+def normalize_moved_text(text: str) -> str:
+    """Normalize exact move evidence while preserving punctuation and case."""
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def _iter_lines_with_spans(text: str, base_offset: int) -> list[tuple[str, int, int]]:
+    out = []
+    for line in text.splitlines(keepends=True):
+        fragment = line.rstrip()
+        if fragment:
+            out.append((fragment, base_offset, base_offset + len(fragment)))
+        base_offset += len(line)
+    return out
+
+
+def _extract_source_fragments_with_spans(
+    body: str,
+    body_start: int,
+) -> list[tuple[str, int, int]]:
+    raw_candidates = [(body, body_start, body_start + len(body))]
+    if "\n" in body:
+        raw_candidates.extend(_iter_lines_with_spans(body, body_start))
+    raw_candidates.extend((body[s:e], body_start + s, body_start + e) for s, e in segment_sentences(body))
+    return raw_candidates
+
+
+def _extract_target_fragments_with_spans(
     row: dict,
     new_node: dict,
     old_node: dict | None,
     ex_new: list[tuple[int, int]] | None,
-) -> list[str]:
-    """Extract candidate inserted text units from an ADDED or MODIFIED/MOVED_AND_MODIFIED row."""
+) -> list[tuple[str, int, int]]:
+    """Extract candidate inserted text units and exact char bounds in new_node['own_text']."""
     masked_new = _mask_spans_blank(new_node["own_text"], ex_new)
     cat = row["category"]
-    raw_candidates: list[str] = []
+    raw_candidates: list[tuple[str, int, int]] = []
     if cat == "ADDED":
-        body = masked_new[new_node.get("body_offset", 0):]
+        b_off = new_node.get("body_offset", 0)
+        body = masked_new[b_off:]
         if not body.strip():
+            b_off = 0
             body = masked_new
-        raw_candidates.append(body)
+        raw_candidates.append((body, b_off, len(masked_new)))
         if "\n" in body:
-            raw_candidates.extend(ln for ln in body.splitlines() if ln.strip())
+            raw_candidates.extend(_iter_lines_with_spans(body, b_off))
         sents = segment_sentences(body)
         if len(sents) > 1:
-            raw_candidates.extend(body[s:e] for s, e in sents)
+            raw_candidates.extend((body[s:e], b_off + s, b_off + e) for s, e in sents)
     elif cat in ("MODIFIED", "MOVED_AND_MODIFIED"):
         old_text = old_node["own_text"] if old_node else ""
         for wc in row.get("word_changes", ()):
             nsp = wc.get("new_span")
             if nsp is None:
                 continue
-            seg = masked_new[nsp["start"]:nsp["end"]]
+            seg_start, seg_end = nsp["start"], nsp["end"]
+            seg = masked_new[seg_start:seg_end]
             if not seg.strip():
                 continue
             if wc["type"] == "insert":
-                raw_candidates.append(seg)
+                raw_candidates.append((seg, seg_start, seg_end))
                 if "\n" in seg:
-                    raw_candidates.extend(ln for ln in seg.splitlines() if ln.strip())
+                    raw_candidates.extend(_iter_lines_with_spans(seg, seg_start))
                 sents = segment_sentences(seg)
                 if len(sents) > 1:
-                    raw_candidates.extend(seg[s:e] for s, e in sents)
+                    raw_candidates.extend((seg[s:e], seg_start + s, seg_start + e) for s, e in sents)
             elif wc["type"] == "replace":
                 osp = wc.get("old_span")
                 old_seg = old_text[osp["start"]:osp["end"]] if osp else ""
@@ -510,16 +540,42 @@ def _extract_target_fragments(
                     continue
                 old_w_set = set(old_w)
                 if "\n" in seg:
-                    for ln in seg.splitlines():
+                    for ln, ls, le in _iter_lines_with_spans(seg, seg_start):
                         lw = _norm_words(ln)
                         if len(lw) >= _MIN_MOVED_WORDS and len(set(lw) - old_w_set) >= max(3, len(set(lw)) // 2):
-                            raw_candidates.append(ln)
+                            raw_candidates.append((ln, ls, le))
                 for s, e in segment_sentences(seg):
                     sub = seg[s:e]
                     sw = _norm_words(sub)
                     if len(sw) >= _MIN_MOVED_WORDS and len(set(sw) - old_w_set) >= max(3, len(set(sw)) // 2):
-                        raw_candidates.append(sub)
+                        raw_candidates.append((sub, seg_start + s, seg_start + e))
     return raw_candidates
+
+
+def _exact_move_candidates(
+    text: str,
+    fragments: list[tuple[str, int, int]],
+    excluded: list[tuple[int, int]],
+) -> Iterator[tuple[str, tuple[int, int]]]:
+    for fragment, start, end in fragments:
+        label = _LEADING_LABEL_RE.match(fragment)
+        for candidate_start in (start, start + label.end()) if label else (start,):
+            raw = text[candidate_start:end]
+            left = candidate_start + len(raw) - len(raw.lstrip())
+            right = candidate_start + len(raw.rstrip())
+            if left >= right or any(left < stop and begin < right for begin, stop in excluded):
+                continue
+            yield normalize_moved_text(text[left:right]), (left, right)
+
+
+def _occurs_once_at(needle: str, normalized: str, raw: str, start: int) -> bool:
+    first = normalized.find(needle)
+    if first == -1 or normalized.find(needle, first + 1) != -1:
+        return False
+    prefix = normalize_moved_text(raw[:start])
+    if prefix and raw[start - 1].isspace():
+        prefix += " "
+    return first == len(prefix) and normalized.startswith(prefix)
 
 
 def detect_moved_text(
@@ -576,7 +632,9 @@ def detect_moved_text(
             onode = old_nodes.get(row["old_node_id"]) if row.get("old_node_id") else None
             ex_new = ex_new_by_node.get(dst_id)
             seen_t: set[tuple[str, ...]] = set()
-            for frag_idx, frag in enumerate(_extract_target_fragments(row, nnode, onode, ex_new)):
+            for frag_idx, (frag, _, _) in enumerate(
+                _extract_target_fragments_with_spans(row, nnode, onode, ex_new)
+            ):
                 primary, variants = _moved_token_variants(frag)
                 if primary is not None and primary not in seen_t:
                     seen_t.add(primary)
@@ -781,6 +839,56 @@ def detect_moved_text(
     src_best = {s_idx: unambiguous_choice(ch) for s_idx, ch in src_choices.items()}
     dst_best = {d_ridx: unambiguous_choice(ch) for d_ridx, ch in dst_choices.items()}
 
+    def exact_spans(src_nid: str, dst_ridx: int) -> tuple[int, int, int, int] | None:
+        # Candidate scoring selects the nodes. Only the original text proves offsets.
+        row = records[dst_ridx]
+        dst_nid = row["new_node_id"]
+        old_node = old_nodes[src_nid]
+        new_node = new_nodes[dst_nid]
+        old_text, new_text = old_node["own_text"], new_node["own_text"]
+        ex_old = ex_old_by_node.get(src_nid, [])
+        ex_new = ex_new_by_node.get(dst_nid, [])
+        masked_old = _mask_spans_blank(old_text, ex_old)
+        body_start = old_node.get("body_offset", 0)
+        if not masked_old[body_start:].strip():
+            body_start = 0
+
+        source_fragments = _extract_source_fragments_with_spans(masked_old[body_start:], body_start)
+        label = _LEADING_LABEL_RE.match(masked_old)
+        if label and 0 < body_start == label.end():
+            source_fragments.insert(0, (masked_old, 0, len(masked_old)))
+
+        targets_by_text = dict(_exact_move_candidates(
+            new_text,
+            _extract_target_fragments_with_spans(row, new_node, old_nodes.get(row.get("old_node_id")), ex_new),
+            ex_new,
+        ))
+        old_normalized = normalize_moved_text(old_text)
+        new_normalized = normalize_moved_text(new_text)
+        proof = None
+        for text, (start, end) in _exact_move_candidates(old_text, source_fragments, ex_old):
+            target = targets_by_text.get(text)
+            if (
+                target is None
+                or not _occurs_once_at(text, old_normalized, old_text, start)
+                or not _occurs_once_at(text, new_normalized, new_text, target[0])
+            ):
+                continue
+            tokens = _norm_words(text)
+            if (
+                len(tokens) < _MIN_MOVED_WORDS
+                or sum(map(len, tokens)) < _MIN_MOVED_ALNUM_CHARS
+                or is_repeated_boilerplate(tokens, tokens)
+            ):
+                continue
+            match = (start, end, *target)
+            if start <= body_start and end == len(old_text.rstrip()):
+                return match
+            if proof is not None and proof != match:
+                return None
+            proof = match
+        return proof
+
     for s_idx in sorted(src_best):
         dst_ridx = src_best[s_idx]
         if dst_ridx is None or dst_best.get(dst_ridx) != s_idx:
@@ -795,6 +903,9 @@ def detect_moved_text(
             "to_node_id": dst_nid,
             "similarity": sim,
         }
+        spans = exact_spans(src_nid, dst_ridx)
+        if spans is not None:
+            link.update(zip(("from_start", "from_end", "to_start", "to_end"), spans))
         for r_idx in (src_ridx, dst_ridx):
             row = records[r_idx]
             if link not in row["moved_text"]:

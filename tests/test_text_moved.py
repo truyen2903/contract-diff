@@ -170,11 +170,18 @@ def test_edge_probe_p1_and_m1_clause_moved_into_another_clause():
     assert del_row["word_changes"]
     assert any(wc["type"] == "insert" for wc in mod_row["word_changes"])
 
+    old_src_node = next(n for n in res_p1["old_document"]["nodes"] if n["node_id"] == del_row["old_node_id"])
+    new_dst_node = next(n for n in res_p1["new_document"]["nodes"] if n["node_id"] == mod_row["new_node_id"])
     expected_link = {
         "from_node_id": del_row["old_node_id"],
         "to_node_id": mod_row["new_node_id"],
         "similarity": 1.0,
+        "from_start": 0,
+        "from_end": len(moved_line),
+        "to_start": new_dst_node["own_text"].index(moved_line),
+        "to_end": new_dst_node["own_text"].index(moved_line) + len(moved_line),
     }
+    assert old_src_node["own_text"][expected_link["from_start"]:expected_link["from_end"]] == moved_line
     assert del_row["moved_text"] == [expected_link]
     assert mod_row["moved_text"] == [expected_link]
     for r in (del_row, mod_row):

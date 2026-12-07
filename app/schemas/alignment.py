@@ -14,7 +14,7 @@ from app.engines.similarity import (
     is_polarity_safe_format_only,
 )
 from app.engines.table_diff import COLUMN_ALIGNMENT_AMBIGUOUS, TABLE_REVIEW_WARNING_CODES
-from app.engines.text_diff import TEXT_MOVED_ELSEWHERE
+from app.engines.text_diff import TEXT_MOVED_ELSEWHERE, normalize_moved_text
 from app.extractors.layout_cleaner import REVIEW_PAGE_WARNINGS
 
 
@@ -195,6 +195,7 @@ class CompactNode(CompactModel):
     heading_span: Span | None = None
     body_span: Span | None = None
     layout_bbox: LayoutBBox | None = None
+    layout_boxes: list[LayoutBBox] = Field(default_factory=list)
     paragraph_boundaries: list[Offset] = Field(default_factory=list, max_length=256)
     table_grids: list[TableGrid] = Field(default_factory=list)
 
@@ -266,6 +267,15 @@ class PageWarnings(CompactModel):
     warnings: list[str]
 
 
+class PageDimensions(CompactModel):
+    page_number: int = Field(ge=1)
+    width: float = Field(gt=0, allow_inf_nan=False)
+    height: float = Field(gt=0, allow_inf_nan=False)
+    rotation: Literal[0, 90, 180, 270]
+    x0: float = Field(default=0, allow_inf_nan=False)
+    top: float = Field(default=0, allow_inf_nan=False)
+
+
 class CompactDocument(CompactModel):
     side: Side
     source_type: Literal["PLAIN_TEXT", "PDF_DIGITAL"]
@@ -274,6 +284,7 @@ class CompactDocument(CompactModel):
     warnings: list[str]
     needs_review: bool
     nodes: list[CompactNode]
+    page_dimensions: list[PageDimensions] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_tree(self):
@@ -497,6 +508,20 @@ class MovedTextLink(CompactModel):
     from_node_id: NodeID
     to_node_id: NodeID
     similarity: Score
+    from_start: Offset | None = None
+    from_end: Offset | None = None
+    to_start: Offset | None = None
+    to_end: Offset | None = None
+
+    @model_validator(mode="after")
+    def check_spans(self):
+        spans = (self.from_start, self.from_end, self.to_start, self.to_end)
+        present = [v is not None for v in spans]
+        if any(present) and not all(present):
+            raise ValueError("moved_text span offsets must be all present or all absent")
+        if all(present) and (self.from_start >= self.from_end or self.to_start >= self.to_end):
+            raise ValueError("moved_text span must satisfy start < end")
+        return self
 
 
 class AlignedPair(CompactModel):
@@ -847,6 +872,16 @@ def validate_pair(row, nodes, parents, paired_parents, *, is_v2=False, row_relat
         for mt in row.moved_text:
             if mt.from_node_id not in nodes["old"] or mt.to_node_id not in nodes["new"]:
                 raise ValueError("moved_text references unknown node_id")
+            if mt.from_start is not None:
+                source = nodes["old"][mt.from_node_id].own_text
+                destination = nodes["new"][mt.to_node_id].own_text
+                if mt.from_end > len(source):
+                    raise ValueError("moved_text from_start/from_end outside source own_text")
+                if mt.to_end > len(destination):
+                    raise ValueError("moved_text to_start/to_end outside destination own_text")
+                moved = normalize_moved_text(source[mt.from_start:mt.from_end])
+                if not moved or moved != normalize_moved_text(destination[mt.to_start:mt.to_end]):
+                    raise ValueError("moved_text spans must select equal normalized text")
             is_src = row.old_node_id == mt.from_node_id and row.category == "DELETED"
             is_dst = row.new_node_id == mt.to_node_id and row.category in ("ADDED", "MODIFIED", "MOVED_AND_MODIFIED")
             if not (is_src or is_dst):
@@ -1079,11 +1114,19 @@ class StructuredComparisonResponse(CompactModel):
         if any(seen[s] != nodes[s].keys() for s in nodes):
             raise ValueError("missing alignment record")
         if is_v2:
-            moved_from: set[tuple[str, str, float]] = set()
-            moved_to: set[tuple[str, str, float]] = set()
+            moved_from: set[tuple[str, str, float, int | None, int | None, int | None, int | None]] = set()
+            moved_to: set[tuple[str, str, float, int | None, int | None, int | None, int | None]] = set()
             for row in self.alignments:
                 for mt in row.moved_text:
-                    key = (mt.from_node_id, mt.to_node_id, mt.similarity)
+                    key = (
+                        mt.from_node_id,
+                        mt.to_node_id,
+                        mt.similarity,
+                        mt.from_start,
+                        mt.from_end,
+                        mt.to_start,
+                        mt.to_end,
+                    )
                     if row.old_node_id == mt.from_node_id and row.category == "DELETED":
                         moved_from.add(key)
                     if row.new_node_id == mt.to_node_id and row.category in ("ADDED", "MODIFIED", "MOVED_AND_MODIFIED"):
@@ -1112,6 +1155,8 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "heading_span",
     "body_span",
     "layout_bbox",
+    "layout_boxes",
+    "page_dimensions",
     "paragraph_boundaries",
     "table_grids",
     "continuation_spans",
@@ -1123,6 +1168,10 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "relations",
     "table_diffs",
     "moved_text",
+    "from_start",
+    "from_end",
+    "to_start",
+    "to_end",
     "routing_metadata",
     "new_node_type",
     "evidence_basis",

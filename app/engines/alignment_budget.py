@@ -9,6 +9,7 @@ from app.core import config
 class AlignmentBudgetError(ValueError):
     code = "ALIGNMENT_BUDGET_EXCEEDED"
     side = None
+    resource = None
 
 
 class StructureTooLargeError(ValueError):
@@ -51,5 +52,7 @@ class AlignmentBudget:
         total = self.used.get(resource, 0) + work
         limit = getattr(self, "max_" + resource)
         if total > limit:
-            raise AlignmentBudgetError(f"{stage}: {resource} {total} > {limit}")
+            error = AlignmentBudgetError(f"{stage}: {resource} {total} > {limit}")
+            error.resource = resource
+            raise error
         self.used[resource] = total

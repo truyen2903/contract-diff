@@ -2,12 +2,12 @@
 
 from bisect import bisect_left, bisect_right
 from collections import Counter
-import re
+from dataclasses import replace
 
 from app.core import config
 from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, AlignmentResultTooLargeError
 from app.engines.budget_tier import has_automatic_budget_raise, resolve_alignment_budget_kwargs
-from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_documents
+from app.engines.clause_aligner import ALIGNMENT_CONFIG, align_anchored_documents, align_documents
 from app.engines.change_guard import symmetric_unexplained_changes, unexplained_changes
 from app.engines.diff_router import detect_paragraph_moves, route_stage1
 from app.engines.entity_delta import pair_entities
@@ -24,6 +24,9 @@ from app.engines.similarity import (
     canonical_label_key,
     extract_number_span,
     is_polarity_safe_format_only as _is_polarity_safe_format_only,
+)
+from app.engines.structural_review import (
+    NumberedReferences, apply_structural_review, contextual_reference_pairs, is_numbered_reference,
 )
 from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
 from app.engines.text_diff import (
@@ -325,6 +328,35 @@ def _build_renumbered_targets(records, old, new, *, heading_nodes=None) -> dict[
     return renumbered_targets
 
 
+def _permuted_appendix_labels(targets):
+    # Named heading matches are unique per side, so the mapping consists of
+    # disjoint chains and cycles. Only cycles reuse the same set of labels.
+    visited, permuted = set(), set()
+    for first in targets:
+        if not first.startswith("PHỤ LỤC ") or first in visited:
+            continue
+        path = set()
+        label = first
+        while label in targets and label not in visited:
+            path.add(label)
+            visited.add(label)
+            label = targets[label]
+        if label == first:
+            permuted.update(path)
+    return permuted
+
+
+def _without_heading_labels(node, labels):
+    text = node["own_text"]
+    parts, start = [], 0
+    for match in named_headings(text):
+        if canonical_cross_ref(match["label"]) in labels:
+            parts.append(text[start:match.start("label")])
+            start = match.end("label")
+    parts.append(text[start:])
+    return " ".join("".join(parts).split())
+
+
 def _populate_structural_evidence(records, old, new, *, semantic_complete: bool) -> None:
     """Attach label_change & change_types cleanly even on INCOMPLETE_BUDGET fallback."""
     for row in records:
@@ -380,32 +412,14 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
             row["label_change"] = lc
         old_headings, new_headings = {}, {}
         renumbered_targets = _build_renumbered_targets(records, old, new, heading_nodes=(old_headings, new_headings))
-    required_named_targets = renumbered_targets.keys() | renumbered_targets.values()
+    old_renumbered_headings = {label for labels in old_headings.values() for label in labels}
     new_renumbered_headings = {label for labels in new_headings.values() for label in labels}
+    required_named_targets = old_renumbered_headings | new_renumbered_headings
+    permuted_appendices = _permuted_appendix_labels(renumbered_targets)
+    references = NumberedReferences(records, old, new) if renumbered_targets else None
     changed_rows = [row for row in records if row["category"] != "UNCHANGED" or row["change_types"]]
     old_near_changes = _with_changed_neighbors(old, {row["old_node_id"] for row in changed_rows})
     new_near_changes = _with_changed_neighbors(new, {row["new_node_id"] for row in changed_rows})
-
-    def target_article(target: str) -> str | None:
-        match = re.search(r"\bĐIỀU\s+\d+(?:\.\d+)?", target.upper())
-        return match.group(0) if match else None
-
-    def target_clause_article(target: str) -> str | None:
-        match = re.search(r"\bKHOẢN\s+\d+(?:\.\d+)?\s+ĐIỀU\s+\d+(?:\.\d+)?", target.upper())
-        return " ".join(match.group(0).split()) if match else None
-
-    def target_was_renumbered(entity) -> bool:
-        target = entity.get("cross_ref_target")
-        if not target:
-            return False
-        normalized = " ".join(target.upper().split())
-        if normalized in renumbered_targets:
-            return True
-        clause_art = target_clause_article(normalized)
-        if clause_art and clause_art in renumbered_targets:
-            return True
-        article = target_article(normalized)
-        return bool(article and article in renumbered_targets)
 
     old_parent_modalities: dict[str, list] = {}
     new_parent_modalities: dict[str, list] = {}
@@ -429,6 +443,13 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
         row.setdefault("review_reasons", [])
         old_node = old.get(row.get("old_node_id"))
         new_node = new.get(row.get("new_node_id"))
+        old_labels = old_headings.get(row["old_node_id"], set())
+        new_labels = new_headings.get(row["new_node_id"], set())
+        appendix_label_only = bool(
+            old_labels and new_labels and (old_labels | new_labels) <= permuted_appendices
+            and {renumbered_targets[label] for label in old_labels} == new_labels
+            and _without_heading_labels(old_node, old_labels) == _without_heading_labels(new_node, new_labels)
+        )
         old_parent = old.get(old_node.get("parent_id")) if old_node and old_node.get("parent_id") else None
         new_parent = new.get(new_node.get("parent_id")) if new_node and new_node.get("parent_id") else None
         tinfo = (row_table_info or {}).get(row_idx)
@@ -474,6 +495,29 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
                                    max_candidates=budget.max_b3_pair_candidates, bodies=bodies)
         budget.charge("b3_pair_candidates_total", len(row["old_entities"]) * len(row["new_entities"]), "B3 pairing")
         row["entity_deltas"] = deltas
+        positional_refs, same_prose = (
+            contextual_reference_pairs(row, old_node, new_node, references)
+            if references and old_node and new_node and any(d["signal_type"] == "CROSS_REF_CHANGE" for d in deltas)
+            else ([], False)
+        )
+        consistent_references = bool(positional_refs) and all(
+            references.same_destination(before, after) for before, after in positional_refs
+        )
+        reference_only_edit = consistent_references and same_prose
+        numbered_deltas = {
+            index for index, delta in enumerate(deltas)
+            if delta["signal_type"] == "CROSS_REF_CHANGE"
+            and all(is_numbered_reference(entity) for entity in (delta["old_entity"], delta["new_entity"]) if entity)
+        } if consistent_references else set()
+        # Keep the label edit in the response. Classify it by the identity of the destination.
+        priority_deltas = [
+            {**delta, "is_value_changed": False}
+            if (references and delta["signal_type"] == "CROSS_REF_CHANGE" and delta["is_value_changed"]
+                and (index in numbered_deltas
+                     or references.same_destination(delta["old_entity"], delta["new_entity"])))
+            else delta
+            for index, delta in enumerate(deltas)
+        ]
         residue_format_only = (
             _has_only_formatting_residue(old_node, new_node, row["word_changes"], deltas)
             if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") and not tinfo
@@ -488,11 +532,20 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
         risk_codes = []
         if old_node and new_node and row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED"):
             prose_changes = _filter_opcodes_outside_spans(row["word_changes"], ex_old, ex_new)
-            if prose_changes:
+            if prose_changes and not (reference_only_edit or appendix_label_only):
+                guard_deltas = deltas
+                if consistent_references:
+                    # Explain the actual citation spans to the number guard,
+                    # even if the public deltas paired overlapping labels by value.
+                    guard_deltas = [delta for index, delta in enumerate(deltas) if index not in numbered_deltas] + [
+                        {"old_entity": before, "new_entity": after, "signal_type": "CROSS_REF_CHANGE",
+                         "is_value_changed": True}
+                        for before, after in positional_refs
+                    ]
                 guard_codes = symmetric_unexplained_changes(
                     old_node["own_text"], old_node["body_offset"],
                     new_node["own_text"], new_node["body_offset"],
-                    prose_changes, row["entity_deltas"],
+                    prose_changes, guard_deltas,
                     guard_fn=unexplained_changes,
                     old_paragraph_boundaries=old_node.get("paragraph_boundaries") or (),
                     new_paragraph_boundaries=new_node.get("paragraph_boundaries") or (),
@@ -502,11 +555,18 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
                         old_scan, old_node["body_offset"], new_scan, new_node["body_offset"],
                         prose_changes, row["old_entities"], row["new_entities"],
                     )
+        warnings = set(row["warnings"]) | set(risk_codes)
+        appendix_context_changed = appendix_label_only and "SECTION_CONTEXT_CHANGED" in warnings
+        if appendix_context_changed:
+            warnings.remove("SECTION_CONTEXT_CHANGED")
         classification = classify_pair(
             row["category"], row["node_type"], row.get("parent_changed"),
-            set(row["warnings"]) | set(risk_codes), deltas, row["old_entities"], row["new_entities"],
+            warnings, priority_deltas, row["old_entities"], row["new_entities"],
             parent_status=row.get("parent_status"),
-            body_format_only=(residue_format_only or case_or_spacing_only)
+            body_format_only=(residue_format_only or case_or_spacing_only or reference_only_edit or appendix_label_only or (
+                priority_deltas != deltas
+                and _has_only_formatting_residue(old_node, new_node, row["word_changes"], priority_deltas)
+            ))
             if row["category"] in ("MODIFIED", "MOVED_AND_MODIFIED") else None,
         )
         row.update(classification)
@@ -554,16 +614,14 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
             if row["review_priority"] == "LOW":
                 row["review_priority"] = "HIGH"
         references_renumbering = (
-            any(target_was_renumbered(entity) for entity in cross_refs)
+            any(e.get("cross_ref_target") in old_renumbered_headings for e in cross_refs)
             or any(e.get("cross_ref_target") in new_renumbered_headings for e in row["new_entities"])
         )
         old_referenced_targets.update(e["cross_ref_target"] for e in row["old_entities"] if e.get("cross_ref_target"))
         new_referenced_targets.update(e["cross_ref_target"] for e in row["new_entities"] if e.get("cross_ref_target"))
-        old_labels = old_headings.get(row["old_node_id"], set())
-        new_labels = new_headings.get(row["new_node_id"], set())
         if old_labels or new_labels:
-            renumbered_heading_rows.append((row, old_labels, new_labels))
-        if references_renumbering or old_labels or new_labels:
+            renumbered_heading_rows.append((row, old_labels, new_labels, appendix_context_changed))
+        if references_renumbering or ((old_labels or new_labels) and not appendix_label_only):
             codes = {"CROSS_REFERENCE_TARGET_RENUMBERED"}
             if references_renumbering:
                 codes.add("INTERNAL_CROSS_REFERENCE_RISK")
@@ -598,8 +656,14 @@ def add_semantic_entities(records, old, new, budget, *, row_table_info=None, _pr
             if tinfo["relation_ids"]:
                 row["relation_ids"] = sorted(set(row.get("relation_ids", [])) | set(tinfo["relation_ids"]))
 
-    for row, old_labels, new_labels in renumbered_heading_rows:
+    for row, old_labels, new_labels, appendix_context_changed in renumbered_heading_rows:
         if old_labels & old_referenced_targets or new_labels & new_referenced_targets:
+            codes = {"CROSS_REFERENCE_TARGET_RENUMBERED"}
+            row["review_reasons"] = sorted(set(row["review_reasons"]) | codes)
+            if appendix_context_changed:
+                codes.add("SECTION_CONTEXT_CHANGED")
+            row["warnings"] = sorted(set(row["warnings"]) | codes)
+            row["needs_review"] = True
             row["review_priority"] = max_priority(row["review_priority"], "HIGH")
 
 
@@ -611,6 +675,7 @@ def build_result(
     diff_max_gap_steps=None, tier_deadline=None,
 ):
     cfg = {**ALIGNMENT_CONFIG, **(alignment_config or {})}
+    allow_anchored_fallback = budget is None and old.get("source_type") == new.get("source_type") == "PDF_DIGITAL"
     if budget is None:
         overrides = resolve_alignment_budget_kwargs(old, new)
         budget = AlignmentBudget(**overrides)
@@ -618,10 +683,25 @@ def build_result(
             budget.deadline = tier_deadline
     budget.check_deadline()
     stage1_decision, shortcut_records = route_stage1(old, new, force_full_structured=force_full_structured)
+    alignment_limitation = None
+    schedule_pairs = set()
     if shortcut_records is not None:
         records = shortcut_records
     else:
-        records = align_documents(old["nodes"], new["nodes"], cfg, budget)
+        try:
+            records = align_documents(old["nodes"], new["nodes"], cfg, budget)
+        except AlignmentBudgetError as error:
+            if not allow_anchored_fallback or error.resource != "score_work":
+                raise
+            budget.check_deadline()
+            anchored = align_anchored_documents(old["nodes"], new["nodes"], cfg, budget)
+            if anchored is None:
+                raise
+            records, schedule_pairs = anchored
+            alignment_limitation = str(error)
+            for row in records:
+                row["warnings"].append("ALIGNMENT_ANALYSIS_INCOMPLETE")
+                row["needs_review"] = True
     budget.check_deadline()
     a, b = compact_document(old, "old"), compact_document(new, "new")
     old_nodes, new_nodes = {n["node_id"]: n for n in a["nodes"]}, {n["node_id"]: n for n in b["nodes"]}
@@ -640,15 +720,32 @@ def build_result(
     )
     pre_renumbered_bundle = (pre_renumbered_targets, pre_old_headings, pre_new_headings)
 
-    # M8: Evaluate structured table diffs on paired grids (isolated table_cells / table_entities budget).
+    # M8: Evaluate structured table diffs on paired grids.
+    table_budget = budget
     routing_decisions = [stage1_decision]
     document_warnings = set(a["warnings"]) | set(b["warnings"])
     limitations = [TABLE_PARSE_BUDGET_WARNING] if any(
         w.startswith(TABLE_PARSE_BUDGET_WARNING + ":") for w in document_warnings
     ) else []
+    if alignment_limitation:
+        # Grid scoring gets a fresh allowance, with room for the cell budget even
+        # when the configured clause-alignment allowance is unusually small.
+        table_budget = replace(budget, max_score_work=max(budget.max_score_work, budget.max_table_cells))
+        table_budget.deadline = budget.deadline
+        limitations.append("ALIGNMENT_ANALYSIS_INCOMPLETE")
+        routing_decisions.append({
+            "scope": "alignment",
+            "route_class": "BUDGET_LIMITED",
+            "stage1_strategy": stage1_decision["stage1_strategy"],
+            "stage2_actions": ["UNRESOLVED_FALLBACK"],
+            "reason": (
+                f"{alignment_limitation}. Kept unique exact matches and single-table caption matches. "
+                "Alternative candidates were not assessed and remaining nodes may be unpaired."
+            ),
+        })
     relations: list[dict] = []
     row_table_info, table_relations, table_decisions, table_limitations = evaluate_table_diffs(
-        records, old_nodes, new_nodes, pre_renumbered_targets, budget,
+        records, old_nodes, new_nodes, pre_renumbered_targets, table_budget, schedule_pairs=schedule_pairs,
     )
     budget.check_deadline()
     relations.extend(table_relations)
@@ -754,8 +851,10 @@ def build_result(
         limitations.extend(s3_limitations)
         budget.check_deadline()
 
-    if shortcut_records is None and semantic_stage["status"] == "COMPLETE":
-        detect_moved_text(records, old_nodes, new_nodes)
+    if semantic_stage["status"] == "COMPLETE":
+        apply_structural_review(records, old_nodes, new_nodes)
+        if shortcut_records is None:
+            detect_moved_text(records, old_nodes, new_nodes)
     budget.check_deadline()
 
     warnings = sorted(

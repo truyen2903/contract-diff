@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type RefObject } from 'react'
 import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
 import { comparePdf, compareText, formatApiError, type ErrorSide, type UserFacingError } from '../api'
+import { isDocx, OVERLAY_WARNING, type OverlayFiles } from '../overlay'
 import type { StructuredResult } from '../types'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 import { Alert, Button, Card } from './ui'
@@ -9,7 +10,7 @@ const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_TEXT_CHARS = 500_000
 
 interface ComparisonFormProps {
-  onComplete: (result: StructuredResult) => void
+  onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
 }
 
 function formatBytes(bytes: number): string {
@@ -55,6 +56,7 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
 
   const validateFile = (file: File | null, label: string): string => {
     if (!file) return `Chọn ${label.toLowerCase()}.`
+    if (isDocx(file)) return OVERLAY_WARNING.docx
     if (file.size > MAX_FILE_BYTES) return `${label} vượt quá giới hạn 15 MiB.`
     return ''
   }
@@ -111,12 +113,11 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
         return
       }
     }
+    const files = mode === 'pdf' && oldFile && newFile ? { old: oldFile, new: newFile } : null
     setLoading(true)
     try {
-      const result = mode === 'text'
-        ? await compareText(oldText, newText)
-        : await comparePdf(oldFile as File, newFile as File)
-      onComplete(result)
+      const result = files ? await comparePdf(files.old, files.new) : await compareText(oldText, newText)
+      onComplete(result, files)
     } catch (caught) {
       setError(formatApiError(caught, mode === 'pdf' ? { old: oldFile?.name ?? null, new: newFile?.name ?? null } : undefined))
     } finally {

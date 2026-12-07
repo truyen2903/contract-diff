@@ -327,6 +327,7 @@ describe('Calm UI: word count reduction, plain Vietnamese, deduplicated warnings
     await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
     await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+    await user.click(screen.getByRole('button', { name: 'Song song' }))
 
     // COLUMN_ALIGNMENT_AMBIGUOUS appears once on the table header, not duplicated in strip or AnalysisPanel
     expect(screen.getAllByText('Ghép cột chỉ dựa vào tiêu đề, cần kiểm tra')).toHaveLength(1)

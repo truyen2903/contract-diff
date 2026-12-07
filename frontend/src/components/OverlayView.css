@@ -1,0 +1,54 @@
+.overlay-view {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.overlay-controls, .overlay-controls label, .overlay-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.overlay-controls {
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+.overlay-controls select { font: inherit; }
+.overlay-controls input[type="range"] { width: 6rem; }
+.overlay-pagination { font-variant-numeric: tabular-nums; }
+.overlay-status { padding: var(--space-3); }
+.overlay-scroll {
+  overflow: auto;
+  max-height: 75vh;
+  padding: var(--space-3);
+  background: var(--bg-subtle);
+}
+.overlay-page {
+  position: relative;
+  margin-inline: auto;
+  background: white;
+  isolation: isolate;
+}
+.overlay-page canvas { display: block; width: 100%; height: 100%; }
+.overlay-mark {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor calc(var(--overlay-opacity) * 100%), transparent);
+  font: 700 13px/1 ui-monospace, monospace;
+  cursor: pointer;
+}
+.overlay-mark span { background: white; }
+.overlay-mark.is-added { color: var(--added-fg); }
+.overlay-mark.is-deleted { color: var(--deleted-fg); border-style: double; }
+.overlay-mark.is-modified { color: var(--modified-fg); border-style: dotted; }
+.overlay-mark.is-moved { color: var(--moved-fg); border-style: dashed; }
+.overlay-mark[aria-pressed="true"], .overlay-mark:focus-visible {
+  outline: 2px solid currentColor;
+  z-index: 1;
+}

@@ -13,6 +13,7 @@ import { buildTableViews, type TableView } from './tableDiff'
 import type {
   AlignmentRow,
   CompactNode,
+  MovedTextLink,
   NodeRelation,
   Span,
   StructuredResult,
@@ -21,7 +22,7 @@ import type {
   WordChange,
 } from './types'
 
-export type DiffViewMode = 'side-by-side' | 'inline' | 'full-document'
+export type DiffViewMode = 'side-by-side' | 'inline' | 'full-document' | 'overlay'
 
 export type InlineSegmentKind =
   | 'equal'
@@ -143,6 +144,27 @@ interface RelationSpanRange {
   tooltip: string
 }
 
+const MOVED_TEXT_TOOLTIP = 'Nội dung chuyển sang vị trí khác trong tài liệu'
+
+function hasExactMovedTextSpans(
+  link: MovedTextLink,
+): link is MovedTextLink & { from_start: number; from_end: number; to_start: number; to_end: number } {
+  return (
+    typeof link.from_start === 'number'
+    && Number.isInteger(link.from_start)
+    && typeof link.from_end === 'number'
+    && Number.isInteger(link.from_end)
+    && typeof link.to_start === 'number'
+    && Number.isInteger(link.to_start)
+    && typeof link.to_end === 'number'
+    && Number.isInteger(link.to_end)
+    && link.from_start >= 0
+    && link.from_end > link.from_start
+    && link.to_start >= 0
+    && link.to_end > link.to_start
+  )
+}
+
 function collectRelationRanges(
   node: CompactNode,
   side: 'old' | 'new',
@@ -150,19 +172,32 @@ function collectRelationRanges(
   row: AlignmentRow,
   relations: NodeRelation[],
 ): RelationSpanRange[] {
-  const relIds = new Set(row.relation_ids ?? [])
-  if (relIds.size === 0 || relations.length === 0) return []
   const ranges: RelationSpanRange[] = []
-  for (const rel of relations) {
-    if (!relIds.has(rel.relation_id)) continue
-    const mark: InlineRelationMark =
-      rel.relation_type === 'PARAGRAPH_MOVE' || rel.relation_type === 'TABLE_ROW_MOVE'
-        ? 'move'
-        : 'split_merge'
-    const tooltip = RELATION_TOOLTIPS[rel.relation_type] ?? rel.relation_type
-    for (const member of rel.members) {
-      if (member.side === side && member.node_id === node.node_id && validNonEmptySpan(member.span, maxCp)) {
-        ranges.push({ start: member.span.start, end: member.span.end, mark, tooltip })
+  const relIds = new Set(row.relation_ids ?? [])
+  if (relIds.size > 0 && relations.length > 0) {
+    for (const rel of relations) {
+      if (!relIds.has(rel.relation_id)) continue
+      const mark: InlineRelationMark =
+        rel.relation_type === 'PARAGRAPH_MOVE' || rel.relation_type === 'TABLE_ROW_MOVE'
+          ? 'move'
+          : 'split_merge'
+      const tooltip = RELATION_TOOLTIPS[rel.relation_type] ?? rel.relation_type
+      for (const member of rel.members) {
+        if (member.side === side && member.node_id === node.node_id && validNonEmptySpan(member.span, maxCp)) {
+          ranges.push({ start: member.span.start, end: member.span.end, mark, tooltip })
+        }
+      }
+    }
+  }
+  for (const link of row.moved_text ?? []) {
+    if (!hasExactMovedTextSpans(link)) continue
+    if (side === 'old' && link.from_node_id === node.node_id && link.from_end <= maxCp) {
+      if (!ranges.some((r) => r.mark === 'move' && r.start <= link.from_start && r.end >= link.from_end)) {
+        ranges.push({ start: link.from_start, end: link.from_end, mark: 'move', tooltip: MOVED_TEXT_TOOLTIP })
+      }
+    } else if (side === 'new' && link.to_node_id === node.node_id && link.to_end <= maxCp) {
+      if (!ranges.some((r) => r.mark === 'move' && r.start <= link.to_start && r.end >= link.to_end)) {
+        ranges.push({ start: link.to_start, end: link.to_end, mark: 'move', tooltip: MOVED_TEXT_TOOLTIP })
       }
     }
   }
@@ -238,6 +273,98 @@ function splitEqualByRelations(
     }
   }
   return out
+}
+
+function splitChangedSpanByExactMoveRanges(
+  start: number,
+  end: number,
+  sliceFn: (s: number, e: number) => string,
+  relRanges: RelationSpanRange[],
+  kind: 'insert' | 'delete',
+  baseTooltip?: string,
+): InlineDiffSegment[] {
+  if (end <= start) return []
+  const moveRanges = relRanges.filter((r) => r.mark === 'move' && r.start < end && r.end > start)
+  const splitMergeHit = relRanges.find((r) => r.mark === 'split_merge' && r.start < end && r.end > start)
+  const fallbackTooltip = baseTooltip ?? splitMergeHit?.tooltip
+
+  if (moveRanges.length === 0) {
+    const slice = sliceFn(start, end)
+    return [
+      kind === 'insert'
+        ? {
+            kind: 'insert',
+            newText: slice,
+            ...(splitMergeHit ? { relationMark: 'split_merge' as const } : {}),
+            ...(fallbackTooltip ? { tooltip: fallbackTooltip } : {}),
+          }
+        : {
+            kind: 'delete',
+            oldText: slice,
+            ...(splitMergeHit ? { relationMark: 'split_merge' as const } : {}),
+            ...(fallbackTooltip ? { tooltip: fallbackTooltip } : {}),
+          },
+    ]
+  }
+
+  const pointSet = new Set<number>([start, end])
+  for (const r of moveRanges) {
+    pointSet.add(Math.max(start, r.start))
+    pointSet.add(Math.min(end, r.end))
+  }
+  const points = [...pointSet].sort((a, b) => a - b)
+
+  interface Piece {
+    text: string
+    hit: RelationSpanRange | null
+  }
+  const pieces: Piece[] = []
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const s = points[i]
+    const e = points[i + 1]
+    if (e <= s) continue
+    const hit = moveRanges.find((r) => r.start <= s && r.end >= e) ?? null
+    const text = sliceFn(s, e)
+    const prev = pieces[pieces.length - 1]
+    if (prev && Boolean(prev.hit) === Boolean(hit) && prev.hit?.tooltip === hit?.tooltip) {
+      prev.text += text
+    } else {
+      pieces.push({ text, hit })
+    }
+  }
+
+  return pieces.map((piece) => {
+    if (piece.hit) {
+      return kind === 'insert'
+        ? {
+            kind: 'insert' as const,
+            newText: piece.text,
+            moved: true,
+            relationMark: 'move' as const,
+            tooltip: piece.hit.tooltip,
+          }
+        : {
+            kind: 'delete' as const,
+            oldText: piece.text,
+            moved: true,
+            relationMark: 'move' as const,
+            tooltip: piece.hit.tooltip,
+          }
+    }
+    return kind === 'insert'
+      ? {
+          kind: 'insert' as const,
+          newText: piece.text,
+          ...(splitMergeHit ? { relationMark: 'split_merge' as const } : {}),
+          ...(fallbackTooltip ? { tooltip: fallbackTooltip } : {}),
+        }
+      : {
+          kind: 'delete' as const,
+          oldText: piece.text,
+          ...(splitMergeHit ? { relationMark: 'split_merge' as const } : {}),
+          ...(fallbackTooltip ? { tooltip: fallbackTooltip } : {}),
+        }
+  })
 }
 
 interface EditOp {
@@ -355,9 +482,6 @@ export function buildInlineTextDiff(
   }
 
   const changeTypes = row.change_types ?? []
-  const movedLinks = row.moved_text ?? []
-  const hasOutgoingMove = row.old_node_id !== null && movedLinks.some((m) => m.from_node_id === row.old_node_id)
-  const hasIncomingMove = row.new_node_id !== null && movedLinks.some((m) => m.to_node_id === row.new_node_id)
   const clauseMoved =
     row.category === 'MOVED'
     || row.category === 'MOVED_AND_MODIFIED'
@@ -378,10 +502,10 @@ export function buildInlineTextDiff(
       if (!validNonEmptySpan(span, maxCp) || span.start < cursor) {
         return { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
       }
-      segments.push(...splitEqualByRelations(cursor, span.start, slice, ranges, kind, moved), { kind, tableSlot })
+      segments.push(...splitChangedSpanByExactMoveRanges(cursor, span.start, slice, ranges, kind), { kind, tableSlot })
       cursor = span.end
     }
-    segments.push(...splitEqualByRelations(cursor, maxCp, slice, ranges, kind, moved))
+    segments.push(...splitChangedSpanByExactMoveRanges(cursor, maxCp, slice, ranges, kind))
     return { status: 'ready', empty: false, segments, clauseMoved: moved }
   }
 
@@ -408,9 +532,8 @@ export function buildInlineTextDiff(
       }
     }
 
-    const isMovedAdded = clauseMoved || hasIncomingMove
     const relRanges = collectRelationRanges(newNode, 'new', newMaxCp, row, relations)
-    return projectOneSide('new', newMaxCp, sliceNew, relRanges, isMovedAdded)
+    return projectOneSide('new', newMaxCp, sliceNew, relRanges, clauseMoved)
   }
 
   // One-sided DELETED: always render complete old own_text
@@ -436,9 +559,8 @@ export function buildInlineTextDiff(
       }
     }
 
-    const isMovedDeleted = clauseMoved || hasOutgoingMove
     const relRanges = collectRelationRanges(oldNode, 'old', oldMaxCp, row, relations)
-    return projectOneSide('old', oldMaxCp, sliceOld, relRanges, isMovedDeleted)
+    return projectOneSide('old', oldMaxCp, sliceOld, relRanges, clauseMoved)
   }
 
   // Two-sided: always render complete old and new own_text with server marks
@@ -793,47 +915,61 @@ export function buildInlineTextDiff(
         segments.push({ kind: op.kind, tableSlot: op.tableSlot })
         cursor = op.resolvedNewEnd
       } else if (op.oldStart !== null && op.oldEnd !== null && op.newStart === null) {
-        const delText = sliceOld(op.oldStart, op.oldEnd)
-        const moveHit = oldRelRanges.find((r) => r.mark === 'move' && r.start < op.oldEnd! && r.end > op.oldStart!)
-        const isMoved = clauseMoved || Boolean(moveHit)
-        segments.push({
-          kind: op.kind === 'label' ? 'label' : 'delete',
-          oldText: delText,
-          ...(isMoved ? { moved: true } : {}),
-          ...(moveHit ? { relationMark: 'move', tooltip: moveHit.tooltip } : op.tooltip ? { tooltip: op.tooltip } : {}),
-        })
+        if (op.kind === 'label') {
+          segments.push({
+            kind: 'label',
+            oldText: sliceOld(op.oldStart, op.oldEnd),
+            ...(clauseMoved ? { moved: true } : {}),
+            ...(op.tooltip ? { tooltip: op.tooltip } : {}),
+          })
+        } else {
+          segments.push(
+            ...splitChangedSpanByExactMoveRanges(op.oldStart, op.oldEnd, sliceOld, oldRelRanges, 'delete', op.tooltip),
+          )
+        }
       } else if (op.newStart !== null && op.newEnd !== null && op.oldStart === null) {
-        const insText = sliceNew(op.newStart, op.newEnd)
-        const moveHit = newRelRanges.find((r) => r.mark === 'move' && r.start < op.newEnd! && r.end > op.newStart!)
-        const isMoved = clauseMoved || Boolean(moveHit)
-        segments.push({
-          kind: op.kind === 'label' ? 'label' : 'insert',
-          newText: insText,
-          ...(isMoved ? { moved: true } : {}),
-          ...(moveHit ? { relationMark: 'move', tooltip: moveHit.tooltip } : op.tooltip ? { tooltip: op.tooltip } : {}),
-        })
+        if (op.kind === 'label') {
+          segments.push({
+            kind: 'label',
+            newText: sliceNew(op.newStart, op.newEnd),
+            ...(clauseMoved ? { moved: true } : {}),
+            ...(op.tooltip ? { tooltip: op.tooltip } : {}),
+          })
+        } else {
+          segments.push(
+            ...splitChangedSpanByExactMoveRanges(op.newStart, op.newEnd, sliceNew, newRelRanges, 'insert', op.tooltip),
+          )
+        }
         cursor = op.newEnd
       } else if (op.oldStart !== null && op.oldEnd !== null && op.newStart !== null && op.newEnd !== null) {
         const oText = sliceOld(op.oldStart, op.oldEnd)
         const nText = sliceNew(op.newStart, op.newEnd)
-        const moveHit =
-          newRelRanges.find((r) => r.mark === 'move' && r.start < op.newEnd! && r.end > op.newStart!)
-          ?? oldRelRanges.find((r) => r.mark === 'move' && r.start < op.oldEnd! && r.end > op.oldStart!)
-        const isMoved = clauseMoved || Boolean(moveHit)
+        const oldFullMove = oldRelRanges.find((r) => r.mark === 'move' && r.start <= op.oldStart! && r.end >= op.oldEnd!)
+        const newFullMove = newRelRanges.find((r) => r.mark === 'move' && r.start <= op.newStart! && r.end >= op.newEnd!)
+        const anyOldMove = oldRelRanges.some((r) => r.mark === 'move' && r.start < op.oldEnd! && r.end > op.oldStart!)
+        const anyNewMove = newRelRanges.some((r) => r.mark === 'move' && r.start < op.newEnd! && r.end > op.newStart!)
+
         if (oText === nText && op.kind === 'label') {
           segments.push({
             kind: 'label',
             text: nText,
-            ...(isMoved ? { moved: true } : {}),
+            ...(clauseMoved ? { moved: true } : {}),
             ...(op.tooltip ? { tooltip: op.tooltip } : {}),
           })
+        } else if (op.kind === 'replace' && (anyOldMove || anyNewMove) && !(oldFullMove && newFullMove)) {
+          segments.push(
+            ...splitChangedSpanByExactMoveRanges(op.oldStart, op.oldEnd, sliceOld, oldRelRanges, 'delete', op.tooltip),
+            ...splitChangedSpanByExactMoveRanges(op.newStart, op.newEnd, sliceNew, newRelRanges, 'insert', op.tooltip),
+          )
         } else {
+          const fullExactMove = oldFullMove && newFullMove ? (newFullMove ?? oldFullMove) : null
+          const isMoved = clauseMoved || Boolean(fullExactMove)
           segments.push({
             kind: op.kind,
             oldText: oText,
             newText: nText,
             ...(isMoved ? { moved: true } : {}),
-            ...(moveHit ? { relationMark: 'move', tooltip: moveHit.tooltip } : op.tooltip ? { tooltip: op.tooltip } : {}),
+            ...(fullExactMove ? { relationMark: 'move', tooltip: fullExactMove.tooltip } : op.tooltip ? { tooltip: op.tooltip } : {}),
           })
         }
         cursor = op.newEnd
@@ -869,7 +1005,43 @@ export function buildInlineTextDiff(
       return oldInside && newInside
     }))
     const projectedOps = mergeOpsInOrder(tableOps, proseOps)
-    const segments = projectedOps.length === tableOps.length + proseOps.length ? projectOps(projectedOps) : null
+    let segments = projectedOps.length === tableOps.length + proseOps.length ? projectOps(projectedOps) : null
+    if (segments === null && proseOps.length === 0 && tableOps.every((t) => t.oldStart !== null && t.newStart !== null)) {
+      const byOld = [...tableOps].sort((a, b) => a.oldStart! - b.oldStart!)
+      const byNew = [...tableOps].sort((a, b) => a.newStart! - b.newStart!)
+      const nonOverlapping =
+        byOld.every((t, idx) => idx === 0 || t.oldStart! >= byOld[idx - 1].oldEnd!)
+        && byNew.every((t, idx) => idx === 0 || t.newStart! >= byNew[idx - 1].newEnd!)
+      if (nonOverlapping) {
+        let oldCur = 0
+        let newCur = 0
+        const oldGaps: string[] = []
+        const newGaps: string[] = []
+        for (let idx = 0; idx < byOld.length; idx += 1) {
+          oldGaps.push(sliceOld(oldCur, byOld[idx].oldStart!))
+          oldCur = byOld[idx].oldEnd!
+          newGaps.push(sliceNew(newCur, byNew[idx].newStart!))
+          newCur = byNew[idx].newEnd!
+        }
+        oldGaps.push(sliceOld(oldCur, oldMaxCp))
+        newGaps.push(sliceNew(newCur, newMaxCp))
+        if (oldGaps.every((gap, idx) => gap === newGaps[idx])) {
+          const reorderedSegments: InlineDiffSegment[] = []
+          let cursor = 0
+          for (const op of byNew) {
+            if (op.newStart! > cursor) {
+              reorderedSegments.push(...splitEqualByRelations(cursor, op.newStart!, sliceNew, newRelRanges, 'equal', clauseMoved))
+            }
+            reorderedSegments.push({ kind: op.kind, tableSlot: op.tableSlot })
+            cursor = op.newEnd!
+          }
+          if (cursor < newMaxCp) {
+            reorderedSegments.push(...splitEqualByRelations(cursor, newMaxCp, sliceNew, newRelRanges, 'equal', clauseMoved))
+          }
+          segments = reorderedSegments
+        }
+      }
+    }
     return segments === null
       ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
       : { status: 'ready', empty: false, segments, clauseMoved }

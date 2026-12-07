@@ -1255,12 +1255,8 @@ class MatchingLevel:
         return rec
 
 
-def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None,
-                    enable_pruning=True, enable_e5=True, enable_retained_skip=True):
-    config = {**ALIGNMENT_CONFIG, **(config or {})}
-    validate_config(config)
-    budget = budget or AlignmentBudget()
-    old, new = prepare(old_nodes, "old"), prepare(new_nodes, "new")
+def _matching_levels(old, new, config, budget, observe=None, *,
+                     enable_pruning=True, enable_e5=True, enable_retained_skip=True):
     leaf_cache = {"leaves": {}}
     levels = {}
     for kind in ("ARTICLE", "CLAUSE", *BLOCK_TYPES):
@@ -1272,18 +1268,13 @@ def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=N
             enable_pruning=enable_pruning, enable_e5=enable_e5,
             enable_retained_skip=enable_retained_skip,
         )
+    return levels
+
+
+def _alignment_records(old, new, levels):
     articles, clauses = levels["ARTICLE"], levels["CLAUSE"]
-    articles.assign(articles.old_keys, articles.new_keys, ARTICLE)
     parents = {u: v for u, (v, _, _) in articles.matches.items()}
     paired_parents = set(parents.values())
-    for u, v in parents.items():
-        clauses.assign(old[u]["children"], new[v]["children"], LOCAL)
-    clauses.recover(parents=parents)
-    for kind in BLOCK_TYPES:
-        level = levels[kind]
-        level.assign(level.old_keys, level.new_keys, BLOCK)
-        if kind in ("PARAGRAPH", "TABLE"):
-            level.recover_numbered_forms()
     moved = articles.moved(articles.old_keys, articles.new_keys)
     for u, v in parents.items():
         moved.update(clauses.moved(old[u]["children"], new[v]["children"]))
@@ -1308,3 +1299,68 @@ def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=N
         if v not in used:
             result.append(levels[node["node_type"]].record(None, v, None, False))
     return result
+
+
+def align_documents(old_nodes, new_nodes, config=None, budget=None, *, observe=None,
+                    enable_pruning=True, enable_e5=True, enable_retained_skip=True):
+    config = {**ALIGNMENT_CONFIG, **(config or {})}
+    validate_config(config)
+    budget = budget or AlignmentBudget()
+    old, new = prepare(old_nodes, "old"), prepare(new_nodes, "new")
+    levels = _matching_levels(
+        old, new, config, budget, observe, enable_pruning=enable_pruning,
+        enable_e5=enable_e5, enable_retained_skip=enable_retained_skip,
+    )
+    articles, clauses = levels["ARTICLE"], levels["CLAUSE"]
+    articles.assign(articles.old_keys, articles.new_keys, ARTICLE)
+    parents = {u: v for u, (v, _, _) in articles.matches.items()}
+    for u, v in parents.items():
+        clauses.assign(old[u]["children"], new[v]["children"], LOCAL)
+    clauses.recover(parents=parents)
+    for kind in BLOCK_TYPES:
+        level = levels[kind]
+        level.assign(level.old_keys, level.new_keys, BLOCK)
+        if kind in ("PARAGRAPH", "TABLE"):
+            level.recover_numbered_forms()
+    return _alignment_records(old, new, levels)
+
+
+def _single_schedule_keys(nodes):
+    """Index articles consisting of a numbered caption and one grid."""
+    keys = defaultdict(list)
+    for nid, node in nodes.items():
+        grids = node.get("table_grids", ())
+        if not node.get("title") or not node.get("number_label") or node["children"] or len(grids) != 1:
+            continue
+        grid, = grids
+        text = node["own_text"]
+        caption = text[:grid["span"]["start"]].strip()
+        if "\n" in caption or text[grid["span"]["end"]:].strip() or not grid["rows"]:
+            continue
+        header = grid["rows"][0]["span"]
+        key = (caption, grid["delimiter"], grid["col_count"], text[header["start"]:header["end"]])
+        keys[key].append(nid)
+    return keys
+
+
+def align_anchored_documents(old_nodes, new_nodes, config, budget):
+    """Recover a high-coverage result using exact anchors and single-grid captions."""
+    old, new = prepare(old_nodes, "old"), prepare(new_nodes, "new")
+    levels = _matching_levels(old, new, config, budget)
+    articles = levels["ARTICLE"]
+    old_keys = _single_schedule_keys(articles.old)
+    new_keys = _single_schedule_keys(articles.new)
+    used_new = {v for v, _, _ in articles.matches.values()}
+    schedule_pairs = set()
+    for key, left in old_keys.items():
+        right = new_keys.get(key, ())
+        if len(left) == len(right) == 1:
+            u, v = left[0], right[0]
+            if u not in articles.matches and v not in used_new:
+                # The caption establishes ownership. No article similarity was scored.
+                articles.matches[u] = (v, 0.0, ARTICLE)
+                schedule_pairs.add((u, v))
+    matched = sum(len(level.matches) for level in levels.values())
+    if not matched or matched * 10 < 9 * max(len(old), len(new)):
+        return None
+    return _alignment_records(old, new, levels), schedule_pairs

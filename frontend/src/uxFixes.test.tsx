@@ -193,6 +193,7 @@ describe('U2: Vietnamese display labels in UI and HTML export without raw node I
 
     expect(screen.getByText('Tín hiệu')).toBeInTheDocument()
     expect(screen.getByText('Cần xem lại')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Song song' }))
     expect(screen.getByText('Thay đổi giá trị tiền tệ trọng yếu')).toBeInTheDocument()
     expect(screen.getByText('Nghiêm trọng')).toHaveAttribute('data-priority', 'CRITICAL')
     expect(screen.getByText('Thay đổi số tiền')).toBeInTheDocument()

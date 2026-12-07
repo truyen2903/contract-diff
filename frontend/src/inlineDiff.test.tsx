@@ -238,12 +238,21 @@ describe('buildInlineTextDiff: text add, delete, modify, and code-point offsets 
 
 describe('Moved text and intra-clause move relations in InlineDiffView', () => {
   it('displays moved_text source/destination banners, non-colour moved symbols, intra-clause PARAGRAPH_MOVE marks, and bidirectional jumps while preserving Gộp mode', async () => {
-    const link = { from_node_id: 'c_old_del', to_node_id: 'c_new_dest', similarity: 0.98 }
     const oldDestText = '1. Thanh toán trong vòng 15 ngày.'
-    const newDestText = '1. Thanh toán trong vòng 15 ngày. Bên B chịu chi phí bốc dỡ tại kho Bên A.'
+    const oldSrcText = '3. Bên B chịu chi phí bốc dỡ tại kho Bên A.'
+    const newDestText = `${oldDestText} ${oldSrcText}`
+    const link = {
+      from_node_id: 'c_old_del',
+      to_node_id: 'c_new_dest',
+      similarity: 0.98,
+      from_start: 0,
+      from_end: cpLen(oldSrcText),
+      to_start: cpLen(oldDestText) + 1,
+      to_end: cpLen(newDestText),
+    }
     const oldNodes: CompactNode[] = [
       makeNode('a1', 'Điều 2. Giao hàng', { node_type: 'ARTICLE', number_label: 'Điều 2', title: 'Giao hàng' }),
-      makeNode('c_old_del', '3. Bên B chịu chi phí bốc dỡ tại kho Bên A.', {
+      makeNode('c_old_del', oldSrcText, {
         parent_id: 'a1',
         number_label: '3',
       }),
@@ -341,7 +350,8 @@ describe('Moved text and intra-clause move relations in InlineDiffView', () => {
     const destPane = container.querySelector('.inline-diff-pane') as HTMLElement
     expect(within(destPane).getByText('Chuyển đến từ Điều 2, khoản 3')).toBeInTheDocument()
     expect(destPane.querySelector('mark.diff-mark.move[data-diff="moved"]')?.textContent).toContain('1. Thanh toán trong vòng 15 ngày.')
-    expect(destPane.querySelector('[data-diff="added"] ins')?.textContent).toBe(' Bên B chịu chi phí bốc dỡ tại kho Bên A.')
+    expect(destPane.querySelector('[data-diff="added"]:not([data-moved="true"]) ins')?.textContent).toBe(' ')
+    expect(destPane.querySelector('[data-diff="added"][data-moved="true"] ins')?.textContent).toBe(oldSrcText)
 
     // Navigate to TopBar "Tạo lần so sánh mới" and back to "Kết quả" -> remembers "Gộp"
     await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))

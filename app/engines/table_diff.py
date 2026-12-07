@@ -2787,6 +2787,8 @@ def evaluate_table_diffs(
     new_nodes: dict[str, dict],
     renumbered_targets: dict[str, str],
     budget: AlignmentBudget,
+    *,
+    schedule_pairs: set[tuple[str, str]] | None = None,
 ) -> tuple[dict[int, dict], list[dict], list[dict], list[str]]:
     """Evaluate all paired table grids across alignment rows (Pass 1 intra-node + Pass 2 cross-node).
 
@@ -2816,7 +2818,11 @@ def evaluate_table_diffs(
         new_grids = new_node.get("table_grids") or []
         if not old_grids and not new_grids:
             continue
-        gpairs = _pair_grids(old_node, new_node, budget)
+        if schedule_pairs and (old_nid, new_nid) in schedule_pairs:
+            # The alignment fallback already matched the unique caption and grid header.
+            gpairs = [(0, 0)]
+        else:
+            gpairs = _pair_grids(old_node, new_node, budget)
         intra_pairs_by_row[row_idx] = gpairs
         for oi, ni in gpairs:
             paired_old_keys.add((old_nid, oi))

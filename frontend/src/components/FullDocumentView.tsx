@@ -1,31 +1,25 @@
-import { AlertTriangle, ChevronDown, ExternalLink, ShieldAlert } from 'lucide-react'
-import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { formatEntityValue } from '../entityFormat'
-import { buildFullDocumentEntries, FULL_DOCUMENT_FALLBACK, type FullDocumentEntry, type FullDocumentFallbackPart } from '../fullDocument'
-import { smoothScrollBehavior } from '../motion'
+import { AlertTriangle } from 'lucide-react'
+import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ambiguityLabel,
-  categoryLabel,
-  changeTypeLabel,
-  formatDeltaSummary,
-  incompleteSemanticMessage,
-  isSemanticIncomplete,
-  priorityLabel,
-  signalLabel,
-} from '../semanticStage'
-import type { EntityDelta, StructuredResult } from '../types'
-import { DeltaBadge } from './AnalysisPanel'
-import { Disclosure } from './Disclosure'
-import { EvidenceDrawer } from './EvidenceDrawer'
-import { INLINE_UNAVAILABLE_MESSAGE } from '../inlineDiff'
-import { InlineSegment } from './InlineDiffView'
+  buildFullDocumentEntries,
+  FULL_DOCUMENT_FALLBACK,
+  groupFullDocumentStream,
+  type FullDocumentEntry,
+  type FullDocumentFallbackPart,
+  type FullDocumentMoveJump,
+  type FullDocumentMoveStub,
+} from '../fullDocument'
+import { INLINE_UNAVAILABLE_MESSAGE, type InlineDiffSegment } from '../inlineDiff'
+import { smoothScrollBehavior } from '../motion'
+import type { StructuredResult } from '../types'
 import { TableCard } from './TableDiffView'
-import { Alert, Badge, Button } from './ui'
+import { Alert } from './ui'
 
 export interface FullDocumentViewProps {
   result: StructuredResult
   selected: number
   scrollRequest?: { index: number; seq: number } | null
+  canSelectClause?: (index: number) => boolean
   onSelectClause: (index: number) => void
   onScrollActiveClause: (index: number) => void
   onJumpToRow: (index: number) => void
@@ -35,16 +29,64 @@ export function FullDocumentView({
   result,
   selected,
   scrollRequest,
+  canSelectClause,
   onSelectClause,
   onScrollActiveClause,
   onJumpToRow,
 }: FullDocumentViewProps) {
   const entries = useMemo(() => buildFullDocumentEntries(result), [result])
-  const semanticIncomplete = isSemanticIncomplete(result)
+
+  const [changesOnly, setChangesOnly] = useState(false)
+  const [expandedRuns, setExpandedRuns] = useState<ReadonlySet<number>>(() => new Set())
+  const [revealedIndex, setRevealedIndex] = useState<number | null>(() => (selected !== 0 ? selected : null))
+  const [prevResult, setPrevResult] = useState(result)
+  if (prevResult !== result) {
+    setPrevResult(result)
+    setChangesOnly(false)
+    setExpandedRuns(new Set())
+    setRevealedIndex(selected !== 0 ? selected : null)
+  }
+
+  // If external jump/scroll targets an unchanged clause while "Chỉ hiện chỗ thay đổi" is active, reveal it.
+  const [prevScrollSeqState, setPrevScrollSeqState] = useState(0)
+  if (scrollRequest && scrollRequest.seq !== prevScrollSeqState) {
+    setPrevScrollSeqState(scrollRequest.seq)
+    setRevealedIndex(scrollRequest.index)
+    const targetIdx = entries.findIndex((e) => e.alignmentIndex === scrollRequest.index)
+    if (targetIdx >= 0 && entries[targetIdx].collapsible && changesOnly) {
+      setChangesOnly(false)
+    }
+  }
+
+  const streamItems = useMemo(
+    () =>
+      groupFullDocumentStream(entries, {
+        contextSize: 2,
+        minCollapseRun: 2,
+        changesOnly,
+        expandedGroupStarts: expandedRuns,
+        forceVisibleAlignmentIndex: revealedIndex,
+      }),
+    [changesOnly, entries, expandedRuns, revealedIndex],
+  )
+
+  const visibleSelectableIndices = useMemo(
+    () =>
+      streamItems.flatMap((item) =>
+        item.kind === 'entry' && (!canSelectClause || canSelectClause(item.entry.alignmentIndex))
+          ? [item.entry.alignmentIndex]
+          : [],
+      ),
+    [canSelectClause, streamItems],
+  )
+
+  const selectClause = useCallback((index: number) => {
+    if (!canSelectClause || canSelectClause(index)) onSelectClause(index)
+  }, [canSelectClause, onSelectClause])
 
   const streamRef = useRef<HTMLElement>(null)
   const clauseRefs = useRef(new Map<number, HTMLElement>())
-  const selectableIndices = useMemo(() => entries.map((entry) => entry.alignmentIndex), [entries])
+  const pendingExpandFocusIndex = useRef<number | null>(null)
   const programmaticTarget = useRef<{ index: number; settledTop?: number } | null>(null)
   const initialScrolledResult = useRef<StructuredResult | null>(null)
   const lastScrollSeq = useRef(0)
@@ -67,12 +109,52 @@ export function FullDocumentView({
     }
   }, [])
 
+  const expandRun = useCallback((startIndex: number) => {
+    pendingExpandFocusIndex.current = entries[startIndex]?.alignmentIndex ?? null
+    setExpandedRuns((prev) => {
+      const next = new Set(prev)
+      next.add(startIndex)
+      return next
+    })
+  }, [entries])
+
+  const handleMoveJump = useCallback((jump: FullDocumentMoveJump) => {
+    if (jump.stubId) {
+      const stubEl = document.getElementById(jump.stubId)
+      if (stubEl) {
+        if (typeof stubEl.scrollIntoView === 'function') {
+          stubEl.scrollIntoView({ block: 'center', behavior: smoothScrollBehavior() })
+        }
+        stubEl.querySelector<HTMLButtonElement>('button')?.focus()
+        return
+      }
+    }
+    if (jump.targetRowIndex !== null) {
+      onJumpToRow(jump.targetRowIndex)
+    }
+  }, [onJumpToRow])
+
+  const handleStubJump = useCallback((targetAlignmentIndex: number) => {
+    onJumpToRow(targetAlignmentIndex)
+    scrollToClause(targetAlignmentIndex)
+  }, [onJumpToRow, scrollToClause])
+
   useEffect(() => {
     if (initialScrolledResult.current === result) return
     initialScrolledResult.current = result
     programmaticTarget.current = null
     if (selected !== 0) scrollToClause(selected)
   }, [result, selected, scrollToClause])
+
+  useEffect(() => {
+    const targetIdx = pendingExpandFocusIndex.current
+    if (targetIdx === null) return
+    const targetEl = clauseRefs.current.get(targetIdx)
+    if (targetEl) {
+      pendingExpandFocusIndex.current = null
+      targetEl.focus({ preventScroll: true })
+    }
+  }, [streamItems])
 
   useEffect(() => {
     if (!scrollRequest || scrollRequest.seq === lastScrollSeq.current) return
@@ -84,7 +166,7 @@ export function FullDocumentView({
     let rafId: number | null = null
     const stream = streamRef.current
     const syncTreeFromScroll = () => {
-      if (!selectableIndices.length) return
+      if (!visibleSelectableIndices.length) return
       const target = programmaticTarget.current
       if (target) {
         if (target.settledTop === undefined || target.settledTop === window.scrollY) return
@@ -95,16 +177,16 @@ export function FullDocumentView({
       // Clause tops are in DOM order. Only inspect the boxes needed to find
       // the last clause above the reading line, including with content-visibility.
       let low = 0
-      let high = selectableIndices.length
+      let high = visibleSelectableIndices.length
       while (low < high) {
         const mid = Math.floor((low + high) / 2)
-        const rect = clauseRefs.current.get(selectableIndices[mid])?.getBoundingClientRect()
+        const rect = clauseRefs.current.get(visibleSelectableIndices[mid])?.getBoundingClientRect()
         if (!rect || (!rect.height && !rect.top && !rect.bottom)) return
         if (rect.top <= readingLineY) low = mid + 1
         else high = mid
       }
 
-      const candidate = selectableIndices[Math.max(0, low - 1)]
+      const candidate = visibleSelectableIndices[Math.max(0, low - 1)]
       if (candidate !== latestSelected.current) {
         latestSelected.current = candidate
         onScrollActiveClause(candidate)
@@ -149,7 +231,7 @@ export function FullDocumentView({
       stream?.removeEventListener('focusin', onFocus)
       if (rafId !== null) window.cancelAnimationFrame(rafId)
     }
-  }, [onScrollActiveClause, selectableIndices])
+  }, [onScrollActiveClause, visibleSelectableIndices])
 
   return (
     <section
@@ -157,89 +239,162 @@ export function FullDocumentView({
       className="full-document-view"
       aria-label="Toàn văn tài liệu đối chiếu"
     >
-      {entries.map((entry) => (
-        <FullDocumentClauseBlock
-          key={entry.key}
-          entry={entry}
-          result={result}
-          semanticIncomplete={semanticIncomplete}
-          isSelected={entry.alignmentIndex === selected}
-          onSelectClause={onSelectClause}
-          onJumpToRow={onJumpToRow}
-          setClauseRef={setClauseRef}
-        />
-      ))}
+      <header className="doc-diff-toolbar">
+        <div className="doc-diff-legend" aria-label="Chú giải thay đổi">
+          <span className="doc-legend-item is-del">
+            <b aria-hidden="true">-</b>
+            <span className="doc-legend-del-text">Xoá</span>
+          </span>
+          <span className="doc-legend-item is-add">
+            <b aria-hidden="true">+</b>
+            <span className="doc-legend-add-text">Thêm</span>
+          </span>
+          <span className="doc-legend-item is-move">
+            <b aria-hidden="true">↔</b>
+            <span>Chuyển</span>
+          </span>
+          <span className="doc-legend-item is-mod">
+            <b aria-hidden="true">~</b>
+            <span>Đổi</span>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={changesOnly}
+          className={`doc-changes-switch${changesOnly ? ' is-active' : ''}`}
+          onClick={() => setChangesOnly((prev) => !prev)}
+        >
+          <span className="doc-switch-track" aria-hidden="true">
+            <span className="doc-switch-thumb" />
+          </span>
+          <span>Chỉ hiện chỗ thay đổi</span>
+        </button>
+      </header>
+
+      {streamItems.length === 0 ? (
+        <p className="doc-empty-changes muted">Không có chỗ thay đổi.</p>
+      ) : (
+        streamItems.map((item) => {
+          if (item.kind === 'page') {
+            return (
+              <div
+                key={item.key}
+                className="doc-page-separator"
+                role="separator"
+                aria-label={`Trang ${item.page}`}
+                data-page={item.page}
+              >
+                <span>Trang {item.page}</span>
+              </div>
+            )
+          }
+
+          if (item.kind === 'collapsed') {
+            return (
+              <div key={item.key} className="doc-collapsed-run">
+                <button
+                  type="button"
+                  className="doc-collapsed-btn"
+                  aria-expanded={false}
+                  onClick={() => expandRun(item.startIndex)}
+                >
+                  … {item.count} đoạn không đổi
+                </button>
+              </div>
+            )
+          }
+
+          if (item.kind === 'stub') {
+            return (
+              <MoveSourceStubLine
+                key={item.stub.key}
+                stub={item.stub}
+                onJump={handleStubJump}
+              />
+            )
+          }
+
+          return (
+            <FullDocumentClauseBlock
+              key={item.entry.key}
+              entry={item.entry}
+              result={result}
+              isSelected={item.entry.alignmentIndex === selected}
+              onSelectClause={selectClause}
+              onJumpToRow={onJumpToRow}
+              onMoveJump={handleMoveJump}
+              setClauseRef={setClauseRef}
+            />
+          )
+        })
+      )}
     </section>
   )
 }
 
+const MoveSourceStubLine = memo(function MoveSourceStubLine({
+  stub,
+  onJump,
+}: {
+  stub: FullDocumentMoveStub
+  onJump: (targetAlignmentIndex: number) => void
+}) {
+  return (
+    <div
+      id={stub.id}
+      className="doc-move-stub"
+      data-move-stub={stub.targetAlignmentIndex}
+    >
+      <span className="doc-gutter is-moved" aria-hidden="true" data-gutter="↔">↔</span>
+      <span className="sr-only">di chuyển: </span>
+      <span className="doc-move-stub-preview">{stub.previewText}</span>
+      <button
+        type="button"
+        className="doc-move-jump"
+        onClick={() => onJump(stub.targetAlignmentIndex)}
+      >
+        chuyển đến {stub.destinationLabel}
+      </button>
+    </div>
+  )
+})
+
 interface ClauseBlockProps {
   entry: FullDocumentEntry
   result: StructuredResult
-  semanticIncomplete: boolean
   isSelected: boolean
   onSelectClause: (index: number) => void
   onJumpToRow: (index: number) => void
+  onMoveJump: (jump: FullDocumentMoveJump) => void
   setClauseRef: (alignmentIndex: number, el: HTMLElement | null) => void
 }
 
 const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
   entry,
   result,
-  semanticIncomplete,
   isSelected,
   onSelectClause,
   onJumpToRow,
+  onMoveJump,
   setClauseRef,
 }: ClauseBlockProps) {
-  const detailsId = useId()
-  const notesId = useId()
   const headingId = useId()
-  const articleRef = useCallback((el: HTMLElement | null) => setClauseRef(entry.alignmentIndex, el), [entry.alignmentIndex, setClauseRef])
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [notesExpanded, setNotesExpanded] = useState<boolean | null>(null)
+  const articleRef = useCallback(
+    (el: HTMLElement | null) => setClauseRef(entry.alignmentIndex, el),
+    [entry.alignmentIndex, setClauseRef],
+  )
 
   const { row } = entry
-  const hasDeltas = !semanticIncomplete && row.entity_deltas.length > 0
-  const hasHighPriority =
-    row.review_priority === 'CRITICAL'
-    || row.review_priority === 'HIGH'
-    || row.review_priority === 'UNASSESSED'
-
-  const isQuietUnchanged =
-    !entry.hasChange
-    && !entry.showReview
-    && !hasDeltas
-    && entry.moveBadges.length === 0
-    && entry.nodeNotes.length === 0
-
-  const extraFormatTypes =
-    row.category === 'UNCHANGED' && (row.change_types?.length ?? 0) > 0
-      ? (row.change_types ?? [])
-      : []
-
-  const showCategoryBadge =
-    row.category === 'ADDED'
-    || row.category === 'DELETED'
-    || row.category === 'MOVED'
-    || row.category === 'MOVED_AND_MODIFIED'
-    || row.category === 'RENUMBERED'
-
-  const showMultiPageProvenance =
-    isSelected && (entry.sourcePagesLabel.includes(',') || Boolean(row.table_diffs?.some((t) => t.new_node_id)))
-
-  const showInlineReviewBlock = notesExpanded ?? isSelected
-  const hasNotes = !entry.missingAlignment && (entry.showReview || hasDeltas || entry.nodeNotes.length > 0)
-  const hasAmbiguousPairing = hasDeltas && row.entity_deltas.some((delta) => delta.pairing_status === 'AMBIGUOUS')
-  const reviewLabel = hasAmbiguousPairing ? 'Cần đối chiếu'
-    : entry.reviewItems[0] ?? (hasDeltas ? signalLabel(row.entity_deltas[0].signal_type) : entry.nodeNotes[0] ?? 'Xem lưu ý')
   const Heading = entry.isArticle ? 'h2' : 'h3'
+  const tableHeadingLevel = entry.isArticle ? 'h3' : 'h4'
 
   const renderTable = (index: number) => {
-    const table = entry.tableSlots[index].view
+    const table = entry.tableSlots[index]?.view
     if (!table) return null
     return (
-      <div key={index} className="full-clause-tables">
+      <div key={`tbl-${index}`} className="full-clause-tables">
         <TableCard
           table={table}
           row={row}
@@ -247,6 +402,8 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
           renderedTableCount={entry.tableSlots.length}
           onJumpToRow={onJumpToRow}
           showAll
+          documentMode
+          headingLevel={tableHeadingLevel}
         />
       </div>
     )
@@ -260,7 +417,9 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
         {parts.map((part, index) => part.tableSlot !== undefined ? (
           <Fragment key={index}>{renderTable(part.tableSlot)}</Fragment>
         ) : (
-          <div className={`document-text full-clause-text full-clause-${side}`} key={index}><p>{part.text}</p></div>
+          <div className={`document-text full-clause-text full-clause-${side}`} key={index}>
+            <p>{part.text}</p>
+          </div>
         ))}
       </div>
     )
@@ -270,7 +429,9 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
   if (entry.textDiff.status === 'unavailable') {
     textContent = (
       <div className="full-clause-fallback">
-        <Alert tone="warning">{entry.textDiff.reason === INLINE_UNAVAILABLE_MESSAGE ? FULL_DOCUMENT_FALLBACK : entry.textDiff.reason}</Alert>
+        <Alert tone="warning">
+          {entry.textDiff.reason === INLINE_UNAVAILABLE_MESSAGE ? FULL_DOCUMENT_FALLBACK : entry.textDiff.reason}
+        </Alert>
         {entry.tableNotes.map((note) => <p key={note} className="full-node-notes">{note}</p>)}
         <div className="full-fallback-versions">
           {renderFallbackSide(entry.fallbackOld, 'old')}
@@ -279,240 +440,271 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
       </div>
     )
   } else {
-    const blocks = []
-    let spans = []
+    const blocks: ReactNode[] = []
+    let spans: ReactNode[] = []
     for (const [index, seg] of entry.textDiff.segments.entries()) {
       if (seg.tableSlot === undefined) {
-        spans.push(<InlineSegment key={index} seg={seg} />)
+        spans.push(
+          <DocumentDiffSegment
+            key={index}
+            seg={seg}
+            isMovedBlock={entry.isMovedBlock}
+          />,
+        )
         continue
       }
       if (spans.length) {
-        blocks.push(<div key={`text-before-${index}`} className="document-text full-clause-text"><p>{spans}</p></div>)
+        blocks.push(
+          <div
+            key={`text-before-${index}`}
+            className="document-text full-clause-text"
+          >
+            <p>{spans}</p>
+          </div>,
+        )
         spans = []
       }
       const table = renderTable(seg.tableSlot)
       if (table) blocks.push(table)
     }
-    if (spans.length) blocks.push(<div key="text-tail" className="document-text full-clause-text"><p>{spans}</p></div>)
-    textContent = entry.textDiff.segments.length ? blocks : (
-      <div className="document-text full-clause-text"><p className="muted">Không có nội dung văn bản.</p></div>
+    if (spans.length) {
+      blocks.push(
+        <div
+          key="text-tail"
+          className="document-text full-clause-text"
+        >
+          <p>{spans}</p>
+        </div>,
+      )
+    }
+    const onlyMovedOutTable =
+      blocks.length === 0
+      && entry.isMoveSourceStub
+      && entry.tableSlots.length > 0
+    textContent = blocks.length ? blocks : onlyMovedOutTable ? (
+      <div className="document-text full-clause-text">
+        <p>{entry.heading}</p>
+      </div>
+    ) : (
+      <div className="document-text full-clause-text">
+        <p className="muted">Không có nội dung văn bản.</p>
+      </div>
     )
   }
 
+  const gutterToneClass = entry.missingAlignment
+    ? 'is-unaligned'
+    : entry.isMovedBlock || entry.isMoveSourceStub
+      ? 'is-moved'
+      : row.category === 'DELETED'
+        ? 'is-deleted'
+        : row.category === 'ADDED'
+          ? 'is-added'
+          : entry.hasChange
+            ? 'is-modified'
+            : ''
+
   return (
-    <>
-      {entry.pagesBefore.map((page) => (
-        <div
-          key={`p-before-${entry.key}-${page}`}
-          className="doc-page-separator"
-          role="separator"
-          aria-label={`Trang ${page}`}
-          data-page={page}
-        >
-          <span>Trang {page}</span>
-        </div>
-      ))}
+    <article
+      ref={articleRef}
+      tabIndex={-1}
+      aria-labelledby={headingId}
+      id={`full-clause-${entry.alignmentIndex}`}
+      data-alignment-index={entry.alignmentIndex}
+      data-category={entry.missingAlignment ? undefined : row.category}
+      className={[
+        'full-clause',
+        isSelected ? 'is-selected' : '',
+        entry.missingAlignment ? 'is-unaligned' : entry.hasChange ? 'is-changed' : 'is-unchanged',
+        entry.isArticle ? 'is-article' : '',
+        entry.isMoveSourceStub ? 'is-move-source' : '',
+        entry.isMovedBlock ? 'is-moved' : '',
+        !entry.isMovedBlock && !entry.isMoveSourceStub && row.category === 'ADDED' ? 'is-added' : '',
+        !entry.isMovedBlock && !entry.isMoveSourceStub && row.category === 'DELETED' ? 'is-deleted' : '',
+      ].filter(Boolean).join(' ')}
+      onClick={(event) => {
+        const target = event.target as HTMLElement
+        if (target.closest('button, a, summary')) return
+        onSelectClause(entry.alignmentIndex)
+      }}
+    >
+      <Heading id={headingId} className="sr-only">{entry.heading}</Heading>
 
-      <article
-        ref={articleRef}
-        aria-labelledby={headingId}
-        id={`full-clause-${entry.alignmentIndex}`}
-        data-alignment-index={entry.alignmentIndex}
-        data-category={entry.missingAlignment ? undefined : row.category}
-        className={[
-          'full-clause',
-          isSelected ? 'is-selected' : '',
-          entry.missingAlignment ? '' : entry.hasChange ? 'is-changed' : 'is-unchanged',
-          entry.isArticle ? 'is-article' : '',
-          row.category === 'ADDED' ? 'is-added' : '',
-          row.category === 'DELETED' ? 'is-deleted' : '',
-        ].filter(Boolean).join(' ')}
-        onClick={(event) => {
-          const target = event.target as HTMLElement
-          if (target.closest('button, a, summary')) return
-          onSelectClause(entry.alignmentIndex)
-        }}
+      <span
+        className={`doc-gutter${gutterToneClass ? ` ${gutterToneClass}` : ''}`}
+        aria-hidden="true"
+        data-gutter={entry.gutterMark || undefined}
       >
-        <Heading id={headingId} className="sr-only">{entry.heading}</Heading>
-        {entry.moveBadges.length > 0 && (
-          <div className="move-links full-move-links" data-moved-text="true">
-            {entry.moveBadges.map((item) => (
-              <div key={item.key} className="move-link-row">
-                <span className="move-link-copy">
-                  <b className="inline-move-symbol" aria-hidden="true">↪</b>
-                  <span>{item.text}</span>
-                </span>
-                {item.targetRowIndex !== null && item.shortLabel && (
-                  <button
-                    type="button"
-                    className="button jump-btn"
-                    onClick={() => onJumpToRow(item.targetRowIndex!)}
-                  >
-                    Đi tới {item.shortLabel}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+        {entry.gutterMark}
+      </span>
+      {entry.isMovedBlock && <span className="sr-only">di chuyển: </span>}
 
-        {!isQuietUnchanged && (
-          <div className="full-clause-meta">
-            <div className="full-clause-badges">
-              {showCategoryBadge && (
-                <Badge tone={row.category} data-category={row.category}>
-                  {categoryLabel(row.category)}
-                </Badge>
-              )}
-              {extraFormatTypes.map((ct) => (
-                <Badge key={ct} tone="neutral" data-change-type={ct}>
-                  {changeTypeLabel(ct)}
-                </Badge>
-              ))}
-              {(entry.showReview || hasHighPriority) && (
-                <Badge
-                  tone={row.review_priority === 'UNASSESSED' ? 'warning' : row.review_priority}
-                  data-priority={row.review_priority}
-                >
-                  {priorityLabel(row.review_priority)}
-                </Badge>
-              )}
-              {entry.oldPagesNote && (
-                <span className="full-clause-page-note">{entry.oldPagesNote}</span>
-              )}
-              {showMultiPageProvenance && (
-                <span className="provenance-line">
-                  <ExternalLink size={13} aria-hidden="true" /> {entry.sourcePagesLabel}
-                </span>
-              )}
-              {hasNotes && (
-                <button
-                  type="button"
-                  className="clause-review-pill"
-                  aria-label={reviewLabel}
-                  aria-expanded={showInlineReviewBlock}
-                  aria-controls={notesId}
-                  onClick={() => setNotesExpanded(!showInlineReviewBlock)}
-                >
-                  <AlertTriangle size={13} aria-hidden="true" />
-                  {!showInlineReviewBlock && <span>{reviewLabel}</span>}
-                </button>
-              )}
-            </div>
-
-            {!entry.missingAlignment && (
-              <Button
+      {entry.moveFromLinks.length > 0 && (
+        <div className="doc-move-origin" data-moved-text="true">
+          {entry.moveFromLinks.map((link) =>
+            link.stubId || link.targetRowIndex !== null ? (
+              <button
+                key={link.key}
                 type="button"
-                variant="ghost"
-                className={isSelected ? 'details-toggle' : 'icon-btn full-clause-expand-btn'}
-                aria-label={isSelected ? 'Chi tiết' : `Chi tiết ${entry.heading}`}
-                aria-expanded={detailsOpen}
-                aria-controls={detailsId}
-                onClick={() => {
-                  setDetailsOpen((open) => !open)
-                  if (!detailsOpen) setNotesExpanded(true)
-                }}
+                className="doc-move-label-btn"
+                onClick={() => onMoveJump(link)}
               >
-                {isSelected && 'Chi tiết'}
-                <ChevronDown size={15} className={`disclosure-chevron${detailsOpen ? ' open' : ''}`} aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        )}
-
-        {entry.spanningPages.length > 1 && (
-          <p className="full-clause-page-note full-clause-page-span">Trang {entry.spanningPages.join(', ')}</p>
-        )}
-
-        {textContent}
-
-        {hasNotes && (
-          <div id={notesId} hidden={!showInlineReviewBlock} className="full-clause-insights">
-            {showInlineReviewBlock && (
-              <>
-                {semanticIncomplete && entry.hasChange && (
-                  <p className="muted" style={{ margin: 0 }}>{incompleteSemanticMessage}</p>
-                )}
-                {hasDeltas && (
-                  <div className="full-delta-strip">
-                    {row.entity_deltas.map((delta, dIdx) => (
-                      <CompactDeltaItem key={`${delta.signal_type}-${dIdx}`} delta={delta} />
-                    ))}
-                  </div>
-                )}
-                {entry.showReview && (
-                  <div className="review-callout full-review-callout">
-                    <ShieldAlert size={16} aria-hidden="true" />
-                    <ul className="review-reasons-list">
-                      {entry.reviewItems.length > 0
-                        ? entry.reviewItems.map((reason) => <li key={reason}>{reason}</li>)
-                        : <li>Cần kiểm tra thủ công.</li>}
-                    </ul>
-                  </div>
-                )}
-                {entry.nodeNotes.length > 0 && (
-                  <p className="full-node-notes">{entry.nodeNotes.join('; ')}</p>
-                )}
-              </>
-            )}
-          </div>
-        )}
-        {semanticIncomplete && entry.hasChange && !hasNotes && isSelected && <p className="muted">{incompleteSemanticMessage}</p>}
-
-        {!isQuietUnchanged && !entry.missingAlignment && (
-          <Disclosure id={detailsId} open={detailsOpen}>
-            <div className="full-clause-drawer">
-              <EvidenceDrawer row={row} result={result} />
-            </div>
-          </Disclosure>
-        )}
-      </article>
-
-      {entry.pagesAfter.map((page) => (
-        <div
-          key={`p-after-${entry.key}-${page}`}
-          className="doc-page-separator"
-          role="separator"
-          aria-label={`Trang ${page}`}
-          data-page={page}
-        >
-          <span>Trang {page}</span>
+                chuyển từ {link.positionLabel}
+              </button>
+            ) : (
+              <span key={link.key} className="doc-move-label">
+                chuyển từ {link.positionLabel}
+              </span>
+            ),
+          )}
         </div>
-      ))}
-    </>
+      )}
+
+      {textContent}
+
+      {entry.moveToLinks.length > 0 && (
+        <div className="doc-move-dest" data-moved-text="true">
+          {entry.moveToLinks.map((link) =>
+            link.targetRowIndex !== null ? (
+              <button
+                key={link.key}
+                type="button"
+                className="doc-move-jump"
+                onClick={() => onMoveJump(link)}
+              >
+                chuyển đến {link.positionLabel}
+              </button>
+            ) : (
+              <span key={link.key} className="doc-move-label">
+                chuyển đến {link.positionLabel}
+              </span>
+            ),
+          )}
+        </div>
+      )}
+
+      {entry.clauseWarnings.length > 0 && (
+        <div className="doc-clause-warnings">
+          {entry.clauseWarnings.map((warning) => (
+            <span key={warning} className="doc-clause-warning">
+              <AlertTriangle size={13} aria-hidden="true" />
+              <span>{warning}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {entry.spanningPages.length > 1 && (
+        <p className="full-clause-page-note full-clause-page-span">
+          Trang {entry.spanningPages.join(', ')}
+        </p>
+      )}
+    </article>
   )
 })
 
-function CompactDeltaItem({ delta }: { delta: EntityDelta }) {
-  const oldVal = formatEntityValue(delta.old_entity)
-  const newVal = formatEntityValue(delta.new_entity)
-  const hasVals = Boolean(delta.old_entity || delta.new_entity)
-  const ambiguous = delta.old_entity?.is_ambiguous || delta.new_entity?.is_ambiguous
-  const paired = delta.pairing_status === 'PAIRED'
-  const reordered = delta.pairing_status === 'ORDER_CHANGED'
-  const showSummary = !hasVals || reordered || delta.pairing_status === 'AMBIGUOUS'
+function DocumentDiffSegment({
+  seg,
+  isMovedBlock,
+}: {
+  seg: InlineDiffSegment
+  isMovedBlock: boolean
+}) {
+  if (seg.kind === 'equal') {
+    if (seg.relationMark === 'move' && !isMovedBlock) {
+      return (
+        <mark className="doc-diff-move" data-diff="moved" title={seg.tooltip}>
+          <span className="sr-only">di chuyển: </span>
+          <span className="doc-move-symbol" aria-hidden="true">↔</span>
+          <span>{seg.text}</span>
+        </mark>
+      )
+    }
+    return <span>{seg.text}</span>
+  }
 
-  return (
-    <div className="full-delta-pill" data-signal={delta.signal_type} data-pairing={delta.pairing_status}>
-      <span className="full-delta-label">{signalLabel(delta.signal_type)}</span>
-      <DeltaBadge delta={delta} />
-      {hasVals && (
-        <span className="full-delta-vals">
-          {delta.old_entity && <span>{oldVal}</span>}
-          {delta.old_entity && delta.new_entity && (
-            <b aria-hidden="true">{reordered ? '⇄' : paired && delta.is_value_changed ? '→' : '/'}</b>
+  if (seg.kind === 'insert') {
+    const movedInsert = seg.relationMark === 'move'
+    if (movedInsert) {
+      return (
+        <span className="doc-diff-item is-moved-item" data-diff="moved">
+          <span className="sr-only">di chuyển: </span>
+          <span className="doc-move-symbol" aria-hidden="true">↔</span>
+          <ins className="doc-diff-ins is-moved-ins" title={seg.tooltip}>
+            {seg.newText}
+          </ins>
+        </span>
+      )
+    }
+    return (
+      <span className="doc-diff-item" data-diff="added">
+        <span className="sr-only">thêm: </span>
+        <ins className="doc-diff-ins" title={seg.tooltip}>
+          {seg.newText}
+        </ins>
+      </span>
+    )
+  }
+
+  if (seg.kind === 'delete') {
+    const movedDelete = seg.relationMark === 'move'
+    if (movedDelete) {
+      return (
+        <span className="doc-diff-item is-moved-item" data-diff="moved-source">
+          <span className="sr-only">di chuyển: </span>
+          <span className="doc-move-symbol" aria-hidden="true">↔</span>
+          <del className="doc-diff-del is-moved-del" title={seg.tooltip}>
+            {seg.oldText}
+          </del>
+        </span>
+      )
+    }
+    return (
+      <span className="doc-diff-item" data-diff="deleted">
+        <span className="sr-only">đã xóa: </span>
+        <del className="doc-diff-del" title={seg.tooltip}>
+          {seg.oldText}
+        </del>
+      </span>
+    )
+  }
+
+  if (seg.kind === 'replace') {
+    return (
+      <span className="doc-diff-pair" data-diff="modified">
+        <span className="doc-diff-item" data-diff="deleted">
+          <span className="sr-only">đã xóa: </span>
+          <del className="doc-diff-del" title={seg.tooltip}>{seg.oldText}</del>
+        </span>
+        <span className="doc-diff-item" data-diff="added">
+          <span className="sr-only">thêm: </span>
+          <ins className="doc-diff-ins" title={seg.tooltip}>{seg.newText}</ins>
+        </span>
+      </span>
+    )
+  }
+
+  if (seg.kind === 'label' || seg.kind === 'format') {
+    if (seg.oldText !== undefined || seg.newText !== undefined) {
+      return (
+        <span className="doc-diff-pair" data-diff={seg.kind} title={seg.tooltip}>
+          {seg.oldText !== undefined && (
+            <span className="doc-diff-item" data-diff="deleted">
+              <span className="sr-only">đã xóa: </span>
+              <del className="doc-diff-del">{seg.oldText}</del>
+            </span>
           )}
-          {delta.new_entity && <span>{newVal}</span>}
+          {seg.newText !== undefined && (
+            <span className="doc-diff-item" data-diff="added">
+              <span className="sr-only">thêm: </span>
+              <ins className="doc-diff-ins">{seg.newText}</ins>
+            </span>
+          )}
         </span>
-      )}
-      {showSummary && delta.summary && (
-        <span className="full-delta-vals">{formatDeltaSummary(delta.summary)}</span>
-      )}
-      {ambiguous && (
-        <span className="full-delta-ambig">
-          ({ambiguityLabel(delta.old_entity?.ambiguity_reason ?? delta.new_entity?.ambiguity_reason)})
-        </span>
-      )}
-    </div>
-  )
+      )
+    }
+    return <span>{seg.text}</span>
+  }
+
+  return null
 }

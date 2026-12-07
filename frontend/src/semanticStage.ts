@@ -183,6 +183,7 @@ export function reasonLabel(reason: string): string {
   if (skippedTables) return `Không phân tích cấu trúc ${skippedTables[1]} bảng do vượt giới hạn xử lý`
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
+    case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
     case 'UNEXPLAINED_NUMBER_CHANGE': return 'Số liệu thay đổi chưa được giải thích'
     case 'UNEXPLAINED_NEGATION_CHANGE': return 'Từ phủ định thay đổi chưa được giải thích'
     case 'NEGATION_CHANGE': return 'Phủ định trong điều khoản thay đổi'
@@ -514,9 +515,8 @@ export function collectGlobalWarningEntries(
     }
   }
 
-  const pageParametrisedBases = new Set(pageCodeList.filter(isParametrisedWarning).map(warningBaseCode))
-  const isRedundantBare = (code: string, aggregate = false) =>
-    !isParametrisedWarning(code) && (parametrisedBases.has(code) || (aggregate && pageParametrisedBases.has(code)))
+  const isRedundantBare = (code: string) =>
+    !isParametrisedWarning(code) && parametrisedBases.has(code)
 
   const oldSet = new Set(oldCodes)
   const newSet = new Set(newCodes)
@@ -536,7 +536,7 @@ export function collectGlobalWarningEntries(
 
   const topWarnings = [...new Set(result.warnings ?? [])].filter(
     (code) =>
-      !isRedundantBare(code, true)
+      !isRedundantBare(code)
       && !(options?.suppressIncompleteSemantic && code === 'SEMANTIC_ANALYSIS_INCOMPLETE')
       && !docSideCodeSet.has(code)
       && !routingSet.has(code)
@@ -585,6 +585,7 @@ export function isResultPartial(result: StructuredResult): boolean {
 }
 
 export function hasResultWarningsOrReview(result: StructuredResult): boolean {
+  const incomplete = isSemanticIncomplete(result)
   return (
     Boolean(result.needs_review)
     || Boolean(result.old_document.needs_review)
@@ -593,6 +594,13 @@ export function hasResultWarningsOrReview(result: StructuredResult): boolean {
     || (result.warnings?.length ?? 0) > 0
     || documentWarnings(result).length > 0
     || documentPageWarnings(result).length > 0
-    || result.alignments.some((row) => shouldShowRowReview(row, result) || row.review_priority === 'UNASSESSED')
+    || result.alignments.some(
+      (row) =>
+        shouldShowRowReview(row, result)
+        || row.review_priority === 'UNASSESSED'
+        || (row.warnings ?? []).some(
+          (code) => !(incomplete && !rowHasVisibleChange(row) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE'),
+        ),
+    )
   )
 }

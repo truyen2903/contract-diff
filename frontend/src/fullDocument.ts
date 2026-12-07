@@ -1,18 +1,23 @@
 import { codePointToUtf16Offsets, rowHasVisibleChange } from './evidence'
-import { buildInlineTextDiff, INLINE_UNAVAILABLE_MESSAGE, validateTableDiffSpans, type InlineTablePlacement, type InlineTextDiffResult } from './inlineDiff'
+import {
+  buildInlineTextDiff,
+  INLINE_UNAVAILABLE_MESSAGE,
+  validateTableDiffSpans,
+  type InlineTablePlacement,
+  type InlineTextDiffResult,
+} from './inlineDiff'
 import {
   effectiveRowReviewItems,
   formatNodeShortLabel,
   indexClauseReferences,
-  movedTextItemsForRow,
+  isSemanticIncomplete,
   nodeTypeLabel,
   reasonLabel,
   resolveTableNewNode,
-  resolveTableNewNodeId,
   shouldShowRowReview,
   treeNodeLabels,
 } from './semanticStage'
-import { buildTableViews, preservesTableRowLayout, tableDisplaySpan, type TableView } from './tableDiff'
+import { buildTableViews, preservesTableRowLayout, tableDisplaySpan, visibleTableHeaderChips, type TableView } from './tableDiff'
 import type { AlignmentRow, CompactNode, Span, StructuredResult } from './types'
 
 export const UNALIGNED_CLAUSE_LABEL = 'Chưa có đối chiếu'
@@ -42,14 +47,24 @@ export function unalignedDocumentNodes(
   return entries
 }
 
-export interface FullDocumentMoveBadge {
+export type FullDocumentGutterMark = '-' | '+' | '~' | '↔' | '?' | ''
+
+export interface FullDocumentMoveJump {
   key: string
-  text: string
-  shortLabel: string | null
+  positionLabel: string
   targetRowIndex: number | null
+  stubId?: string
 }
 
-interface FullDocumentTableSlot extends InlineTablePlacement {
+export interface FullDocumentMoveStub {
+  id: string
+  key: string
+  targetAlignmentIndex: number
+  previewText: string
+  destinationLabel: string
+}
+
+export interface FullDocumentTableSlot extends InlineTablePlacement {
   view: TableView | null
 }
 
@@ -68,20 +83,37 @@ export interface FullDocumentEntry {
   missingAlignment: boolean
   isArticle: boolean
   hasChange: boolean
-  showReview: boolean
-  reviewItems: string[]
-  nodeNotes: string[]
+  gutterMark: FullDocumentGutterMark
+  isMovedBlock: boolean
+  isMoveSourceStub: boolean
+  clauseWarnings: string[]
+  moveFromLinks: FullDocumentMoveJump[]
+  moveToLinks: FullDocumentMoveJump[]
+  moveStubsBefore: FullDocumentMoveStub[]
+  moveStubsAfter: FullDocumentMoveStub[]
+  collapsible: boolean
   pagesBefore: number[]
   pagesAfter: number[]
   spanningPages: number[]
-  oldPagesNote: string | null
-  sourcePagesLabel: string
-  moveBadges: FullDocumentMoveBadge[]
   textDiff: InlineTextDiffResult
   tableSlots: FullDocumentTableSlot[]
   tableNotes: string[]
   fallbackOld: FullDocumentFallbackPart[]
   fallbackNew: FullDocumentFallbackPart[]
+}
+
+export type FullDocumentStreamItem =
+  | { kind: 'page'; page: number; key: string }
+  | { kind: 'stub'; stub: FullDocumentMoveStub }
+  | { kind: 'entry'; entry: FullDocumentEntry; entryIndex: number }
+  | { kind: 'collapsed'; key: string; startIndex: number; endIndex: number; count: number }
+
+export interface FullDocumentStreamOptions {
+  contextSize?: number
+  minCollapseRun?: number
+  changesOnly?: boolean
+  expandedGroupStarts?: ReadonlySet<number>
+  forceVisibleAlignmentIndex?: number | null
 }
 
 function uniqueValidPages(node: CompactNode | null): number[] {
@@ -95,54 +127,6 @@ function uniqueValidPages(node: CompactNode | null): number[] {
     }
   }
   return pages
-}
-
-function computeSourcePagesLabel(
-  row: AlignmentRow,
-  oldNode: CompactNode | null,
-  newNode: CompactNode | null,
-  newNodesById: Map<string, CompactNode>,
-): string {
-  const nodes: CompactNode[] = []
-  if (oldNode) nodes.push(oldNode)
-  if (newNode) nodes.push(newNode)
-  for (const td of row.table_diffs ?? []) {
-    const resolvedId = resolveTableNewNodeId(td, row)
-    const extra = resolvedId ? newNodesById.get(resolvedId) : undefined
-    if (extra && !nodes.includes(extra)) nodes.push(extra)
-  }
-  const pages = [...new Set(nodes.flatMap(uniqueValidPages))]
-  return pages.length ? `Nguồn trang ${pages.join(', ')}` : 'Nguồn trang chưa có'
-}
-
-function buildNodeNotes(
-  row: AlignmentRow,
-  oldNode: CompactNode | null,
-  newNode: CompactNode | null,
-  newNodesById: Map<string, CompactNode>,
-): string[] {
-  const seen = new Set<string>()
-  const notes: string[] = []
-  const push = (msg: string) => {
-    if (!seen.has(msg)) {
-      seen.add(msg)
-      notes.push(msg)
-    }
-  }
-  const nodes: CompactNode[] = []
-  if (oldNode) nodes.push(oldNode)
-  if (newNode) nodes.push(newNode)
-  for (const td of row.table_diffs ?? []) {
-    const resolved = resolveTableNewNode(td, row, newNodesById, newNode)
-    if (resolved && !nodes.includes(resolved)) nodes.push(resolved)
-  }
-  if (nodes.some((n) => !n.raw_offsets_exact || n.source_segments.some((s) => !s.raw_exact))) {
-    push('Tham chiếu theo vùng nguồn')
-  }
-  for (const n of nodes) {
-    for (const w of n.warnings ?? []) push(reasonLabel(w))
-  }
-  return notes
 }
 
 function makeUnalignedRow(node: CompactNode, side: 'old' | 'new'): AlignmentRow {
@@ -175,34 +159,195 @@ function makeUnalignedRow(node: CompactNode, side: 'old' | 'new'): AlignmentRow 
   }
 }
 
-function isMoved(row: AlignmentRow): boolean {
-  return row.category === 'MOVED' || row.category === 'MOVED_AND_MODIFIED' || Boolean(row.change_types?.includes('MOVED'))
+export function isMovedAlignment(row: AlignmentRow): boolean {
+  return (
+    row.category === 'MOVED'
+    || row.category === 'MOVED_AND_MODIFIED'
+    || Boolean(row.change_types?.includes('MOVED'))
+  )
+}
+
+function singleLinePreview(text: string, maxChars = 140): string {
+  const normalized = text.replace(/\s+/gu, ' ').trim()
+  if (normalized.length <= maxChars) return normalized
+  return `${normalized.slice(0, maxChars - 1).trimEnd()}…`
 }
 
 function fallbackParts(
   node: CompactNode | null, slots: FullDocumentTableSlot[], side: 'old' | 'new',
 ): FullDocumentFallbackPart[] {
   if (!node) return []
-  const spans = slots.flatMap((slot, tableSlot) => {
-    const span = side === 'old' ? slot.oldSpan : slot.newSpan
-    return span ? [{ span, tableSlot }] : []
-  }).sort((a, b) => a.span.start - b.span.start)
+  if (side === 'old') return [{ text: node.own_text }]
+  const spans = slots.flatMap((slot, tableSlot) =>
+    slot.newSpan && slot.view ? [{ span: slot.newSpan, tableSlot }] : [],
+  ).sort((a, b) => a.span.start - b.span.start)
   if (!spans.length) return [{ text: node.own_text }]
   const offsets = codePointToUtf16Offsets(node.own_text)
   const parts: FullDocumentFallbackPart[] = []
   let cursor = 0
   for (const { span, tableSlot } of spans) {
     if (span.start > cursor) parts.push({ text: node.own_text.slice(offsets[cursor], offsets[span.start]) })
-    if (side === 'new') parts.push({ tableSlot })
+    parts.push({ tableSlot })
     cursor = span.end
   }
   if (cursor < offsets.length - 1) parts.push({ text: node.own_text.slice(offsets[cursor]) })
   return parts
 }
 
+function buildClauseWarnings(
+  row: AlignmentRow,
+  oldNode: CompactNode | null,
+  newNode: CompactNode | null,
+  relations: { warnings?: string[] }[],
+  result: StructuredResult,
+  tableSlots: FullDocumentTableSlot[],
+  tableNotes: string[],
+  missingAlignment: boolean,
+): string[] {
+  const incomplete = isSemanticIncomplete(result)
+  const showReview = !missingAlignment && shouldShowRowReview(row, result)
+  const rawCodes: string[] = []
+  if (!missingAlignment) {
+    if (showReview) {
+      rawCodes.push(...effectiveRowReviewItems(row, result))
+    } else {
+      for (const code of row.warnings ?? []) {
+        if (!(incomplete && !rowHasVisibleChange(row) && code === 'SEMANTIC_ANALYSIS_INCOMPLETE')) {
+          rawCodes.push(code)
+        }
+      }
+    }
+  }
+  for (const rel of relations) {
+    for (const code of rel.warnings ?? []) rawCodes.push(code)
+  }
+  if (missingAlignment) {
+    for (const rel of result.relations ?? []) {
+      const touchesNode = rel.members.some(
+        (m) => (m.side === 'old' && m.node_id === oldNode?.node_id)
+          || (m.side === 'new' && m.node_id === newNode?.node_id),
+      )
+      if (touchesNode) {
+        for (const code of rel.warnings ?? []) rawCodes.push(code)
+      }
+    }
+  }
+  for (const code of oldNode?.warnings ?? []) rawCodes.push(code)
+  for (const code of newNode?.warnings ?? []) rawCodes.push(code)
+
+  const alreadyShownOnClause = new Set<string>(tableNotes)
+  for (const slot of tableSlots) {
+    if (!slot.view) continue
+    if (slot.view.warning) alreadyShownOnClause.add(slot.view.warning)
+    for (const chip of visibleTableHeaderChips(slot.view.chips, row, result, tableSlots.length)) {
+      alreadyShownOnClause.add(chip.label)
+    }
+  }
+
+  const seen = new Set<string>(alreadyShownOnClause)
+  const warnings: string[] = []
+  for (const code of rawCodes) {
+    const label = reasonLabel(code)
+    if (!seen.has(label)) {
+      seen.add(label)
+      warnings.push(label)
+    }
+  }
+  if (!missingAlignment && showReview && warnings.length === 0 && alreadyShownOnClause.size === 0) {
+    warnings.push('Cần kiểm tra thủ công.')
+  }
+  return warnings
+}
+
+function describeOldPosition(
+  oldNode: CompactNode,
+  newNode: CompactNode | null,
+  oldPos: number | null,
+  oldNodes: CompactNode[],
+  oldNodesById: Map<string, CompactNode>,
+  newNodesById: Map<string, CompactNode>,
+): { label: string; fallbackRowNodeId: string | null } {
+  const oldShort = formatNodeShortLabel(oldNode, oldNodesById)
+  const newShort = newNode ? formatNodeShortLabel(newNode, newNodesById) : null
+
+  const oldParent = oldNode.parent_id ? oldNodesById.get(oldNode.parent_id) ?? null : null
+  const parentChanged = Boolean(oldNode.parent_id && oldNode.parent_id !== newNode?.parent_id)
+
+  if (oldShort !== newShort) {
+    return {
+      label: oldShort,
+      fallbackRowNodeId: oldParent?.node_id ?? null,
+    }
+  }
+
+  if (parentChanged && oldParent) {
+    return {
+      label: formatNodeShortLabel(oldParent, oldNodesById),
+      fallbackRowNodeId: oldParent.node_id,
+    }
+  }
+
+  if (oldPos !== null) {
+    for (let step = oldPos - 1; step >= 0; step -= 1) {
+      const prev = oldNodes[step]
+      if (prev && prev.node_id !== oldNode.node_id) {
+        return {
+          label: `sau ${formatNodeShortLabel(prev, oldNodesById)}`,
+          fallbackRowNodeId: prev.node_id,
+        }
+      }
+    }
+    for (let step = oldPos + 1; step < oldNodes.length; step += 1) {
+      const next = oldNodes[step]
+      if (next && next.node_id !== oldNode.node_id) {
+        return {
+          label: `trước ${formatNodeShortLabel(next, oldNodesById)}`,
+          fallbackRowNodeId: next.node_id,
+        }
+      }
+    }
+  }
+
+  return { label: oldShort || 'vị trí cũ', fallbackRowNodeId: null }
+}
+
+function describeNewPosition(
+  newNode: CompactNode,
+  oldNode: CompactNode | null,
+  newPos: number | null,
+  newNodes: CompactNode[],
+  newNodesById: Map<string, CompactNode>,
+  oldNodesById: Map<string, CompactNode>,
+): string {
+  const newShort = formatNodeShortLabel(newNode, newNodesById)
+  const oldShort = oldNode ? formatNodeShortLabel(oldNode, oldNodesById) : null
+  if (newShort !== oldShort) return newShort
+
+  if (newNode.parent_id && newNode.parent_id !== oldNode?.parent_id) {
+    const newParent = newNodesById.get(newNode.parent_id) ?? null
+    if (newParent) return `${newShort} (${formatNodeShortLabel(newParent, newNodesById)})`
+  }
+
+  if (newPos !== null) {
+    if (newPos > 0) {
+      return `${newShort} (sau ${formatNodeShortLabel(newNodes[newPos - 1], newNodesById)})`
+    }
+    if (newNodes.length > 1) {
+      return `${newShort} (trước ${formatNodeShortLabel(newNodes[1], newNodesById)})`
+    }
+  }
+
+  return newShort
+}
+
 export function buildFullDocumentEntries(result: StructuredResult): FullDocumentEntry[] {
   const references = indexClauseReferences(result)
-  const { oldNodes: oldNodesById, newNodes: newNodesById, oldRows: alignmentIndexByOldId } = references
+  const {
+    oldNodes: oldNodesById,
+    newNodes: newNodesById,
+    oldRows: alignmentIndexByOldId,
+    newRows: alignmentIndexByNewId,
+  } = references
   const relationsById = new Map((result.relations ?? []).map((relation) => [relation.relation_id, relation]))
 
   const oldOrder = new Map<string, number>()
@@ -262,7 +407,7 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     const parentId = node.parent_id
     const parent = parentId ? oldSlotById.get(parentId) : undefined
     if (slot?.newPos != null) {
-      if (!isMoved(slot.row)) previousStationary = slot.newPos
+      if (!isMovedAlignment(slot.row)) previousStationary = slot.newPos
       if (parentId && parent?.newNode && slot.newNode?.parent_id === parent.newNode.node_id) {
         previousSibling.set(parentId, subtreeEnd[slot.newPos])
       }
@@ -287,7 +432,7 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     valid: boolean
   }
   const candidates: TableCandidate[] = []
-  const tableMoves = new Map<number, FullDocumentMoveBadge[]>()
+  const outgoingTableMoves = new Map<number, FullDocumentMoveJump[]>()
   for (const slot of rawSlots) {
     const { row, oldNode, newNode, alignmentIndex } = slot
     const tables = row.table_diffs ?? []
@@ -297,12 +442,13 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       const resolvedNew = resolveTableNewNode(table, row, newNodesById, newNode)
       const target = view.movedTo ? view.movedTo.rowIndex ?? -1 : alignmentIndex
       if (view.movedTo) {
-        const links = tableMoves.get(alignmentIndex) ?? []
+        const links = outgoingTableMoves.get(alignmentIndex) ?? []
         links.push({
-          key: `table-to-${i}`, text: view.movedTo.text, shortLabel: view.movedTo.shortLabel,
+          key: `table-to-${i}`,
+          positionLabel: view.movedTo.shortLabel,
           targetRowIndex: view.movedTo.rowIndex,
         })
-        tableMoves.set(alignmentIndex, links)
+        outgoingTableMoves.set(alignmentIndex, links)
       }
       const canProject = Boolean(oldNode && resolvedNew && target >= 0 && !view.warning
         && validateTableDiffSpans(table, oldNode, resolvedNew, true) === null
@@ -359,99 +505,169 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     }
   }
 
-  const buildMoveBadges = (slot: RawSlot): FullDocumentMoveBadge[] => {
-    const badges: FullDocumentMoveBadge[] = []
-    const seen = new Set<string>()
-    const pushBadge = (b: FullDocumentMoveBadge) => {
-      const sig = `${b.text}::${b.targetRowIndex ?? ''}`
-      if (!seen.has(sig)) {
-        seen.add(sig)
-        badges.push(b)
+  // Compute old-position stubs for paired MOVED / MOVED_AND_MODIFIED alignments
+  const nonMovedStreamIdxByOldId = new Map<string, number>()
+  const subtreeEndStreamIdxByOldId = new Map<string, number>()
+  sortedSlots.forEach((slot, streamIdx) => {
+    if (slot.oldNode && !(slot.newNode && isMovedAlignment(slot.row))) {
+      nonMovedStreamIdxByOldId.set(slot.oldNode.node_id, streamIdx)
+    }
+  })
+  // Track last streamIdx belonging to each stationary old parent's family in sortedSlots
+  for (const [oldId, baseIdx] of nonMovedStreamIdxByOldId) {
+    let endIdx = baseIdx
+    const baseSlot = sortedSlots[baseIdx]
+    const newParentId = baseSlot.newNode?.node_id
+    if (newParentId) {
+      for (let k = baseIdx + 1; k < sortedSlots.length; k += 1) {
+        const cand = sortedSlots[k]
+        if (cand.newNode?.parent_id === newParentId || cand.oldNode?.parent_id === oldId) {
+          endIdx = k
+        } else {
+          break
+        }
+      }
+    }
+    subtreeEndStreamIdxByOldId.set(oldId, endIdx)
+  }
+
+  const stubsBeforeStreamIdx = new Map<number, FullDocumentMoveStub[]>()
+  const stubsAfterStreamIdx = new Map<number, FullDocumentMoveStub[]>()
+  const stubIdByAlignmentIndex = new Map<number, string>()
+
+  if (sortedSlots.length > 0) {
+    let lastNonMovedOldNode: CompactNode | null = null
+    for (const oldNode of oldNodes) {
+      const slot = oldSlotById.get(oldNode.node_id)
+      if (!slot) continue
+      const pairedMoved = Boolean(slot.oldNode && slot.newNode && isMovedAlignment(slot.row) && slot.alignmentIndex >= 0)
+      if (!pairedMoved) {
+        if (nonMovedStreamIdxByOldId.has(oldNode.node_id)) {
+          lastNonMovedOldNode = oldNode
+        }
+        continue
+      }
+
+      const stubId = `full-move-stub-${slot.alignmentIndex}`
+      stubIdByAlignmentIndex.set(slot.alignmentIndex, stubId)
+      const destinationLabel = describeNewPosition(
+        slot.newNode!,
+        slot.oldNode,
+        slot.newPos,
+        newNodes,
+        newNodesById,
+        oldNodesById,
+      )
+      const stub: FullDocumentMoveStub = {
+        id: stubId,
+        key: `stub-${slot.alignmentIndex}`,
+        targetAlignmentIndex: slot.alignmentIndex,
+        previewText: singleLinePreview(oldNode.own_text),
+        destinationLabel,
+      }
+
+      if (lastNonMovedOldNode) {
+        const prevIdx = nonMovedStreamIdxByOldId.get(lastNonMovedOldNode.node_id)!
+        let attachIdx = prevIdx
+        if (oldNode.parent_id === lastNonMovedOldNode.node_id) {
+          attachIdx = prevIdx
+        } else if (oldNode.parent_id !== null && oldNode.parent_id === lastNonMovedOldNode.parent_id) {
+          attachIdx = prevIdx
+        } else {
+          const ancestorOldId = lastNonMovedOldNode.parent_id ?? lastNonMovedOldNode.node_id
+          attachIdx = Math.max(prevIdx, subtreeEndStreamIdxByOldId.get(ancestorOldId) ?? prevIdx)
+        }
+        const list = stubsAfterStreamIdx.get(attachIdx) ?? []
+        list.push(stub)
+        stubsAfterStreamIdx.set(attachIdx, list)
+      } else {
+        const list = stubsBeforeStreamIdx.get(0) ?? []
+        list.push(stub)
+        stubsBeforeStreamIdx.set(0, list)
+      }
+    }
+  }
+
+  const buildMoveLinks = (slot: RawSlot): {
+    fromLinks: FullDocumentMoveJump[]
+    toLinks: FullDocumentMoveJump[]
+  } => {
+    const fromLinks: FullDocumentMoveJump[] = []
+    const toLinks: FullDocumentMoveJump[] = []
+    const seenFrom = new Set<string>()
+    const seenTo = new Set<string>()
+
+    const pushFrom = (item: FullDocumentMoveJump) => {
+      const sig = `${item.positionLabel}::${item.targetRowIndex ?? ''}::${item.stubId ?? ''}`
+      if (!seenFrom.has(sig)) {
+        seenFrom.add(sig)
+        fromLinks.push(item)
+      }
+    }
+    const pushTo = (item: FullDocumentMoveJump) => {
+      const sig = `${item.positionLabel}::${item.targetRowIndex ?? ''}`
+      if (!seenTo.has(sig)) {
+        seenTo.add(sig)
+        toLinks.push(item)
       }
     }
 
-    for (const m of movedTextItemsForRow(slot.row, result, references)) {
-      pushBadge({
-        key: m.key,
-        text: m.text,
-        shortLabel: m.shortLabel,
-        targetRowIndex: m.targetRowIndex,
-      })
+    for (const link of slot.row.moved_text ?? []) {
+      if (slot.row.old_node_id !== null && link.from_node_id === slot.row.old_node_id) {
+        const targetNode = newNodesById.get(link.to_node_id) ?? null
+        const positionLabel = targetNode ? formatNodeShortLabel(targetNode, newNodesById) : 'mục đích'
+        const targetRowIndex = alignmentIndexByNewId.get(link.to_node_id) ?? null
+        pushTo({
+          key: `move-to-${link.to_node_id}`,
+          positionLabel,
+          targetRowIndex,
+        })
+      }
+      if (slot.row.new_node_id !== null && link.to_node_id === slot.row.new_node_id) {
+        const sourceNode = oldNodesById.get(link.from_node_id) ?? null
+        const positionLabel = sourceNode ? formatNodeShortLabel(sourceNode, oldNodesById) : 'mục nguồn'
+        const targetRowIndex = alignmentIndexByOldId.get(link.from_node_id) ?? null
+        pushFrom({
+          key: `move-from-${link.from_node_id}`,
+          positionLabel,
+          targetRowIndex,
+        })
+      }
     }
+
     for (const tm of references.incomingTables.get(slot.row.new_node_id ?? '') ?? []) {
-      pushBadge({
-        key: tm.key,
-        text: tm.text,
-        shortLabel: tm.shortLabel,
+      pushFrom({
+        key: `tbl-from-${tm.key}`,
+        positionLabel: tm.shortLabel,
         targetRowIndex: tm.targetRowIndex,
       })
     }
 
-    for (const link of tableMoves.get(slot.alignmentIndex) ?? []) pushBadge(link)
-
-    if (isMoved(slot.row) && badges.length === 0 && slot.oldNode) {
-      // Derive jump link to old parent article or previous old-document neighbor
-      let refOldNode: CompactNode | null = null
-      let refRowIndex: number | null = null
-      let relationPhrase = 'Đã chuyển từ'
-
-      if (slot.oldNode.parent_id && slot.oldNode.parent_id !== slot.newNode?.parent_id) {
-        const oldParent = oldNodesById.get(slot.oldNode.parent_id) ?? null
-        const pIdx = alignmentIndexByOldId.get(slot.oldNode.parent_id)
-        if (oldParent && pIdx !== undefined && pIdx !== slot.alignmentIndex) {
-          refOldNode = oldParent
-          refRowIndex = pIdx
-          relationPhrase = 'Đã chuyển từ'
-        }
-      }
-
-      if (!refOldNode && slot.oldPos !== null) {
-        for (let step = slot.oldPos - 1; step >= 0; step -= 1) {
-          const cand = result.old_document.nodes[step]
-          const cIdx = cand ? alignmentIndexByOldId.get(cand.node_id) : undefined
-          if (cand && cIdx !== undefined && cIdx !== slot.alignmentIndex) {
-            refOldNode = cand
-            refRowIndex = cIdx
-            relationPhrase = 'Đã chuyển vị trí (trước đây sau'
-            break
-          }
-        }
-        if (!refOldNode) {
-          for (let step = slot.oldPos + 1; step < result.old_document.nodes.length; step += 1) {
-            const cand = result.old_document.nodes[step]
-            const cIdx = cand ? alignmentIndexByOldId.get(cand.node_id) : undefined
-            if (cand && cIdx !== undefined && cIdx !== slot.alignmentIndex) {
-              refOldNode = cand
-              refRowIndex = cIdx
-              relationPhrase = 'Đã chuyển vị trí (trước đây trước'
-              break
-            }
-          }
-        }
-      }
-
-      if (refOldNode) {
-        const shortLabel = formatNodeShortLabel(refOldNode, oldNodesById)
-        const text = relationPhrase.includes('(')
-          ? `${relationPhrase} ${shortLabel})`
-          : `${relationPhrase} ${shortLabel}`
-        pushBadge({
-          key: `moved-ctx-${slot.alignmentIndex}`,
-          text,
-          shortLabel,
-          targetRowIndex: refRowIndex,
-        })
-      } else {
-        pushBadge({
-          key: `moved-plain-${slot.alignmentIndex}`,
-          text: 'Đã chuyển vị trí trong tài liệu',
-          shortLabel: null,
-          targetRowIndex: null,
-        })
-      }
+    for (const link of outgoingTableMoves.get(slot.alignmentIndex) ?? []) {
+      pushTo(link)
     }
 
-    return badges
+    if (isMovedAlignment(slot.row) && fromLinks.length === 0 && slot.oldNode) {
+      const { label, fallbackRowNodeId } = describeOldPosition(
+        slot.oldNode,
+        slot.newNode,
+        slot.oldPos,
+        oldNodes,
+        oldNodesById,
+        newNodesById,
+      )
+      const fallbackRowIndex = fallbackRowNodeId
+        ? (alignmentIndexByOldId.get(fallbackRowNodeId) ?? null)
+        : null
+      pushFrom({
+        key: `moved-paired-${slot.alignmentIndex}`,
+        positionLabel: label,
+        targetRowIndex: fallbackRowIndex !== slot.alignmentIndex ? fallbackRowIndex : null,
+        stubId: stubIdByAlignmentIndex.get(slot.alignmentIndex),
+      })
+    }
+
+    return { fromLinks, toLinks }
   }
 
   // Determine whether new-document pages exist; if all clauses are deleted, track old-document pages
@@ -468,17 +684,8 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       ? { status: 'unavailable', reason: `${UNALIGNED_CLAUSE_LABEL} cho mục này. Cần kiểm tra thủ công.` }
       : tableNotes.length ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
       : buildInlineTextDiff(row, oldNode, newNode, relations, tableSlots)
-    const showReview = missingAlignment || shouldShowRowReview(row, result)
-    const rawReview = showReview ? effectiveRowReviewItems(row, result) : []
-    const tableHasColAmbig = (row.table_diffs ?? []).some((td) =>
-      (td.warnings ?? []).includes('COLUMN_ALIGNMENT_AMBIGUOUS'),
-    )
-    const filteredReview = tableHasColAmbig && rawReview.length > 1
-      ? rawReview.filter((c) => c !== 'COLUMN_ALIGNMENT_AMBIGUOUS')
-      : rawReview
 
     const flowPages = hasAnyNewPages ? uniqueValidPages(newNode) : uniqueValidPages(oldNode)
-    const oldPages = uniqueValidPages(oldNode)
     const pagesBefore: number[] = []
     const pagesAfter: number[] = []
 
@@ -497,15 +704,89 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       }
     }
 
-    let oldPagesNote: string | null = null
-    if ((!newNode && oldPages.length > 0 && hasAnyNewPages)
-      || (newNode && oldPages.length > 1 && oldPages.join(',') !== flowPages.join(','))) {
-      oldPagesNote = `Bản cũ · Trang ${oldPages.join(', ')}`
-    }
-
     const heading = row.old_node_id || row.new_node_id
       ? treeNodeLabels(row, alignmentIndex >= 0 ? alignmentIndex : streamIdx, oldNode, newNode).heading
       : nodeTypeLabel(row.node_type)
+
+    const { fromLinks, toLinks } = buildMoveLinks(slot)
+    const moveStubsBefore = stubsBeforeStreamIdx.get(streamIdx) ?? []
+    const moveStubsAfter = stubsAfterStreamIdx.get(streamIdx) ?? []
+
+    const allTextSegmentsExactMoved =
+      textDiff.status === 'ready'
+      && textDiff.segments.some((seg) => seg.tableSlot === undefined && seg.relationMark === 'move')
+      && textDiff.segments.every(
+        (seg) =>
+          seg.tableSlot !== undefined
+          || seg.relationMark === 'move'
+          || !(seg.newText ?? seg.oldText ?? seg.text ?? '').trim(),
+      )
+    const isTableOnlyMoveSource =
+      oldNode !== null
+      && newNode === null
+      && toLinks.length > 0
+      && tableSlots.length > 0
+      && textDiff.status === 'ready'
+      && textDiff.segments.every((seg) => seg.tableSlot !== undefined || !(seg.oldText ?? '').trim())
+    const isMoveSourceStub =
+      (oldNode !== null && newNode === null && allTextSegmentsExactMoved)
+      || isTableOnlyMoveSource
+    const isTableOnlyMovedDestination =
+      oldNode === null
+      && newNode !== null
+      && (references.incomingTables.get(row.new_node_id ?? '')?.length ?? 0) > 0
+      && textDiff.status === 'ready'
+      && textDiff.segments.every((seg) => seg.tableSlot !== undefined)
+    const isMovedBlock =
+      !isMoveSourceStub
+      && (
+        isMovedAlignment(row)
+        || (oldNode === null && newNode !== null && allTextSegmentsExactMoved)
+        || isTableOnlyMovedDestination
+      )
+    const clauseWarnings = buildClauseWarnings(
+      row,
+      oldNode,
+      newNode,
+      relations,
+      result,
+      tableSlots,
+      tableNotes,
+      missingAlignment,
+    )
+    const hasChange =
+      rowHasVisibleChange(row)
+      || Boolean(row.table_diffs?.length)
+      || isMovedBlock
+      || isMoveSourceStub
+      || fromLinks.length > 0
+      || toLinks.length > 0
+
+    let gutterMark: FullDocumentGutterMark = ''
+    if (missingAlignment) {
+      gutterMark = '?'
+    } else if (isMovedBlock || isMoveSourceStub) {
+      gutterMark = '↔'
+    } else if (row.category === 'DELETED') {
+      gutterMark = '-'
+    } else if (row.category === 'ADDED') {
+      gutterMark = '+'
+    } else if (hasChange) {
+      gutterMark = '~'
+    }
+
+    const collapsible =
+      !missingAlignment
+      && row.category === 'UNCHANGED'
+      && !hasChange
+      && clauseWarnings.length === 0
+      && !isMovedBlock
+      && !isMoveSourceStub
+      && moveStubsBefore.length === 0
+      && moveStubsAfter.length === 0
+      && oldNode !== null
+      && newNode !== null
+      && oldNode.own_text === newNode.own_text
 
     return {
       key: alignmentIndex >= 0
@@ -518,16 +799,19 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       heading,
       missingAlignment,
       isArticle: row.node_type === 'ARTICLE',
-      hasChange: rowHasVisibleChange(row) || Boolean(row.table_diffs?.length),
-      showReview,
-      reviewItems: filteredReview.map(reasonLabel),
-      nodeNotes: buildNodeNotes(row, oldNode, newNode, newNodesById),
+      hasChange,
+      gutterMark,
+      isMovedBlock,
+      isMoveSourceStub,
+      clauseWarnings,
+      moveFromLinks: fromLinks,
+      moveToLinks: toLinks,
+      moveStubsBefore,
+      moveStubsAfter,
+      collapsible,
       pagesBefore,
       pagesAfter,
       spanningPages: flowPages,
-      oldPagesNote,
-      sourcePagesLabel: computeSourcePagesLabel(row, oldNode, newNode, newNodesById),
-      moveBadges: buildMoveBadges(slot),
       textDiff,
       tableSlots,
       tableNotes,
@@ -537,4 +821,104 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
   })
 
   return entries
+}
+
+export function groupFullDocumentStream(
+  entries: FullDocumentEntry[],
+  options?: FullDocumentStreamOptions,
+): FullDocumentStreamItem[] {
+  const contextSize = options?.contextSize ?? 2
+  const minCollapseRun = options?.minCollapseRun ?? 2
+  const changesOnly = options?.changesOnly ?? false
+  const expandedGroupStarts = options?.expandedGroupStarts
+  const forceVisibleIdx = options?.forceVisibleAlignmentIndex ?? null
+
+  if (entries.length === 0) return []
+
+  const items: FullDocumentStreamItem[] = []
+  let currentPage: number | null = null
+
+  const emitEntryWithPages = (entry: FullDocumentEntry, entryIndex: number) => {
+    const pages = entry.spanningPages
+    if (pages.length > 0 && pages[0] !== currentPage) {
+      items.push({ kind: 'page', page: pages[0], key: `p-before-${entry.key}-${pages[0]}` })
+      currentPage = pages[0]
+    }
+    for (const stub of entry.moveStubsBefore) {
+      items.push({ kind: 'stub', stub })
+    }
+    items.push({ kind: 'entry', entry, entryIndex })
+    for (const stub of entry.moveStubsAfter) {
+      items.push({ kind: 'stub', stub })
+    }
+    for (let pIdx = 1; pIdx < pages.length; pIdx += 1) {
+      const nextP = pages[pIdx]
+      if (nextP !== currentPage) {
+        items.push({ kind: 'page', page: nextP, key: `p-after-${entry.key}-${nextP}` })
+        currentPage = nextP
+      }
+    }
+  }
+
+  if (changesOnly) {
+    entries.forEach((entry, idx) => {
+      if (!entry.collapsible) {
+        emitEntryWithPages(entry, idx)
+      }
+    })
+    return items
+  }
+
+  const hasAnyAnchor = entries.some((entry) => !entry.collapsible)
+  if (!hasAnyAnchor) {
+    entries.forEach((entry, idx) => emitEntryWithPages(entry, idx))
+    return items
+  }
+
+  const keepVisible = new Array<boolean>(entries.length).fill(false)
+  entries.forEach((entry, idx) => {
+    if (!entry.collapsible) {
+      const low = Math.max(0, idx - contextSize)
+      const high = Math.min(entries.length - 1, idx + contextSize)
+      for (let k = low; k <= high; k += 1) {
+        keepVisible[k] = true
+      }
+    }
+  })
+
+  let cursor = 0
+  while (cursor < entries.length) {
+    if (keepVisible[cursor]) {
+      emitEntryWithPages(entries[cursor], cursor)
+      cursor += 1
+      continue
+    }
+
+    let runEnd = cursor + 1
+    while (runEnd < entries.length && !keepVisible[runEnd]) {
+      runEnd += 1
+    }
+    const runCount = runEnd - cursor
+    const containsForced =
+      forceVisibleIdx !== null
+      && entries.slice(cursor, runEnd).some((e) => e.alignmentIndex === forceVisibleIdx)
+    const isExpanded = Boolean(expandedGroupStarts?.has(cursor)) || containsForced
+
+    if (runCount < minCollapseRun || isExpanded) {
+      for (let k = cursor; k < runEnd; k += 1) {
+        emitEntryWithPages(entries[k], k)
+      }
+    } else {
+      items.push({
+        kind: 'collapsed',
+        key: `collapse-${cursor}`,
+        startIndex: cursor,
+        endIndex: runEnd,
+        count: runCount,
+      })
+    }
+    cursor = runEnd
+  }
+
+  return items
 }

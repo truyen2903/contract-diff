@@ -384,7 +384,8 @@ describe('Item 2: TableDiffResult.new_node_id cross-node table resolution vs int
     expect(table.textContent).not.toContain('SAI_NODE')
     expect(table.textContent).not.toContain('999')
 
-    // Provenance in AnalysisPanel includes page 4 from n0004
+    // Provenance in AnalysisPanel includes page 4 from n0004 (Song song view)
+    await user.click(screen.getByRole('button', { name: 'Song song' }))
     expect(screen.getByText('Nguồn trang 1, 4')).toBeInTheDocument()
 
     // Plain note naming destination article + working jump action
@@ -614,6 +615,8 @@ describe('Item 4: moved_text links & TEXT_MOVED_ELSEWHERE vs absence', () => {
     const tree = screen.getByRole('tree', { name: 'Cây điều khoản' })
     expect(within(tree).getByLabelText('Đã xóa')).toHaveAttribute('data-category', 'DELETED')
     expect(within(tree).getByLabelText('Đã sửa')).toHaveAttribute('data-category', 'MODIFIED')
+    expect(screen.getByRole('button', { name: 'chuyển đến Điều 5, khoản 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Song song' }))
 
     expect(screen.getByText('Đã chuyển sang Điều 5, khoản 1')).toBeInTheDocument()
     expect(screen.getAllByText('Nội dung chuyển sang vị trí khác trong tài liệu').length).toBeGreaterThan(0)

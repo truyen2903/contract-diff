@@ -5,9 +5,10 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { AnalysisPanel } from './components/AnalysisPanel'
 import { FullDocumentView } from './components/FullDocumentView'
 import { TableDiffView } from './components/TableDiffView'
-import { buildFullDocumentEntries, FULL_DOCUMENT_FALLBACK } from './fullDocument'
+import { buildFullDocumentEntries, FULL_DOCUMENT_FALLBACK, groupFullDocumentStream } from './fullDocument'
 import { buildInlineTextDiff } from './inlineDiff'
 import { buildHtmlReport } from './report'
 import { makeResult } from './test/fixtures'
@@ -120,7 +121,9 @@ function extractClauseSideText(clauseEl: Element, side: 'old' | 'new'): string {
   const textBox = clauseEl.querySelector(':scope > .full-clause-text')
   if (!textBox) return ''
   const clone = textBox.cloneNode(true) as HTMLElement
-  const drop = side === 'old' ? 'ins, .inline-tag, .inline-arrow' : 'del, .inline-tag, .inline-arrow'
+  const drop = side === 'old'
+    ? 'ins, .inline-tag, .inline-arrow, .sr-only, .doc-move-symbol'
+    : 'del, .inline-tag, .inline-arrow, .sr-only, .doc-move-symbol'
   for (const el of clone.querySelectorAll(drop)) {
     el.remove()
   }
@@ -139,6 +142,9 @@ function assertFullDocumentCompletenessAndOrder(result: StructuredResult) {
     />,
   )
   try {
+    for (const btn of Array.from(container.querySelectorAll<HTMLButtonElement>('.doc-collapsed-btn'))) {
+      fireEvent.click(btn)
+    }
     const clauseEls = Array.from(container.querySelectorAll('article.full-clause'))
     expect(clauseEls).toHaveLength(entries.length)
 
@@ -200,7 +206,7 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
 
     const modeGroup = screen.getByRole('group', { name: 'Chế độ hiển thị' })
     const buttons = within(modeGroup).getAllByRole('button')
-    expect(buttons.map((b) => b.textContent)).toEqual(['Song song', 'Gộp', 'Toàn văn'])
+    expect(buttons.map((b) => b.textContent)).toEqual(['Song song', 'Gộp', 'Toàn văn', 'Overlay'])
     expect(buttons[2]).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.full-document-view')).not.toBeNull()
 
@@ -293,8 +299,8 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
     )
     const pageSeps = Array.from(container.querySelectorAll('.doc-page-separator'), (el) => el.textContent)
     expect(pageSeps).toEqual(['Trang 1', 'Trang 2', 'Trang 3'])
-    expect(screen.getByText('Đã chuyển từ Điều 1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Đi tới Điều 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'chuyển từ Điều 1, khoản 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'chuyển đến Điều 2, khoản 2' })).toBeInTheDocument()
     unmount()
 
     // Fixture 2: Clause where inline marks cannot be built (missing word_changes on modified prose)
@@ -400,11 +406,6 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
     // Initially highlights first changed row (alignmentIndex 1 = c-del)
     expect(container.querySelector('#full-clause-1')).toHaveClass('is-selected')
 
-    // Compact review pill on non-selected row 3 (c-mod) expands inline review reasons on click
-    const reviewPill = screen.getByRole('button', { name: /Thay đổi tỷ lệ phần trăm trọng yếu/ })
-    await user.click(reviewPill)
-    expect(within(container.querySelector('#full-clause-3') as HTMLElement).getByText('Thay đổi tỷ lệ phần trăm trọng yếu')).toBeInTheDocument()
-
     // Clicking "Sau" scrolls to next changed clause (index 3) and highlights it
     scrollSpy.mockClear()
     await user.click(screen.getByRole('button', { name: /Thay đổi sau/ }))
@@ -415,8 +416,8 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
     await user.keyboard('j')
     expect(container.querySelector('#full-clause-4')).toHaveClass('is-selected')
 
-    // Jump link from c-dest ("Đi tới Điều 1, khoản 1") scrolls back to index 1
-    await user.click(screen.getByRole('button', { name: 'Đi tới Điều 1, khoản 1' }))
+    // Jump link from c-dest ("chuyển từ Điều 1, khoản 1") scrolls back to index 1
+    await user.click(screen.getByRole('button', { name: 'chuyển từ Điều 1, khoản 1' }))
     expect(container.querySelector('#full-clause-1')).toHaveClass('is-selected')
     expect(screen.getAllByRole('treeitem')[1]).toHaveAttribute('aria-selected', 'true')
 
@@ -456,7 +457,8 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
     expect(container.querySelector('#full-clause-3')).toHaveClass('is-selected')
   })
 
-  it('uses content-visibility for 50+ page / 200+ clause documents without hiding text from search or HTML export', () => {
+  it('uses content-visibility for 50+ page / 200+ clause documents without hiding text from search or HTML export', async () => {
+    const user = userEvent.setup()
     expect(cssSource).toMatch(/\.full-clause\s*\{[\s\S]*?content-visibility:\s*auto/)
     expect(cssSource).toContain('overflow-x: clip')
 
@@ -502,6 +504,11 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
         onJumpToRow={() => {}}
       />,
     )
+
+    expect(screen.getByRole('button', { name: '… 100 đoạn không đổi' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '… 99 đoạn không đổi' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '… 100 đoạn không đổi' }))
+    await user.click(screen.getByRole('button', { name: '… 99 đoạn không đổi' }))
 
     expect(container.querySelectorAll('.doc-page-separator')).toHaveLength(53)
     expect(screen.getByText('Trang 53')).toBeInTheDocument()
@@ -791,14 +798,14 @@ it('places a moved table at its destination and leaves a jump at its source', ()
     makeDocAlignment({ old_node_id: null, new_node_id: 'dest', category: 'ADDED' }),
   ])
   const { container } = renderDocument(result)
-  expect(within(container.querySelector('#full-clause-0') as HTMLElement).getByRole('button', { name: /Đi tới/ })).toBeInTheDocument()
+  expect(within(container.querySelector('#full-clause-0') as HTMLElement).getByRole('button', { name: /chuyển đến/ })).toBeInTheDocument()
   expect(within(container.querySelector('#full-clause-1') as HTMLElement).getByRole('table')).toBeInTheDocument()
   expect(screen.getAllByRole('table')).toHaveLength(1)
   expect(container.textContent).not.toContain('A|100')
   expect(container.querySelector('ins, del')).toBeNull()
 })
 
-it('shows pairing and format cues in Toàn văn without asserting ambiguous value changes', () => {
+it('keeps Toàn văn uncluttered by delta pills while preserving pairing and format cues in AnalysisPanel', () => {
   const base = makeResult()
   const node = makeDocNode('n1', 'Điều khoản.')
   const delta = base.alignments[0].entity_deltas[0]
@@ -808,7 +815,12 @@ it('shows pairing and format cues in Toàn văn without asserting ambiguous valu
     { ...delta, pairing_status: 'ADDED' },
     { ...delta, pairing_status: 'DELETED' },
   ] })
-  const { container } = renderDocument(reviewResult([node], [node], [row]))
+  const result = reviewResult([node], [node], [row])
+  const { container: docContainer, unmount } = renderDocument(result)
+  expect(docContainer.querySelector('.full-delta-strip')).toBeNull()
+  unmount()
+
+  const { container } = render(<AnalysisPanel result={result} row={row} />)
   for (const label of ['Cần đối chiếu', 'Kiểm tra giá trị gốc', 'Định dạng', 'Thêm mới', 'Đã xóa']) {
     expect(screen.getByText(label)).toBeInTheDocument()
   }
@@ -848,23 +860,31 @@ it('places a deleted clause after the surviving siblings in its moved article', 
   expect(buildFullDocumentEntries(result).map((entry) => entry.oldNode?.node_id)).toEqual(['a2', 'c2', 'del', 'a1', 'c1'])
 })
 
-it('keeps both clause controls focused through disclosure toggles and selection', async () => {
-  const node = makeDocNode('n1', 'Điều khoản.', 1, { number_label: '1.2' })
-  const row = makeDocAlignment({ needs_review: true, review_reasons: ['PERCENTAGE_CHANGE_MATERIAL'] })
-  const result = reviewResult([node], [node], [row])
+it('keeps FullDocumentView switch and move controls focused through keyboard toggles and selection', async () => {
+  const oldNode = makeDocNode('n1', '1.2 Điều khoản bảo hành.', 1, { number_label: '1.2' })
+  const newNode = makeDocNode('n1', '2.2 Điều khoản bảo hành.', 1, { number_label: '2.2' })
+  const row = makeDocAlignment({
+    category: 'MOVED_AND_MODIFIED',
+    change_types: ['MOVED', 'RENUMBERED'],
+    label_change: {
+      old_label: '1.2', new_label: '2.2', old_canonical: '1.2', new_canonical: '2.2',
+      old_span: { start: 0, end: 3 }, new_span: { start: 0, end: 3 }, kind: 'RENUMBERED',
+    },
+  })
+  const result = reviewResult([oldNode], [newNode], [row])
   const user = userEvent.setup()
   const { rerender } = renderDocument(result, -1)
-  const pill = screen.getByRole('button', { name: /Thay đổi tỷ lệ phần trăm trọng yếu/ })
-  await user.click(pill)
-  expect(pill).toHaveFocus()
-  expect(pill).toHaveAttribute('aria-expanded', 'true')
+  const onlyChangesSwitch = screen.getByRole('switch', { name: 'Chỉ hiện chỗ thay đổi' })
+  await user.click(onlyChangesSwitch)
+  expect(onlyChangesSwitch).toHaveFocus()
+  expect(onlyChangesSwitch).toHaveAttribute('aria-checked', 'true')
   await user.keyboard('{Enter}')
-  expect(pill).toHaveAttribute('aria-expanded', 'false')
-  const details = screen.getByRole('button', { name: /Chi tiết/ })
-  details.focus()
+  expect(onlyChangesSwitch).toHaveAttribute('aria-checked', 'false')
+  const moveOriginBtn = screen.getByRole('button', { name: /chuyển từ/ })
+  moveOriginBtn.focus()
   rerender(<FullDocumentView result={result} selected={0} onSelectClause={vi.fn()}
     onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />)
-  expect(details).toHaveFocus()
+  expect(moveOriginBtn).toHaveFocus()
   const heading = screen.getByRole('heading', { name: /1.2/ })
   expect(screen.getByRole('article', { name: heading.textContent! })).toContainElement(heading)
 })
@@ -1055,4 +1075,441 @@ it('keeps every table row available within a 150-word Toàn văn screen for a co
   const visibleText: string[] = []
   for (let node = walker.nextNode(); node; node = walker.nextNode()) visibleText.push(node.textContent ?? '')
   expect(visibleText.join(' ').match(/\p{L}[\p{L}\p{M}\p{N}_-]*|\d+/gu)?.length).toBeLessThan(150)
+})
+
+
+describe('Git-diff document redesign: word-level diff, moved stub + target, table cell diff, collapse, and property-style no-text-lost', () => {
+  it('renders thin legend (Xoá / Thêm / Chuyển / Đổi), git gutter signs (- + ~ ↔), and side-by-side red-struck + green modified words', () => {
+    const oldText = '1. Thời hạn thanh toán tạm ứng là 15 ngày lịch kể từ ngày ký.'
+    const newText = '1. Thời hạn thanh toán là 30 ngày làm việc kể từ ngày nghiệm thu.'
+    // "tạm ứng " = [23, 31) deleted at new_anchor 23; "15" = [34, 36) -> "30" = [26, 28);
+    // "lịch" = [42, 46) -> "làm việc" = [34, 42); "ký" = [58, 60) -> "nghiệm thu" = [54, 64)
+    const oldNodes = [
+      makeDocNode('del-1', 'Khoản cũ bị xoá hoàn toàn.', 1),
+      makeDocNode('mod-1', oldText, 1, { number_label: '1' }),
+    ]
+    const newNodes = [
+      makeDocNode('add-1', 'Khoản mới được thêm vào.', 1),
+      makeDocNode('mod-1', newText, 1, { number_label: '1' }),
+    ]
+    const result = reviewResult(oldNodes, newNodes, [
+      makeDocAlignment({ old_node_id: 'del-1', new_node_id: null, category: 'DELETED', change_types: ['DELETED'] }),
+      makeDocAlignment({ old_node_id: null, new_node_id: 'add-1', category: 'ADDED', change_types: ['ADDED'] }),
+      makeDocAlignment({
+        old_node_id: 'mod-1',
+        new_node_id: 'mod-1',
+        category: 'MODIFIED',
+        change_types: ['CONTENT_MODIFIED'],
+        word_changes: [
+          { type: 'delete', old_span: { start: 23, end: 31 }, new_span: null, new_anchor: 23 },
+          { type: 'replace', old_span: { start: 34, end: 36 }, new_span: { start: 26, end: 28 } },
+          { type: 'replace', old_span: { start: 42, end: 46 }, new_span: { start: 34, end: 42 } },
+          { type: 'replace', old_span: { start: 58, end: 60 }, new_span: { start: 54, end: 64 } },
+        ],
+      }),
+    ])
+
+    const { container } = renderDocument(result)
+
+    // Thin legend with exact 4 labels and sign marks
+    const legend = screen.getByLabelText('Chú giải thay đổi')
+    expect(within(legend).getByText('Xoá')).toBeInTheDocument()
+    expect(within(legend).getByText('Thêm')).toBeInTheDocument()
+    expect(within(legend).getByText('Chuyển')).toBeInTheDocument()
+    expect(within(legend).getByText('Đổi')).toBeInTheDocument()
+
+    // Gutter markers (-, +, ~)
+    expect(container.querySelector('#full-clause-0 .doc-gutter')?.textContent).toBe('-')
+    expect(container.querySelector('#full-clause-1 .doc-gutter')?.textContent).toBe('+')
+    expect(container.querySelector('#full-clause-2 .doc-gutter')?.textContent).toBe('~')
+
+    // Modified paragraph: removed words red struck (<del>), added words green (<ins>) side by side, zero ~ or → clutter
+    const modClause = container.querySelector('#full-clause-2') as HTMLElement
+    expect(modClause.querySelector('.inline-tag, .inline-arrow')).toBeNull()
+    const pairs = Array.from(modClause.querySelectorAll('.doc-diff-pair'))
+    expect(pairs).toHaveLength(3)
+    expect(pairs.map((p) => [p.querySelector('del')?.textContent, p.querySelector('ins')?.textContent])).toEqual([
+      ['15', '30'],
+      ['lịch', 'làm việc'],
+      ['ký', 'nghiệm thu'],
+    ])
+    for (const pair of pairs) {
+      const delEl = pair.querySelector('del.doc-diff-del')!
+      const insEl = pair.querySelector('ins.doc-diff-ins')!
+      expect(Boolean(delEl.compareDocumentPosition(insEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    }
+    expect(extractClauseSideText(modClause, 'old')).toBe(oldText)
+    expect(extractClauseSideText(modClause, 'new')).toBe(newText)
+  })
+
+  it('renders moved stub at old place ("chuyển đến ...") and yellow target once at new place ("chuyển từ ...") with bidirectional jumps', async () => {
+    const user = userEvent.setup()
+    const scrollSpy = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollSpy })
+    const onJumpToRow = vi.fn()
+
+    const movedSentence = 'Bên B bảo hành miễn phí 24 tháng tại công trường.'
+    const oldNodes = [
+      makeDocNode('a1', 'Điều 1. Nghĩa vụ chung', 1, { node_type: 'ARTICLE', number_label: 'Điều 1' }),
+      makeDocNode('c-mov', `1. ${movedSentence}`, 1, { parent_id: 'a1', number_label: '1' }),
+      makeDocNode('c1-2', '2. Bên B bàn giao hồ sơ hoàn công.', 1, { parent_id: 'a1', number_label: '2' }),
+      makeDocNode('a2', 'Điều 2. Bảo hành và bảo trì', 2, { node_type: 'ARTICLE', number_label: 'Điều 2' }),
+      makeDocNode('c2-1', '1. Thời gian phản hồi sự cố tối đa 4 giờ.', 2, { parent_id: 'a2', number_label: '1' }),
+    ]
+    const newNodes = [
+      makeDocNode('a1', 'Điều 1. Nghĩa vụ chung', 1, { node_type: 'ARTICLE', number_label: 'Điều 1' }),
+      makeDocNode('c1-2', '1. Bên B bàn giao hồ sơ hoàn công.', 1, { parent_id: 'a1', number_label: '1' }),
+      makeDocNode('a2', 'Điều 2. Bảo hành và bảo trì', 2, { node_type: 'ARTICLE', number_label: 'Điều 2' }),
+      makeDocNode('c2-1', '1. Thời gian phản hồi sự cố tối đa 4 giờ.', 2, { parent_id: 'a2', number_label: '1' }),
+      makeDocNode('c-mov', `2. ${movedSentence}`, 2, { parent_id: 'a2', number_label: '2' }),
+    ]
+    const result = reviewResult(oldNodes, newNodes, [
+      makeDocAlignment({ old_node_id: 'a1', new_node_id: 'a1', node_type: 'ARTICLE' }),
+      makeDocAlignment({
+        old_node_id: 'c1-2',
+        new_node_id: 'c1-2',
+        category: 'RENUMBERED',
+        change_types: ['RENUMBERED'],
+        label_change: { old_label: '2', new_label: '1', old_canonical: '2', new_canonical: '1', old_span: { start: 0, end: 1 }, new_span: { start: 0, end: 1 }, kind: 'RENUMBERED' },
+      }),
+      makeDocAlignment({ old_node_id: 'a2', new_node_id: 'a2', node_type: 'ARTICLE' }),
+      makeDocAlignment({ old_node_id: 'c2-1', new_node_id: 'c2-1' }),
+      makeDocAlignment({
+        old_node_id: 'c-mov',
+        new_node_id: 'c-mov',
+        category: 'MOVED_AND_MODIFIED',
+        change_types: ['MOVED', 'RENUMBERED'],
+        parent_status: 'CHANGED',
+        parent_changed: true,
+        label_change: { old_label: '1', new_label: '2', old_canonical: '1', new_canonical: '2', old_span: { start: 0, end: 1 }, new_span: { start: 0, end: 1 }, kind: 'RENUMBERED' },
+      }),
+    ])
+
+    const { container } = render(
+      <FullDocumentView
+        result={result}
+        selected={0}
+        onSelectClause={vi.fn()}
+        onScrollActiveClause={vi.fn()}
+        onJumpToRow={onJumpToRow}
+      />,
+    )
+
+    // 1. Only ONE full article.full-clause for c-mov, located at its NEW place (end of Điều 2)
+    const movTarget = container.querySelector('#full-clause-4') as HTMLElement
+    expect(movTarget).toHaveClass('is-moved')
+    expect(movTarget.querySelector('.doc-gutter')?.textContent).toBe('↔')
+    const fromBtn = within(movTarget).getByRole('button', { name: 'chuyển từ Điều 1, khoản 1' })
+    expect(fromBtn).toBeInTheDocument()
+
+    // 2. At OLD place (inside Điều 1, between a1 and c1-2), a faint yellow 1-line stub points to Điều 2, khoản 2
+    const stubEl = container.querySelector('#full-move-stub-4') as HTMLElement
+    expect(stubEl).not.toBeNull()
+    expect(stubEl.querySelector('.doc-gutter')?.textContent).toBe('↔')
+    expect(stubEl.querySelector('.doc-move-stub-preview')?.textContent).toContain(movedSentence)
+    const a1El = container.querySelector('#full-clause-0')!
+    const c12El = container.querySelector('#full-clause-1')!
+    expect(Boolean(a1El.compareDocumentPosition(stubEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(Boolean(stubEl.compareDocumentPosition(c12El) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+
+    // 3. Clicking stub's "chuyển đến Điều 2, khoản 2" jumps to target row 4
+    const toBtn = within(stubEl).getByRole('button', { name: 'chuyển đến Điều 2, khoản 2' })
+    scrollSpy.mockClear()
+    await user.click(toBtn)
+    expect(onJumpToRow).toHaveBeenCalledWith(4)
+    expect(scrollSpy).toHaveBeenCalled()
+
+    // 4. Clicking target's "chuyển từ Điều 1, khoản 1" scrolls back to stub and focuses stub's jump button
+    scrollSpy.mockClear()
+    await user.click(fromBtn)
+    expect(scrollSpy).toHaveBeenCalled()
+    expect(toBtn).toHaveFocus()
+  })
+
+  it('renders one merged table in Toàn văn with red-struck + green cells, green added row, red deleted row, and yellow moved row', () => {
+    const oldLines = ['Hạng mục|Đơn giá', 'Cáp đồng|100', 'Ống thép|80', 'Tủ điện|500']
+    const newLines = ['Hạng mục|Đơn giá', 'Tủ điện|500', 'Cáp đồng|125', 'Đầu cốt|30']
+    const oldNode = reviewGridNode('tbl-1', oldLines, 'Biểu giá:\n')
+    const newNode = reviewGridNode('tbl-1', newLines, 'Biểu giá:\n')
+    const oldRows = oldNode.table_grids![0].rows
+    const newRows = newNode.table_grids![0].rows
+
+    const tableDiff: TableDiffResult = {
+      table_index: 0,
+      table_status: 'COMPLETE',
+      has_header: true,
+      key_columns: [0],
+      columns: [
+        { old_col: 0, new_col: 0, old_header: 'Hạng mục', new_header: 'Hạng mục', status: 'MATCHED' },
+        { old_col: 1, new_col: 1, old_header: 'Đơn giá', new_header: 'Đơn giá', status: 'MATCHED' },
+      ],
+      rows: [
+        {
+          row_key: 'Tủ điện',
+          old_row_index: 3,
+          new_row_index: 1,
+          old_row_span: oldRows[3].span,
+          new_row_span: newRows[1].span,
+          status: 'MOVED',
+          review_priority: 'LOW',
+          warnings: [],
+          needs_review: false,
+          cell_diffs: [],
+        },
+        {
+          row_key: 'Cáp đồng',
+          old_row_index: 1,
+          new_row_index: 2,
+          old_row_span: oldRows[1].span,
+          new_row_span: newRows[2].span,
+          status: 'MODIFIED',
+          review_priority: 'HIGH',
+          warnings: [],
+          needs_review: false,
+          cell_diffs: [{
+            col_index_old: 1,
+            col_index_new: 1,
+            column_header: 'Đơn giá',
+            old_span: oldRows[1].cells[1].span,
+            new_span: newRows[2].cells[1].span,
+            word_changes: [],
+            entity_deltas: [],
+            review_priority: 'HIGH',
+            warnings: [],
+            needs_review: false,
+          }],
+        },
+        {
+          row_key: 'Ống thép',
+          old_row_index: 2,
+          new_row_index: null,
+          old_row_span: oldRows[2].span,
+          new_row_span: null,
+          status: 'DELETED',
+          review_priority: 'MEDIUM',
+          warnings: [],
+          needs_review: false,
+          cell_diffs: [],
+        },
+        {
+          row_key: 'Đầu cốt',
+          old_row_index: null,
+          new_row_index: 3,
+          old_row_span: null,
+          new_row_span: newRows[3].span,
+          status: 'ADDED',
+          review_priority: 'MEDIUM',
+          warnings: [],
+          needs_review: false,
+          cell_diffs: [],
+        },
+      ],
+      review_priority: 'HIGH',
+      warnings: [],
+      needs_review: false,
+    }
+
+    const result = reviewResult([oldNode], [newNode], [
+      makeDocAlignment({ old_node_id: 'tbl-1', new_node_id: 'tbl-1', category: 'MODIFIED', table_diffs: [tableDiff] }),
+    ])
+    const { container } = renderDocument(result)
+
+    // Strictly ONE table, zero summary prose clutter, zero inline arrows inside cells
+    const tables = screen.getAllByRole('table')
+    expect(tables).toHaveLength(1)
+    const tbl = tables[0]
+    expect(container.querySelector('.table-summary-line')).toBeNull()
+    expect(tbl.querySelector('.inline-arrow')).toBeNull()
+
+    // Moved row = yellow (.table-row-moved)
+    expect(within(tbl).getByRole('row', { name: /Tủ điện/ })).toHaveClass('table-row-moved')
+
+    // Modified cell = old struck red (<del>100</del>) + new green (<ins>125</ins>) side by side
+    const modRow = within(tbl).getByRole('row', { name: /Cáp đồng/ })
+    expect(modRow.querySelector('del')?.textContent).toBe('100')
+    expect(modRow.querySelector('ins')?.textContent).toBe('125')
+
+    // Deleted row = whole row red (.table-row-deleted) with <del>
+    const delRow = within(tbl).getByRole('row', { name: /Ống thép/ })
+    expect(delRow).toHaveClass('table-row-deleted')
+    expect(Array.from(delRow.querySelectorAll('del'), (el) => el.textContent)).toEqual(['Ống thép', '80'])
+
+    // Added row = whole row green (.table-row-added) with <ins>
+    const addRow = within(tbl).getByRole('row', { name: /Đầu cốt/ })
+    expect(addRow).toHaveClass('table-row-added')
+    expect(Array.from(addRow.querySelectorAll('ins'), (el) => el.textContent)).toEqual(['Đầu cốt', '30'])
+  })
+
+  it('collapses long unchanged runs to "… N đoạn không đổi" keeping 2 context paragraphs and toggles "Chỉ hiện chỗ thay đổi"', async () => {
+    const user = userEvent.setup()
+    // 12 clauses: index 5 is MODIFIED; 0..4 and 6..11 are UNCHANGED.
+    // Context of 2 around index 5 keeps 3, 4 and 6, 7 visible -> collapses 0..2 (3 đoạn) and 8..11 (4 đoạn)!
+    const oldNodes: CompactNode[] = []
+    const newNodes: CompactNode[] = []
+    const alignments: AlignmentRow[] = []
+    for (let i = 0; i < 12; i += 1) {
+      const id = `ctx-${i}`
+      const oldTxt = `Đoạn văn số ${i} nội dung gốc.`
+      const newTxt = i === 5 ? `Đoạn văn số ${i} nội dung mới.` : oldTxt
+      oldNodes.push(makeDocNode(id, oldTxt, i < 6 ? 1 : 2))
+      newNodes.push(makeDocNode(id, newTxt, i < 6 ? 1 : 2))
+      const off = cpLen(`Đoạn văn số ${i} nội dung `)
+      alignments.push(makeDocAlignment({
+        old_node_id: id,
+        new_node_id: id,
+        category: i === 5 ? 'MODIFIED' : 'UNCHANGED',
+        change_types: i === 5 ? ['CONTENT_MODIFIED'] : [],
+        word_changes: i === 5 ? [{ type: 'replace', old_span: { start: off, end: off + 3 }, new_span: { start: off, end: off + 3 } }] : [],
+      }))
+    }
+    const result = reviewResult(oldNodes, newNodes, alignments)
+    renderDocument(result, 5)
+
+    // Collapsed runs: 0..2 ("… 3 đoạn không đổi") and 8..11 ("… 4 đoạn không đổi")
+    const btn3 = screen.getByRole('button', { name: '… 3 đoạn không đổi' })
+    const btn4 = screen.getByRole('button', { name: '… 4 đoạn không đổi' })
+    expect(btn3).toBeInTheDocument()
+    expect(btn4).toBeInTheDocument()
+
+    // Context paragraphs 3, 4 and 6, 7 are visible; 0, 1, 2 and 8, 9, 10, 11 are collapsed
+    for (const visibleIdx of [3, 4, 6, 7]) {
+      expect(screen.getByText(`Đoạn văn số ${visibleIdx} nội dung gốc.`)).toBeInTheDocument()
+    }
+    for (const hiddenIdx of [0, 2, 8, 11]) {
+      expect(screen.queryByText(`Đoạn văn số ${hiddenIdx} nội dung gốc.`)).toBeNull()
+    }
+
+    // Expanding first collapsed run reveals 0, 1, 2 while keeping 8..11 collapsed
+    await user.click(btn3)
+    for (const expandedIdx of [0, 1, 2]) {
+      expect(screen.getByText(`Đoạn văn số ${expandedIdx} nội dung gốc.`)).toBeInTheDocument()
+    }
+    expect(screen.queryByText('Đoạn văn số 9 nội dung gốc.')).toBeNull()
+
+    // Toggling "Chỉ hiện chỗ thay đổi" hides all unchanged paragraphs and shows only changed index 5
+    const switchBtn = screen.getByRole('switch', { name: 'Chỉ hiện chỗ thay đổi' })
+    await user.click(switchBtn)
+    expect(switchBtn).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByText('Đoạn văn số 3 nội dung gốc.')).toBeNull()
+    expect(screen.queryByText('Đoạn văn số 0 nội dung gốc.')).toBeNull()
+    expect(screen.getByText('gốc')).toBeInTheDocument()
+    expect(screen.getByText('mới')).toBeInTheDocument()
+
+    // Turning switch off restores context + previously expanded run
+    await user.click(switchBtn)
+    expect(screen.getByText('Đoạn văn số 3 nội dung gốc.')).toBeInTheDocument()
+    expect(screen.getByText('Đoạn văn số 0 nội dung gốc.')).toBeInTheDocument()
+  })
+
+  it('property-style: never loses or invents a single old or new character across 25 generated multi-page fixtures', () => {
+    let seed = 0x5eed2026
+    const nextRand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 0x100000000
+    }
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]
+
+    const sampleTokens = ['thanh toán', 'bảo hành', 'nghiệm thu', '📄 điều khoản', 'đo\u0302\u0300ng', '150.000', '30 ngày', '👨‍⚖️ bên A']
+
+    for (let run = 0; run < 25; run += 1) {
+      const count = 6 + Math.floor(nextRand() * 14)
+      const oldNodes: CompactNode[] = []
+      const newNodes: CompactNode[] = []
+      const alignments: AlignmentRow[] = []
+      let page = 1
+
+      // Generate diverse operations including moved pairs, split moves, fallbacks, orphans, deletes, adds, modifies, unchanged runs
+      const pendingNewTail: CompactNode[] = []
+
+      for (let i = 0; i < count; i += 1) {
+        if (i > 0 && nextRand() < 0.28) page += 1
+        const kind = pick(['unchanged', 'unchanged', 'modified', 'deleted', 'added', 'moved', 'fallback', 'orphan-old', 'orphan-new'] as const)
+        const id = `r${run}-n${i}`
+        const w1 = pick(sampleTokens)
+        const w2 = pick(sampleTokens)
+
+        if (kind === 'unchanged') {
+          const text = `${i + 1}. Khoản giữ nguyên ${w1} tại trang ${page}.`
+          oldNodes.push(makeDocNode(id, text, page, { number_label: String(i + 1) }))
+          newNodes.push(makeDocNode(id, text, page, { number_label: String(i + 1) }))
+          alignments.push(makeDocAlignment({ old_node_id: id, new_node_id: id, category: 'UNCHANGED' }))
+        } else if (kind === 'deleted') {
+          const text = `${i + 1}. Khoản bị xoá ${w1} (${w2}).`
+          oldNodes.push(makeDocNode(id, text, page, { number_label: String(i + 1) }))
+          alignments.push(makeDocAlignment({ old_node_id: id, new_node_id: null, category: 'DELETED', change_types: ['DELETED'] }))
+        } else if (kind === 'added') {
+          const text = `${i + 1}. Khoản bổ sung ${w2} mới.`
+          newNodes.push(makeDocNode(id, text, page, { number_label: String(i + 1) }))
+          alignments.push(makeDocAlignment({ old_node_id: null, new_node_id: id, category: 'ADDED', change_types: ['ADDED'] }))
+        } else if (kind === 'modified') {
+          const prefix = `${i + 1}. Mức phí ${w1} là `
+          const oldMid = '100 triệu'
+          const newMid = `250 triệu ${w2}`
+          const suffix = ' theo hợp đồng.'
+          const oldTxt = prefix + oldMid + suffix
+          const newTxt = prefix + newMid + suffix
+          const s = cpLen(prefix)
+          oldNodes.push(makeDocNode(id, oldTxt, page, { number_label: String(i + 1) }))
+          newNodes.push(makeDocNode(id, newTxt, page, { number_label: String(i + 1) }))
+          alignments.push(makeDocAlignment({
+            old_node_id: id,
+            new_node_id: id,
+            category: 'MODIFIED',
+            change_types: ['CONTENT_MODIFIED'],
+            word_changes: [{ type: 'replace', old_span: { start: s, end: s + cpLen(oldMid) }, new_span: { start: s, end: s + cpLen(newMid) } }],
+          }))
+        } else if (kind === 'moved') {
+          const oldTxt = `${i + 1}. Nội dung chuyển chỗ ${w1}.`
+          const newTxt = `9${i}. Nội dung chuyển chỗ ${w1}.`
+          oldNodes.push(makeDocNode(id, oldTxt, page, { number_label: String(i + 1) }))
+          alignments.push(makeDocAlignment({
+            old_node_id: id,
+            new_node_id: id,
+            category: 'MOVED_AND_MODIFIED',
+            change_types: ['MOVED', 'RENUMBERED'],
+            label_change: {
+              old_label: String(i + 1),
+              new_label: `9${i}`,
+              old_canonical: String(i + 1),
+              new_canonical: `9${i}`,
+              old_span: { start: 0, end: cpLen(String(i + 1)) },
+              new_span: { start: 0, end: cpLen(`9${i}`) },
+              kind: 'RENUMBERED',
+            },
+          }))
+          pendingNewTail.push(makeDocNode(id, newTxt, page + 1, { number_label: `9${i}` }))
+        } else if (kind === 'fallback') {
+          // Modified without word_changes -> triggers full two-version fallback
+          oldNodes.push(makeDocNode(id, `${i + 1}. Bản cũ thiếu span ${w1}.`, page))
+          newNodes.push(makeDocNode(id, `${i + 1}. Bản mới thiếu span ${w2}.`, page))
+          alignments.push(makeDocAlignment({ old_node_id: id, new_node_id: id, category: 'MODIFIED', change_types: ['CONTENT_MODIFIED'], word_changes: [] }))
+        } else if (kind === 'orphan-old') {
+          oldNodes.push(makeDocNode(id, `${i + 1}. Mục cũ chưa đối chiếu ${w1}.`, page))
+        } else {
+          newNodes.push(makeDocNode(id, `${i + 1}. Mục mới chưa đối chiếu ${w2}.`, page))
+        }
+      }
+
+      for (const node of pendingNewTail) {
+        newNodes.push(node)
+      }
+
+      const fixture = reviewResult(oldNodes, newNodes, alignments)
+      const entries = buildFullDocumentEntries(fixture)
+      const initialStream = groupFullDocumentStream(entries)
+
+      // Every collapsed range in initialStream must contain strictly unchanged identical old/new text
+      for (const item of initialStream) {
+        if (item.kind === 'collapsed') {
+          for (let k = item.startIndex; k < item.endIndex; k += 1) {
+            expect(entries[k].collapsible).toBe(true)
+            expect(entries[k].oldNode?.own_text).toBe(entries[k].newNode?.own_text)
+          }
+        }
+      }
+
+      // Full completeness & exact character order check across all old and new nodes
+      assertFullDocumentCompletenessAndOrder(fixture)
+    }
+  })
 })
