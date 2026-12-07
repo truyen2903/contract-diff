@@ -1017,6 +1017,7 @@ def read_page_layouts(
                 "line_boxes": boxes,
                 "line_words": page_line_words(boxes, raw_words),
                 "image_coverage": image_coverage(images, width, height),
+                "has_images": bool(images),
             })
             idx += 1
     return layouts

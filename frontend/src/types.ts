@@ -88,6 +88,56 @@ export interface CompactNode {
   table_grids?: TableGrid[]
 }
 
+export interface OCRWordOut {
+  text: string
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  conf?: number | null
+  source: 'PDF_TEXT' | 'OCR'
+  critical?: 'money' | 'number' | 'date' | 'percent' | 'negation' | null
+}
+
+export interface OCRLineOut {
+  page: number
+  line_index: number
+  text: string
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  source: 'PDF_TEXT' | 'OCR'
+  conf?: number | null
+  min_conf?: number | null
+  words?: OCRWordOut[]
+}
+
+export interface OCREvidence {
+  page: number
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  text?: string | null
+  critical?: 'money' | 'number' | 'date' | 'percent' | 'negation' | 'table_cell' | null
+  conf?: number | null
+  warning: string
+  line_index?: number | null
+  raw_start?: number | null
+  raw_end?: number | null
+  node_id?: string | null
+}
+
+export interface OCRSummary {
+  processing_status: 'COMPLETE' | 'INCOMPLETE' | 'FAILED'
+  old_pages: number[]
+  new_pages: number[]
+  old_low_quality_pages?: number[]
+  new_low_quality_pages?: number[]
+  review_required: true
+}
+
 export interface CompactDocument {
   side: 'old' | 'new'
   source_type: 'PLAIN_TEXT' | 'PDF_DIGITAL'
@@ -97,6 +147,9 @@ export interface CompactDocument {
   warnings: string[]
   needs_review: boolean
   nodes: CompactNode[]
+  ocr_pages?: number[]
+  ocr_lines?: OCRLineOut[]
+  ocr_evidence?: OCREvidence[]
 }
 
 export interface WordChange {
@@ -312,4 +365,6 @@ export interface StructuredResult {
   semantic_stage?: SemanticStage
   relations?: NodeRelation[]
   routing_metadata?: RoutingMetadata | null
+  ocr?: OCRSummary | null
+  scope_notice?: string | null
 }

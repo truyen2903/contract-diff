@@ -192,6 +192,7 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
         </div>
       </div>
 
+      {result.scope_notice && <p className="summary-scope-notice">{result.scope_notice}</p>}
       <WarningMenuPanel id={warningMenuId} open={warningsOpen} warnings={warningMessages} />
     </section>
   )

@@ -166,41 +166,102 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
     from app.parsers.contract_parser import parse_contract_pages
 
     deadline = _job_deadline()
-    trees = []
-    dimensions = []
-    for side, value in (("old", old_input), ("new", new_input)):
+    inputs = (("old", old_input), ("new", new_input))
+    page_sets = {}
+    dimensions = {}
+    trees = {}
+    ocr_meta = {}
+    # Error precedence as on the candidate: old side (extract, length, parse, node cap) before anything of the new side.
+    # Digital pages (even with embedded images) never run OCR and are parsed immediately.
+    scans = {"old": [], "new": []}
+    digital_images = {"old": [], "new": []}
+    pending = []
+    deferred = None
+
+    def _check_text_length(side):
+        pages = page_sets[side]
+        length = sum(len(p["text"]) for p in pages) + 2 * max(0, len(pages) - 1)
+        if length > max_text_chars:
+            raise TextTooLongError(f"văn bản vượt quá {max_text_chars} ký tự")
+
+    def _parse(side):
+        try:
+            _check_text_length(side)
+            tree = parse_contract_pages(page_sets[side], source_type)
+            if len(tree["nodes"]) > config.MAX_STRUCTURE_NODES:
+                raise StructureTooLargeError(f"structure exceeds {config.MAX_STRUCTURE_NODES} nodes")
+            trees[side] = tree
+        except Exception as error:
+            _raise_side_error(error, side)
+
+    for side, value in inputs:
         try:
             if source_type == "PDF_DIGITAL":
                 with open(value, "rb") as stream:
-                    pages = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars, deadline=deadline)
-                dimensions.append(_page_dimensions(pages))
+                    page_sets[side] = extract_pdf_lines(stream, max_pages, max_text_chars=max_text_chars,
+                                                        deadline=deadline)
+                dimensions[side] = _page_dimensions(page_sets[side])
             else:
-                pages = [{"page_number": 1, "text": value}]
-            length = sum(len(p["text"]) for p in pages) + 2 * max(0, len(pages) - 1)
-            if length > max_text_chars:
-                raise TextTooLongError(f"văn bản vượt quá {max_text_chars} ký tự")
-            tree = parse_contract_pages(pages, source_type)
-            if len(tree["nodes"]) > config.MAX_STRUCTURE_NODES:
-                raise StructureTooLargeError(f"structure exceeds {config.MAX_STRUCTURE_NODES} nodes")
-            trees.append(tree)
-        except PDFResourceLimitError as error:
-            error.side = side
-            raise
+                page_sets[side] = [{"page_number": 1, "text": value}]
         except Exception as error:
-            if _has_memory_error(error):
-                wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
-                wrapped.side = side
-                raise wrapped from None
-            if isinstance(error, ValueError):
-                error.side = side
+            if pending:
+                deferred = (error, side)
+                break
+            _raise_side_error(error, side)
+        if source_type == "PDF_DIGITAL":
+            from app.extractors.ocr_bridge import digital_image_pages, scanned_page_candidates
+
+            scans[side] = scanned_page_candidates(page_sets[side])
+            digital_images[side] = digital_image_pages(page_sets[side])
+            if side == "old":
+                try:
+                    _check_text_length("old")
+                except Exception as error:
+                    _raise_side_error(error, "old")
+            if pending or scans[side]:
+                pending.append(side)
+                continue
+        _parse(side)
+
+    if pending:
+        from app.extractors.ocr_bridge import apply_ocr, check_ocr_page_limit
+
+        active_scans = {s: scans[s] for s in pending}
+        if sum(len(v) for v in active_scans.values()) > config.OCR_MAX_PAGES_PER_REQUEST:
+            if "old" in pending and any((p.get("text") or "").replace("\x00", "").strip() for p in page_sets["old"]):
+                _parse("old")
+            check_ocr_page_limit(active_scans)
+
+        ocr_targets = {side: page_sets[side] for side in pending if scans[side]}
+        if ocr_targets:
+            try:
+                ocr_meta = apply_ocr(ocr_targets, dict(inputs), deadline=deadline, max_pages=max_pages)
+            except PDFResourceLimitError:
                 raise
-            raise
+            except Exception as error:
+                if _has_memory_error(error):
+                    raise PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý") from None
+                raise
+        for side in pending:
+            if side not in trees:
+                _parse(side)
+    if deferred is not None:
+        _raise_side_error(*deferred)
     # Use the shared extraction clock for automatic tiers and reserve time for
     # response serialization and IPC before the outer worker timeout.
-    result = build_result(*trees, tier_deadline=deadline - 3.0)
+    result = build_result(trees["old"], trees["new"], tier_deadline=deadline - 3.0)
     documents = (result["old_document"], result["new_document"])
-    for document, pages, tree in zip(documents, dimensions, trees):
-        _add_pdf_overlay(document, pages, tree)
+    for side, document in (("old", result["old_document"]), ("new", result["new_document"])):
+        if side in dimensions:
+            _add_pdf_overlay(document, dimensions[side], trees[side])
+    if ocr_meta:
+        from app.extractors.ocr_bridge import attach_ocr_review
+
+        attach_ocr_review(result, ocr_meta)
+    if source_type == "PDF_DIGITAL":
+        from app.extractors.ocr_bridge import attach_digital_image_pages_warning
+
+        attach_digital_image_pages_warning(result, digital_images)
     try:
         check_compact_size(result)
     except AlignmentResultTooLargeError:
@@ -213,6 +274,27 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
                 node.pop("layout_boxes", None)
         check_compact_size(result)
     return result
+
+
+def _raise_side_error(error, side):
+    tagged = _tag_side_error(error, side)
+    if tagged is not error:
+        raise tagged from None
+    raise error
+
+
+def _tag_side_error(error, side):
+    """Attach the failing side to input errors (same rules as before the OCR split into two loops)."""
+    if isinstance(error, PDFResourceLimitError):
+        error.side = side
+        return error
+    if _has_memory_error(error):
+        wrapped = PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý")
+        wrapped.side = side
+        return wrapped
+    if isinstance(error, ValueError):
+        error.side = side
+    return error
 
 
 def compare_structured_texts(old_text, new_text, max_text_chars=config.MAX_TEXT_CHARS):

@@ -2,6 +2,7 @@ import { rowHasVisibleChange } from './evidence'
 import type { AlignmentRow, ChangeCategory, ChangeType, CompactNode, EntityDelta, NodeRelation, NodeType, ReviewPriority, StructuredResult, TableDiffResult } from './types'
 
 export const tableParseBudgetWarning = /^TABLE_PARSE_BUDGET_EXCEEDED:([1-9][0-9]*)$/
+const digitalImagePagesWarning = /^DIGITAL_IMAGE_PAGES:(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$/
 
 export const incompleteSemanticMessage = 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý. Kết quả thay đổi văn bản vẫn đầy đủ.'
 
@@ -181,6 +182,18 @@ export function treeNodeLabels(
 export function reasonLabel(reason: string): string {
   const skippedTables = tableParseBudgetWarning.exec(reason)
   if (skippedTables) return `Không phân tích cấu trúc ${skippedTables[1]} bảng do vượt giới hạn xử lý`
+  const imagePages = digitalImagePagesWarning.exec(reason)
+  if (imagePages) {
+    const oldCsv = imagePages[1]
+    const newCsv = imagePages[2] ?? imagePages[3]
+    const parts: string[] = []
+    if (oldCsv) parts.push(`Cũ: trang ${oldCsv.split(',').join(', ')}`)
+    if (newCsv) parts.push(`Mới: trang ${newCsv.split(',').join(', ')}`)
+    return `Trang có hình ảnh: hãy xem lại trên bản gốc (${parts.join('; ')})`
+  }
+  if (reason.startsWith('OCR_UNVERIFIED ')) {
+    return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
+  }
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
@@ -242,6 +255,14 @@ export function reasonLabel(reason: string): string {
     case 'TEXT_MOVED_ELSEWHERE': return 'Nội dung chuyển sang vị trí khác trong tài liệu'
     case 'PROSE_TEXT_MODIFICATION': return 'Chỉnh sửa nội dung văn bản'
     case 'TEXT_EDIT': return 'Chỉnh sửa câu chữ văn bản'
+    case 'SCANNED_PAGES_OCR': return 'Đã nhận dạng OCR trên trang scan; văn bản cần đối chiếu với bản gốc'
+    case 'SCANNED_PAGE_OCR': return 'Trang scan đã được nhận dạng bằng OCR'
+    case 'OCR_CONTENT_UNVERIFIED': return 'Nội dung OCR chưa xác thực, cần đối chiếu với bản gốc'
+    case 'OCR_CRITICAL_TOKEN_UNVERIFIED': return 'Số tiền, ngày tháng hoặc con số quan trọng từ OCR cần đối chiếu bản gốc'
+    case 'OCR_INCOMPLETE': return 'Nhận dạng OCR chưa hoàn tất do giới hạn thời gian xử lý'
+    case 'OCR_FAILED': return 'Nhận dạng OCR thất bại trên một số trang scan'
+    case 'OCR_ENGINE_UNAVAILABLE': return 'Công cụ nhận dạng OCR hiện không khả dụng'
+    case 'OCR_LOW_QUALITY_PAGE': return 'Trang scan có chất lượng nhận dạng OCR thấp'
     default: {
       const paramMatch = /^([A-Z][A-Z0-9_]*):(.+)$/u.exec(reason)
       if (paramMatch) {

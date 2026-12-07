@@ -870,8 +870,11 @@ def build_result(
         "decisions": routing_decisions,
         "limitations": sorted(set(limitations)),
     }
-    return {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
-            "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
-            "b3_schema_version": "b3-v2", "entity_rules_version": "b3-rules-v1",
-            "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage,
-            "relations": relations, "routing_metadata": routing_metadata}
+    result = {"old_document": a, "new_document": b, "alignments": records, "warnings": warnings,
+              "needs_review": bool(warnings or a["needs_review"] or b["needs_review"]), "config": cfg,
+              "b3_schema_version": "b3-v2", "entity_rules_version": "b3-rules-v1",
+              "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage,
+              "relations": relations, "routing_metadata": routing_metadata}
+    if a["source_type"] == "PDF_DIGITAL" or b["source_type"] == "PDF_DIGITAL":
+        result["scope_notice"] = config.PDF_SCOPE_NOTICE
+    return result

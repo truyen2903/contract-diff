@@ -15,6 +15,7 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   INVALID_OR_ENCRYPTED_PDF: 'Tệp PDF không hợp lệ, bị hỏng hoặc đang được đặt mật khẩu.',
   PAYLOAD_TOO_LARGE: 'Dung lượng tệp tải lên vượt quá giới hạn 15 MiB.',
   PDF_TOO_MANY_PAGES: 'Tệp PDF vượt quá giới hạn 100 trang.',
+  OCR_PAGE_LIMIT_EXCEEDED: 'Tài liệu có quá nhiều trang scan cần OCR (tối đa 20 trang mỗi lần so sánh).',
   PDF_RESOURCE_LIMIT_EXCEEDED: 'Tệp PDF quá phức tạp hoặc vượt quá giới hạn bộ nhớ xử lý.',
   TEXT_TOO_LONG: 'Nội dung văn bản vượt quá giới hạn 500.000 ký tự.',
   INVALID_TEXT_COMBINING_RUN: 'Văn bản chứa chuỗi dấu tổ hợp liên tiếp không hợp lệ.',
@@ -165,6 +166,12 @@ function isStructuredResult(value: unknown): value is StructuredResult {
   if (!isPlainObject(value)) return false
   const result = value as Partial<StructuredResult>
   if (result.warnings !== undefined && !isStringArray(result.warnings)) return false
+  if (result.scope_notice !== undefined && result.scope_notice !== null && typeof result.scope_notice !== 'string') {
+    return false
+  }
+  if (result.ocr !== undefined && result.ocr !== null && !isPlainObject(result.ocr)) {
+    return false
+  }
   const rows = result.alignments
   if (!Array.isArray(rows) || rows.some((row) => !isPlainObject(row) || !isValidAlignmentRowExtras(row))) return false
   const stage = result.semantic_stage

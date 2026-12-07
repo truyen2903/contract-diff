@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core.config import PDF_SCOPE_NOTICE
 from app.engines.clause_aligner import validate_config
 from app.engines.similarity import (
     CHANGE_GUARD_WARNING_CODES,
@@ -276,6 +277,57 @@ class PageDimensions(CompactModel):
     top: float = Field(default=0, allow_inf_nan=False)
 
 
+# Additive OCR fields (scanned pages). Coordinates: PDF points, top-left origin, same space as layout_bbox.
+class OCRWordOut(CompactModel):
+    text: str
+    x0: float = Field(allow_inf_nan=False)
+    top: float = Field(allow_inf_nan=False)
+    x1: float = Field(allow_inf_nan=False)
+    bottom: float = Field(allow_inf_nan=False)
+    conf: float | None = None
+    source: Literal["PDF_TEXT", "OCR"]
+    critical: Literal["money", "number", "date", "percent", "negation"] | None = None
+
+
+class OCRLineOut(CompactModel):
+    page: int = Field(ge=1)
+    line_index: Offset
+    text: str
+    x0: float = Field(allow_inf_nan=False)
+    top: float = Field(allow_inf_nan=False)
+    x1: float = Field(allow_inf_nan=False)
+    bottom: float = Field(allow_inf_nan=False)
+    source: Literal["PDF_TEXT", "OCR"]
+    conf: float | None = None
+    min_conf: float | None = None
+    words: list[OCRWordOut] = Field(default_factory=list)
+
+
+class OCREvidence(CompactModel):
+    page: int = Field(ge=1)
+    x0: float = Field(allow_inf_nan=False)
+    top: float = Field(allow_inf_nan=False)
+    x1: float = Field(allow_inf_nan=False)
+    bottom: float = Field(allow_inf_nan=False)
+    text: str | None = None
+    critical: Literal["money", "number", "date", "percent", "negation", "table_cell"] | None = None
+    conf: float | None = None
+    warning: str = Field(pattern=r"^OCR_UNVERIFIED ")
+    line_index: Offset | None = None
+    raw_start: Offset | None = None
+    raw_end: Offset | None = None
+    node_id: NodeID | None = None
+
+
+class OCRSummary(CompactModel):
+    processing_status: Literal["COMPLETE", "INCOMPLETE", "FAILED"]
+    old_pages: list[int] = Field(default_factory=list)
+    new_pages: list[int] = Field(default_factory=list)
+    old_low_quality_pages: list[int] = Field(default_factory=list)
+    new_low_quality_pages: list[int] = Field(default_factory=list)
+    review_required: Literal[True] = True
+
+
 class CompactDocument(CompactModel):
     side: Side
     source_type: Literal["PLAIN_TEXT", "PDF_DIGITAL"]
@@ -285,6 +337,10 @@ class CompactDocument(CompactModel):
     needs_review: bool
     nodes: list[CompactNode]
     page_dimensions: list[PageDimensions] = Field(default_factory=list)
+    # Additive OCR fields (omitted when empty)
+    ocr_pages: list[int] = Field(default_factory=list)
+    ocr_lines: list[OCRLineOut] = Field(default_factory=list)
+    ocr_evidence: list[OCREvidence] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_tree(self):
@@ -292,6 +348,8 @@ class CompactDocument(CompactModel):
         review_pages = any(w in REVIEW_PAGE_WARNINGS for p in self.page_warnings for w in p.warnings)
         if self.needs_review != bool(self.warnings or any(n.warnings for n in self.nodes) or review_pages):
             raise ValueError("inconsistent document review status")
+        if self.ocr_pages and ("SCANNED_PAGES_OCR" not in self.warnings or not self.needs_review):
+            raise ValueError("OCR pages require SCANNED_PAGES_OCR and needs_review")
         if len(nodes) != len(self.nodes):
             raise ValueError("duplicate document node")
         if len(self.page_warnings) != self.page_count or any(
@@ -557,6 +615,30 @@ class AlignedPair(CompactModel):
 
 
 TOKEN = re.compile(r"\S+")
+_DIGITAL_IMAGE_PAGES_RE = re.compile(
+    r"^DIGITAL_IMAGE_PAGES:(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$"
+)
+
+
+def _validate_digital_image_pages_warning(warning: str, old_doc: CompactDocument, new_doc: CompactDocument) -> None:
+    match = _DIGITAL_IMAGE_PAGES_RE.match(warning)
+    if not match:
+        raise ValueError("invalid DIGITAL_IMAGE_PAGES warning format")
+    old_csv, new_csv_both, new_csv_only = match.groups()
+    new_csv = new_csv_both if new_csv_both is not None else new_csv_only
+    for csv_part, doc in ((old_csv, old_doc), (new_csv, new_doc)):
+        if csv_part is None:
+            continue
+        if doc.source_type != "PDF_DIGITAL":
+            raise ValueError("DIGITAL_IMAGE_PAGES requires PDF_DIGITAL source_type")
+        tokens = csv_part.split(",")
+        if any(tok.startswith("0") for tok in tokens):
+            raise ValueError("DIGITAL_IMAGE_PAGES forbids leading-zero page numbers")
+        pages = [int(tok) for tok in tokens]
+        if pages != sorted(set(pages)) or pages[0] < 1 or pages[-1] > doc.page_count:
+            raise ValueError("DIGITAL_IMAGE_PAGES page numbers must be strictly sorted within [1, page_count]")
+        if set(pages) & set(doc.ocr_pages):
+            raise ValueError("DIGITAL_IMAGE_PAGES cannot include OCR-processed scan pages")
 
 
 def validate_edits(old, new, changes):
@@ -1077,6 +1159,8 @@ class StructuredComparisonResponse(CompactModel):
     # Additive b3-v2 optional fields
     relations: list[NodeRelation] = Field(default_factory=list)
     routing_metadata: RoutingMetadata | None = None
+    ocr: OCRSummary | None = None
+    scope_notice: Annotated[str, Field(min_length=1)] | None = None
 
     @model_validator(mode="after")
     def check_references(self):
@@ -1138,6 +1222,12 @@ class StructuredComparisonResponse(CompactModel):
         expected.update(w for rel in self.relations for w in rel.warnings)
         if incomplete:
             expected.add("SEMANTIC_ANALYSIS_INCOMPLETE")
+        img_page_warnings = [w for w in self.warnings if w.startswith("DIGITAL_IMAGE_PAGES")]
+        if len(img_page_warnings) > 1:
+            raise ValueError("duplicate DIGITAL_IMAGE_PAGES warning")
+        if img_page_warnings:
+            _validate_digital_image_pages_warning(img_page_warnings[0], self.old_document, self.new_document)
+            expected.add(img_page_warnings[0])
         if self.warnings != sorted(expected) or self.needs_review != bool(
                 expected or self.old_document.needs_review or self.new_document.needs_review):
             raise ValueError("inconsistent result warnings")
@@ -1175,6 +1265,11 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "routing_metadata",
     "new_node_type",
     "evidence_basis",
+    "ocr_pages",
+    "ocr_lines",
+    "ocr_evidence",
+    "ocr",
+    "scope_notice",
 })
 
 
