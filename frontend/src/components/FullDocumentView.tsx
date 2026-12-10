@@ -1,5 +1,6 @@
+import { diffTextParts } from '../textTokenDiff'
 import { AlertTriangle } from 'lucide-react'
-import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   buildFullDocumentEntries,
   FULL_DOCUMENT_FALLBACK,
@@ -391,8 +392,10 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
   const tableHeadingLevel = entry.isArticle ? 'h3' : 'h4'
 
   const renderTable = (index: number) => {
-    const table = entry.tableSlots[index]?.view
-    if (!table) return null
+    const slot = entry.tableSlots[index]
+    if (!slot?.view) return null
+    const { view: table, extraOld = '', extraNew = '' } = slot
+    const sourceDetails = extraOld || extraNew ? diffTextParts(extraOld, [extraNew]) : []
     return (
       <div key={`tbl-${index}`} className="full-clause-tables">
         <TableCard
@@ -405,6 +408,13 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
           documentMode
           headingLevel={tableHeadingLevel}
         />
+        {sourceDetails.length > 0 && (
+          <div className="document-text full-clause-text full-table-source-text">
+            <p>{sourceDetails.map((seg, i) => (
+              <DocumentDiffSegment key={i} seg={seg} isMovedBlock={false} />
+            ))}</p>
+          </div>
+        )}
       </div>
     )
   }
@@ -414,8 +424,14 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
     return (
       <div className="full-fallback-side" data-side={side}>
         <div className="full-fallback-label">{side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'}</div>
-        {parts.map((part, index) => part.tableSlot !== undefined ? (
-          <Fragment key={index}>{renderTable(part.tableSlot)}</Fragment>
+        {parts.map((part, index) => 'rows' in part ? (
+          <div className="table-diff-scroll" key={index}>
+            <table><tbody>
+              {part.rows.map((cells, rowIndex) => (
+                <tr key={rowIndex}>{cells.map((text, cellIndex) => <td key={cellIndex}>{text}</td>)}</tr>
+              ))}
+            </tbody></table>
+          </div>
         ) : (
           <div className={`document-text full-clause-text full-clause-${side}`} key={index}>
             <p>{part.text}</p>

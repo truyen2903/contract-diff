@@ -60,11 +60,13 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
 
   const pageCodeSet = new Set<string>(pageWarnings.flatMap((entry) => entry.warnings))
   const excludedSummaryCodes = new Set<string>([...rowLevelCodes, ...pageCodeSet])
-  const globalEntries = collectGlobalWarningEntries(result, {
-    excludeCodes: excludedSummaryCodes,
-    pageCodes: pageCodeSet,
-    suppressIncompleteSemantic: semanticIncomplete,
+  const summaryOptions = { pageCodes: pageCodeSet, suppressIncompleteSemantic: semanticIncomplete }
+  const deduplicatedEntries = collectGlobalWarningEntries(result, {
+    ...summaryOptions, excludeCodes: excludedSummaryCodes,
   })
+  const globalEntries = deduplicatedEntries.length || pageWarnings.length
+    ? deduplicatedEntries
+    : collectGlobalWarningEntries(result, { ...summaryOptions, excludeCodes: pageCodeSet })
 
   const seenMessages = new Set<string>()
   const warningMessages: string[] = []

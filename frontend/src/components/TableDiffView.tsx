@@ -106,7 +106,7 @@ function CellValue({
     return text
   }
 
-  if (cell.oldText != null && cell.newText != null && cell.wordChanges?.length) {
+  if (cell.oldText != null && cell.newText != null && (cell.hasContinuations || cell.wordChanges?.length)) {
     const segments = projectWithinCellWordChanges(
       cell.oldText,
       cell.newText,

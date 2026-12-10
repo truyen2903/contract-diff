@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type RefObject } from 'react'
 import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
 import { comparePdf, compareText, formatApiError, type ErrorSide, type UserFacingError } from '../api'
-import { isDocx, OVERLAY_WARNING, type OverlayFiles } from '../overlay'
+import type { OverlayFiles } from '../overlay'
 import type { StructuredResult } from '../types'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 import { Alert, Button, Card } from './ui'
@@ -56,7 +56,7 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
 
   const validateFile = (file: File | null, label: string): string => {
     if (!file) return `Chọn ${label.toLowerCase()}.`
-    if (isDocx(file)) return OVERLAY_WARNING.docx
+    if (!/\.pdf$/iu.test(file.name)) return `${label}: Chế độ PDF chỉ hỗ trợ tệp .pdf.`
     if (file.size > MAX_FILE_BYTES) return `${label} vượt quá giới hạn 15 MiB.`
     return ''
   }

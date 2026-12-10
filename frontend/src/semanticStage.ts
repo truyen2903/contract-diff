@@ -194,6 +194,9 @@ export function reasonLabel(reason: string): string {
   if (reason.startsWith('OCR_UNVERIFIED ')) {
     return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
   }
+  const excludedWords = /^(PDF_TEXT_OUTSIDE_CROPBOX_EXCLUDED|INVISIBLE_PDF_TEXT_IGNORED) words=(\d+)$/u.exec(reason)
+  if (excludedWords) return `${reasonLabel(excludedWords[1])} (${excludedWords[2]} từ)`
+  if (reason.startsWith('OCR_PASS_TIMEOUT_DEGRADED ')) return reasonLabel('OCR_PASS_TIMEOUT_DEGRADED')
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
@@ -227,6 +230,10 @@ export function reasonLabel(reason: string): string {
     case 'PARENT_ALIGNMENT_UNKNOWN': return 'Chưa xác định điều cha tương ứng'
     case 'CLAUSE_STRUCTURE_MISMATCH': return 'Cấu trúc điều khoản có sai khác'
     case 'TITLE_ONE_SIDED': return 'Chỉ một phiên bản có tiêu đề điều'
+    case 'STRUCTURAL_SCOPE_CHANGED': return 'Phạm vi áp dụng của điều khoản đã thay đổi'
+    case 'STRUCTURAL_OPERATIVE_ORDER_CHANGED': return 'Thứ tự các điều khoản có hiệu lực đã thay đổi'
+    case 'STRUCTURAL_REFERENCE_TARGET_CHANGED': return 'Điều khoản được dẫn chiếu đã thay đổi'
+    case 'SENSITIVE_PROVISION_RENUMBERED': return 'Điều khoản quan trọng đã đổi số'
     case 'SECTION_CONTEXT_CHANGED': return 'Ngữ cảnh mục hoặc chương đã thay đổi'
     case 'AMBIGUOUS_CLAUSE_CANDIDATE': return 'Phát hiện dòng nghi là khoản chưa rõ ràng'
     case 'CLAUSE_INDENT_MISMATCH': return 'Thụt lề khoản không đồng nhất'
@@ -263,6 +270,26 @@ export function reasonLabel(reason: string): string {
     case 'OCR_FAILED': return 'Nhận dạng OCR thất bại trên một số trang scan'
     case 'OCR_ENGINE_UNAVAILABLE': return 'Công cụ nhận dạng OCR hiện không khả dụng'
     case 'OCR_LOW_QUALITY_PAGE': return 'Trang scan có chất lượng nhận dạng OCR thấp'
+    case 'OCR_UNVERIFIED': return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
+    case 'OCR_CROSS_CHECK_UNAVAILABLE': return 'Chưa đối chiếu được kết quả OCR với bản gốc'
+    case 'OCR_DOCUMENT_TIMEOUT_DEGRADED':
+    case 'OCR_PAGE_TIMEOUT_DEGRADED':
+    case 'OCR_PASS_TIMEOUT_DEGRADED':
+    case 'OCR_TIMEOUT_DEGRADED': return 'Nhận dạng OCR vượt quá giới hạn thời gian'
+    case 'OCR_IMAGE_DECODE_CAP_DEGRADED': return 'Ảnh vượt quá giới hạn giải mã cho OCR'
+    case 'OCR_RENDER_FAILED_DEGRADED': return 'Không thể kết xuất trang để nhận dạng OCR'
+    case 'VERIFICATION_TIMEOUT_DEGRADED':
+    case 'VERIFICATION_PASS_DEGRADED': return 'Chưa hoàn tất xác minh văn bản OCR'
+    case 'VERIFICATION_BUDGET_REACHED': return 'Đã đạt giới hạn xử lý khi xác minh văn bản OCR'
+    case 'EMPTY_RESULT': return 'Không nhận dạng được văn bản trên trang'
+    case 'LOW_CONFIDENCE': return 'Kết quả OCR có độ tin cậy thấp'
+    case 'DPI_CLAMPED_BY_PIXEL_CAP': return 'Đã giảm độ phân giải OCR do giới hạn số điểm ảnh'
+    case 'GARBLED_PDF_TEXT_REPLACED_BY_OCR': return 'Đã dùng OCR để thay thế lớp văn bản PDF bị lỗi'
+    case 'INVISIBLE_PDF_TEXT_IGNORED': return 'Đã bỏ qua văn bản PDF không hiển thị'
+    case 'PDF_TEXT_OUTSIDE_CROPBOX_EXCLUDED': return 'Đã bỏ qua văn bản ngoài vùng hiển thị PDF'
+    case 'PDF_TEXT_VISIBILITY_UNCONFIRMED': return 'Chưa xác nhận được khả năng hiển thị của văn bản PDF'
+    case 'MIXED_PAGE_PARTIAL_OCR': return 'Đã nhận dạng OCR trên một phần của trang'
+    case 'MIXED_PAGE_ROTATED_OCR_ORDER_UNCONFIRMED': return 'Chưa xác nhận được thứ tự đọc trên trang xoay có OCR'
     default: {
       const paramMatch = /^([A-Z][A-Z0-9_]*):(.+)$/u.exec(reason)
       if (paramMatch) {

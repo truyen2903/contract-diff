@@ -1000,7 +1000,7 @@ it('preserves a backend-reordered table in Toàn văn', () => {
   expect(screen.queryByText(/A\|100/)).toBeNull()
 })
 
-it('preserves both raw table rows when a reported amount change omits a separator-spacing difference', () => {
+it('preserves both table versions and highlights an amount despite different separator spacing', () => {
   const old = reviewGridNode('n1', ['Mã|Giá', 'A |100'])
   const next = reviewGridNode('n1', ['Mã|Giá', 'A|150'])
   const oldRow = old.table_grids![0].rows[1]
@@ -1016,9 +1016,16 @@ it('preserves both raw table rows when a reported amount change omits a separato
   }
   const result = reviewResult([old], [next], [makeDocAlignment({ category: 'MODIFIED', table_diffs: [table] })])
   const { container } = renderDocument(result)
-  expect(container.querySelector('[data-side="old"] .full-clause-text')?.textContent).toBe(old.own_text)
-  expect(container.querySelector('[data-side="new"] .full-clause-text')?.textContent).toBe(next.own_text)
-  expect(container.querySelector('del, ins')).toBeNull()
+  const grid = screen.getByRole('table')
+  expect(container.querySelector('.full-clause-fallback')).toBeNull()
+  expect(grid.querySelector('del.diff-mark.deleted')).toHaveTextContent('100')
+  expect(grid.querySelector('ins.diff-mark.inserted')).toHaveTextContent('150')
+  for (const [node, oppositeMark] of [[old, 'ins'], [next, 'del']] as const) {
+    const copy = grid.cloneNode(true) as HTMLElement
+    copy.querySelectorAll(`.sr-only, button, ${oppositeMark}`).forEach((element) => element.remove())
+    const values = [...copy.querySelectorAll('th, td')].map((cell) => cell.textContent)
+    expect(values).toEqual(node.own_text.split(/[|\n]/u).map((value) => value.trim()))
+  }
 })
 
 it('keeps source cells labelled when the reported row does not explain a column change', () => {

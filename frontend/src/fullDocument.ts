@@ -17,7 +17,7 @@ import {
   shouldShowRowReview,
   treeNodeLabels,
 } from './semanticStage'
-import { buildTableViews, preservesTableRowLayout, tableDisplaySpan, visibleTableHeaderChips, type TableView } from './tableDiff'
+import { buildTableViews, tableDisplaySpan, visibleTableHeaderChips, type TableView } from './tableDiff'
 import type { AlignmentRow, CompactNode, Span, StructuredResult } from './types'
 
 export const UNALIGNED_CLAUSE_LABEL = 'Chưa có đối chiếu'
@@ -66,12 +66,11 @@ export interface FullDocumentMoveStub {
 
 export interface FullDocumentTableSlot extends InlineTablePlacement {
   view: TableView | null
+  extraOld?: string
+  extraNew?: string
 }
 
-export interface FullDocumentFallbackPart {
-  text?: string
-  tableSlot?: number
-}
+export type FullDocumentFallbackPart = { text: string } | { rows: string[][] }
 
 export interface FullDocumentEntry {
   key: string
@@ -173,24 +172,48 @@ function singleLinePreview(text: string, maxChars = 140): string {
   return `${normalized.slice(0, maxChars - 1).trimEnd()}…`
 }
 
-function fallbackParts(
-  node: CompactNode | null, slots: FullDocumentTableSlot[], side: 'old' | 'new',
-): FullDocumentFallbackPart[] {
+function fallbackParts(node: CompactNode | null): FullDocumentFallbackPart[] {
   if (!node) return []
-  if (side === 'old') return [{ text: node.own_text }]
-  const spans = slots.flatMap((slot, tableSlot) =>
-    slot.newSpan && slot.view ? [{ span: slot.newSpan, tableSlot }] : [],
-  ).sort((a, b) => a.span.start - b.span.start)
-  if (!spans.length) return [{ text: node.own_text }]
   const offsets = codePointToUtf16Offsets(node.own_text)
+  const slice = (start: number, end: number) => node.own_text.slice(offsets[start], offsets[end])
+  const valid = ({ start, end }: Span) => Number.isInteger(start) && Number.isInteger(end)
+    && start >= 0 && end >= start && end < offsets.length
+  const grids = [...(node.table_grids ?? [])].sort((a, b) => a.span.start - b.span.start)
+  if (grids.some(({ span }, index) => !valid(span) || span.start === span.end
+    || (index > 0 && span.start < grids[index - 1].span.end))) return [{ text: node.own_text }]
+
   const parts: FullDocumentFallbackPart[] = []
   let cursor = 0
-  for (const { span, tableSlot } of spans) {
-    if (span.start > cursor) parts.push({ text: node.own_text.slice(offsets[cursor], offsets[span.start]) })
-    parts.push({ tableSlot })
-    cursor = span.end
+  for (const grid of grids) {
+    if (grid.span.start > cursor) parts.push({ text: slice(cursor, grid.span.start) })
+    const rows: string[][] = []
+    cursor = grid.span.start
+    for (const row of grid.rows) {
+      if (!valid(row.span) || row.span.start < cursor || row.span.end > grid.span.end) continue
+      if (row.span.start > cursor) {
+        const gap = slice(cursor, row.span.start)
+        const previous = rows.at(-1)
+        if (previous && /^\s+$/u.test(gap)) previous[previous.length - 1] += gap
+        else rows.push([gap])
+      }
+      const cells: string[] = []
+      cursor = row.span.start
+      const spans = row.cells.flatMap((cell) => [cell.span, ...(cell.continuation_spans ?? [])])
+        .sort((a, b) => a.start - b.start)
+      for (const span of spans) {
+        if (!valid(span) || span.start < cursor || span.end > row.span.end) continue
+        cells.push(slice(cursor, span.end))
+        cursor = span.end
+      }
+      if (cursor < row.span.end) cells.push(slice(cursor, row.span.end))
+      if (cells.length) rows.push(cells)
+      cursor = row.span.end
+    }
+    if (cursor < grid.span.end) rows.push([slice(cursor, grid.span.end)])
+    parts.push({ rows })
+    cursor = grid.span.end
   }
-  if (cursor < offsets.length - 1) parts.push({ text: node.own_text.slice(offsets[cursor]) })
+  if (cursor < offsets.length - 1 || !parts.length) parts.push({ text: slice(cursor, offsets.length - 1) })
   return parts
 }
 
@@ -429,6 +452,8 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     view: TableView
     oldSpan: Span | null
     newSpan: Span | null
+    extraOld?: string
+    extraNew?: string
     valid: boolean
   }
   const candidates: TableCandidate[] = []
@@ -450,12 +475,16 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
         })
         outgoingTableMoves.set(alignmentIndex, links)
       }
-      const canProject = Boolean(oldNode && resolvedNew && target >= 0 && !view.warning
+      const canProject = oldNode && resolvedNew && target >= 0 && !view.warning
         && validateTableDiffSpans(table, oldNode, resolvedNew, true) === null
-        && preservesTableRowLayout(table, oldNode, resolvedNew))
-      const oldSpan = oldNode && canProject ? tableDisplaySpan(table, view, oldNode, 'old') : null
-      const newSpan = resolvedNew && canProject ? tableDisplaySpan(table, view, resolvedNew, 'new') : null
-      candidates.push({ source: alignmentIndex, target, view, oldSpan, newSpan, valid: Boolean(oldSpan && newSpan) })
+      const oldDisplay = canProject ? tableDisplaySpan(table, view, oldNode, 'old') : null
+      const newDisplay = canProject ? tableDisplaySpan(table, view, resolvedNew, 'new') : null
+      candidates.push({
+        source: alignmentIndex, target, view,
+        oldSpan: oldDisplay?.span ?? null, newSpan: newDisplay?.span ?? null,
+        extraOld: oldDisplay?.extraText, extraNew: newDisplay?.extraText,
+        valid: Boolean(oldDisplay && newDisplay),
+      })
     })
   }
 
@@ -489,10 +518,12 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     slots.push(placement)
     tableSlotsByIndex.set(index, slots)
   }
-  for (const { source, target, view, oldSpan, newSpan, valid } of candidates) {
+  for (const { source, target, view, oldSpan, newSpan, extraOld, extraNew, valid } of candidates) {
     if (valid) {
       if (source !== target) addTableSlot(source, { oldSpan, newSpan: null, view: null })
-      addTableSlot(target, { oldSpan: source === target ? oldSpan : null, newSpan, view: { ...view, movedTo: null } })
+      addTableSlot(target, {
+        oldSpan: source === target ? oldSpan : null, newSpan, extraOld, extraNew, view: { ...view, movedTo: null },
+      })
     } else {
       for (const index of new Set([source, target])) {
         if (index < 0) continue
@@ -672,6 +703,37 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
 
   // Determine whether new-document pages exist; if all clauses are deleted, track old-document pages
   const hasAnyNewPages = sortedSlots.some((s) => uniqueValidPages(s.newNode).length > 0)
+  const textDiffByIndex = new Map<number, InlineTextDiffResult>()
+  for (const { row, oldNode, newNode, alignmentIndex } of sortedSlots) {
+    const relations = (row.relation_ids ?? []).flatMap((id) => relationsById.get(id) ?? [])
+    const tableSlots = tableSlotsByIndex.get(alignmentIndex) ?? []
+    const textDiff: InlineTextDiffResult = alignmentIndex < 0
+      ? { status: 'unavailable', reason: `${UNALIGNED_CLAUSE_LABEL} cho mục này. Cần kiểm tra thủ công.` }
+      : tableNotesByIndex.has(alignmentIndex) ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
+      : buildInlineTextDiff(row, oldNode, newNode, relations, tableSlots)
+    textDiffByIndex.set(alignmentIndex, textDiff)
+  }
+
+  // A split placement consumes source text at one clause and renders its
+  // card at another. Keep both versions local if either end cannot use it.
+  const moveNeighbors = new Map<number, Set<number>>()
+  for (const { source, target, valid } of candidates) {
+    if (!valid || source === target) continue
+    for (const [from, to] of [[source, target], [target, source]]) {
+      const neighbors = moveNeighbors.get(from) ?? new Set<number>()
+      neighbors.add(to)
+      moveNeighbors.set(from, neighbors)
+    }
+  }
+  const unavailable = [...textDiffByIndex].filter(([, diff]) => diff.status === 'unavailable').map(([index]) => index)
+  for (const index of unavailable) {
+    for (const neighbor of moveNeighbors.get(index) ?? []) {
+      if (textDiffByIndex.get(neighbor)?.status !== 'ready') continue
+      textDiffByIndex.set(neighbor, { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE })
+      unavailable.push(neighbor)
+    }
+  }
+
   let currentPage: number | null = null
 
   const entries: FullDocumentEntry[] = sortedSlots.map((slot, streamIdx) => {
@@ -680,10 +742,7 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     const tableSlots = tableSlotsByIndex.get(alignmentIndex) ?? []
     const tableNotes = [...(tableNotesByIndex.get(alignmentIndex) ?? [])]
     const relations = (row.relation_ids ?? []).flatMap((id) => relationsById.get(id) ?? [])
-    const textDiff: InlineTextDiffResult = missingAlignment
-      ? { status: 'unavailable', reason: `${UNALIGNED_CLAUSE_LABEL} cho mục này. Cần kiểm tra thủ công.` }
-      : tableNotes.length ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
-      : buildInlineTextDiff(row, oldNode, newNode, relations, tableSlots)
+    const textDiff = textDiffByIndex.get(alignmentIndex)!
 
     const flowPages = hasAnyNewPages ? uniqueValidPages(newNode) : uniqueValidPages(oldNode)
     const pagesBefore: number[] = []
@@ -815,8 +874,8 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       textDiff,
       tableSlots,
       tableNotes,
-      fallbackOld: textDiff.status === 'unavailable' ? fallbackParts(oldNode, tableSlots, 'old') : [],
-      fallbackNew: textDiff.status === 'unavailable' ? fallbackParts(newNode, tableSlots, 'new') : [],
+      fallbackOld: textDiff.status === 'unavailable' ? fallbackParts(oldNode) : [],
+      fallbackNew: textDiff.status === 'unavailable' ? fallbackParts(newNode) : [],
     }
   })
 

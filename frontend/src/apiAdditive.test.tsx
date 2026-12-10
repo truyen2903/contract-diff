@@ -375,6 +375,14 @@ describe('Item 2: TableDiffResult.new_node_id cross-node table resolution vs int
     const payload = buildCrossNodeTableFixture(true)
     const user = await openResultsWithPayload(payload)
 
+    const oldFallback = document.querySelector('#full-clause-0 .full-fallback-side[data-side="old"]')!
+    const newFallback = document.querySelector('#full-clause-0 .full-fallback-side[data-side="new"]')!
+    expect(within(oldFallback as HTMLElement).getByRole('table').textContent).toContain('100')
+    expect(within(newFallback as HTMLElement).getByRole('table').textContent).toContain('SAI_NODE')
+    expect(oldFallback.querySelector('del, ins')).toBeNull()
+    expect(newFallback.querySelector('del, ins')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Song song' }))
     const table = screen.getByRole('table', { name: 'Bảng #1' })
     expect(within(table).getAllByText('Cáp đồng').length).toBeGreaterThan(0)
     const priceCell = within(table).getByRole('cell', { name: /Số liệu thay đổi chưa được giải thích/ })
@@ -385,7 +393,6 @@ describe('Item 2: TableDiffResult.new_node_id cross-node table resolution vs int
     expect(table.textContent).not.toContain('999')
 
     // Provenance in AnalysisPanel includes page 4 from n0004 (Song song view)
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
     expect(screen.getByText('Nguồn trang 1, 4')).toBeInTheDocument()
 
     // Plain note naming destination article + working jump action

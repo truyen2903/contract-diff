@@ -146,7 +146,11 @@ function columnView(column: TableColumnMapping) {
 function cellView(oldText: string | null, newText: string | null, diff?: TableCellDiff, oneSided = false): TableDiffCellView {
   const bothSides = oldText != null && newText != null
   const hasText = oldText != null || newText != null
-  const differs = hasText && oldText !== newText
+  const lexical = (text: string) => text.replace(/\s+/gu, ' ').trim()
+  const joinWrappedToken = (text: string) => text.replace(/(\S[-/])[^\S\n]*\n[^\S\n]*(?=\S)/gu, '$1')
+  const rewrapped = bothSides && (oldText.includes('\n') || newText.includes('\n'))
+    && (lexical(oldText) === lexical(newText) || lexical(joinWrappedToken(oldText)) === lexical(joinWrappedToken(newText)))
+  const differs = hasText && oldText !== newText && !rewrapped
   const requiresFallback = differs && bothSides && !oneSided && !diff
   const changed = differs && !requiresFallback && (bothSides || oneSided || Boolean(diff?.word_changes?.length))
   const chips = diff ? reviewChips(diff) : []
@@ -552,7 +556,7 @@ export function tableDisplaySpan(
   view: TableView,
   node: CompactNode,
   side: 'old' | 'new',
-): Span | null {
+): { span: Span; extraText: string } | null {
   const read = spanReader(node)
   const index = side === 'old' ? table.table_index : table.new_table_index ?? table.table_index
   const grid = node.table_grids?.[index]
@@ -595,7 +599,7 @@ export function tableDisplaySpan(
         start -= [...line].length + 1
       }
     }
-    return { start, end }
+    return { span: { start, end }, extraText: '' }
   }
 
   const gridText = read(grid.span)
@@ -611,11 +615,28 @@ export function tableDisplaySpan(
   const columnByIndex = new Map(columns.map((column, i) => [columnIndex(column), i]))
   const covered = new Set<number>()
   const layoutSpans: Span[] = []
-  for (const [indexInGrid, row] of grid.rows.entries()) {
+  const extraText: string[] = []
+  for (const row of grid.rows) {
     const matched = rowBySpan.get(spanKey(row.span)) ?? rowByIndex.get(row.row_index)
-    const header = table.has_header && indexInGrid === 0 && matched === undefined
-    if (!header && (matched === undefined || covered.has(matched))) return null
-    if (matched !== undefined) covered.add(matched)
+    if (matched === undefined) {
+      if (!table.has_header || covered.size) return null
+      // PDF grids may retain multiple physical header rows, while column
+      // mappings expose a single flattened label for each logical column.
+      const isRenderedHeader = row === grid.rows[0] && row.cells.every((cell) => {
+        const mapped = columnByIndex.get(cell.col_index)
+        return mapped !== undefined && value(view.columns[mapped].values) === read(cell.span, cell.continuation_spans)
+      })
+      if (!isRenderedHeader) {
+        const text = read(row.span)
+        if (text === null) return null
+        extraText.push(text)
+        layoutSpans.push(row.span)
+        continue
+      }
+    } else {
+      if (covered.has(matched)) return null
+      covered.add(matched)
+    }
     const rendered = matched === undefined ? null : view.rows[matched]
     if (rendered && (side === 'old' ? rendered.rawStatus === 'ADDED' : rendered.rawStatus === 'DELETED')) return null
     if (rendered && value(rendered.fallback) !== null) return null
@@ -633,43 +654,13 @@ export function tableDisplaySpan(
   if (covered.size !== expectedRows.length || !layoutSpans.length) return null
   let cursor = grid.span.start
   for (const span of layoutSpans.sort((a, b) => a.start - b.start || a.end - b.end)) {
+    if (span.start === span.end) continue
     if (span.start < cursor || span.end > grid.span.end) return null
-    if (!layoutOnly(read({ start: cursor, end: span.start }) ?? '', grid.delimiter)) return null
+    const gap = read({ start: cursor, end: span.start }) ?? ''
+    if (!layoutOnly(gap, grid.delimiter)) extraText.push(gap.trim())
     cursor = span.end
   }
-  return layoutOnly(read({ start: cursor, end: grid.span.end }) ?? '', grid.delimiter) ? grid.span : null
-}
-
-export function preservesTableRowLayout(table: TableDiffResult, oldNode: CompactNode, newNode: CompactNode): boolean {
-  const oldGrid = oldNode.table_grids?.[table.table_index]
-  const newGrid = newNode.table_grids?.[table.new_table_index ?? table.table_index]
-  if (!oldGrid || !newGrid) return true
-  if (table.columns.some((column) => column.old_col !== column.new_col || column.status !== 'MATCHED')) return true
-
-  const readOld = spanReader(oldNode)
-  const readNew = spanReader(newNode)
-  const rowsOf = (grid: TableGrid) => new Map(grid.rows.map((row) => [spanKey(row.span), row]))
-  const oldRows = rowsOf(oldGrid)
-  const newRows = rowsOf(newGrid)
-  const rowLayout = (row: TableGrid['rows'][number], read: ReturnType<typeof spanReader>) => {
-    const spans = row.cells.flatMap((cell) => [cell.span, ...(cell.continuation_spans ?? [])])
-      .sort((a, b) => a.start - b.start || a.end - b.end)
-    let end = row.span.start
-    const gaps = []
-    for (const span of spans) {
-      gaps.push(read({ start: end, end: span.start }))
-      end = span.end
-    }
-    gaps.push(read({ start: end, end: row.span.end }))
-    return JSON.stringify(gaps)
-  }
-  if (table.has_header && oldGrid.rows[0] && newGrid.rows[0]
-    && rowLayout(oldGrid.rows[0], readOld) !== rowLayout(newGrid.rows[0], readNew)) return false
-  for (const diff of table.rows) {
-    if (!diff.old_row_span || !diff.new_row_span) continue
-    const oldRow = oldRows.get(spanKey(diff.old_row_span))
-    const newRow = newRows.get(spanKey(diff.new_row_span))
-    if (oldRow && newRow && rowLayout(oldRow, readOld) !== rowLayout(newRow, readNew)) return false
-  }
-  return true
+  const tail = read({ start: cursor, end: grid.span.end }) ?? ''
+  if (!layoutOnly(tail, grid.delimiter)) extraText.push(tail.trim())
+  return { span: grid.span, extraText: extraText.join('\n') }
 }

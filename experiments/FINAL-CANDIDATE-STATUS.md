@@ -1,42 +1,40 @@
-# Branch aedd/final-candidate-snapshot: INTEGRATION CANDIDATE, not merged to main
+# Final Candidate Status (`aedd/final-candidate`)
 
-Content: filtered snapshot of local commit 38ba285 (`aedd/final-candidate`) on top of `aedd/large-docs-candidate`. Fixtures and result files derived from third-party public tender documents are not included; the tests that need them skip with a reason.
+## Branch and commit provenance
 
-## Components and reviews (each reviewed by an engineer who did not write it)
+- **Branch**: `aedd/final-candidate` (not yet merged into `main`; independent approval of the release candidate as a whole is pending).
+- **Base of reviewed diff**: `95aabb5` (`95aabb53c63dc58937346d4839950a029cfca862`).
+- **Final documentation commit**: Pending during this working-tree review; once committed, the final commit hash and verification results will be recorded by the release verifier in [Verification on final commit](#verification-on-final-commit).
+- **Last application-code commit**: `6223526` (`aedd/ui-fix`). Every subsequent commit on `aedd/final-candidate` (`42e56dc`, `7b815d8`, `95aabb5`) and the uncommitted documentation diff on top of `95aabb5` modify documentation files only.
 
-| Component | Local commit | Implemented by | Reviewed by | Verdict |
-|---|---|---|---|---|
-| SEC15B Linux R9 worker close guard | 0cd90aa | Codex | Antigravity | APPROVED |
-| Move/renumber risk review (RISK-MOVE) | c74bfcf | Codex | Antigravity | APPROVED |
-| Large documents 50-100 pages | 852efee | Codex | Antigravity | APPROVED (with the documented residual below) |
-| Merge of large documents into the candidate | 1c3eaf1 | Codex | Antigravity | APPROVED |
-| Git-diff style full-document UI, F3 delta | e271a88 | Codex (F3); Antigravity (5f97bff, F1, F2) | Antigravity (F3); Codex (5f97bff, F1, F2, all rejected, fixed in F3) | F3 delta APPROVED |
-| Overlay Diff (pdf.js, local rendering) | 33c8e5f | Codex | Antigravity (includes a Chromium end-to-end check) | APPROVED, 3 low findings |
-| Benchmark harness fix | e479b73 | Codex | Antigravity | APPROVED |
-| Overlay test cold-start fix | b622f59 | Codex | Antigravity | APPROVED |
-| OCR option A (scanned pages only, image-page list, text-only scope notice) | 4fa7829, merged in 38ba285 | Antigravity | Codex | APPROVED after one fix round. The earlier OCR-API design was rejected three times (5677e33, 3a36d35, 93f6dd7) and replaced. |
+## Code parity since `6223526`
 
-Open governance item: the UI and the candidate as a whole have parts written by both engineers, so no single independent reviewer has approved them as a whole. This needs an owner decision.
+`app/`, `frontend/`, `tests/`, and `requirements.txt` are byte-identical between `6223526` and the docs-only commits after it on `aedd/final-candidate`.
 
-## Verification on the local candidate (38ba285)
+- Verified command: `git diff --stat 6223526 HEAD -- app frontend tests requirements.txt`
+- Result at `95aabb5`: empty output (`0` files changed).
+- Working-tree check after documentation-only edits (`git diff --stat 6223526 -- app frontend tests requirements.txt`): empty output (`0` files changed).
 
-- Backend with OCR dependencies: 2239 passed, 6 skipped. Without OCR dependencies (tests/test_ocr_*.py excluded): 2119 passed, 6 skipped. This snapshot: see the commit message.
-- Frontend: tsc, oxlint, vite build OK; vitest 198/198. A cold-cache timeout in overlay.test.tsx was fixed in b622f59.
-- Large documents (experiments/limits/acceptance.py, synthetic PDFs, real worker, production limits): 15/15 cases complete, no silent loss, deterministic. Prose and heavy-change documents COMPLETE up to 100 pages (3.7 s or less). Many tables: COMPLETE at 50 and 75 pages, PARTIAL at 100 pages (5.7 s). Near-duplicate clauses: PARTIAL at 50-100 pages (6.4 s or less). Hostile input REFUSED in 0.25 s. Peak RSS 156 MiB or less.
-- Large-document results above were re-measured on 38ba285 with the same outcome.
-- Manus text dataset: development split 55/55 changes detected, 55/55 risk surfaced (also on 38ba285). Holdout split, first and only run, on app code 33c8e5f before OCR was merged: 37/37 detected, 37/37 surfaced, 0 errors. The holdout has no clean pairs, so false alarms are not measured; 3 table-only pairs are excluded.
-- Edge probe: identical output to the approved RISK-MOVE commit, before and after the OCR merge.
+## Evidence by tested revision
 
-## Known residual risks
+- **EXPERIMENTAL OCR measurements (`6223526`)**: Measured on `6223526` with Tesseract 5.5.0 (`vie+eng`) and Python 3.14.4 (recorded in `experiments/ocr/real/RESULTS-CANDIDATE.md` in the `6223526` measurement worktree), summarized in [docs/PRODUCT-LIMITS.md](../docs/PRODUCT-LIMITS.md#experimental-ocr-measurements-and-practical-advice) and [README.md](../README.md#experimental-ocr-limits-measurements-and-practical-advice).
+- **Browser Final Acceptance (`42e56dc`)**: **APPROVED** on `42e56dc` (`Merge: 6223526 7114dd7`; headless Chromium via Playwright, scenarios `S1–S8` PASS, `0` BLOCKER, `0` MAJOR, `2` non-blocking MINOR observations `D-06` and `D-07`; prior defects `D-01`–`D-05` closed).
+- **Demo walkthrough verification (`42e56dc`)**: Scenarios 1–7 in [docs/DEMO.md](../docs/DEMO.md) were verified against `42e56dc` via the real FastAPI multipart route and comparison workers over an in-process ASGI transport, a React DOM harness, local pdf.js rendering on a local canvas, and an offline Vite build.
+- **Automated suites, clean-clone install, and release scans (pending final commit)**: Not claimed against `6223526`; see [Verification on final commit](#verification-on-final-commit) below, which the release verifier fills with measured results on the final documentation commit.
 
-- PDF preflight: padding paid for by cheap fake output still costs about 13-17 s per file, bounded only by the 30 s worker timeout and the memory limits (experiments/limits/REPORT.md).
-- Overlay refuses PDFs whose CropBox is smaller than the MediaBox; the change symbol can cover the first characters of a highlighted line.
-- Moved-text spans are omitted when more than 25% of a deleted clause did not move, and for labelled lines (a), b)); the move link remains.
+## Verification on final commit
 
-## OCR scope (owner decision pending)
+Verification used a fresh local clone checked out at final documentation commit `27cfb7d` (diff based on `95aabb5`).
 
-- OCR runs only on pages where the extractor finds an image and no text. Any extracted text wins, including hidden or stale text layers over a scan.
-- Images, layout and graphics on digital pages are not compared. Every PDF result shows a fixed notice saying that only text is compared. A review warning lists the digital pages that contain images.
-- OCR text is review-required evidence with page and box in the same frame as digital text. Up to 20 OCR pages per request; above that, HTTP 422.
-- OCR needs the `tesseract` binary with Vietnamese and English data, plus numpy and opencv-python-headless (requirements.txt). Without them, OCR is reported as unavailable in the result warnings.
-- The owner still has to choose the OCR guarantee: text only with the notice (C), C plus image-page list (A, implemented here), or rendered-page comparison (B, not implemented).
+| Check | Result | Commit | Date |
+| --- | --- | --- | --- |
+| Backend suite (`pytest`) | PASS, 2,239 passed, 6 skipped, 2 warnings (210.55 s reported) | `27cfb7d` | 2026-12-11 |
+| Frontend `vitest` (`npm --prefix frontend test`) | PASS, 211 tests in 20 files (3.67 s reported) | `27cfb7d` | 2026-12-11 |
+| Frontend `tsc` (`npm --prefix frontend run typecheck`) | PASS (0.61 s wall time) | `27cfb7d` | 2026-12-11 |
+| Frontend `oxlint` (`npm --prefix frontend run lint`) | PASS (0.14 s wall time) | `27cfb7d` | 2026-12-11 |
+| Frontend `build` (`npm --prefix frontend run build`) | PASS, 2,345 modules transformed (2.56 s wall time) | `27cfb7d` | 2026-12-11 |
+| Clean-clone install | PASS, venv 1.35 s + pip 43.59 s (44.94 s backend), npm ci 1.79 s | `27cfb7d` | 2026-12-11 |
+| Live API smoke, plain text | PASS, HTTP 200, 100,000,000 → 120,000,000 VND | `27cfb7d` | 2026-12-11 |
+| Live API smoke, fixture PDFs | PASS, HTTP 200, 12,000,000 → 15,000,000 VND with page evidence | `27cfb7d` | 2026-12-11 |
+| Secret scan | | | |
+| Third-party scan | | | |

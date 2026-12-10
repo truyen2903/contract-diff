@@ -1,3 +1,4 @@
+import { diffTextParts } from './textTokenDiff'
 import { codePointToUtf16Offsets } from './evidence'
 import { nodeFor } from './report'
 import {
@@ -997,51 +998,56 @@ export function buildInlineTextDiff(
       return { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
     }
 
-    // A table slot can consume word spans within its own evidence. A span that
-    // crosses the table boundary still needs an exact text projection.
-    const proseOps = ops.filter((op) => !tableOps.some((table) => {
-      const oldInside = op.oldStart === null || (table.oldStart !== null && op.oldStart >= table.oldStart && op.oldEnd! <= table.oldEnd!)
-      const newInside = op.newStart === null || (table.newStart !== null && op.newStart >= table.newStart && op.newEnd! <= table.newEnd!)
-      return oldInside && newInside
-    }))
-    const projectedOps = mergeOpsInOrder(tableOps, proseOps)
-    let segments = projectedOps.length === tableOps.length + proseOps.length ? projectOps(projectedOps) : null
-    if (segments === null && proseOps.length === 0 && tableOps.every((t) => t.oldStart !== null && t.newStart !== null)) {
-      const byOld = [...tableOps].sort((a, b) => a.oldStart! - b.oldStart!)
-      const byNew = [...tableOps].sort((a, b) => a.newStart! - b.newStart!)
-      const nonOverlapping =
-        byOld.every((t, idx) => idx === 0 || t.oldStart! >= byOld[idx - 1].oldEnd!)
-        && byNew.every((t, idx) => idx === 0 || t.newStart! >= byNew[idx - 1].newEnd!)
-      if (nonOverlapping) {
-        let oldCur = 0
-        let newCur = 0
-        const oldGaps: string[] = []
-        const newGaps: string[] = []
-        for (let idx = 0; idx < byOld.length; idx += 1) {
-          oldGaps.push(sliceOld(oldCur, byOld[idx].oldStart!))
-          oldCur = byOld[idx].oldEnd!
-          newGaps.push(sliceNew(newCur, byNew[idx].newStart!))
-          newCur = byNew[idx].newEnd!
-        }
-        oldGaps.push(sliceOld(oldCur, oldMaxCp))
-        newGaps.push(sliceNew(newCur, newMaxCp))
-        if (oldGaps.every((gap, idx) => gap === newGaps[idx])) {
-          const reorderedSegments: InlineDiffSegment[] = []
-          let cursor = 0
-          for (const op of byNew) {
-            if (op.newStart! > cursor) {
-              reorderedSegments.push(...splitEqualByRelations(cursor, op.newStart!, sliceNew, newRelRanges, 'equal', clauseMoved))
-            }
-            reorderedSegments.push({ kind: op.kind, tableSlot: op.tableSlot })
-            cursor = op.newEnd!
-          }
-          if (cursor < newMaxCp) {
-            reorderedSegments.push(...splitEqualByRelations(cursor, newMaxCp, sliceNew, newRelRanges, 'equal', clauseMoved))
-          }
-          segments = reorderedSegments
-        }
-      }
+    const oldTables = tableOps.filter((op) => op.oldStart !== null).sort((a, b) => a.oldStart! - b.oldStart!)
+    const newTables = tableOps.filter((op) => op.newStart !== null).sort((a, b) => a.newStart! - b.newStart!)
+    if (oldTables.some((op, i) => i > 0 && op.oldStart! < oldTables[i - 1].oldEnd!)
+      || newTables.some((op, i) => i > 0 && op.newStart! < newTables[i - 1].newEnd!)) {
+      return { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
     }
+
+    const insideOld = (op: EditOp) => oldTables.some((table) => op.oldStart! >= table.oldStart! && op.oldEnd! <= table.oldEnd!)
+    const insideNew = (op: EditOp) => newTables.some((table) => op.newStart! >= table.newStart! && op.newEnd! <= table.newEnd!)
+    const proseOps = ops.filter((op) => !((op.oldStart === null || insideOld(op)) && (op.newStart === null || insideNew(op))))
+
+    // Pair table boundaries by physical position for prose alignment. The
+    // card itself still uses the backend's logical pairing and new order.
+    let segments: InlineDiffSegment[] | null = null
+    if (oldTables.length === newTables.length) {
+      const positional = newTables.map((op, i): EditOp => ({
+        ...op, kind: 'replace', oldStart: oldTables[i].oldStart, oldEnd: oldTables[i].oldEnd,
+      }))
+      const projected = mergeOpsInOrder(positional, proseOps)
+      if (projected.length === positional.length + proseOps.length) segments = projectOps(projected)
+    } else {
+      const projected = mergeOpsInOrder(tableOps, proseOps)
+      if (projected.length === tableOps.length + proseOps.length) segments = projectOps(projected)
+    }
+
+    // Text edits around moved tables can include characters from a table
+    // and anchors on its far side. Re-align the visible prose only when
+    // validated table ownership actually intersects the rejected edits.
+    const touchesTable = proseOps.some((op) =>
+      oldTables.some((t) => op.oldStart !== null && op.oldStart < t.oldEnd! && op.oldEnd! > t.oldStart!)
+      || newTables.some((t) => op.newStart !== null && op.newStart < t.newEnd! && op.newEnd! > t.newStart!))
+    if (!segments && touchesTable) {
+      let oldCursor = 0
+      const oldParts = oldTables.map((table) => {
+        const text = sliceOld(oldCursor, table.oldStart!)
+        oldCursor = table.oldEnd!
+        return text
+      })
+      oldParts.push(sliceOld(oldCursor, oldMaxCp))
+
+      let newCursor = 0
+      const newParts: (string | { tableSlot: number })[] = []
+      for (const table of newTables) {
+        newParts.push(sliceNew(newCursor, table.newStart!), { tableSlot: table.tableSlot! })
+        newCursor = table.newEnd!
+      }
+      newParts.push(sliceNew(newCursor, newMaxCp))
+      segments = diffTextParts(oldParts.join(''), newParts)
+    }
+
     return segments === null
       ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
       : { status: 'ready', empty: false, segments, clauseMoved }
@@ -1405,9 +1411,9 @@ export function projectWithinCellWordChanges(
   newCellSpan?: Span | null,
   hasContinuations = false,
 ): InlineDiffSegment[] | null {
-  if (!wordChanges?.length || hasContinuations || oldCellText === newCellText) {
-    return null
-  }
+  if (oldCellText === newCellText) return null
+  if (hasContinuations) return diffTextParts(oldCellText, [newCellText], true)
+  if (!wordChanges?.length) return null
   const oldLen = countCodePoints(oldCellText)
   const newLen = countCodePoints(newCellText)
 
@@ -1474,5 +1480,32 @@ export function projectWithinCellWordChanges(
     makeTempCellNode('cell-old', oldCellText),
     makeTempCellNode('cell-new', newCellText),
   )
-  return projected.status === 'ready' && projected.segments.length > 0 ? projected.segments : null
+  if (projected.status === 'ready' && projected.segments.length > 0) return projected.segments
+
+  // A token deletion can leave both neighboring separators in the source
+  // span (for example when a row is split). Verify the remaining words
+  // before aligning the visible tokens around those separators.
+  const edits = localChanges.map((change) => wordChangeToEditOp(change, oldLen, newLen, false))
+  if (edits.some((edit) => edit === null || edit.oldAnchor !== null || edit.newAnchor !== null)) return null
+  const remainingText = (text: string, side: 'old' | 'new') => {
+    const chars = [...text]
+    const ranges = localChanges.flatMap((change) => {
+      const span = side === 'old' ? change.old_span : change.new_span
+      return span ? [span] : []
+    })
+    let cursor = 0
+    const parts: string[] = []
+    for (const { start, end } of ranges) {
+      if (start < cursor) return null
+      parts.push(chars.slice(cursor, start).join(''))
+      cursor = end
+    }
+    parts.push(chars.slice(cursor).join(''))
+    return normalizeWs(parts.join(''))
+  }
+  const oldRemaining = remainingText(oldCellText, 'old')
+  const newRemaining = remainingText(newCellText, 'new')
+  return oldRemaining !== null && oldRemaining === newRemaining
+    ? diffTextParts(oldCellText, [newCellText], true)
+    : null
 }

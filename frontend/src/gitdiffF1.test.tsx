@@ -569,7 +569,7 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
     expect(container.querySelector('#full-clause-0')).toHaveFocus()
   })
 
-  it('GITDIFF-F1 #6: preserves projected table text in the fallback Phiên bản cũ column when prose diff is unavailable', () => {
+  it('GITDIFF-F1 #6: preserves each source table in its own version when prose diff is unavailable', () => {
     const oldNode = makePipeGridNode('n1', ['Mã|Giá', 'A|100'], 'Lời dẫn cũ.\n', '\nGhi chú cũ.')
     const newNode = makePipeGridNode('n1', ['Mã|Giá', 'A|150'], 'Lời dẫn mới.\n', '\nGhi chú mới.')
     const tableDiff = makeSimpleTableDiff(oldNode, newNode)
@@ -603,15 +603,20 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
     expect(oldFallbackCol).not.toBeNull()
     expect(newFallbackCol).not.toBeNull()
 
-    // Old fallback column must NOT omit the projected table text
+    // Each fallback column includes its own complete prose and table.
     expect(oldFallbackCol.textContent).toContain('Lời dẫn cũ.')
-    expect(oldFallbackCol.textContent).toContain('Mã|Giá')
-    expect(oldFallbackCol.textContent).toContain('A|100')
+    const oldTable = within(oldFallbackCol).getByRole('table')
+    expect(oldTable.textContent).toContain('Mã|Giá')
+    expect(oldTable.textContent).toContain('A|100')
+    expect(oldTable.textContent).not.toContain('150')
+    expect(oldTable.querySelector('del, ins')).toBeNull()
     expect(oldFallbackCol.textContent).toContain('Ghi chú cũ.')
 
-    // New fallback column renders surrounding prose and the projected table card
     expect(newFallbackCol.textContent).toContain('Lời dẫn mới.')
-    expect(within(newFallbackCol).getByRole('table')).toBeInTheDocument()
+    const newTable = within(newFallbackCol).getByRole('table')
+    expect(newTable.textContent).toContain('A|150')
+    expect(newTable.textContent).not.toContain('100')
+    expect(newTable.querySelector('del, ins')).toBeNull()
     expect(newFallbackCol.textContent).toContain('Ghi chú mới.')
   })
 
