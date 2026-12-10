@@ -36,5 +36,7 @@ Verification used a fresh local clone checked out at final documentation commit 
 | Clean-clone install | PASS, venv 1.35 s + pip 43.59 s (44.94 s backend), npm ci 1.79 s | `27cfb7d` | 2026-12-11 |
 | Live API smoke, plain text | PASS, HTTP 200, 100,000,000 → 120,000,000 VND | `27cfb7d` | 2026-12-11 |
 | Live API smoke, fixture PDFs | PASS, HTTP 200, 12,000,000 → 15,000,000 VND with page evidence | `27cfb7d` | 2026-12-11 |
-| Secret scan | | | |
-| Third-party scan | | | |
+| Secret scan | 0 secrets found (0 private-key markers, 0 provider token formats, 0 credential assignments/URL literals, 0 owner email variants); 524 absolute home-path mentions in 35 files (512 under `docs/`, mostly `docs/implementation/reviews/`, 12 in retained experiment scripts) — not secrets, left unedited, acceptable for the Private repository, must be removed before any public release | `917beb8` | 2026-12-11 |
+| Third-party scan | 21 distinct file/indicator pairs in 10 files (all provenance references or generic license status literals); no original PDF filename, source URL, or tender document passage matched (22 occurrences in 11 files are two overlapping windows of a standard contract-counterparts boilerplate sentence also in pilot source S06) | `917beb8` | 2026-12-11 |
+
+The secret and third-party scans were run on snapshot commit `917beb8` (child of `268073b`, filtered from candidate `24272fd` to 507 tracked files).
