@@ -7,9 +7,10 @@ import {
 } from '../inlineDiff'
 import { smoothScrollBehavior } from '../motion'
 import { nodeFor } from '../report'
-import { categoryLabel, changeTypeLabel } from '../semanticStage'
+import { categoryLabel, changeTypeLabel, indexOcrSources } from '../semanticStage'
 import { visibleTableHeaderChips } from '../tableDiff'
 import type { AlignmentRow, StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 import { TableDiffView } from './TableDiffView'
 import { Alert, Badge, Button, Card } from './ui'
 
@@ -34,6 +35,7 @@ export function InlineDiffView({
   const extraChangeTypes = row.category === 'UNCHANGED' ? (row.change_types ?? []) : []
   const textUnavailable = inline.textDiff.status === 'unavailable'
   const hasTables = inline.tables.length > 0
+  const usesOcr = useMemo(() => indexOcrSources(result).rowUsesOcr(row), [result, row])
 
   useEffect(() => {
     const container = textRef.current
@@ -52,6 +54,7 @@ export function InlineDiffView({
         <div className="pane-heading-group">
           <span className="pane-side-label">Gộp</span>
           <h2>{inline.heading}</h2>
+          {usesOcr && <OcrBadge />}
           {row.category !== 'UNCHANGED' && (
             <Badge tone={row.category} data-category={row.category}>
               {categoryLabel(row.category)}
@@ -219,6 +222,7 @@ function InlineTableSection({
       <header className="table-diff-heading">
         <div className="table-title-line">
           <h3>{view.title}</h3>
+          {view.usesOcr && <OcrBadge />}
           {view.mapping && <span className="table-inline-note">{view.mapping}</span>}
           {tableNotes.map(({ code, label }) => (
             <span key={code} className="table-inline-note is-warning" data-status={code} tabIndex={0}>

@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useState } from 'react'
 import { AlertTriangle, FileDiff } from 'lucide-react'
+import { hasOcrResult, OCR_RELIABILITY_WARNING } from '../ocr'
 import {
   collectGlobalWarningEntries,
   documentPageWarnings,
@@ -11,6 +12,7 @@ import {
   shouldShowRowReview,
 } from '../semanticStage'
 import type { StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 import { WarningMenuPanel, WarningMenuTrigger } from './WarningMenu'
 
 export type TreeFilterMode = 'all' | 'changed' | 'review'
@@ -195,6 +197,9 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
       </div>
 
       {result.scope_notice && <p className="summary-scope-notice">{result.scope_notice}</p>}
+      {hasOcrResult(result) && (
+        <p className="summary-scope-notice"><OcrBadge /> {OCR_RELIABILITY_WARNING}</p>
+      )}
       <WarningMenuPanel id={warningMenuId} open={warningsOpen} warnings={warningMessages} />
     </section>
   )

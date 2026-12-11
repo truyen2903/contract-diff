@@ -1,4 +1,5 @@
 import { rowHasVisibleChange } from './evidence'
+import { isOcrWarning, nodeUsesOcr, OCR_LABEL, ocrPages, rowHasOcrWarning, tableHasOcrWarning } from './ocr'
 import type { AlignmentRow, ChangeCategory, ChangeType, CompactNode, EntityDelta, NodeRelation, NodeType, ReviewPriority, StructuredResult, TableDiffResult } from './types'
 
 export const tableParseBudgetWarning = /^TABLE_PARSE_BUDGET_EXCEEDED:([1-9][0-9]*)$/
@@ -180,6 +181,14 @@ export function treeNodeLabels(
 }
 
 export function reasonLabel(reason: string): string {
+  const label = formatReasonLabel(reason)
+  if (!isOcrWarning(reason)) return label
+  return label !== reason && label.includes('OCR')
+    ? label.replace('OCR', OCR_LABEL)
+    : `${OCR_LABEL} · ${label}`
+}
+
+function formatReasonLabel(reason: string): string {
   const skippedTables = tableParseBudgetWarning.exec(reason)
   if (skippedTables) return `Không phân tích cấu trúc ${skippedTables[1]} bảng do vượt giới hạn xử lý`
   const imagePages = digitalImagePagesWarning.exec(reason)
@@ -195,8 +204,8 @@ export function reasonLabel(reason: string): string {
     return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
   }
   const excludedWords = /^(PDF_TEXT_OUTSIDE_CROPBOX_EXCLUDED|INVISIBLE_PDF_TEXT_IGNORED) words=(\d+)$/u.exec(reason)
-  if (excludedWords) return `${reasonLabel(excludedWords[1])} (${excludedWords[2]} từ)`
-  if (reason.startsWith('OCR_PASS_TIMEOUT_DEGRADED ')) return reasonLabel('OCR_PASS_TIMEOUT_DEGRADED')
+  if (excludedWords) return `${formatReasonLabel(excludedWords[1])} (${excludedWords[2]} từ)`
+  if (reason.startsWith('OCR_PASS_TIMEOUT_DEGRADED ')) return formatReasonLabel('OCR_PASS_TIMEOUT_DEGRADED')
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
@@ -293,7 +302,7 @@ export function reasonLabel(reason: string): string {
     default: {
       const paramMatch = /^([A-Z][A-Z0-9_]*):(.+)$/u.exec(reason)
       if (paramMatch) {
-        const baseTranslated = reasonLabel(paramMatch[1])
+        const baseTranslated = formatReasonLabel(paramMatch[1])
         if (baseTranslated !== paramMatch[1]) {
           return `${baseTranslated} (${paramMatch[2]})`
         }
@@ -367,6 +376,29 @@ export function resolveTableNewNode(
     return row?.new_node_id ? (newNodesById.get(row.new_node_id) ?? null) : null
   }
   return fallbackNewNode
+}
+
+export function indexOcrSources(
+  result: StructuredResult,
+  oldNodes = indexNodesById(result.old_document.nodes),
+  newNodes = indexNodesById(result.new_document.nodes),
+) {
+  const oldOcrPages = ocrPages(result, 'old')
+  const newOcrPages = ocrPages(result, 'new')
+
+  function rowUsesOcr(row: AlignmentRow): boolean {
+    const oldNode = oldNodes.get(row.old_node_id ?? '') ?? null
+    const newNode = newNodes.get(row.new_node_id ?? '') ?? null
+    return rowHasOcrWarning(row)
+      || nodeUsesOcr(oldNode, oldOcrPages)
+      || nodeUsesOcr(newNode, newOcrPages)
+      || Boolean(row.table_diffs?.some((table) =>
+        tableHasOcrWarning(table)
+        || nodeUsesOcr(resolveTableNewNode(table, row, newNodes, newNode), newOcrPages),
+      ))
+  }
+
+  return { oldOcrPages, newOcrPages, rowUsesOcr }
 }
 
 export interface CrossReferenceItem {

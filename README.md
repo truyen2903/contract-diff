@@ -25,17 +25,13 @@ Unaligned-only items cannot open the per-clause analysis panel in those
 views. **Overlay** can show positions on the PDF page where the evidence
 supports it. Risk priorities are technical signals for human review.
 
-This is a release candidate on branch `aedd/final-candidate`; its application
-code (`app/`, `frontend/`, `tests/`, `requirements.txt`) is byte-identical to
-measured code revision `6223526`. See the
-[candidate status record](experiments/FINAL-CANDIDATE-STATUS.md) for commit
-provenance (reviewed diff based on `95aabb5`, final documentation commit
-pending), the `6223526` measurements, browser Final Acceptance on `42e56dc`,
-and pending
-[Verification on final commit](experiments/FINAL-CANDIDATE-STATUS.md#verification-on-final-commit)
-(recorded by the release verifier after the final documentation commit). The
-local Git refs show it has yet to merge into `main`. Independent approval of
-the release candidate as a whole has yet to be obtained.
+This is a release candidate for `aedd/final-candidate`. OCR measurements were
+taken on `6223526`. The Experimental OCR UI label was added afterward on
+`aedd/ocr-label`. Since `6223526`, `app/`, `tests/`, and `requirements.txt`
+are unchanged, and changes under `frontend/src/` are limited to the label and
+its tests. The release verifier records the commit hash of the label branch
+tip. The candidate is pending independent release approval. See the
+[candidate status record](experiments/FINAL-CANDIDATE-STATUS.md).
 
 ## Install and run locally
 
@@ -185,13 +181,11 @@ is positive) are clause-level review filters. When there are no clause items,
 **Toàn văn**, activating the review filter narrows the clause tree and which
 clauses can be selected, while the document stream remains visible. Open
 **{N} cảnh báo** (shown only when warnings exist) to inspect document and page
-warnings—including OCR warnings—even when there are no clause items. Any
-Vietnamese UI messages mentioning OCR (such as
-**Đã nhận dạng OCR trên trang scan; văn bản cần đối chiếu với bản gốc**,
-**Nội dung OCR chưa xác thực, cần đối chiếu với bản gốc**, or
-**Nhận dạng OCR chưa hoàn tất do giới hạn thời gian xử lý**) come from the
-**EXPERIMENTAL** OCR path even though the Vietnamese UI labels themselves do
-not say "experimental".
+warnings even when there are no clause items. The UI marks OCR warnings,
+affected pages and extracted evidence as **OCR thử nghiệm (Experimental)**.
+The result summary and HTML report warn that OCR may miss or misread text,
+numbers and negations and may report false changes. Compare against the
+original pages.
 
 **Xuất báo cáo** asks for confirmation in a browser prompt (**Báo cáo HTML
 chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?**) before
@@ -239,9 +233,12 @@ the local backend and serves browser assets locally.
   detected, without checking the image's contents.
 - **Page cap, budget and uncertified values**: Eligible scan pages are capped
   at **20 pages** across both uploaded PDFs; **21 or more** returns **HTTP 422
-  `OCR_PAGE_LIMIT_EXCEEDED`** (**Tài liệu có quá nhiều trang scan cần OCR (tối
-  đa 20 trang mỗi lần so sánh).**). **EXPERIMENTAL** OCR has up to **20 s**
-  within the 30 s worker budget (reserving 5 s before the job deadline). An
+  `OCR_PAGE_LIMIT_EXCEEDED`** (**Tài liệu có quá nhiều trang scan cần OCR
+  thử nghiệm (Experimental) (tối đa 20 trang mỗi lần so sánh). Có thể bỏ sót
+  hoặc đọc sai chữ, số và từ phủ định, hoặc báo thay đổi không có thật.
+  Hãy đối chiếu với các trang gốc.**).
+  **EXPERIMENTAL** OCR has up to **20 s** within the 30 s worker budget
+  (reserving 5 s before the job deadline). An
   HTTP 200 comparison can report `COMPLETE` even when `ocr.processing_status`
   is `INCOMPLETE` (`OCR_INCOMPLETE`), so always check **{N} cảnh báo** (when
   present) for document and page OCR warnings—even when no clauses were
@@ -250,10 +247,8 @@ the local backend and serves browser assets locally.
   when the review count is positive). Critical OCR values (numbers, currency
   amounts, dates, percentages, negations, confusable characters and table
   cells) are **never certified**, even when multi-pass OCR readings agree.
-- **Measured results on code revision `6223526`** (same `app/`, `frontend/`,
-  `tests/`, and `requirements.txt` as `aedd/final-candidate`; see
-  [experiments/FINAL-CANDIDATE-STATUS.md](experiments/FINAL-CANDIDATE-STATUS.md);
-  Tesseract 5.5.0 `vie+eng`,
+- **Measured results on code revision `6223526`**, before the Experimental OCR
+  UI label was added (Tesseract 5.5.0 `vie+eng`,
   Python 3.14.4; **48 unique source pages from 2 digit-heavy PDFs**—24 dense
   Vietnamese pages with a digital text reference and 24 physical historical
   pages with a noisy hidden-OCR reference—each compared as clean scan vs
@@ -316,12 +311,10 @@ In PowerShell, replace `.venv/bin/python` with
 `& .venv/Scripts/python.exe` and `npm` with `npm.cmd`.
 
 Automated backend suite, frontend (`vitest`, `tsc`, `oxlint`, `build`),
-clean-clone install, secret scan and third-party scan results are not claimed
-against `6223526`; see
-[Verification on final commit](experiments/FINAL-CANDIDATE-STATUS.md#verification-on-final-commit),
-which the release verifier populates with measured results once the final
-documentation commit (diff based on `95aabb5`) is created. Earlier
-revision-scoped evidence—**EXPERIMENTAL** OCR measurements on `6223526`, demo
+clean-clone install, secret scan and third-party scan results are
+recorded by revision in
+[Verification on final commit](experiments/FINAL-CANDIDATE-STATUS.md#verification-on-final-commit).
+Earlier revision-scoped evidence—**EXPERIMENTAL** OCR measurements on `6223526`, demo
 walkthrough verification on `42e56dc`, and **APPROVED** browser Final
 Acceptance on `42e56dc`—is tracked in
 [experiments/FINAL-CANDIDATE-STATUS.md](experiments/FINAL-CANDIDATE-STATUS.md).
@@ -330,9 +323,8 @@ Windows execution was not verified on this host.
 The legacy API compatibility script, `python -m experiments.check_phase_a_compat`,
 accepts `--revision` to compare against a local Git revision. The research
 data check, `python -m experiments.check_alignment_data`, requires the
-dataset manifest and corpus described in the research workflow. That data
-was unavailable in this checkout.
+dataset manifest and corpus described in the research workflow in the private
+project history. That data was unavailable in this checkout.
 
-See the [implementation report](docs/implementation/mission7-report.md),
-[research workflow](data/mission7-research-workflow.md), and
-[additive API changes](docs/API-ADDITIVE.md).
+See the [implementation report](docs/implementation/mission7-report.md)
+and the [additive API changes](docs/API-ADDITIVE.md).

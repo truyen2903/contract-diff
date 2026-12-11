@@ -3,9 +3,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rowHasVisibleChange } from '../evidence'
 import { UNALIGNED_CLAUSE_LABEL, type UnalignedDocumentNode } from '../fullDocument'
 import { smoothScrollBehavior } from '../motion'
-import { categoryLabel, categorySymbol, nodeTypeLabel, shouldShowRowReview, treeNodeLabels } from '../semanticStage'
+import { nodeUsesOcr } from '../ocr'
+import { categoryLabel, categorySymbol, indexOcrSources, nodeTypeLabel, shouldShowRowReview, treeNodeLabels } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
 import { ChangeMinimap } from './ChangeMinimap'
+import { OcrBadge } from './OcrBadge'
 import type { TreeFilterMode } from './ResultSummary'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 import { Button, Card } from './ui'
@@ -106,6 +108,11 @@ export function StructuralTree({
     return { oldNodesById: oldNodes, newNodesById: newNodes, parentArticleByIndex: parents }
   }, [result, rows])
 
+  const { oldOcrPages, newOcrPages, rowUsesOcr } = useMemo(
+    () => indexOcrSources(result, oldNodesById, newNodesById),
+    [result, oldNodesById, newNodesById],
+  )
+
   const changedIndices = useMemo(() => {
     const indices: number[] = []
     for (let index = 0; index < rows.length; index += 1) {
@@ -155,7 +162,7 @@ export function StructuralTree({
     const list: {
       row: AlignmentRow; index: number; key: string
       oldNode: CompactNode | null; newNode: CompactNode | null
-      showWarning: boolean; showToggle: boolean
+      usesOcr: boolean; showWarning: boolean; showToggle: boolean
     }[] = []
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]
@@ -163,16 +170,17 @@ export function StructuralTree({
       const parent = parentArticleByIndex[index]
       const visible = activeFilter === 'all' ? !parent || expanded[parent] !== false : rowMatchesFilter(row, activeFilter)
       if (!visible) continue
+      const oldNode = row.old_node_id ? oldNodesById.get(row.old_node_id) ?? null : null
+      const newNode = row.new_node_id ? newNodesById.get(row.new_node_id) ?? null : null
       list.push({
-        row, index, key,
-        oldNode: row.old_node_id ? oldNodesById.get(row.old_node_id) ?? null : null,
-        newNode: row.new_node_id ? newNodesById.get(row.new_node_id) ?? null : null,
+        row, index, key, oldNode, newNode,
+        usesOcr: rowUsesOcr(row),
         showWarning: shouldShowRowReview(row, result),
         showToggle: row.node_type === 'ARTICLE' && activeFilter === 'all',
       })
     }
     return list
-  }, [activeFilter, expanded, newNodesById, oldNodesById, parentArticleByIndex, result, rowMatchesFilter, rows])
+  }, [activeFilter, expanded, newNodesById, oldNodesById, parentArticleByIndex, result, rowMatchesFilter, rows, rowUsesOcr])
 
   const selectTreeRow = useCallback((index: number) => {
     onSelect(index)
@@ -346,9 +354,13 @@ export function StructuralTree({
   const currentRow = rows[selected]
   const currentOld = currentRow?.old_node_id ? oldNodesById.get(currentRow.old_node_id) ?? null : null
   const currentNew = currentRow?.new_node_id ? newNodesById.get(currentRow.new_node_id) ?? null : null
+  const currentUnaligned = unaligned?.find((item) => item.index === selected)
   const currentLabel = currentRow
     ? treeNodeLabels(currentRow, selected, currentOld, currentNew).heading
-    : unaligned?.find((item) => item.index === selected)?.heading ?? 'Mục lục'
+    : currentUnaligned?.heading ?? 'Mục lục'
+  const currentUsesOcr = currentRow
+    ? rowUsesOcr(currentRow)
+    : currentUnaligned && nodeUsesOcr(currentUnaligned.node, currentUnaligned.side === 'old' ? oldOcrPages : newOcrPages)
 
   return (
     <Card className={`tree-card${mobileOpen ? ' mobile-tree-open' : ''}`}>
@@ -388,7 +400,7 @@ export function StructuralTree({
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen((open) => !open)}
       >
-        <span><ListFilter size={15} aria-hidden="true" /> {currentLabel} ({totalRows})</span>
+        <span><ListFilter size={15} aria-hidden="true" /> {currentLabel} ({totalRows}){currentUsesOcr && <> <OcrBadge /></>}</span>
         {mobileOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
       </button>
 
@@ -418,7 +430,7 @@ export function StructuralTree({
             />
           ))
         )}
-        {unalignedVisible?.map(({ index, heading, side }) => (
+        {unalignedVisible?.map(({ index, heading, node, side }) => (
           <div key={index} className={`tree-row${selected === index ? ' selected' : ''}`}
             role="treeitem" aria-level={1} aria-selected={selected === index}
           >
@@ -429,6 +441,7 @@ export function StructuralTree({
               <span className="tree-label-group">
                 <span className="tree-heading">{heading}</span>
                 <span className="tree-subtitle">{side === 'old' ? 'Bản cũ' : 'Bản mới'} · {UNALIGNED_CLAUSE_LABEL}</span>
+                {nodeUsesOcr(node, side === 'old' ? oldOcrPages : newOcrPages) && <OcrBadge />}
               </span>
               <AlertTriangle size={14} className="warning-icon" aria-hidden="true" />
             </button>
@@ -444,6 +457,7 @@ const TreeRow = memo(function TreeRow({
   index,
   oldNode,
   newNode,
+  usesOcr,
   showWarning,
   showToggle,
   selected,
@@ -457,6 +471,7 @@ const TreeRow = memo(function TreeRow({
   index: number
   oldNode: CompactNode | null
   newNode: CompactNode | null
+  usesOcr: boolean
   showWarning: boolean
   showToggle: boolean
   selected: boolean
@@ -516,6 +531,7 @@ const TreeRow = memo(function TreeRow({
         <span className="tree-label-group">
           <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
           {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+          {usesOcr && <OcrBadge />}
         </span>
         {!markerLabel && (
           <span

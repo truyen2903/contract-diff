@@ -1,9 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { buildEvidenceSegments, evidenceMarkClass } from '../evidence'
 import { smoothScrollBehavior } from '../motion'
+import { nodeUsesOcr, ocrPages } from '../ocr'
 import { nodeFor } from '../report'
 import { incomingTableMovesForRow, nodeTypeLabel, reasonLabel } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 
 export function DiffPane({
   result,
@@ -46,7 +48,10 @@ export function DiffPane({
           <span className="pane-side-label">{side === 'old' ? 'Bản cũ' : 'Bản mới'}</span>
           <h2>{heading}</h2>
         </div>
-        <span className="source-pages">{node ? sourcePages(node) : '—'}</span>
+        <span className="source-pages">
+          {node ? sourcePages(node) : '—'}
+          {nodeUsesOcr(node, ocrPages(result, side)) && <> <OcrBadge /></>}
+        </span>
       </header>
 
       {incomingTables.length > 0 && (

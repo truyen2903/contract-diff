@@ -148,9 +148,12 @@ and selectable clauses while the document stream remains visible.
 | --- | --- |
 | `routing_metadata.processing_status = COMPLETE` | The structured comparison finished without a routing limitation and the semantic stage completed. Review warnings, individual table refusals and incomplete OCR can still be present. |
 | `routing_metadata.processing_status = PARTIAL` | The API returned a result with a routing limitation or incomplete semantic analysis. Read the warnings. If the semantic stage is `INCOMPLETE_BUDGET`, changed items can show **Chưa đánh giá** (`UNASSESSED`). Other limitations can affect alignment or diff coverage. |
-| `ocr.processing_status = INCOMPLETE` | **EXPERIMENTAL** OCR left eligible pages unfinished, for example when the OCR budget was exhausted. This can accompany an HTTP 200 comparison marked `COMPLETE`. Under **{N} cảnh báo**, look for **Nhận dạng OCR chưa hoàn tất do giới hạn thời gian xử lý** and review the flagged originals. OCR can also report `FAILED`. |
+| `ocr.processing_status = INCOMPLETE` | **EXPERIMENTAL** OCR left eligible pages unfinished, for example when the OCR budget was exhausted. This can accompany an HTTP 200 comparison marked `COMPLETE`. Under **{N} cảnh báo**, look for **Nhận dạng OCR thử nghiệm (Experimental) chưa hoàn tất do giới hạn thời gian xử lý** and review the flagged originals. OCR can also report `FAILED`. |
 
 The summary **Có nội dung cần xem lại** can appear on a `COMPLETE` result.
+The UI and HTML report label OCR as **OCR thử nghiệm (Experimental)**. OCR
+may miss or misread text, numbers and negations and may report false changes.
+Compare against the original pages.
 All PDF comparisons display **Chỉ so sánh văn bản; hình ảnh, bố cục và nội
 dung đồ họa cần xem lại trên bản gốc.** Hard limits can return an error instead
 of a comparison. See the [product limits](PRODUCT-LIMITS.md).
@@ -176,17 +179,19 @@ See the [EXPERIMENTAL OCR measurements and practical advice](PRODUCT-LIMITS.md#e
 
 ## Verification record
 
-Walkthroughs 1–7 were verified against `42e56dc` (byte-identical in `app/`,
-`frontend/`, `tests/`, and `requirements.txt` to measured code revision
-`6223526` and the docs-only commits after it on `aedd/final-candidate`; see
-[FINAL-CANDIDATE-STATUS.md](../experiments/FINAL-CANDIDATE-STATUS.md)) using
-the real FastAPI multipart route and normal comparison workers through an
-in-process ASGI transport. The React walkthroughs used those API responses in a
+OCR measurements were taken on `6223526`. The Experimental OCR UI label was
+added afterward on `aedd/ocr-label`. Since `6223526`, `app/` is unchanged and
+changes under `frontend/src/` are limited to the label and its tests. The
+release verifier records the commit hash of the label branch tip.
+
+Walkthroughs 1–7 were verified against `42e56dc` using the real FastAPI
+multipart route and normal comparison workers through an in-process ASGI
+transport. The React walkthroughs used those API responses in a
 DOM harness. The Overlay check also ran the real pdf.js renderer against both
 original files with a local canvas, and the offline Vite build passed. That
 walkthrough session's sandbox prevented Uvicorn from binding port 8071 and
 Playwright from starting Chromium, so dedicated live-browser screenshots for
 all seven demo walkthroughs were not taken in that session; separate browser
-Final Acceptance on `42e56dc` is **APPROVED**, and final-commit suite and
-install verification is pending release-verifier recording in
+Final Acceptance on `42e56dc` is **APPROVED**. Suite and install results are
+tracked by revision in
 [Verification on final commit](../experiments/FINAL-CANDIDATE-STATUS.md#verification-on-final-commit).

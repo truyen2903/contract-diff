@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { projectWithinCellWordChanges, type InlineDiffSegment } from '../inlineDiff'
 import { buildTableViews, visibleTableHeaderChips, type TableChip, type TableDiffCellView, type TableView } from '../tableDiff'
 import type { AlignmentRow, CompactNode, StructuredResult, TableColumnMapping, TableDiffResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 import { Tooltip } from './Tooltip'
 import { Alert, Button, Card } from './ui'
 
@@ -450,6 +451,7 @@ export function TableCard({
       <Card className="table-diff-card table-unchanged-card">
         <div className="table-unchanged-bar">
           <span className="table-unchanged-label">{table.title} không đổi</span>
+          {table.usesOcr && <OcrBadge />}
           <Button
             type="button"
             variant="ghost"
@@ -475,6 +477,7 @@ export function TableCard({
       <header className="table-diff-heading">
         <div className="table-title-line">
           <HeadingTag id={headingId}>{table.title}</HeadingTag>
+          {table.usesOcr && <OcrBadge />}
           {tableMetaChips.length > 0 && <NoteMarker chips={tableMetaChips} />}
           {headerNotes.map(({ code, label }) => (
             <span key={code} className="table-inline-note is-warning" data-status={code} tabIndex={0}>

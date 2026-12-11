@@ -152,6 +152,39 @@ it('renders only the visible version and shares highlight selection with the oth
   expect(next.destroy).toHaveBeenCalled()
 })
 
+it('labels the overlay only on the OCR page of the selected version', async () => {
+  const data = twoPageResult()
+  data.ocr = { processing_status: 'COMPLETE', old_pages: [], new_pages: [2], review_required: true }
+  mockUpload(600, 2, [pdfPage(), pdfPage()])
+  mockUpload(600, 2, [pdfPage(), pdfPage()])
+  await openOverlay(data)
+
+  const controls = document.querySelector('.overlay-controls')
+  const label = 'OCR thử nghiệm (Experimental)'
+  expect(controls).not.toHaveTextContent(label)
+  fireEvent.click(screen.getByRole('button', { name: 'Bản mới' }))
+  expect(controls).not.toHaveTextContent(label)
+  fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
+  expect(controls).toHaveTextContent(label)
+  fireEvent.click(screen.getByRole('button', { name: 'Bản cũ' }))
+  expect(controls).not.toHaveTextContent(label)
+})
+
+it.each([true, false])('labels digital overlay pages with marks derived from OCR on the other side (%s)', async (withOcr) => {
+  const data = result()
+  if (withOcr) data.new_document.ocr_pages = [1]
+  mockUpload()
+  mockUpload()
+  await openOverlay(data)
+
+  expect(await screen.findByRole('button', { name: /Sửa nội dung.*Khoản một/ })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Bản cũ' })).toHaveAttribute('aria-pressed', 'true')
+  const controls = document.querySelector('.overlay-controls')
+  const label = 'OCR thử nghiệm (Experimental)'
+  if (withOcr) expect(controls).toHaveTextContent(label)
+  else expect(controls).not.toHaveTextContent(label)
+})
+
 function twoPageResult() {
   const data = result()
   for (const document of [data.old_document, data.new_document]) {

@@ -737,6 +737,31 @@ function renderDocument(result: StructuredResult, selected = 0) {
   )
 }
 
+it.each([true, false])('keeps an otherwise collapsible unchanged run visible when its page uses OCR (%s)', (withOcr) => {
+  const oldNodes = Array.from({ length: 5 }, (_, i) => makeDocNode(`run-${i}`, `Đoạn giữ nguyên ${i}.`, i < 3 ? 1 : 2))
+  const added = makeDocNode('added', 'Đoạn bổ sung.', 2)
+  const alignments = [
+    ...oldNodes.map(({ node_id }) => makeDocAlignment({ old_node_id: node_id, new_node_id: node_id })),
+    makeDocAlignment({ old_node_id: null, new_node_id: added.node_id, category: 'ADDED' }),
+  ]
+  const result = reviewResult(oldNodes, [...oldNodes, added], alignments)
+  if (withOcr) result.new_document.ocr_pages = [1]
+
+  renderDocument(result, 5)
+  const collapsed = screen.queryByRole('button', { name: '… 3 đoạn không đổi' })
+  if (withOcr) {
+    expect(collapsed).toBeNull()
+  } else {
+    expect(collapsed).toBeInTheDocument()
+    expect(screen.queryByText('Đoạn giữ nguyên 0.')).toBeNull()
+    fireEvent.click(collapsed!)
+  }
+  const clause = screen.getByText('Đoạn giữ nguyên 0.').closest('article')
+  const label = 'OCR thử nghiệm (Experimental)'
+  if (withOcr) expect(clause?.querySelector(':scope > .ocr-badge')).toHaveTextContent(label)
+  else expect(clause).not.toHaveTextContent(label)
+})
+
 function reviewGridNode(id: string, lines: string[], before = '', after = '') {
   let start = cpLen(before)
   const rows = lines.map((line, row_index) => {
@@ -1149,7 +1174,7 @@ describe('Git-diff document redesign: word-level diff, moved stub + target, tabl
     expect(extractClauseSideText(modClause, 'new')).toBe(newText)
   })
 
-  it('renders moved stub at old place ("chuyển đến ...") and yellow target once at new place ("chuyển từ ...") with bidirectional jumps', async () => {
+  it.each([false, true])('renders a moved stub and its target with bidirectional jumps (old page uses OCR: %s)', async (withOcr) => {
     const user = userEvent.setup()
     const scrollSpy = vi.fn()
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollSpy })
@@ -1192,6 +1217,7 @@ describe('Git-diff document redesign: word-level diff, moved stub + target, tabl
       }),
     ])
 
+    if (withOcr) result.old_document.ocr_pages = [1]
     const { container } = render(
       <FullDocumentView
         result={result}
@@ -1214,6 +1240,9 @@ describe('Git-diff document redesign: word-level diff, moved stub + target, tabl
     expect(stubEl).not.toBeNull()
     expect(stubEl.querySelector('.doc-gutter')?.textContent).toBe('↔')
     expect(stubEl.querySelector('.doc-move-stub-preview')?.textContent).toContain(movedSentence)
+    const ocrLabel = 'OCR thử nghiệm (Experimental)'
+    if (withOcr) expect(stubEl).toHaveTextContent(ocrLabel)
+    else expect(stubEl).not.toHaveTextContent(ocrLabel)
     const a1El = container.querySelector('#full-clause-0')!
     const c12El = container.querySelector('#full-clause-1')!
     expect(Boolean(a1El.compareDocumentPosition(stubEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)

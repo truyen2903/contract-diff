@@ -5,7 +5,9 @@ import {
   makeOverlayPlan, matchesPdfPage, OVERLAY_WARNING, projectBox,
   type OverlayFiles, type OverlayMark, type OverlayPlan, type OverlaySide,
 } from '../overlay'
+import { indexOcrSources } from '../semanticStage'
 import type { PageDimensions, StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 import { SegmentedControl } from './SegmentedControl'
 import { Alert, Button } from './ui'
 import './OverlayView.css'
@@ -46,12 +48,13 @@ export default function OverlayView({ result, files, selected, onSelect }: Props
   if (!files || typeof plan === 'string') {
     return <Alert>{typeof plan === 'string' ? plan : OVERLAY_WARNING.pdfOnly}</Alert>
   }
-  return <VerifiedOverlay files={files} plan={plan} selected={selected} onSelect={onSelect} />
+  return <VerifiedOverlay files={files} plan={plan} result={result} selected={selected} onSelect={onSelect} />
 }
 
-function VerifiedOverlay({ files, plan, selected, onSelect }: {
+function VerifiedOverlay({ files, plan, result, selected, onSelect }: {
   files: OverlayFiles
   plan: OverlayPlan
+  result: StructuredResult
   selected: number
   onSelect: Props['onSelect']
 }) {
@@ -106,12 +109,13 @@ function VerifiedOverlay({ files, plan, selected, onSelect }: {
 
   if (typeof loaded === 'string') return <Alert>{loaded}</Alert>
   if (!loaded) return <p role="status" className="overlay-status">Đang kiểm tra PDF…</p>
-  return <OverlayControls documents={loaded} plan={plan} selected={selected} onSelect={onSelect} />
+  return <OverlayControls documents={loaded} plan={plan} result={result} selected={selected} onSelect={onSelect} />
 }
 
-function OverlayControls({ documents, plan, selected, onSelect }: {
+function OverlayControls({ documents, plan, result, selected, onSelect }: {
   documents: Record<OverlaySide, PDFDocumentProxy>
   plan: OverlayPlan
+  result: StructuredResult
   selected: number
   onSelect: Props['onSelect']
 }) {
@@ -128,6 +132,10 @@ function OverlayControls({ documents, plan, selected, onSelect }: {
     setNavigation({ side: targetPage ? targetSide : side, page: targetPage ?? page, index: selected })
   }
   const count = plan.pages[side].length
+  const { oldOcrPages, newOcrPages, rowUsesOcr } = useMemo(() => indexOcrSources(result), [result])
+  const marks = plan.marks[side].get(page) ?? []
+  const usesOcr = (side === 'old' ? oldOcrPages : newOcrPages).has(page)
+    || marks.some(({ index }) => rowUsesOcr(result.alignments[index]))
   const changePage = (next: number) => setNavigation({ ...navigation, page: next })
 
   return (
@@ -146,6 +154,7 @@ function OverlayControls({ documents, plan, selected, onSelect }: {
           <Button type="button" variant="ghost" aria-label="Trang sau" disabled={page === count}
             onClick={() => changePage(page + 1)}>›</Button>
         </div>
+        {usesOcr && <OcrBadge />}
         <label>Thu phóng
           <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
             {[0.5, 0.75, 1, 1.25, 1.5, 2].map((scale) => <option key={scale} value={scale}>{scale * 100}%</option>)}
@@ -159,7 +168,7 @@ function OverlayControls({ documents, plan, selected, onSelect }: {
         key={side + '/' + page + '/' + zoom}
         document={documents[side]}
         dimensions={plan.pages[side][page - 1]}
-        marks={plan.marks[side].get(page) ?? []}
+        marks={marks}
         selected={selected}
         onSelect={(index) => {
           setNavigation({ ...navigation, index })

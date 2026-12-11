@@ -7,6 +7,7 @@ import {
   formatDeltaSummary,
   incompleteSemanticMessage,
   indexNodesById,
+  indexOcrSources,
   isSemanticIncomplete,
   movedTextItemsForRow,
   priorityLabel,
@@ -18,6 +19,7 @@ import {
 import type { AlignmentRow, CompactNode, EntityDelta, StructuredResult } from '../types'
 import { Disclosure } from './Disclosure'
 import { EvidenceDrawer } from './EvidenceDrawer'
+import { OcrBadge } from './OcrBadge'
 import { Badge, Button } from './ui'
 
 export function AnalysisPanel({
@@ -41,6 +43,9 @@ export function AnalysisPanel({
     ? rawReviewItems.filter((code) => code !== 'COLUMN_ALIGNMENT_AMBIGUOUS')
     : rawReviewItems
   const movedItems = movedTextItemsForRow(row, result)
+  const oldNodes = indexNodesById(result.old_document.nodes)
+  const newNodes = indexNodesById(result.new_document.nodes)
+  const usesOcr = indexOcrSources(result, oldNodes, newNodes).rowUsesOcr(row)
 
   const detailsId = useId()
   const [prevRow, setPrevRow] = useState(row)
@@ -77,7 +82,8 @@ export function AnalysisPanel({
               {priorityLabel(row.review_priority)}
             </Badge>
             <span className="provenance-line">
-              <ExternalLink size={14} aria-hidden="true" /> {sourcePages(row, result)}
+              <ExternalLink size={14} aria-hidden="true" /> {sourcePages(row, oldNodes, newNodes)}
+              {usesOcr && <OcrBadge />}
             </span>
           </div>
           <Button
@@ -98,7 +104,7 @@ export function AnalysisPanel({
         ) : row.entity_deltas.length > 0 ? (
           <div className="delta-list">
             {row.entity_deltas.map((delta, index) => (
-              <DeltaCard delta={delta} key={`${delta.signal_type}-${index}`} />
+              <DeltaCard delta={delta} usesOcr={usesOcr} key={`${delta.signal_type}-${index}`} />
             ))}
           </div>
         ) : null}
@@ -131,7 +137,7 @@ export function DeltaBadge({ delta }: { delta: EntityDelta }) {
   return null
 }
 
-function DeltaCard({ delta }: { delta: EntityDelta }) {
+function DeltaCard({ delta, usesOcr }: { delta: EntityDelta; usesOcr: boolean }) {
   const oldValue = formatEntityValue(delta.old_entity)
   const newValue = formatEntityValue(delta.new_entity)
   const hasEntityValues = Boolean(delta.old_entity || delta.new_entity)
@@ -147,6 +153,7 @@ function DeltaCard({ delta }: { delta: EntityDelta }) {
       <div className="delta-type">
         <span>{signalLabel(delta.signal_type)}</span>
         <DeltaBadge delta={delta} />
+        {usesOcr && <OcrBadge />}
       </div>
       {hasEntityValues && (
         <div className="delta-values">
@@ -168,9 +175,7 @@ function DeltaCard({ delta }: { delta: EntityDelta }) {
   )
 }
 
-function sourcePages(row: AlignmentRow, result: StructuredResult): string {
-  const oldNodes = indexNodesById(result.old_document.nodes)
-  const newNodes = indexNodesById(result.new_document.nodes)
+function sourcePages(row: AlignmentRow, oldNodes: Map<string, CompactNode>, newNodes: Map<string, CompactNode>): string {
   const newIds = new Set<string>()
   if (row.new_node_id) newIds.add(row.new_node_id)
   for (const td of row.table_diffs ?? []) {

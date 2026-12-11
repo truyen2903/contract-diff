@@ -12,7 +12,9 @@ import {
 } from '../fullDocument'
 import { INLINE_UNAVAILABLE_MESSAGE, type InlineDiffSegment } from '../inlineDiff'
 import { smoothScrollBehavior } from '../motion'
+import { OCR_LABEL } from '../ocr'
 import type { StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 import { TableCard } from './TableDiffView'
 import { Alert } from './ui'
 
@@ -284,10 +286,11 @@ export function FullDocumentView({
                 key={item.key}
                 className="doc-page-separator"
                 role="separator"
-                aria-label={`Trang ${item.page}`}
+                aria-label={`Trang ${item.page}${item.usesOcr ? ` · ${OCR_LABEL}` : ''}`}
                 data-page={item.page}
               >
                 <span>Trang {item.page}</span>
+                {item.usesOcr && <OcrBadge />}
               </div>
             )
           }
@@ -350,7 +353,10 @@ const MoveSourceStubLine = memo(function MoveSourceStubLine({
     >
       <span className="doc-gutter is-moved" aria-hidden="true" data-gutter="↔">↔</span>
       <span className="sr-only">di chuyển: </span>
-      <span className="doc-move-stub-preview">{stub.previewText}</span>
+      <span>
+        <span className="doc-move-stub-preview">{stub.previewText}</span>
+        {stub.usesOcr && <> <OcrBadge /></>}
+      </span>
       <button
         type="button"
         className="doc-move-jump"
@@ -576,6 +582,7 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
         </div>
       )}
 
+      {entry.usesOcr && <OcrBadge />}
       {textContent}
 
       {entry.moveToLinks.length > 0 && (

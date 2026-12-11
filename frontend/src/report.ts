@@ -1,5 +1,6 @@
 import { formatEntityValue } from './entityFormat'
 import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
+import { hasOcrResult, nodeUsesOcr, OCR_LABEL, OCR_RELIABILITY_WARNING, ocrPages } from './ocr'
 import { categoryLabel, changeTypeLabel, collectGlobalWarningEntries, documentPageWarnings, effectiveRowReviewItems, formatDeltaSummary, hasResultWarningsOrReview, incomingTableMovesForRow, incompleteSemanticMessage, isSemanticIncomplete, movedTextItemsForRow, nodeTypeLabel, priorityLabel, reasonLabel, shouldShowRowReview, signalLabel } from './semanticStage'
 import { buildTableViews, type TableDiffCellView } from './tableDiff'
 import type { AlignmentRow, CompactNode, EntityDelta, ReviewPriority, StructuredResult } from './types'
@@ -47,7 +48,8 @@ function tableDiffsHtml(
   linkableIndices: ReadonlySet<number>,
 ): string {
   return buildTableViews(row.table_diffs, oldNode, newNode, { row, result }).map((table) => {
-    const heading = `<h3>${escapeHtml(table.title)}</h3>${table.mapping ? `<small>${escapeHtml(table.mapping)}</small>` : ''}${tableChipsHtml(table.chips)}`
+    const ocrLabel = table.usesOcr ? `<small><strong class="review-flag">${escapeHtml(OCR_LABEL)}</strong></small>` : ''
+    const heading = `<h3>${escapeHtml(table.title)}</h3>${ocrLabel}${table.mapping ? `<small>${escapeHtml(table.mapping)}</small>` : ''}${tableChipsHtml(table.chips)}`
     const movedNote = table.movedTo
       ? moveNoteHtml(table.movedTo.text, table.movedTo.shortLabel, table.movedTo.rowIndex, linkableIndices)
       : ''
@@ -124,13 +126,16 @@ function rowLabel(node: CompactNode, nodes: Map<string, CompactNode>): string {
   return [section, label === section ? null : label, title].filter(Boolean).join(' · ') || nodeTypeLabel(node.node_type)
 }
 
-function pageLabel(node: CompactNode | null): string {
+function pageLabel(node: CompactNode | null, ocrPageNumbers: ReadonlySet<number>): string {
   if (!node) return 'Không có nguồn tương ứng'
   const pages = [...new Set(node.source_segments.map((segment) => segment.page))]
-  return pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
+  const label = pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
+  return nodeUsesOcr(node, ocrPageNumbers) ? `${label} · ${OCR_LABEL}` : label
 }
 
 export function buildHtmlReport(result: StructuredResult, timestamp = ''): string {
+  const oldOcrPages = ocrPages(result, 'old')
+  const newOcrPages = ocrPages(result, 'new')
   const oldNodes = indexNodes(result.old_document.nodes)
   const newNodes = indexNodes(result.new_document.nodes)
   const crossTableDestNewIds = new Set<string>()
@@ -216,7 +221,7 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
       : ''
     const articleIdAttr = jumpTargetIndices.has(alignmentIndex) ? ` id="alignment-${alignmentIndex}"` : ''
     const label = oldNode ? rowLabel(oldNode, oldNodes) : newNode ? rowLabel(newNode, newNodes) : nodeTypeLabel(row.node_type)
-    const html = `<article${articleIdAttr}><h2>${escapeHtml(label)}</h2><p><strong data-category="${escapeHtml(row.category)}"${changeTypeAttr}>${escapeHtml(categoryLabel(row.category) + typeNote)}</strong> · <span data-priority="${escapeHtml(row.review_priority)}">${escapeHtml(priorityLabel(row.review_priority))}</span>${showReview ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}${moveNotesHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row, result, oldNode, newNode, renderedIndices)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    const html = `<article${articleIdAttr}><h2>${escapeHtml(label)}</h2><p><strong data-category="${escapeHtml(row.category)}"${changeTypeAttr}>${escapeHtml(categoryLabel(row.category) + typeNote)}</strong> · <span data-priority="${escapeHtml(row.review_priority)}">${escapeHtml(priorityLabel(row.review_priority))}</span>${showReview ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}${moveNotesHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode, oldOcrPages))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode, newOcrPages))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row, result, oldNode, newNode, renderedIndices)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
     return { html, alignmentIndex, bytes: encoder.encode(html).length, priority: row.review_priority, kept: false }
   })
   const tableStatuses = result.alignments.flatMap((r) => (r.table_diffs ?? []).map((td) => td.table_status))
@@ -235,7 +240,10 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
           ? '<p class="disclaimer">Có bảng chưa đối chiếu đầy đủ do cấu trúc bảng không đều; cần kiểm tra thủ công.</p>'
           : ''
   const scopeDisclaimer = result.scope_notice ? `<p class="disclaimer">${escapeHtml(result.scope_notice)}</p>` : ''
-  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#141d2b}article{border:1px solid #dde3ec;border-radius:10px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#694108;font-weight:600}.disclaimer,.warnings{background:#fef6e6;border:1px solid #e5c67e;color:#694108;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fef6e6;border:1px solid #e5c67e;border-radius:6px;padding:8px 10px;font-size:13px;color:#694108}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #dde3ec;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#141d2b}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fce8e9;color:#881d24;text-decoration:line-through}.diff-mark.inserted{background:#e6f4ea;color:#14532d;border-bottom:1.5px solid #2b8a4b}.diff-mark.modified{background:#fef2d6;color:#694108;border-bottom:1.5px dotted #b8740f}.diff-mark.label{background:#e6f0fb;color:#184575;font-weight:600}.diff-mark.format{background:#edf0f4;color:#3e4c5e;border-bottom:1px dashed #697a91}.diff-mark.move,.diff-mark.split-merge{background:#edeafd;color:#3d2c85}.diff-anchor{display:inline-block;color:#1d56b8;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${scopeDisclaimer}${partialDisclaimer}${warningsHtml}`
+  const ocrDisclaimer = hasOcrResult(result)
+    ? `<p class="disclaimer"><strong>${escapeHtml(OCR_LABEL)}</strong> · ${escapeHtml(OCR_RELIABILITY_WARNING)}</p>`
+    : ''
+  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#141d2b}article{border:1px solid #dde3ec;border-radius:10px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#694108;font-weight:600}.disclaimer,.warnings{background:#fef6e6;border:1px solid #e5c67e;color:#694108;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fef6e6;border:1px solid #e5c67e;border-radius:6px;padding:8px 10px;font-size:13px;color:#694108}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #dde3ec;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#141d2b}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fce8e9;color:#881d24;text-decoration:line-through}.diff-mark.inserted{background:#e6f4ea;color:#14532d;border-bottom:1.5px solid #2b8a4b}.diff-mark.modified{background:#fef2d6;color:#694108;border-bottom:1.5px dotted #b8740f}.diff-mark.label{background:#e6f0fb;color:#184575;font-weight:600}.diff-mark.format{background:#edf0f4;color:#3e4c5e;border-bottom:1px dashed #697a91}.diff-mark.move,.diff-mark.split-merge{background:#edeafd;color:#3d2c85}.diff-anchor{display:inline-block;color:#1d56b8;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${scopeDisclaimer}${ocrDisclaimer}${partialDisclaimer}${warningsHtml}`
   const suffix = `<footer><small>Entity rules ${escapeHtml(result.entity_rules_version)} · Priority rules ${escapeHtml(result.priority_rules_version)}</small></footer></body></html>`
   if (!articleChunks.length) return `${prefix}${emptyListMessage}${suffix}`
 

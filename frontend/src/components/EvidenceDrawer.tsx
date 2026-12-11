@@ -1,5 +1,6 @@
-import { changeTypeLabel, indexNodesById, isSemanticIncomplete, relationTypeLabel, resolveTableNewNodeId } from '../semanticStage'
+import { changeTypeLabel, indexNodesById, indexOcrSources, isSemanticIncomplete, relationTypeLabel, resolveTableNewNodeId } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 
 interface EvidenceDrawerProps {
   row: AlignmentRow
@@ -22,10 +23,9 @@ export function EvidenceDrawer({ row, result }: EvidenceDrawerProps) {
     }
   }
 
-  const presentNodes: CompactNode[] = [
-    oldNode,
-    ...[...newIds].map((id) => newNodes.get(id) ?? null),
-  ].filter((n): n is CompactNode => Boolean(n))
+  const presentNewNodes = [...newIds].map((id) => newNodes.get(id)).filter((n): n is CompactNode => Boolean(n))
+  const presentNodes = oldNode ? [oldNode, ...presentNewNodes] : presentNewNodes
+  const usesOcr = indexOcrSources(result, oldNodes, newNodes).rowUsesOcr(row)
 
   const allExact =
     !missingReferencedNode
@@ -46,7 +46,7 @@ export function EvidenceDrawer({ row, result }: EvidenceDrawerProps) {
 
   return (
     <div className="evidence-meta-list">
-      <div>Bằng chứng nguồn: {exactness}</div>
+      <div>Bằng chứng nguồn: {exactness}{usesOcr && <> · <OcrBadge /></>}</div>
       {changeLabels.length > 0 && (
         <div>Loại biến động: {changeLabels.join(', ')}</div>
       )}

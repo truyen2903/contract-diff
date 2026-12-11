@@ -2,10 +2,12 @@
 
 ## v1.0.0-rc.1
 
-Release candidate ahead of a stable release. This entry is untagged and
-independent release approval is pending; see
-[Candidate status](experiments/FINAL-CANDIDATE-STATUS.md) and pending
-[Verification on final commit](experiments/FINAL-CANDIDATE-STATUS.md#verification-on-final-commit).
+This untagged release candidate is pending independent release approval.
+OCR measurements were taken on `6223526`. The Experimental OCR UI label was added afterward on
+`aedd/ocr-label`. Since `6223526`, `app/` is unchanged and changes under
+`frontend/src/` are limited to the label and its tests. The release verifier
+records the commit hash of the label branch tip. See the
+[Candidate status](experiments/FINAL-CANDIDATE-STATUS.md).
 
 ### Features
 
@@ -22,7 +24,9 @@ independent release approval is pending; see
   prompt). [README](README.md#try-a-comparison)
 - **EXPERIMENTAL** local OCR (Option A) runs automatically on eligible
   image-only scan pages when system Tesseract and the Python OCR imports are
-  available, flagging OCR evidence for manual review.
+  available. The UI and HTML report mark OCR as **OCR thử nghiệm (Experimental)**
+  and warn that it can miss or misread text, numbers and negations or report
+  false changes. Compare against the original pages.
   [README](README.md#experimental-ocr-option-a)
 
 ### Known limits

@@ -685,6 +685,8 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .tree-content:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
 .tree-label-group { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; flex: 1; overflow: hidden; }
+.tree-label-group:has(> .ocr-badge) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.tree-label-group > .ocr-badge { grid-column: 1 / -1; justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .tree-heading { min-width: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tree-heading-numbered { flex-shrink: 0; overflow: visible; text-overflow: clip; }
 .tree-row.is-changed .tree-heading, .tree-row.selected .tree-heading { color: var(--text-primary); font-weight: 600; }
@@ -853,6 +855,7 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .analysis-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .analysis-bar-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-width: 0; }
 .provenance-line { display: inline-flex; gap: var(--space-1); align-items: center; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.provenance-line:has(> .ocr-badge), .delta-type:has(> .ocr-badge) { flex-wrap: wrap; }
 .details-toggle { min-height: 40px; padding: var(--space-1) var(--space-3); font-size: 14px; }
 
 .delta-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
@@ -1013,6 +1016,7 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .full-clause > .doc-gutter { grid-column: 1; grid-row: 1 / span 8; }
 .full-clause:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .full-clause > :not(.sr-only):not(.doc-gutter) { grid-column: 2; min-width: 0; }
+.full-clause > .ocr-badge { justify-self: start; }
 .doc-gutter {
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; font-weight: 700; color: var(--text-muted); user-select: none;
