@@ -1,113 +1,280 @@
 import { formatEntityValue } from './entityFormat'
-import { codePointToUtf16Offsets, renderEvidenceHtml, rowHasVisibleChange } from './evidence'
-import { documentPageWarnings, documentWarnings, hasResultWarningsOrReview, incompleteSemanticMessage, isSemanticIncomplete, priorityLabel, reasonLabel, rowReviewItems } from './semanticStage'
-import type { AlignmentRow, CompactNode, EntityDelta, Span, StructuredResult, TableDiffResult } from './types'
+import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
+import { hasOcrResult, nodeUsesOcr, OCR_LABEL, OCR_RELIABILITY_WARNING, ocrPages } from './ocr'
+import { categoryLabel, changeTypeLabel, collectGlobalWarningEntries, documentPageWarnings, effectiveRowReviewItems, formatDeltaSummary, hasResultWarningsOrReview, incomingTableMovesForRow, incompleteSemanticMessage, isSemanticIncomplete, movedTextItemsForRow, nodeTypeLabel, priorityLabel, reasonLabel, shouldShowRowReview, signalLabel } from './semanticStage'
+import { buildTableViews, type TableDiffCellView } from './tableDiff'
+import type { AlignmentRow, CompactNode, EntityDelta, ReviewPriority, StructuredResult } from './types'
 
 export const MAX_B3_HTML_BYTES = 4 * 1024 * 1024
+const reportPriorities = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNASSESSED'] as const
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] ?? character))
 }
 
-function sliceSpanText(node: CompactNode | null, span: Span | null | undefined): string {
-  if (!node || !span) return '—'
-  const offsets = codePointToUtf16Offsets(node.own_text)
-  const s = Math.max(0, Math.min(span.start, offsets.length - 1))
-  const e = Math.max(s, Math.min(span.end, offsets.length - 1))
-  return node.own_text.slice(offsets[s], offsets[e])
+function tableChipsHtml(chips: TableDiffCellView['chips']): string {
+  return chips.map(({ code, label, tone }) =>
+    `<span class="table-chip table-chip-${escapeHtml(tone)}" data-status="${escapeHtml(code)}">${escapeHtml(label)}</span>`,
+  ).join(' ')
 }
 
-function tableDiffsHtml(tables: TableDiffResult[] | undefined, oldNode: CompactNode | null, newNode: CompactNode | null): string {
-  if (!tables?.length) return ''
-  return tables.map((table) => {
-    const changedRows = table.rows.filter((r) => r.status !== 'UNCHANGED' || r.needs_review)
-    const colNotes = table.columns
-      .filter((c) => c.status !== 'MATCHED')
-      .map((c) => `${escapeHtml(c.status)}: ${escapeHtml(c.old_header ?? c.new_header ?? `Cột ${(c.old_col ?? c.new_col ?? 0) + 1}`)}`)
-    const rowItems = changedRows.map((r) => {
-      const keyLabel = r.row_key ? escapeHtml(r.row_key) : `Dòng ${escapeHtml(String((r.old_row_index ?? r.new_row_index ?? 0) + 1))}`
-      const cells = r.cell_diffs.map((c) => {
-        const hdr = escapeHtml(c.column_header ?? `Cột ${(c.col_index_old ?? c.col_index_new ?? 0) + 1}`)
-        const oldVal = escapeHtml(sliceSpanText(oldNode, c.old_span))
-        const newVal = escapeHtml(sliceSpanText(newNode, c.new_span))
-        return `${hdr}: ${oldVal} → ${newVal}`
-      }).join('; ')
-      return `<li><strong>${escapeHtml(r.status)}</strong> · ${keyLabel} · ${escapeHtml(priorityLabel(r.review_priority))}${cells ? ` — ${cells}` : ''}</li>`
+function tableValuesHtml({ oldText, newText, changed }: Omit<TableDiffCellView, 'chips'>): string {
+  if (!changed) return escapeHtml(newText ?? oldText ?? '—')
+  const oldValue = oldText != null ? `<span><small>Cũ</small><del class="diff-mark deleted">${escapeHtml(oldText || 'Trống')}</del></span>` : ''
+  const newValue = newText != null ? `<span><small>Mới</small><ins class="diff-mark inserted">${escapeHtml(newText || 'Trống')}</ins></span>` : ''
+  return `<div class="table-values">${oldValue}${newValue}</div>`
+}
+
+function tableCellHtml(cell: TableDiffCellView): string {
+  return `<td${cell.chips.length ? ' class="table-emphasis"' : ''}>${tableValuesHtml(cell)}${tableChipsHtml(cell.chips)}</td>`
+}
+
+function moveNoteHtml(
+  text: string,
+  shortLabel: string,
+  targetRowIndex: number | null,
+  linkableIndices: ReadonlySet<number>,
+): string {
+  const canLink = targetRowIndex !== null && Number.isInteger(targetRowIndex) && targetRowIndex >= 0 && linkableIndices.has(targetRowIndex)
+  const jumpHtml = canLink ? ` · <a href="#alignment-${targetRowIndex}">Đi tới ${escapeHtml(shortLabel)}</a>` : ''
+  return `<p class="move-note">${escapeHtml(text)}${jumpHtml}</p>`
+}
+
+function tableDiffsHtml(
+  row: AlignmentRow,
+  result: StructuredResult,
+  oldNode: CompactNode | null,
+  newNode: CompactNode | null,
+  linkableIndices: ReadonlySet<number>,
+): string {
+  return buildTableViews(row.table_diffs, oldNode, newNode, { row, result }).map((table) => {
+    const ocrLabel = table.usesOcr ? `<small><strong class="review-flag">${escapeHtml(OCR_LABEL)}</strong></small>` : ''
+    const heading = `<h3>${escapeHtml(table.title)}</h3>${ocrLabel}${table.mapping ? `<small>${escapeHtml(table.mapping)}</small>` : ''}${tableChipsHtml(table.chips)}`
+    const movedNote = table.movedTo
+      ? moveNoteHtml(table.movedTo.text, table.movedTo.shortLabel, table.movedTo.rowIndex, linkableIndices)
+      : ''
+    const warning = table.warning ? `<p class="warnings" role="status">${escapeHtml(table.warning)}</p>` : ''
+    if (!table.rows.length && !table.columns.length) {
+      return `<section class="table-diff">${heading}${movedNote}${warning || '<p>Chưa có dữ liệu hàng để hiển thị.</p>'}</section>`
+    }
+    const headers = table.columns.map((column) => {
+      const label = column.values.oldText || column.values.newText ? tableValuesHtml(column.values) : escapeHtml(column.label)
+      return `<th scope="col">${label}${column.mapping ? `<small>${escapeHtml(column.mapping)}</small>` : ''}${tableChipsHtml(column.chips)}</th>`
     }).join('')
-    return `<section class="table-diff"><h3>Bảng #${escapeHtml(String(table.table_index + 1))} · ${escapeHtml(table.table_status)} · ${escapeHtml(priorityLabel(table.review_priority))}</h3>${colNotes.length ? `<p>Thay đổi cột: ${colNotes.join(' · ')}</p>` : ''}${rowItems ? `<ul>${rowItems}</ul>` : ''}</section>`
+    const rows = table.rows.map((tableRow) => {
+      const label = tableRow.key ? `<strong>${escapeHtml(tableRow.key)}</strong>` : ''
+      return `<tr><th scope="row">${label}<small>${escapeHtml(tableRow.mapping)}</small>${tableChipsHtml([tableRow.status, ...tableRow.chips])}</th>${tableRow.cells.map(tableCellHtml).join('')}${table.hasFallback ? tableCellHtml(tableRow.fallback) : ''}</tr>`
+    }).join('')
+    return `<section class="table-diff">${heading}${movedNote}${warning}<div class="table-scroll"><table aria-label="${escapeHtml(table.shortTitle)}"><thead><tr><th scope="col">Hàng</th>${headers}${table.hasFallback ? '<th scope="col">Nội dung hàng</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></section>`
   }).join('')
 }
 
+const tableReportCss = `
+.table-diff { margin-top: 16px; font-size: 13px; }
+.table-diff h3 { margin: 0 0 6px; }
+.table-diff small { display: block; font-weight: normal; }
+.table-scroll { overflow-x: auto; }
+.table-diff table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.table-diff th, .table-diff td { border: 1px solid #d6dfe9; padding: 6px; min-width: 6rem; text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-diff th { background: #f0f5fe; }
+.table-diff ins { text-decoration: none; }
+.table-values { display: flex; gap: 5px; }
+.table-values > span { flex: 1; min-width: 0; }
+.table-chip { display: inline-block; font-size: .85em; padding: 1px 5px; margin-top: 2px; border: 1px solid currentColor; border-radius: 4px; font-weight: 600; }
+.table-chip-added { color: #2c6840; }
+.table-chip-deleted, .table-chip-critical { color: #8e3f42; }
+.table-chip-modified, .table-chip-high { color: #865d1c; }
+.table-chip-moved, .table-chip-moved_and_modified { color: #5c4da5; }
+.table-emphasis { background: #fff7e8; font-variant-numeric: tabular-nums; }
+.table-emphasis .table-values { font-weight: 700; }
+.move-notes { display: grid; gap: 4px; margin: 8px 0; }
+.move-note { margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: #f4f2fc; border: 1px solid #e2dcf8; color: #4a3d8f; font-size: 13px; overflow-wrap: anywhere; }
+.move-notes .move-note { margin: 0; }
+.move-note a { color: #2f6fed; font-weight: 600; text-decoration: underline; }
+@media print {
+  article:has(.table-diff) { break-inside: auto; }
+  .table-diff h3 { break-after: avoid; }
+  .table-scroll { overflow: visible; }
+  .table-diff table { table-layout: fixed; font-size: 8pt; }
+  .table-diff thead { display: table-header-group; }
+  .table-diff tr { break-inside: avoid; }
+  .table-diff th, .table-diff td { min-width: 0; padding: 3px; }
+  .table-values { display: block; }
+  .table-values > span { display: block; }
+}
+`
 
 function deltaHtml(delta: EntityDelta): string {
-  const summary = delta.summary ? ` — ${escapeHtml(delta.summary)}` : ''
-  return `<li><strong>${escapeHtml(delta.signal_type)}</strong> · ${escapeHtml(formatEntityValue(delta.old_entity))} → ${escapeHtml(formatEntityValue(delta.new_entity))}${summary}${delta.old_entity?.is_ambiguous || delta.new_entity?.is_ambiguous ? ' <em>cần xem lại</em>' : ''}</li>`
+  const formattedSummary = formatDeltaSummary(delta.summary)
+  const summary = formattedSummary ? ` — ${escapeHtml(formattedSummary)}` : ''
+  return `<li data-signal="${escapeHtml(delta.signal_type)}"><strong>${escapeHtml(signalLabel(delta.signal_type))}</strong> · ${escapeHtml(formatEntityValue(delta.old_entity))} → ${escapeHtml(formatEntityValue(delta.new_entity))}${summary}${delta.old_entity?.is_ambiguous || delta.new_entity?.is_ambiguous ? ' <em>cần xem lại</em>' : ''}</li>`
 }
 
 function indexNodes(nodes: CompactNode[]): Map<string, CompactNode> {
   return new Map(nodes.map((node) => [node.node_id, node]))
 }
 
-function rowLabel(row: AlignmentRow, oldNode: CompactNode | null, newNode: CompactNode | null): string {
-  return oldNode?.title ?? newNode?.title ?? oldNode?.number_label ?? newNode?.number_label ?? row.node_type
+function rowLabel(node: CompactNode, nodes: Map<string, CompactNode>): string {
+  const parent = node.parent_id ? nodes.get(node.parent_id) : undefined
+  const article = parent?.node_type === 'ARTICLE' ? parent : undefined
+  const section = node.section_context || article?.section_context
+  const number = node.node_type === 'CLAUSE' && node.number_label
+    ? `khoản ${node.number_label}`
+    : node.number_label
+  const label = [article?.number_label, number].filter(Boolean).join(', ')
+  const title = node.title === node.number_label || node.title === label || node.title === section ? null : node.title
+  return [section, label === section ? null : label, title].filter(Boolean).join(' · ') || nodeTypeLabel(node.node_type)
 }
 
-function pageLabel(node: CompactNode | null): string {
+function pageLabel(node: CompactNode | null, ocrPageNumbers: ReadonlySet<number>): string {
   if (!node) return 'Không có nguồn tương ứng'
   const pages = [...new Set(node.source_segments.map((segment) => segment.page))]
-  return pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
+  const label = pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
+  return nodeUsesOcr(node, ocrPageNumbers) ? `${label} · ${OCR_LABEL}` : label
 }
 
 export function buildHtmlReport(result: StructuredResult, timestamp = ''): string {
+  const oldOcrPages = ocrPages(result, 'old')
+  const newOcrPages = ocrPages(result, 'new')
   const oldNodes = indexNodes(result.old_document.nodes)
   const newNodes = indexNodes(result.new_document.nodes)
-  const rows = result.alignments.filter((row) => rowHasVisibleChange(row) || row.needs_review)
+  const crossTableDestNewIds = new Set<string>()
+  for (const row of result.alignments) {
+    for (const td of row.table_diffs ?? []) {
+      if (td.new_node_id != null && td.new_node_id !== row.new_node_id) {
+        crossTableDestNewIds.add(td.new_node_id)
+      }
+    }
+  }
+  const reportEntries = result.alignments
+    .map((row, alignmentIndex) => ({ row, alignmentIndex }))
+    .filter(({ row }) =>
+      rowHasVisibleChange(row)
+      || shouldShowRowReview(row, result)
+      || Boolean(row.table_diffs?.length)
+      || Boolean(row.moved_text?.length)
+      || (row.new_node_id !== null && crossTableDestNewIds.has(row.new_node_id)),
+    )
+  const renderedIndices = new Set(reportEntries.map(({ alignmentIndex }) => alignmentIndex))
+  const jumpTargetIndices = new Set<number>()
+  for (const { row } of reportEntries) {
+    for (const item of movedTextItemsForRow(row, result)) {
+      if (item.targetRowIndex !== null && renderedIndices.has(item.targetRowIndex)) jumpTargetIndices.add(item.targetRowIndex)
+    }
+    for (const item of incomingTableMovesForRow(row, result)) {
+      if (item.targetRowIndex !== null && renderedIndices.has(item.targetRowIndex)) jumpTargetIndices.add(item.targetRowIndex)
+    }
+    for (const td of row.table_diffs ?? []) {
+      if (td.new_node_id != null && td.new_node_id !== row.new_node_id) {
+        const targetIdx = result.alignments.findIndex((r) => r.new_node_id === td.new_node_id)
+        if (targetIdx >= 0 && renderedIndices.has(targetIdx)) jumpTargetIndices.add(targetIdx)
+      }
+    }
+  }
   const changedCount = result.alignments.filter((row) => rowHasVisibleChange(row)).length
-  const reviewCount = result.alignments.filter((row) => row.needs_review).length
+  const reviewCount = result.alignments.filter((row) => shouldShowRowReview(row, result)).length
   const pageWarnings = documentPageWarnings(result)
-  const docSideWarnings = documentWarnings(result)
-  const docWarnings = [...new Set(result.warnings ?? [])]
+  const pageCodeSet = new Set<string>(pageWarnings.flatMap((entry) => entry.warnings))
+  const globalEntries = collectGlobalWarningEntries(result, { pageCodes: pageCodeSet })
+  const reportSourcePrefix: Record<typeof globalEntries[number]['source'], string> = {
+    old: 'Phiên bản cũ',
+    new: 'Phiên bản mới',
+    both_docs: 'Phiên bản cũ, Phiên bản mới',
+    routing: 'Định tuyến',
+    top: 'Tổng hợp',
+  }
   const warningItems = [
-    ...docWarnings.map((code) => `<li>${escapeHtml(reasonLabel(code))}</li>`),
-    ...docSideWarnings.map((entry) => `<li>${entry.side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'}: ${escapeHtml(entry.warnings.map(reasonLabel).join(' · '))}</li>`),
+    ...globalEntries.map((entry) => {
+      const body = escapeHtml(entry.codes.map(reasonLabel).join(' · '))
+      return entry.showSource
+        ? `<li>${reportSourcePrefix[entry.source]}: ${body}</li>`
+        : `<li>${body}</li>`
+    }),
     ...pageWarnings.map((entry) => `<li>${entry.side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'} · Trang ${escapeHtml(String(entry.page))}: ${escapeHtml(entry.warnings.map(reasonLabel).join(' · '))}</li>`),
   ]
   const warningsHtml = warningItems.length ? `<section class="warnings"><h2>Cảnh báo tài liệu và trang</h2><ul>${warningItems.join('')}</ul></section>` : ''
   const emptyListMessage = hasResultWarningsOrReview(result)
-    ? '<p>Không có bản ghi điều khoản để đối chiếu; vui lòng kiểm tra các cảnh báo tài liệu và trang ở trên.</p>'
+    ? warningItems.length > 0
+      ? '<p>Không có bản ghi điều khoản để đối chiếu; vui lòng kiểm tra các cảnh báo tài liệu và trang ở trên.</p>'
+      : '<p>Không có bản ghi điều khoản để đối chiếu trực tiếp; kết quả cần kiểm tra thủ công.</p>'
     : '<p>Hai phiên bản không có thay đổi và không có mục cần xem lại.</p>'
-  const articleChunks = rows.map((row) => {
+  const encoder = new TextEncoder()
+  const articleChunks = reportEntries.map(({ row, alignmentIndex }) => {
     const oldNode = row.old_node_id ? oldNodes.get(row.old_node_id) ?? null : null
     const newNode = row.new_node_id ? newNodes.get(row.new_node_id) ?? null : null
-    const reviewItems = row.needs_review ? rowReviewItems(row) : []
-    const reviewHtml = row.needs_review
-      ? `<p class="review-reasons"><strong>Cần xem lại:</strong> ${escapeHtml(reviewItems.length ? reviewItems.map(reasonLabel).join(' · ') : 'Có cảnh báo từ pipeline.')}</p>`
+    const showReview = shouldShowRowReview(row, result)
+    const reviewItems = showReview ? effectiveRowReviewItems(row, result) : []
+    const reviewHtml = showReview
+      ? `<p class="review-reasons"><strong>Cần xem lại:</strong> ${escapeHtml(reviewItems.length ? reviewItems.map(reasonLabel).join(' · ') : 'Cần kiểm tra thủ công.')}</p>`
       : ''
+    const rowMoveNotes = [
+      ...movedTextItemsForRow(row, result),
+      ...incomingTableMovesForRow(row, result),
+    ].map((item) => moveNoteHtml(item.text, item.shortLabel, item.targetRowIndex, renderedIndices))
+    const moveNotesHtml = rowMoveNotes.length ? `<div class="move-notes">${rowMoveNotes.join('')}</div>` : ''
     const rowChangeTypes = row.change_types ?? []
     const typeNote = row.category === 'UNCHANGED' && rowChangeTypes.length > 0
-      ? ` (${rowChangeTypes.join(', ')})`
+      ? ` (${rowChangeTypes.map(changeTypeLabel).join(', ')})`
       : ''
-    return `<article><h2>${escapeHtml(rowLabel(row, oldNode, newNode))}</h2><p><strong>${escapeHtml(row.category + typeNote)}</strong> · ${escapeHtml(priorityLabel(row.review_priority))}${row.needs_review ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row.table_diffs, oldNode, newNode)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    const changeTypeAttr = rowChangeTypes.length > 0
+      ? ` data-change-types="${escapeHtml(rowChangeTypes.join(','))}"`
+      : ''
+    const articleIdAttr = jumpTargetIndices.has(alignmentIndex) ? ` id="alignment-${alignmentIndex}"` : ''
+    const label = oldNode ? rowLabel(oldNode, oldNodes) : newNode ? rowLabel(newNode, newNodes) : nodeTypeLabel(row.node_type)
+    const html = `<article${articleIdAttr}><h2>${escapeHtml(label)}</h2><p><strong data-category="${escapeHtml(row.category)}"${changeTypeAttr}>${escapeHtml(categoryLabel(row.category) + typeNote)}</strong> · <span data-priority="${escapeHtml(row.review_priority)}">${escapeHtml(priorityLabel(row.review_priority))}</span>${showReview ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}${moveNotesHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode, oldOcrPages))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode, newOcrPages))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row, result, oldNode, newNode, renderedIndices)}${row.entity_deltas.length ? `<ul>${row.entity_deltas.map(deltaHtml).join('')}</ul>` : ''}</article>`
+    return { html, alignmentIndex, bytes: encoder.encode(html).length, priority: row.review_priority, kept: false }
   })
-  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#172033}article{border:1px solid #e4e8ef;border-radius:12px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#9a5a00;font-weight:600}.disclaimer,.warnings{background:#fff7e8;border:1px solid #f1dfb7;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fff4ed;border:1px solid #f4decd;border-radius:6px;padding:8px 10px;font-size:13px;color:#8d5c27}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #edf0f5;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#34445d}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fbe4e5;color:#8e3f42;text-decoration:line-through}.diff-mark.inserted{background:#e2f4e6;color:#2c6840}.diff-mark.modified{background:#fff0d1;color:#865d1c}.diff-mark.label{background:#e8f1fb;color:#2c5684;font-weight:600}.diff-mark.format{background:#eef3fa;color:#4a5d75;border-bottom:1px dashed #8da1bb}.diff-mark.move,.diff-mark.split-merge{background:#eeeafe;color:#5c4da5}.diff-anchor{display:inline-block;color:#2f6fed;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${isSemanticIncomplete(result) ? `<p class="disclaimer">${escapeHtml(incompleteSemanticMessage)}</p>` : ''}${warningsHtml}`
+  const tableStatuses = result.alignments.flatMap((r) => (r.table_diffs ?? []).map((td) => td.table_status))
+  const hasResourcePartial =
+    result.routing_metadata?.processing_status === 'PARTIAL'
+    || (result.routing_metadata?.limitations?.length ?? 0) > 0
+    || tableStatuses.includes('INCOMPLETE_BUDGET')
+  const hasRefusedTable = tableStatuses.includes('REFUSED_IRREGULAR')
+  const partialDisclaimer = isSemanticIncomplete(result)
+    ? `<p class="disclaimer">${escapeHtml(incompleteSemanticMessage)}</p>`
+    : hasResourcePartial && hasRefusedTable
+      ? '<p class="disclaimer">Chỉ xử lý một phần do giới hạn tài nguyên và có bảng cấu trúc không đều; cần kiểm tra thủ công.</p>'
+      : hasResourcePartial
+        ? '<p class="disclaimer">Chỉ xử lý một phần do giới hạn tài nguyên; cần kiểm tra thủ công.</p>'
+        : hasRefusedTable
+          ? '<p class="disclaimer">Có bảng chưa đối chiếu đầy đủ do cấu trúc bảng không đều; cần kiểm tra thủ công.</p>'
+          : ''
+  const scopeDisclaimer = result.scope_notice ? `<p class="disclaimer">${escapeHtml(result.scope_notice)}</p>` : ''
+  const ocrDisclaimer = hasOcrResult(result)
+    ? `<p class="disclaimer"><strong>${escapeHtml(OCR_LABEL)}</strong> · ${escapeHtml(OCR_RELIABILITY_WARNING)}</p>`
+    : ''
+  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#141d2b}article{border:1px solid #dde3ec;border-radius:10px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#694108;font-weight:600}.disclaimer,.warnings{background:#fef6e6;border:1px solid #e5c67e;color:#694108;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fef6e6;border:1px solid #e5c67e;border-radius:6px;padding:8px 10px;font-size:13px;color:#694108}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #dde3ec;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#141d2b}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fce8e9;color:#881d24;text-decoration:line-through}.diff-mark.inserted{background:#e6f4ea;color:#14532d;border-bottom:1.5px solid #2b8a4b}.diff-mark.modified{background:#fef2d6;color:#694108;border-bottom:1.5px dotted #b8740f}.diff-mark.label{background:#e6f0fb;color:#184575;font-weight:600}.diff-mark.format{background:#edf0f4;color:#3e4c5e;border-bottom:1px dashed #697a91}.diff-mark.move,.diff-mark.split-merge{background:#edeafd;color:#3d2c85}.diff-anchor{display:inline-block;color:#1d56b8;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapeHtml(result.b3_schema_version)}${timestamp ? ` · ${escapeHtml(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${scopeDisclaimer}${ocrDisclaimer}${partialDisclaimer}${warningsHtml}`
   const suffix = `<footer><small>Entity rules ${escapeHtml(result.entity_rules_version)} · Priority rules ${escapeHtml(result.priority_rules_version)}</small></footer></body></html>`
-  const encoder = new TextEncoder()
-  const truncationNotice = '<p class="warnings">Báo cáo HTML đã đạt giới hạn 4 MiB; một số điều khoản phía sau đã được rút gọn. Vui lòng xem chi tiết trực tiếp trên giao diện.</p>'
-  const baseBytes = encoder.encode(prefix).length + encoder.encode(suffix).length + encoder.encode(truncationNotice).length
-  const kept: string[] = []
-  let usedBytes = baseBytes
-  let truncated = false
-  for (const chunk of articleChunks) {
-    const chunkBytes = encoder.encode(chunk).length
-    if (usedBytes + chunkBytes > MAX_B3_HTML_BYTES) {
-      truncated = true
-      break
-    }
-    kept.push(chunk)
-    usedBytes += chunkBytes
+  if (!articleChunks.length) return `${prefix}${emptyListMessage}${suffix}`
+
+  const availableBytes = MAX_B3_HTML_BYTES - encoder.encode(prefix).length - encoder.encode(suffix).length
+  if (articleChunks.reduce((size, chunk) => size + chunk.bytes, 0) <= availableBytes) {
+    return `${prefix}${articleChunks.map(({ html }) => html).join('')}${suffix}`
   }
-  const body = articleChunks.length ? `${kept.join('')}${truncated ? truncationNotice : ''}` : emptyListMessage
-  return `${prefix}${body}${suffix}`
+
+  const omitted: Record<ReviewPriority, number> = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, UNASSESSED: 0 }
+  const truncationNotice = () => {
+    const counts = reportPriorities.map((priority) => `${priority} ${omitted[priority]}`).join(' · ')
+    return `<p class="warnings">Báo cáo HTML đã đạt giới hạn 4 MiB. Số mục bị lược bỏ theo mức ưu tiên: ${counts}. Vui lòng xem chi tiết trực tiếp trên giao diện.</p>`
+  }
+  for (const chunk of articleChunks) omitted[chunk.priority]++
+  // Reserve space using the largest possible count for each priority.
+  let remainingBytes = availableBytes - encoder.encode(truncationNotice()).length
+  for (const priority of reportPriorities) {
+    for (const chunk of articleChunks) {
+      if (chunk.priority !== priority || chunk.bytes > remainingBytes) continue
+      chunk.kept = true
+      remainingBytes -= chunk.bytes
+      omitted[priority]--
+    }
+    if (omitted[priority]) break
+  }
+  const keptIndices = new Set(articleChunks.filter(({ kept }) => kept).map(({ alignmentIndex }) => alignmentIndex))
+  const keptHtml = articleChunks
+    .filter(({ kept }) => kept)
+    .map(({ html }) => html.replace(/ · <a href="#alignment-(\d+)">[^<]*<\/a>/g, (match, idText) => (keptIndices.has(Number(idText)) ? match : '')))
+    .join('')
+  return `${prefix}${keptHtml}${truncationNotice()}${suffix}`
 }
 
 export function downloadHtmlReport(result: StructuredResult): void {

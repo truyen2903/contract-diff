@@ -228,3 +228,30 @@ def test_weak_local_edge_is_not_resurrected_below_orphan_threshold(monkeypatch, 
     level.assign(["u"], ["v"], aligner.LOCAL)
     level.recover()
     assert level.matches == {}
+
+
+@pytest.mark.parametrize("score", [.4241, .55, .59])
+def test_evidenced_vietnamese_clause_recovers_below_orphan_threshold(monkeypatch, score):
+    """DEC-F02-20261201 companion test: evidenced distinctive content recovers via single-pass gate."""
+    old_nodes = {
+        "u": {
+            "key": "bên mua thanh toán 100.000.000 đồng tiền mặt tại văn phòng hà nội",
+            "own_text": "1. Bên mua thanh toán 100.000.000 đồng tiền mặt tại văn phòng Hà Nội.",
+            "body_offset": 3,
+            "title": None,
+        }
+    }
+    new_nodes = {
+        "v": {
+            "key": "bên mua thanh toán 150.000.000 đồng chuyển khoản qua ngân hàng vietcombank",
+            "own_text": "1. Bên mua thanh toán 150.000.000 đồng chuyển khoản qua ngân hàng Vietcombank.",
+            "body_offset": 3,
+            "title": None,
+        }
+    }
+    level = aligner.MatchingLevel(old_nodes, new_nodes, aligner.ALIGNMENT_CONFIG, AlignmentBudget())
+    monkeypatch.setattr(level, "score", lambda *args: (score, min(score, 0.50)))
+    level.assign(["u"], ["v"], aligner.LOCAL)
+    level.recover()
+    assert "u" in level.matches and level.matches["u"][0] == "v"
+    assert ("u", "v") in level.recovery_gate_pairs

@@ -89,10 +89,16 @@ def test_reordered_clauses_are_reported_as_delete_and_insert():
 
 
 def test_unicode_normalization_forms_are_different_tokens():
-    # Baseline không chuẩn hóa NFC/NFD; hành vi này được khóa lại có chủ đích.
+    # M9 F-09 (locked spec e7f55118386e): compare NFC-normalized keys while keeping raw offsets.
     changes = diff_words("Điều 1", "Điều 1")
 
-    assert [c["type"] for c in changes] == ["replace"]
+    assert changes == []
+    # When content differs after NFC normalization, reported spans still index raw strings.
+    old_nfd = "Điều 1: 10 ngày"
+    new_nfc = "Điều 1: 20 ngày"
+    diff_changed = diff_words(old_nfd, new_nfc)
+    assert [(c["type"], c["old_text"], c["new_text"]) for c in diff_changed] == [("replace", "10", "20")]
+    assert_valid_spans(old_nfd, new_nfc, diff_changed)
 
 
 def test_no_changes_iff_token_lists_are_equal():

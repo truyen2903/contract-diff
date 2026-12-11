@@ -1,0 +1,258 @@
+{
+ "cand/1440/corrupt": {
+  "alerts": [
+   "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "cand/1440/empty0byte": {
+  "alerts": [
+   "empty.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "cand/1440/wrongmime_txt": {
+  "alerts": [
+   "note.txt: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "cand/1440/truncated": {
+  "alerts": [
+   "trunc.pdf: Tệp PDF hỏng hoặc cần mật khẩu (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "cand/1440/toobig16MB": {
+  "alerts": [
+   "Phiên bản cũ vượt quá giới hạn 15 MiB."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/1440/only_old": {
+  "alerts": [
+   "Chọn phiên bản mới."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/1440/none": {
+  "alerts": [
+   "Chọn phiên bản cũ."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/1440/same_file": {
+  "alerts": [],
+  "api_status": [
+   200
+  ],
+  "result_page": true,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/390/corrupt": {
+  "alerts": [
+   "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "cand/390/only_old": {
+  "alerts": [
+   "Chọn phiên bản mới."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/390/none": {
+  "alerts": [
+   "Chọn phiên bản cũ."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "cand/1440/text_empty": {
+  "alerts": [
+   "Nhập đủ nội dung phiên bản cũ và phiên bản mới."
+  ]
+ },
+ "cand/1440/text_mode_ok": {
+  "result_page": true,
+  "summary": "Thay đổi 2 Semantic 3 Cần review 2"
+ },
+ "base/1440/corrupt": {
+  "alerts": [
+   "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "base/1440/empty0byte": {
+  "alerts": [
+   "empty.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "base/1440/wrongmime_txt": {
+  "alerts": [
+   "note.txt: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "base/1440/truncated": {
+  "alerts": [
+   "trunc.pdf: Tệp PDF hỏng hoặc cần mật khẩu (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "base/1440/toobig16MB": {
+  "alerts": [
+   "Phiên bản cũ vượt quá giới hạn 15 MiB."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/1440/only_old": {
+  "alerts": [
+   "Chọn phiên bản mới."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/1440/none": {
+  "alerts": [
+   "Chọn phiên bản cũ."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/1440/same_file": {
+  "alerts": [],
+  "api_status": [
+   200
+  ],
+  "result_page": true,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/390/corrupt": {
+  "alerts": [
+   "corrupt.pdf: không phải tệp PDF (INVALID_OR_ENCRYPTED_PDF)"
+  ],
+  "api_status": [
+   400
+  ],
+  "result_page": false,
+  "overflow_x": false,
+  "console": [
+   "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+ },
+ "base/390/only_old": {
+  "alerts": [
+   "Chọn phiên bản mới."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/390/none": {
+  "alerts": [
+   "Chọn phiên bản cũ."
+  ],
+  "api_status": [],
+  "result_page": false,
+  "overflow_x": false,
+  "console": []
+ },
+ "base/1440/text_empty": {
+  "alerts": [
+   "Nhập đủ nội dung phiên bản cũ và phiên bản mới."
+  ]
+ },
+ "base/1440/text_mode_ok": {
+  "result_page": true,
+  "summary": "Thay đổi 2 Semantic 3 Cần review 2"
+ }
+}

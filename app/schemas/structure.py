@@ -31,6 +31,31 @@ class SourceSpan(BaseModel):
     source_type: Literal["PLAIN_TEXT", "PDF_DIGITAL"]
 
 
+class TextSpan(BaseModel):
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+
+
+class TableGridCell(BaseModel):
+    col_index: int = Field(ge=0)
+    span: TextSpan
+    continuation_spans: list[TextSpan] = Field(default_factory=list)
+
+
+class TableGridRow(BaseModel):
+    row_index: int = Field(ge=0)
+    span: TextSpan
+    cells: list[TableGridCell] = Field(min_length=2)
+
+
+class TableGrid(BaseModel):
+    delimiter: Literal["PIPE", "TAB", "PDF_GEOMETRY"]
+    span: TextSpan
+    col_count: int = Field(ge=2)
+    rows: list[TableGridRow] = Field(min_length=2)
+    panel_spans: list[TextSpan] = Field(default_factory=list)
+
+
 class StructuralNode(BaseModel):
     node_id: str
     node_type: NodeType
@@ -45,6 +70,12 @@ class StructuralNode(BaseModel):
     bboxes: list[BoundingBox] = []
     source_spans: list[SourceSpan] = []
     warnings: list[str] = []
+    label_span: TextSpan | None = None
+    heading_span: TextSpan | None = None
+    body_span: TextSpan | None = None
+    layout_bbox: BoundingBox | None = None
+    paragraph_boundaries: list[int] = Field(default_factory=list)
+    table_grids: list[TableGrid] = Field(default_factory=list)
 
 
 class SourceLine(BaseModel):

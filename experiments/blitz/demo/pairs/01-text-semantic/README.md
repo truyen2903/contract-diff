@@ -1,0 +1,3 @@
+# 01 Text diff, many semantic changes
+Generated (gen_demo.py d01), 6 pages, no tables changed. 18 clauses edited: money 2.5 -> 2.9 ty, advance 30%->10%, penalty 0,1%->0,01% and cap 8%->18%, late-interest 0,05%->0,5%, final payment 5%->0%, negation flips (khong duoc -> duoc; phai -> khong phai; co quyen -> khong co quyen), modality (phai -> co the), dates (30/09/2026 -> 30/03/2027), durations (30->90 ngay, 24->12 thang, 48 gio->10 ngay), court -> VIAC arbitration, 04 -> 02 copies.
+Talking points: every money/percent/negation change is CRITICAL; dates/durations HIGH; export report lists the same.

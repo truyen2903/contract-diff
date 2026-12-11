@@ -182,7 +182,7 @@ def test_structured_text_returns_real_b1_b2_b3_result(client):
         "new_text": "Điều 1: Thanh toán\n1. Bên mua phải thanh toán 120 USD trong 30 ngày làm việc.",
     })
     data = successful_json(response)
-    assert data["b3_schema_version"] == "b3-v1"
+    assert data["b3_schema_version"] == "b3-v2"
     assert data["old_document"]["nodes"]
     assert data["new_document"]["nodes"]
     assert any(row["entity_deltas"] for row in data["alignments"])

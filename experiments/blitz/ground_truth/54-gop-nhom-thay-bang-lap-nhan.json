@@ -1,0 +1,496 @@
+{
+  "schema_version": 1,
+  "pair": "54-gop-nhom-thay-bang-lap-nhan",
+  "seed": 20261257,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "switchgear_groups",
+      "table_mapping": {
+        "old": {
+          "id": "switchgear_groups",
+          "index": 0
+        },
+        "new": {
+          "id": "switchgear_groups",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "group",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "item",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "switchgear_groups",
+          "row": "r00",
+          "column": "group",
+          "old": "Nhóm A - Thiết bị đóng cắt",
+          "new": "Nhóm A - Thiết bị đóng cắt",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r00",
+          "column": "item",
+          "old": "Máy cắt không khí ACB 1600A",
+          "new": "Máy cắt không khí ACB 1600A",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r00",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r00",
+          "column": "price",
+          "old": "95.000.000",
+          "new": "95.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r01",
+          "column": "group",
+          "old": "Nhóm A - Thiết bị đóng cắt",
+          "new": "Nhóm A - Thiết bị đóng cắt",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r01",
+          "column": "item",
+          "old": "Aptomat khối MCCB 400A",
+          "new": "Aptomat khối MCCB 400A",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r01",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r01",
+          "column": "qty",
+          "old": "4",
+          "new": "4",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r01",
+          "column": "price",
+          "old": "8.500.000",
+          "new": "8.500.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r02",
+          "column": "group",
+          "old": "Nhóm A - Thiết bị đóng cắt",
+          "new": "Nhóm A - Thiết bị đóng cắt",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r02",
+          "column": "item",
+          "old": "Khởi động từ 3 pha 65A",
+          "new": "Khởi động từ 3 pha 65A",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r02",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r02",
+          "column": "qty",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r02",
+          "column": "price",
+          "old": "1.450.000",
+          "new": "1.450.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r03",
+          "column": "group",
+          "old": "Nhóm B - Cáp và phụ kiện",
+          "new": "Nhóm B - Cáp và phụ kiện",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": true
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r03",
+          "column": "item",
+          "old": "Cáp đồng lực CU/XLPE 4x95",
+          "new": "Cáp đồng lực CU/XLPE 4x95",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r03",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r03",
+          "column": "qty",
+          "old": "120",
+          "new": "120",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r03",
+          "column": "price",
+          "old": "640.000",
+          "new": "640.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r04",
+          "column": "group",
+          "old": "Nhóm B - Cáp và phụ kiện",
+          "new": "Nhóm B - Cáp và phụ kiện",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": true
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r04",
+          "column": "item",
+          "old": "Đầu cốt đồng ép thủy lực",
+          "new": "Đầu cốt đồng ép thủy lực",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r04",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r04",
+          "column": "qty",
+          "old": "24",
+          "new": "24",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "switchgear_groups",
+          "row": "r04",
+          "column": "price",
+          "old": "180.000",
+          "new": "180.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "switchgear_groups",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          245
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              209,
+              798.75,
+              227
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              227,
+              798.75,
+              245
+            ]
+          }
+        ],
+        "columns": {
+          "group": [
+            41.25,
+            223.05
+          ],
+          "item": [
+            223.05,
+            465.45000000000005
+          ],
+          "unit": [
+            465.45000000000005,
+            541.2
+          ],
+          "qty": [
+            541.2,
+            647.25
+          ],
+          "price": [
+            647.25,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "switchgear_groups",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "group": [
+            41.25,
+            223.05
+          ],
+          "item": [
+            223.05,
+            465.45000000000005
+          ],
+          "unit": [
+            465.45000000000005,
+            541.2
+          ],
+          "qty": [
+            541.2,
+            647.25
+          ],
+          "price": [
+            647.25,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}

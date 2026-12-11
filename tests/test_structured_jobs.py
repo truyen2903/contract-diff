@@ -31,7 +31,7 @@ def test_b3_semantic_fields_are_worker_deterministic_and_strictly_validated():
     row = next(row for row in checked.alignments if row.category == "MODIFIED")
     assert row.review_priority == "CRITICAL"
     assert row.entity_deltas[0].signal_type == "MONEY_CHANGE"
-    assert checked.b3_schema_version == "b3-v1"
+    assert checked.b3_schema_version == "b3-v2"
 
 
 def test_relative_reference_result_validates_in_worker():
@@ -94,9 +94,13 @@ def test_local_diff_limit_precedes_matcher(monkeypatch):
     new = parse_contract_text("Điều 1: Các bên giao hàng trong bốn ngày.")
     with pytest.raises(AlignmentBudgetError, match="diff_total"):
         compact.build_result(old, new, budget=AlignmentBudget(max_diff_total=1))
+    # M9 F-16 (M9-2, locked spec e7f55118386e): legacy product > MAX_DIFF_PAIR_WORK pre-diff
+    # rejection was removed in favor of actual step accounting against diff_total.
+    monkeypatch.setattr(compact, "diff_words", compact._ORIG_DIFF_WORDS)
     monkeypatch.setattr(config, "MAX_DIFF_PAIR_WORK", 1)
-    with pytest.raises(AlignmentBudgetError, match="local diff"):
-        compact.build_result(old, new)
+    result = compact.build_result(old, new)
+    assert len(result["alignments"]) == 1
+    assert [c["type"] for c in result["alignments"][0]["word_changes"]] == ["replace"]
 
 
 def test_lis_budget_and_opcode_limit(monkeypatch):

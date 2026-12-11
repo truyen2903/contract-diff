@@ -31,6 +31,42 @@ export interface SourceSegment {
 
 export interface Span { start: number; end: number }
 
+export interface LayoutBox {
+  page: number
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+}
+
+export interface PageDimensions {
+  page_number: number
+  width: number
+  height: number
+  rotation: number
+  x0?: number
+  top?: number
+}
+
+export interface TableGridCell {
+  col_index: number
+  span: Span
+  continuation_spans?: Span[]
+}
+
+export interface TableGridRow {
+  row_index: number
+  span: Span
+  cells: TableGridCell[]
+}
+
+export interface TableGrid {
+  delimiter: 'PIPE' | 'TAB' | 'PDF_GEOMETRY'
+  span: Span
+  col_count: number
+  rows: TableGridRow[]
+}
+
 export interface CompactNode {
   node_id: string
   node_type: NodeType
@@ -47,21 +83,73 @@ export interface CompactNode {
   label_span?: Span | null
   heading_span?: Span | null
   body_span?: Span | null
+  layout_bbox?: LayoutBox | null
+  layout_boxes?: LayoutBox[]
   table_grids?: TableGrid[]
 }
 
-export interface TableGridCell { col_index: number; span: Span }
-export interface TableGridRow { row_index: number; span: Span; cells: TableGridCell[] }
-export interface TableGrid { delimiter: string; span: Span; col_count: number; rows: TableGridRow[] }
+export interface OCRWordOut {
+  text: string
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  conf?: number | null
+  source: 'PDF_TEXT' | 'OCR'
+  critical?: 'money' | 'number' | 'date' | 'percent' | 'negation' | null
+}
+
+export interface OCRLineOut {
+  page: number
+  line_index: number
+  text: string
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  source: 'PDF_TEXT' | 'OCR'
+  conf?: number | null
+  min_conf?: number | null
+  words?: OCRWordOut[]
+}
+
+export interface OCREvidence {
+  page: number
+  x0: number
+  top: number
+  x1: number
+  bottom: number
+  text?: string | null
+  critical?: 'money' | 'number' | 'date' | 'percent' | 'negation' | 'table_cell' | null
+  conf?: number | null
+  warning: string
+  line_index?: number | null
+  raw_start?: number | null
+  raw_end?: number | null
+  node_id?: string | null
+}
+
+export interface OCRSummary {
+  processing_status: 'COMPLETE' | 'INCOMPLETE' | 'FAILED'
+  old_pages: number[]
+  new_pages: number[]
+  old_low_quality_pages?: number[]
+  new_low_quality_pages?: number[]
+  review_required: true
+}
 
 export interface CompactDocument {
   side: 'old' | 'new'
   source_type: 'PLAIN_TEXT' | 'PDF_DIGITAL'
   page_count: number
+  page_dimensions?: PageDimensions[]
   page_warnings: { page_number: number; warnings: string[] }[]
   warnings: string[]
   needs_review: boolean
   nodes: CompactNode[]
+  ocr_pages?: number[]
+  ocr_lines?: OCRLineOut[]
+  ocr_evidence?: OCREvidence[]
 }
 
 export interface WordChange {
@@ -121,7 +209,7 @@ export interface EntityDelta {
   new_entity: Entity | null
   is_value_changed: boolean
   summary: string
-  pairing_status: 'PAIRED' | 'ADDED' | 'DELETED' | 'AMBIGUOUS'
+  pairing_status: 'PAIRED' | 'ADDED' | 'DELETED' | 'AMBIGUOUS' | 'ORDER_CHANGED'
 }
 
 export interface Candidate { candidate_side: 'old' | 'new'; node_id: string; score: number }
@@ -187,6 +275,8 @@ export interface TableCellDiff {
   column_header: string | null
   old_span: Span | null
   new_span: Span | null
+  old_continuation_spans?: Span[]
+  new_continuation_spans?: Span[]
   word_changes: WordChange[]
   entity_deltas: EntityDelta[]
   review_priority: ReviewPriority
@@ -209,6 +299,8 @@ export interface TableRowDiff {
 
 export interface TableDiffResult {
   table_index: number
+  new_table_index?: number | null
+  new_node_id?: string | null
   table_status: TableStatus
   has_header: boolean
   key_columns: number[]
@@ -217,6 +309,16 @@ export interface TableDiffResult {
   review_priority: ReviewPriority
   warnings: string[]
   needs_review: boolean
+}
+
+export interface MovedTextLink {
+  from_node_id: string
+  to_node_id: string
+  similarity: number
+  from_start?: number | null
+  from_end?: number | null
+  to_start?: number | null
+  to_end?: number | null
 }
 
 export interface AlignmentRow {
@@ -244,6 +346,7 @@ export interface AlignmentRow {
   label_change?: LabelChange | null
   relation_ids?: string[]
   table_diffs?: TableDiffResult[]
+  moved_text?: MovedTextLink[]
   cross_type_match?: boolean
   new_node_type?: NodeType | null
   evidence_basis?: string | null
@@ -262,4 +365,6 @@ export interface StructuredResult {
   semantic_stage?: SemanticStage
   relations?: NodeRelation[]
   routing_metadata?: RoutingMetadata | null
+  ocr?: OCRSummary | null
+  scope_notice?: string | null
 }

@@ -72,25 +72,38 @@ def hungarian(weights):
     return [(owner[j] - 1, j - 1) for j in range(1, n + 1)]
 
 
-def uncross(pairs, weights, left, right, old_keys, new_keys):
-    groups = defaultdict(list)
-    for i, j in sorted(pairs):
-        if old_keys[left[i]] == new_keys[right[j]]:
-            groups[old_keys[left[i]]].append((i, j))
-    result = dict(pairs)
-    for group in groups.values():
-        # Swapping adjacent reversed targets strictly reduces inversions.
-        for end in range(len(group) - 1, 0, -1):
-            changed = False
-            for index in range(end):
-                i, k = group[index][0], group[index + 1][0]
-                j, l = result[i], result[k]
-                if j > l and weights[i][l] and weights[k][j]:
-                    if weights[i][l] + weights[k][j] == weights[i][j] + weights[k][l]:
-                        result[i], result[k] = l, j
-                        changed = True
-            if not changed:
-                break
+SCORE_QUANT = 10 ** 9
+UNCROSS_EPS = 1e-12
+
+
+def uncross(pairs, raw_scores, left, right, old_pos, new_pos):
+    """Key-agnostic equal-weight uncrossing across all matched pairs (F-19)."""
+    ordered = sorted(pairs, key=lambda pair: old_pos[left[pair[0]]])
+    result = dict(ordered)
+    rows = [r for r, _ in ordered]
+    # Repeatedly swap any crossing pair whose swapped raw edge sum equals current sum within 1e-12.
+    # Each swap strictly reduces the number of (old_pos, new_pos) inversions, guaranteeing termination.
+    while True:
+        changed = False
+        for idx_a in range(len(rows)):
+            r1 = rows[idx_a]
+            i1 = left[r1]
+            for idx_b in range(idx_a + 1, len(rows)):
+                r2 = rows[idx_b]
+                s1, s2 = result[r1], result[r2]
+                j1, j2 = right[s1], right[s2]
+                if new_pos[j1] <= new_pos[j2]:
+                    continue
+                i2 = left[r2]
+                if (i1, j2) not in raw_scores or (i2, j1) not in raw_scores:
+                    continue
+                cur_sum = raw_scores[(i1, j1)] + raw_scores[(i2, j2)]
+                swap_sum = raw_scores[(i1, j2)] + raw_scores[(i2, j1)]
+                if abs(swap_sum - cur_sum) <= UNCROSS_EPS:
+                    result[r1], result[r2] = s2, s1
+                    changed = True
+        if not changed:
+            break
     return list(result.items())
 
 
@@ -112,9 +125,11 @@ def solve_assignment(matrix, threshold=.4, alpha=0, *, old_pos=None, new_pos=Non
     if (old_keys is None) != (new_keys is None) or old_keys is not None and (len(old_keys) != m or len(new_keys) != n):
         raise ValueError("invalid assignment keys")
     a, b = max(m0 - 1, 1), max(n0 - 1, 1)
-    alpha_num, alpha_den = alpha.as_integer_ratio()
-    scale = alpha_den
-    ratios = {}
+    m_scale = a * b
+    m_sq = m_scale * m_scale
+    q_alpha = round(alpha * SCORE_QUANT)
+    eligible_raw = {}
+    quant_weights = {}
     for i, row in enumerate(matrix):
         for j, value in enumerate(row):
             if value is None:
@@ -122,29 +137,29 @@ def solve_assignment(matrix, threshold=.4, alpha=0, *, old_pos=None, new_pos=Non
             if not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError("invalid similarity")
             if value >= threshold:
-                ratios[i, j] = numerator, denominator = value.as_integer_ratio()
-                scale = max(scale, denominator)
+                eligible_raw[i, j] = float(value)
+                q_val = round(value * SCORE_QUANT)
+                quant_weights[i, j] = max(1, q_val - q_alpha)
     budget = budget or AlignmentBudget()
-    islands = list(components(ratios))
+    islands = list(components(eligible_raw))
     for left, right in islands:
         size = max(len(left), len(right))
         if size > budget.max_dimension:
             raise AlignmentBudgetError(f"{stage}: component dimension {size} > {budget.max_dimension}")
         budget.charge("cubic", size ** 3, stage)
-    penalty = alpha_num * (scale // alpha_den)
     result = []
     for left, right in islands:
         size = max(len(left), len(right))
-        base = size * a * b + 1
+        base = size * m_sq + 1
         weights = [[0] * size for _ in range(size)]
         for r, i in enumerate(left):
+            x_i = old_pos[i] * b
             for s, j in enumerate(right):
-                if (i, j) in ratios:
-                    num, den = ratios[i, j]
-                    tie = a * b - abs(old_pos[i] * b - new_pos[j] * a)
-                    weights[r][s] = (num * (scale // den) - penalty) * base + tie
+                if (i, j) in quant_weights:
+                    y_j = new_pos[j] * a
+                    t2 = m_sq - (x_i - y_j) ** 2
+                    weights[r][s] = quant_weights[i, j] * base + t2
         pairs = [(r, s) for r, s in hungarian(weights) if weights[r][s]]
-        if old_keys is not None and new_keys is not None:
-            pairs = uncross(pairs, weights, left, right, old_keys, new_keys)
+        pairs = uncross(pairs, eligible_raw, left, right, old_pos, new_pos)
         result.extend((left[r], right[s]) for r, s in pairs)
     return sorted(result)

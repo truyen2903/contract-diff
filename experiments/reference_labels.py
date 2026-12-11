@@ -7,8 +7,11 @@ from itertools import combinations
 def assignment_objective(matrix, pairs, alpha=0):
     a = max(len(matrix) - 1, 1)
     b = max(len(matrix[0]) - 1, 1) if matrix else 1
-    primary = sum((Fraction(matrix[i][j]) - Fraction(alpha) for i, j in pairs), Fraction())
-    return primary, sum(a*b - abs(i*b - j*a) for i, j in pairs)
+    m_scale = a * b
+    q_scale = 10 ** 9
+    q_alpha = round(alpha * q_scale)
+    primary = sum(max(1, round(matrix[i][j] * q_scale) - q_alpha) for i, j in pairs)
+    return primary, sum(m_scale * m_scale - (i * b - j * a) ** 2 for i, j in pairs)
 
 
 def assignment_oracle(matrix, threshold=.4, alpha=0):

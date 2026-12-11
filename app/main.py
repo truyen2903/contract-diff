@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exception_handlers import http_exception_handler
@@ -8,10 +10,21 @@ from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from app.api.router import api_router
 from app.core.config import MAX_REQUEST_BODY_BYTES
-from app.core.worker import WorkerBusyError, WorkerCrashedError, WorkerTimeoutError
+from app.core.worker import (
+    WorkerBusyError,
+    WorkerCrashedError,
+    WorkerTimeoutError,
+    sweep_stale_worker_temp_dirs,
+)
 
 
-app = FastAPI(title="ContractDiff")
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    sweep_stale_worker_temp_dirs()
+    yield
+
+
+app = FastAPI(title="ContractDiff", lifespan=_lifespan)
 
 app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MAX_REQUEST_BODY_BYTES)
 

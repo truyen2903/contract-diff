@@ -1,0 +1,6 @@
+{
+  "13-thiet-bi-do": {"holdout": false},
+  "14-lay-mau": {"holdout": false},
+  "15-ban-giao": {"holdout": false},
+  "16-nghiem-thu-vat-tu": {"holdout": false}
+}

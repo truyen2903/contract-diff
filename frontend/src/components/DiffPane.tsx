@@ -1,53 +1,89 @@
-import type { ReactNode } from 'react'
-import { buildEvidenceSegments, codePointToUtf16Offsets, evidenceMarkClass } from '../evidence'
-import type { AlignmentRow, CompactNode, Span, StructuredResult, TableDiffResult } from '../types'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { buildEvidenceSegments, evidenceMarkClass } from '../evidence'
+import { smoothScrollBehavior } from '../motion'
+import { nodeUsesOcr, ocrPages } from '../ocr'
 import { nodeFor } from '../report'
+import { incomingTableMovesForRow, nodeTypeLabel, reasonLabel } from '../semanticStage'
+import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
+import { OcrBadge } from './OcrBadge'
 
-function sliceSpan(node: CompactNode | null, span: Span | null | undefined): string {
-  if (!node || !span) return '—'
-  const offsets = codePointToUtf16Offsets(node.own_text)
-  const s = Math.max(0, Math.min(span.start, offsets.length - 1))
-  const e = Math.max(s, Math.min(span.end, offsets.length - 1))
-  return node.own_text.slice(offsets[s], offsets[e])
-}
-
-function renderTableDiffSummary(tables: TableDiffResult[] | undefined, node: CompactNode, side: 'old' | 'new') {
-  if (!tables?.length) return null
-  return (
-    <div className="table-diff-summary">
-      {tables.map((t) => {
-        const changedRows = t.rows.filter((r) => r.status !== 'UNCHANGED' || r.needs_review)
-        return (
-          <section key={`tbl-${t.table_index}`} className="table-diff-card">
-            <header>
-              <strong>Bảng #{t.table_index + 1}</strong> · {t.table_status} · {t.review_priority}
-            </header>
-            {changedRows.length > 0 && (
-              <ul>
-                {changedRows.slice(0, 50).map((r, idx) => (
-                  <li key={`trow-${idx}`}>
-                    <span>[{r.status}]</span>{' '}
-                    {r.row_key ? <strong>{r.row_key}</strong> : `Dòng ${(side === 'old' ? r.old_row_index : r.new_row_index) ?? '—'}`}
-                    {r.cell_diffs.length > 0 && (
-                      <span>
-                        {' · '}
-                        {r.cell_diffs.map((c) => `${c.column_header ?? `Cột ${(c.col_index_old ?? c.col_index_new ?? 0) + 1}`}: ${sliceSpan(node, side === 'old' ? c.old_span : c.new_span)}`).join('; ')}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
-export function DiffPane({ result, row, side, mobileActive = true }: { result: StructuredResult; row: AlignmentRow; side: 'old' | 'new'; mobileActive?: boolean }) {
+export function DiffPane({
+  result,
+  row,
+  side,
+  mobileActive = true,
+  onJumpToRow,
+}: {
+  result: StructuredResult
+  row: AlignmentRow
+  side: 'old' | 'new'
+  mobileActive?: boolean
+  onJumpToRow?: (rowIndex: number) => void
+}) {
   const node = nodeFor(row, side, result)
-  return <article className={`diff-pane ${side} ${mobileActive ? '' : 'mobile-inactive'}`}><header><div><span className="pane-kicker">{side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'}</span><h2>{node?.title ?? node?.number_label ?? 'Không có nút tương ứng'}</h2></div><span className="source-pages">{node ? sourcePages(node) : '—'}</span></header>{node ? <div className="document-text">{renderNode(node, row, side, result)}{renderTableDiffSummary(row.table_diffs, node, side)}</div> : <div className="missing-node">Nút này không xuất hiện ở phiên bản {side === 'old' ? 'cũ' : 'mới'}.</div>}<footer>{node?.raw_offsets_exact ? 'Ánh xạ nguồn chính xác' : 'Tham chiếu theo vùng nguồn'}{node?.warnings.length ? ` · ${node.warnings.join(' · ')}` : ''}</footer></article>
+  const textRef = useRef<HTMLDivElement>(null)
+  const heading = node
+    ? (node.title || node.number_label || node.section_context || nodeTypeLabel(node.node_type))
+    : 'Không có nút tương ứng'
+  const incomingTables = side === 'new' ? incomingTableMovesForRow(row, result) : []
+  const footerNotes: string[] = []
+  if (node && !node.raw_offsets_exact) footerNotes.push('Tham chiếu theo vùng nguồn')
+  if (node?.warnings.length) footerNotes.push(...node.warnings.map(reasonLabel))
+
+  useEffect(() => {
+    const container = textRef.current
+    if (!container || typeof container.scrollTo !== 'function') return
+    if (container.scrollHeight <= container.clientHeight) return
+    const firstMark = container.querySelector<HTMLElement>('.diff-mark, .diff-anchor')
+    if (firstMark) {
+      const targetTop = Math.max(0, firstMark.offsetTop - 48)
+      container.scrollTo({ top: targetTop, behavior: smoothScrollBehavior() })
+    }
+  }, [row, side])
+
+  return (
+    <article className={`diff-pane ${side} ${mobileActive ? '' : 'mobile-inactive'}`.trim()}>
+      <header>
+        <div className="pane-heading-group">
+          <span className="pane-side-label">{side === 'old' ? 'Bản cũ' : 'Bản mới'}</span>
+          <h2>{heading}</h2>
+        </div>
+        <span className="source-pages">
+          {node ? sourcePages(node) : '—'}
+          {nodeUsesOcr(node, ocrPages(result, side)) && <> <OcrBadge /></>}
+        </span>
+      </header>
+
+      {incomingTables.length > 0 && (
+        <div className="move-links">
+          {incomingTables.map((item) => (
+            <div key={item.key} className="move-link-row">
+              <span>{item.text}</span>
+              {item.targetRowIndex !== null && (
+                <button type="button" className="button jump-btn" onClick={() => onJumpToRow?.(item.targetRowIndex!)}>
+                  Đi tới {item.shortLabel}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {node ? (
+        <div ref={textRef} key={node.node_id} className="document-text">
+          {renderNode(node, row, side, result)}
+        </div>
+      ) : (
+        <div className="missing-node">
+          Nút này không xuất hiện ở phiên bản {side === 'old' ? 'cũ' : 'mới'}.
+        </div>
+      )}
+
+      {footerNotes.length > 0 && (
+        <footer>{footerNotes.join('; ')}</footer>
+      )}
+    </article>
+  )
 }
 
 function sourcePages(node: CompactNode): string {

@@ -3,6 +3,17 @@ import { buildHtmlReport, downloadHtmlReport, escapeHtml, MAX_B3_HTML_BYTES } fr
 import { makeResult } from './test/fixtures'
 
 describe('HTML report', () => {
+  it('shows how many table grids exceeded the parse budget on each side', () => {
+    const base = makeResult()
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, warnings: ['TABLE_PARSE_BUDGET_EXCEEDED:3'] },
+      new_document: { ...base.new_document, warnings: ['TABLE_PARSE_BUDGET_EXCEEDED:5'] },
+    })
+    expect(html).toContain('Phiên bản cũ: Không phân tích cấu trúc 3 bảng do vượt giới hạn xử lý')
+    expect(html).toContain('Phiên bản mới: Không phân tích cấu trúc 5 bảng do vượt giới hạn xử lý')
+  })
+
   it('escapes contract-controlled text in every rendered field', () => {
     const result = makeResult({
       old_document: { ...makeResult().old_document, nodes: [{ ...makeResult().old_document.nodes[0], title: '<img src=x onerror=alert(1)>' }] },
@@ -222,6 +233,50 @@ describe('HTML report', () => {
     expect(html).not.toContain('<img src=x')
   })
 
+  it('exports semantic table markup, row text and warnings, including on an unchanged alignment', () => {
+    const base = makeResult()
+    const html = buildHtmlReport({
+      ...base,
+      alignments: [{
+        ...base.alignments[0],
+        category: 'UNCHANGED',
+        needs_review: false,
+        table_diffs: [{
+          table_index: 0,
+          table_status: 'INCOMPLETE_BUDGET',
+          has_header: false,
+          key_columns: [],
+          columns: [],
+          rows: [{
+            row_key: 'Mục cũ',
+            old_row_index: 4,
+            new_row_index: null,
+            old_row_span: { start: 0, end: 13 },
+            new_row_span: null,
+            status: 'DELETED',
+            review_priority: 'HIGH',
+            cell_diffs: [],
+            warnings: ['UNEXPLAINED_NUMBER_CHANGE'],
+            needs_review: true,
+          }],
+          review_priority: 'HIGH',
+          warnings: [],
+          needs_review: true,
+        }],
+      }],
+    })
+    const report = new DOMParser().parseFromString(html, 'text/html')
+    const table = report.querySelector('table[aria-label="Bảng #1"]')
+    expect(report.querySelector('.table-diff [role="status"]')?.textContent).toContain('chưa hoàn tất do giới hạn xử lý')
+    expect(table?.querySelector('thead th[scope="col"]')?.textContent).toBe('Hàng')
+    expect(table?.querySelector('tbody th[scope="row"]')?.textContent).toContain('Hàng cũ 5 → mới —')
+    expect(table?.querySelector('[data-status="UNEXPLAINED_NUMBER_CHANGE"]')?.textContent).toContain('Số liệu thay đổi')
+    expect(table?.querySelector('del')?.textContent).toBe('Giá trị là 10')
+    expect(report.querySelector('link[rel="stylesheet"], script')).toBeNull()
+    expect(report.querySelector('style')?.textContent).toContain('display: table-header-group')
+    expect(html).not.toContain('Hai phiên bản không có thay đổi')
+  })
+
   it('caps exported HTML report size at MAX_B3_HTML_BYTES with explicit truncation notice', () => {
     const base = makeResult()
     const bigText = 'Điều khoản dài lặp lại nội dung hợp đồng. '.repeat(2500)
@@ -244,6 +299,108 @@ describe('HTML report', () => {
     })
     expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
     expect(html).toContain('giới hạn 4 MiB')
+  })
+
+  it('includes the parent article and section context in clause headings', () => {
+    const base = makeResult()
+    const clause = { ...base.old_document.nodes[0], title: null, parent_id: 'parent', section_context: 'Chương II' }
+    const parent = { ...clause, node_id: 'parent', node_type: 'ARTICLE' as const, number_label: 'Điều 7', parent_id: null }
+    const html = buildHtmlReport({ ...base, old_document: { ...base.old_document, nodes: [parent, clause] } })
+    expect(html).toContain('<h2>Chương II · Điều 7, khoản 1</h2>')
+  })
+
+  it('leaves shared sentence punctuation outside replacement highlights', () => {
+    const base = makeResult()
+    const oldNode = { ...base.old_document.nodes[0], own_text: 'buổi sáng.' }
+    const newNode = { ...base.new_document.nodes[0], own_text: 'buổi chiều.' }
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes: [oldNode] },
+      new_document: { ...base.new_document, nodes: [newNode] },
+      alignments: [{
+        ...base.alignments[0],
+        word_changes: [{ type: 'replace', old_span: { start: 5, end: 10 }, new_span: { start: 5, end: 11 } }],
+      }],
+    })
+    expect(html).toContain('<mark class="diff-mark modified">sáng</mark>.')
+    expect(html).toContain('<mark class="diff-mark modified">chiều</mark>.')
+  })
+
+  it('selects rows by priority under the cap and renders them in document order', () => {
+    const base = makeResult()
+    const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'HIGH', 'UNASSESSED'] as const
+    const nodes = priorities.map((_, index) => ({
+      ...base.old_document.nodes[0],
+      node_id: `row-${index}`,
+      title: `Heading ${index}`,
+      own_text: index === 2 || index === 3 ? 'Nội dung ngắn.' : 'x'.repeat(MAX_B3_HTML_BYTES / 2),
+    }))
+    const alignments = nodes.map((node, index) => ({
+      ...base.alignments[0], old_node_id: node.node_id, new_node_id: node.node_id,
+      word_changes: [], review_priority: priorities[index],
+    }))
+    const html = buildHtmlReport({
+      ...base,
+      old_document: { ...base.old_document, nodes },
+      new_document: { ...base.new_document, nodes },
+      alignments,
+    })
+    const report = new DOMParser().parseFromString(html, 'text/html')
+    expect(Array.from(report.querySelectorAll('article h2'), (heading) => heading.textContent)).toEqual(['khoản 1 · Heading 2', 'khoản 1 · Heading 3'])
+    expect(report.querySelector('.warnings')?.textContent).toContain('CRITICAL 0 · HIGH 1 · MEDIUM 1 · LOW 1 · UNASSESSED 1')
+    expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+  })
+
+  it('keeps late critical rows and stable ties and counts every omitted row', () => {
+    const base = makeResult()
+    const cases = [
+      {
+        priorities: [...Array<'LOW'>(40).fill('LOW'), 'CRITICAL'] as const,
+        textSizes: [...Array<number>(40).fill(150_000), 20],
+        expected: [...Array.from({ length: 13 }, (_, index) => index), 40],
+        expectedCounts: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 27, UNASSESSED: 0 },
+      },
+      {
+        priorities: ['HIGH', 'HIGH', 'HIGH', 'HIGH'] as const,
+        textSizes: [650_000, 650_000, 650_000, 650_000],
+        expected: [0, 1, 2],
+        expectedCounts: { CRITICAL: 0, HIGH: 1, MEDIUM: 0, LOW: 0, UNASSESSED: 0 },
+      },
+      {
+        priorities: ['MEDIUM', 'HIGH', 'CRITICAL', 'LOW', 'UNASSESSED', 'MEDIUM'] as const,
+        textSizes: [30, MAX_B3_HTML_BYTES / 2, 30, 30, 30, 30],
+        expected: [2],
+        expectedCounts: { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 1, UNASSESSED: 1 },
+      },
+    ]
+    for (const { priorities, textSizes, expected, expectedCounts } of cases) {
+      const nodes = priorities.map((_, index) => ({
+        ...base.old_document.nodes[0],
+        node_id: `row-${index}`,
+        title: `Clause ${index}`,
+        own_text: 'x'.repeat(textSizes[index]),
+      }))
+      const alignments = nodes.map((node, index) => ({
+        ...base.alignments[0],
+        old_node_id: node.node_id,
+        new_node_id: node.node_id,
+        review_priority: priorities[index],
+        word_changes: [],
+      }))
+      const html = buildHtmlReport({
+        ...base,
+        old_document: { ...base.old_document, nodes },
+        new_document: { ...base.new_document, nodes },
+        alignments,
+      })
+      const report = new DOMParser().parseFromString(html, 'text/html')
+      const rendered = Array.from(report.querySelectorAll('article h2'), heading => heading.textContent)
+      expect(rendered).toEqual(expected.map(index => `khoản 1 · Clause ${index}`))
+      expect(rendered).toHaveLength(priorities.length - Object.values(expectedCounts).reduce((a, b) => a + b, 0))
+      const noticeCounts = Object.entries(expectedCounts).map(([priority, count]) => `${priority} ${count}`).join(' · ')
+      expect(report.querySelector('.warnings')?.textContent).toContain(noticeCounts)
+      expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+    }
   })
 
   it('defers URL.revokeObjectURL instead of revoking synchronously during download', () => {

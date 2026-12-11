@@ -333,13 +333,25 @@ def test_self_referencing_pdf_times_out(client, make_pdf, position):
     assert "retry-after" not in response.headers
 
 
-def test_pathological_text_diff_times_out(client):
+def test_pathological_text_diff_times_out(client, stalled_startup):
+    # M9 F-16 (locked spec e7f55118386e): alternating-token pathological input no longer hangs
+    # the worker — it completes cleanly with explicit diff_approximated=True.
     start = time.monotonic()
-    response = client.post(
+    bounded = client.post(
         "/api/v1/comparisons/text",
         json={"old_text": PATHOLOGICAL_OLD, "new_text": PATHOLOGICAL_NEW},
     )
+    assert time.monotonic() - start < TIMEOUT + GRACE
+    assert bounded.status_code == 200
+    assert bounded.json()["diff_approximated"] is True
 
+    # Real worker stalls on /api/v1/comparisons/text still enforce HTTP 504 PROCESSING_TIMEOUT.
+    stalled_startup(TIMEOUT + 1)
+    start = time.monotonic()
+    response = client.post(
+        "/api/v1/comparisons/text",
+        json={"old_text": "Điều 1: 10 ngày.", "new_text": "Điều 1: 20 ngày."},
+    )
     assert time.monotonic() - start < TIMEOUT + GRACE
     assert_error(response, 504, "PROCESSING_TIMEOUT")
 

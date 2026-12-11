@@ -300,3 +300,77 @@ def test_currency_code_after_number_is_protected(header):
 
 def test_any_signature_heading_page_is_not_scanned():
     assert page_quality_warnings("ĐẠI DIỆN CÁC BÊN", 0.0, "PDF_DIGITAL") == []
+
+
+# ── hồi quy F1 (T6): running headers/footers vs multi-col table header ở mép trang ──
+
+def _edge_multicolumn_pages(top_cols=None, bottom_cols=None, *, separator="", n_pages=5):
+    def make_words_and_text(cols):
+        ws = []
+        x = 50.0
+        text_parts = []
+        for grp in cols:
+            text_parts.append(grp)
+            for tok in grp.split():
+                ws.append({"text": tok, "x0": x, "x1": x + len(tok) * 5.0})
+                x += len(tok) * 5.0 + 3.0
+            x += 40.0
+        return separator.join(text_parts), ws
+
+    pages = []
+    for p in range(1, n_pages + 1):
+        h_text, h_words = make_words_and_text(top_cols) if top_cols else ("x", [{"text": "x", "x0": 50.0, "x1": 55.0}])
+        f_text, f_words = make_words_and_text(bottom_cols) if bottom_cols else ("x", [{"text": "x", "x0": 50.0, "x1": 55.0}])
+        body = f"Điều 1. Nội dung số {p} của hợp đồng là bắt buộc"
+        b_words = [{"text": tok, "x0": 50.0 + i * 25.0, "x1": 70.0 + i * 25.0} for i, tok in enumerate(body.split())]
+        texts = [h_text, body, f_text]
+        boxes = [
+            {"top": 10.0, "bottom": 22.0, "x0": 50.0, "x1": 500.0},
+            {"top": 300.0, "bottom": 312.0, "x0": 50.0, "x1": 500.0},
+            {"top": 800.0, "bottom": 812.0, "x0": 50.0, "x1": 500.0},
+        ]
+        pages.append({
+            "page_number": p,
+            "text": "\n".join(texts),
+            "line_boxes": boxes,
+            "line_words": [h_words, b_words, f_words],
+            "width": 600.0,
+            "height": 842.0,
+            "image_coverage": 0.0,
+            "warnings": [],
+        })
+    return pages
+
+
+@pytest.mark.parametrize("separator", [" | ", " "])
+@pytest.mark.parametrize(
+    ("top_cols", "bottom_cols", "expected_idx", "expected_reason"),
+    [
+        (["Tên công ty ABC", "Tên dự án XYZ"], None, 0, "REPEATED_HEADER"),
+        (["Ghi chú nội bộ", "Mã số hợp đồng"], None, 0, "REPEATED_HEADER"),
+        (None, ["Tên công ty ABC", "Mã hợp đồng"], 2, "REPEATED_FOOTER"),
+        (["Tên công ty", "Giá trị bảo mật"], None, 0, "REPEATED_HEADER"),
+        (["Ghi chú", "Mã số hợp đồng"], None, 0, "REPEATED_HEADER"),
+    ],
+)
+def test_running_headers_and_footers_with_lexicon_prefixes_are_still_masked(
+    separator, top_cols, bottom_cols, expected_idx, expected_reason
+):
+    pages = _edge_multicolumn_pages(top_cols=top_cols, bottom_cols=bottom_cols, separator=separator)
+    layout = clean_layout(pages, "PDF_DIGITAL")
+    page_lines = [line for line in layout["lines"] if line["page_number"] == 2]
+    assert page_lines[expected_idx]["masked"] is True
+    assert page_lines[expected_idx]["mask_reason"] == expected_reason
+
+
+def test_exact_lexicon_multicolumn_table_header_at_page_edge_is_not_masked():
+    pages = _edge_multicolumn_pages(
+        top_cols=["STT", "Hạng mục", "ĐVT", "Đơn giá", "Thành tiền"],
+        separator=" ",
+        n_pages=4,
+    )
+    layout = clean_layout(pages, "PDF_DIGITAL")
+    top_lines = [line for line in layout["lines"] if line["line_index"] == 0]
+    assert len(top_lines) == 4
+    assert all(not line["masked"] and line["mask_reason"] is None for line in top_lines)
+

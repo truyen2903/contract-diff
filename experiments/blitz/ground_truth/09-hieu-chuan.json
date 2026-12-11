@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "pair": "09-hieu-chuan",
+  "seed": 20261212,
+  "holdout": false,
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "calibration",
+      "table_mapping": {
+        "old": {
+          "id": "calibration",
+          "index": 0
+        },
+        "new": {
+          "id": "calibration",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "term",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "calibration",
+          "row": "r00",
+          "column": "item",
+          "old": "Máy đo áp lực",
+          "new": "Máy đo áp lực",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "calibration",
+          "row": "r00",
+          "column": "area",
+          "old": "Trạm phía Bắc",
+          "new": "Trạm phía Bắc",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r00",
+          "column": "term",
+          "old": "Ngày 12 tháng 3",
+          "new": "Ngày 12 tháng 3",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r01",
+          "column": "item",
+          "old": "Cân điện tử",
+          "new": "Cân điện tử",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r01",
+          "column": "area",
+          "old": "Kho vật tư",
+          "new": "Kho vật tư",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r01",
+          "column": "term",
+          "old": "Ngày 15 tháng 3",
+          "new": "Ngày 15 tháng 3",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r02",
+          "column": "item",
+          "old": "Máy đo độ ẩm",
+          "new": "Máy đo độ ẩm",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r02",
+          "column": "area",
+          "old": "Phòng thí nghiệm",
+          "new": "Phòng thí nghiệm",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r02",
+          "column": "term",
+          "old": "Ngày 19 tháng 3",
+          "new": "Ngày 19 tháng 3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": true
+        },
+        {
+          "table": "calibration",
+          "row": "r03",
+          "column": "item",
+          "old": "Thước đo laser",
+          "new": "Thước đo laser",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r03",
+          "column": "area",
+          "old": "Xưởng gia công",
+          "new": "Xưởng gia công",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "calibration",
+          "row": "r03",
+          "column": "term",
+          "old": "Ngày 21 tháng 3",
+          "new": "Ngày 21 tháng 3",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "calibration",
+        "page": 1,
+        "box": [
+          41.25,
+          81,
+          798.75,
+          171
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              99,
+              798.75,
+              117
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              117,
+              798.75,
+              135
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              135,
+              798.75,
+              153
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              153,
+              798.75,
+              171
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            336.859756097561
+          ],
+          "area": [
+            336.859756097561,
+            540.0914634146342
+          ],
+          "term": [
+            540.0914634146342,
+            798.75
+          ]
+        },
+        "header_bottom": 99
+      }
+    ],
+    "new": [
+      {
+        "table": "calibration",
+        "page": 1,
+        "box": [
+          41.25,
+          81,
+          798.75,
+          191
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              99,
+              798.75,
+              127
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              127,
+              798.75,
+              145
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              145,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            336.859756097561
+          ],
+          "area": [
+            336.859756097561,
+            540.0914634146342
+          ],
+          "term": [
+            540.0914634146342,
+            798.75
+          ]
+        },
+        "header_bottom": 99
+      }
+    ]
+  }
+}

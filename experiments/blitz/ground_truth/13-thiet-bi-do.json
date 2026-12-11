@@ -1,0 +1,1430 @@
+{
+  "schema_version": 1,
+  "pair": "13-thiet-bi-do",
+  "seed": 20261216,
+  "holdout": true,
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "pressure",
+      "table_mapping": {
+        "old": {
+          "id": "pressure",
+          "index": 0
+        },
+        "new": {
+          "id": "pressure",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "qty",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "pressure",
+          "row": "r02",
+          "column": "note",
+          "old": "Niêm phong",
+          "new": "Đã mở niêm phong",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "pressure",
+          "row": "r00",
+          "column": "item",
+          "old": "Đồng hồ cơ",
+          "new": "Đồng hồ cơ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r00",
+          "column": "area",
+          "old": "Tuyến chính",
+          "new": "Tuyến chính",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r00",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r00",
+          "column": "note",
+          "old": "Có tem",
+          "new": "Có tem",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r01",
+          "column": "item",
+          "old": "Bộ truyền áp",
+          "new": "Bộ truyền áp",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r01",
+          "column": "area",
+          "old": "Tuyến hồi",
+          "new": "Tuyến hồi",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r01",
+          "column": "qty",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r01",
+          "column": "note",
+          "old": "Có tem",
+          "new": "Có tem",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r02",
+          "column": "item",
+          "old": "Van lấy mẫu",
+          "new": "Van lấy mẫu",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r02",
+          "column": "area",
+          "old": "Tuyến phụ",
+          "new": "Tuyến phụ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "pressure",
+          "row": "r02",
+          "column": "qty",
+          "old": "4",
+          "new": "4",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "thermal",
+      "table_mapping": {
+        "old": {
+          "id": "thermal",
+          "index": 1
+        },
+        "new": {
+          "id": "thermal",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 2
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 0
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "unit",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "qty",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "thermal",
+          "row": "r00",
+          "column": "item",
+          "old": "Cảm biến nhiệt",
+          "new": "Cảm biến nhiệt",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r00",
+          "column": "qty",
+          "old": "14",
+          "new": "14",
+          "old_row_index": 0,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r01",
+          "column": "item",
+          "old": "Dây bù",
+          "new": "Dây bù",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r01",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r01",
+          "column": "qty",
+          "old": "80",
+          "new": "80",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r02",
+          "column": "item",
+          "old": "Ống bảo vệ",
+          "new": "Ống bảo vệ",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r02",
+          "column": "unit",
+          "old": "ống",
+          "new": "ống",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "thermal",
+          "row": "r02",
+          "column": "qty",
+          "old": "14",
+          "new": "14",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "table_mapping": {
+        "old": {
+          "id": "flow",
+          "index": 2
+        },
+        "new": {
+          "id": "flow",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "flow",
+          "row": "r01",
+          "column": "qty",
+          "old": "6",
+          "new": "8",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        },
+        {
+          "table": "flow",
+          "row": "r01",
+          "column": "price",
+          "old": "2.450.000",
+          "new": "2.410.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "flow",
+          "row": "r00",
+          "column": "item",
+          "old": "Lưu lượng kế điện từ",
+          "new": "Lưu lượng kế điện từ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r00",
+          "column": "area",
+          "old": "Ống trục",
+          "new": "Ống trục",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r00",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r00",
+          "column": "price",
+          "old": "8.000.000",
+          "new": "8.000.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r01",
+          "column": "item",
+          "old": "Đầu đo siêu âm",
+          "new": "Đầu đo siêu âm",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r01",
+          "column": "area",
+          "old": "Ống nhánh",
+          "new": "Ống nhánh",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r01",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r02",
+          "column": "item",
+          "old": "Bộ ghi xung",
+          "new": "Bộ ghi xung",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r02",
+          "column": "area",
+          "old": "Bể chứa",
+          "new": "Bể chứa",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r02",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r02",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "flow",
+          "row": "r02",
+          "column": "price",
+          "old": "950.000",
+          "new": "950.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "spares",
+      "table_mapping": {
+        "old": {
+          "id": "spares",
+          "index": 3
+        },
+        "new": {
+          "id": "spares",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "qty",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "spares",
+          "row": "r00",
+          "column": "note",
+          "old": "",
+          "new": "Chịu nhiệt",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "spares",
+          "row": "r00",
+          "column": "item",
+          "old": "Đệm cao su",
+          "new": "Đệm cao su",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r00",
+          "column": "qty",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r01",
+          "column": "item",
+          "old": "Vòng kẹp",
+          "new": "Vòng kẹp",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r01",
+          "column": "qty",
+          "old": "34",
+          "new": "34",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r01",
+          "column": "unit",
+          "old": "cái",
+          "new": "cái",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r01",
+          "column": "note",
+          "old": "Thép",
+          "new": "Thép",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r02",
+          "column": "item",
+          "old": "Hộp nối",
+          "new": "Hộp nối",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r02",
+          "column": "qty",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r02",
+          "column": "unit",
+          "old": "hộp",
+          "new": "hộp",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "spares",
+          "row": "r02",
+          "column": "note",
+          "old": "Nhựa",
+          "new": "Nhựa",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "table_mapping": {
+        "old": {
+          "id": "service",
+          "index": 4
+        },
+        "new": {
+          "id": "service",
+          "index": 4
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "term",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "service",
+          "row": "r00",
+          "column": "item",
+          "old": "Đào tạo kỹ thuật",
+          "new": "Đào tạo kỹ thuật",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r00",
+          "column": "area",
+          "old": "Hội trường",
+          "new": "Hội trường",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r00",
+          "column": "term",
+          "old": "Tháng tư",
+          "new": "Tháng tư",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r01",
+          "column": "item",
+          "old": "Hỗ trợ từ xa",
+          "new": "Hỗ trợ từ xa",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r01",
+          "column": "area",
+          "old": "Phòng trực",
+          "new": "Phòng trực",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r01",
+          "column": "term",
+          "old": "Tháng năm",
+          "new": "Tháng năm",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r02",
+          "column": "item",
+          "old": "Khảo sát lần cuối",
+          "new": "Khảo sát lần cuối",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r02",
+          "column": "area",
+          "old": "Hiện trường",
+          "new": "Hiện trường",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "service",
+          "row": "r02",
+          "column": "term",
+          "old": "Tháng sáu",
+          "new": "Tháng sáu",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "pressure",
+        "page": 1,
+        "box": [
+          41.25,
+          81,
+          798.75,
+          153
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              99,
+              798.75,
+              117
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              117,
+              798.75,
+              135
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              135,
+              798.75,
+              153
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.69444444725
+          ],
+          "area": [
+            265.69444444725,
+            420.0
+          ],
+          "qty": [
+            420.0,
+            532.22222218575
+          ],
+          "note": [
+            532.22222218575,
+            798.75
+          ]
+        },
+        "header_bottom": 99
+      },
+      {
+        "table": "thermal",
+        "page": 1,
+        "box": [
+          41.25,
+          184,
+          798.75,
+          256
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              202,
+              798.75,
+              220
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              220,
+              798.75,
+              238
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              238,
+              798.75,
+              256
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            432.21774196725005
+          ],
+          "unit": [
+            432.21774196725005,
+            603.2661290542501
+          ],
+          "qty": [
+            603.2661290542501,
+            798.7500000000001
+          ]
+        },
+        "header_bottom": 202
+      },
+      {
+        "table": "flow",
+        "page": 1,
+        "box": [
+          41.25,
+          287,
+          798.75,
+          359
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              305,
+              798.75,
+              323
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              323,
+              798.75,
+              341
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              341,
+              798.75,
+              359
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "unit": [
+            420.000000037875,
+            518.1944444696944
+          ],
+          "qty": [
+            518.1944444696944,
+            630.4166666666666
+          ],
+          "price": [
+            630.4166666666666,
+            798.75
+          ]
+        },
+        "header_bottom": 305
+      },
+      {
+        "table": "spares",
+        "page": 2,
+        "box": [
+          41.25,
+          53,
+          798.75,
+          125
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              71,
+              798.75,
+              89
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              89,
+              798.75,
+              107
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              107,
+              798.75,
+              125
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 71
+      },
+      {
+        "table": "service",
+        "page": 2,
+        "box": [
+          41.25,
+          156,
+          798.75,
+          228
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              174,
+              798.75,
+              192
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              192,
+              798.75,
+              210
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              210,
+              798.75,
+              228
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            336.859756097561
+          ],
+          "area": [
+            336.859756097561,
+            540.0914634146342
+          ],
+          "term": [
+            540.0914634146342,
+            798.75
+          ]
+        },
+        "header_bottom": 174
+      }
+    ],
+    "new": [
+      {
+        "table": "pressure",
+        "page": 1,
+        "box": [
+          41.25,
+          81,
+          798.75,
+          153
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              99,
+              798.75,
+              117
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              117,
+              798.75,
+              135
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              135,
+              798.75,
+              153
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.69444444725
+          ],
+          "area": [
+            265.69444444725,
+            420.0
+          ],
+          "qty": [
+            420.0,
+            532.22222218575
+          ],
+          "note": [
+            532.22222218575,
+            798.75
+          ]
+        },
+        "header_bottom": 99
+      },
+      {
+        "table": "flow",
+        "page": 1,
+        "box": [
+          41.25,
+          184,
+          798.75,
+          256
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              202,
+              798.75,
+              220
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              220,
+              798.75,
+              238
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              238,
+              798.75,
+              256
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.6944444696944
+          ],
+          "area": [
+            265.6944444696944,
+            420.000000037875
+          ],
+          "unit": [
+            420.000000037875,
+            518.1944444696944
+          ],
+          "qty": [
+            518.1944444696944,
+            630.4166666666666
+          ],
+          "price": [
+            630.4166666666666,
+            798.75
+          ]
+        },
+        "header_bottom": 202
+      },
+      {
+        "table": "thermal",
+        "page": 1,
+        "box": [
+          41.25,
+          287,
+          798.75,
+          359
+        ],
+        "rows": [
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              305,
+              798.75,
+              323
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              323,
+              798.75,
+              341
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              341,
+              798.75,
+              359
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            432.21774196725005
+          ],
+          "unit": [
+            432.21774196725005,
+            603.2661290542501
+          ],
+          "qty": [
+            603.2661290542501,
+            798.7500000000001
+          ]
+        },
+        "header_bottom": 305
+      },
+      {
+        "table": "spares",
+        "page": 2,
+        "box": [
+          41.25,
+          53,
+          798.75,
+          125
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              71,
+              798.75,
+              89
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              89,
+              798.75,
+              107
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              107,
+              798.75,
+              125
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 71
+      },
+      {
+        "table": "service",
+        "page": 2,
+        "box": [
+          41.25,
+          156,
+          798.75,
+          228
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              174,
+              798.75,
+              192
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              192,
+              798.75,
+              210
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              210,
+              798.75,
+              228
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            336.859756097561
+          ],
+          "area": [
+            336.859756097561,
+            540.0914634146342
+          ],
+          "term": [
+            540.0914634146342,
+            798.75
+          ]
+        },
+        "header_bottom": 174
+      }
+    ]
+  }
+}

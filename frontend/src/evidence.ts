@@ -28,12 +28,6 @@ export function codePointToUtf16Offsets(value: string): number[] {
   return offsets
 }
 
-/** Slice backend spans, which count Unicode code points rather than UTF-16 units. */
-export function sliceCodePoints(value: string, start = 0, end?: number): string {
-  const offsets = codePointToUtf16Offsets(value)
-  return value.slice(offsets[start], end === undefined ? undefined : offsets[end])
-}
-
 function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
   return Boolean(
     span
@@ -62,6 +56,15 @@ interface RawAnchor {
   tooltip: string
 }
 
+const RELATION_TOOLTIPS: Record<NodeRelation['relation_type'], string> = {
+  ONE_TO_MANY_SPLIT: 'Tách điều khoản',
+  MANY_TO_ONE_MERGE: 'Gộp điều khoản',
+  MANY_TO_MANY_RESTRUCTURE: 'Tái cấu trúc điều khoản',
+  CROSS_TYPE_MATCH: 'Đối chiếu khác cấp cấu trúc',
+  PARAGRAPH_MOVE: 'Di chuyển đoạn văn',
+  TABLE_ROW_MOVE: 'Di chuyển hàng bảng',
+}
+
 export function rowHasVisibleChange(row: AlignmentRow): boolean {
   return row.category !== 'UNCHANGED' || (row.change_types?.length ?? 0) > 0
 }
@@ -81,6 +84,7 @@ export function buildEvidenceSegments(
   const utf16 = codePointToUtf16Offsets(node.own_text)
   const maxCp = utf16.length - 1
   const sliceCp = (s: number, e: number) => node.own_text.slice(utf16[s], utf16[e])
+  let oppositeUtf16: number[] | undefined
 
   const ranges: RawRange[] = []
   const anchors: RawAnchor[] = []
@@ -119,7 +123,24 @@ export function buildEvidenceSegments(
       } else {
         kind = change.type === 'insert' ? 'insert' : 'replace'
       }
-      ranges.push({ kind, start: span.start, end: span.end, priority: 2 })
+      let end = span.end
+      const oppositeSpan = side === 'old' ? change.new_span : change.old_span
+      if (change.type === 'replace' && oppositeNode && /[.,!?;…]/u.test(sliceCp(end - 1, end))) {
+        oppositeUtf16 ??= codePointToUtf16Offsets(oppositeNode.own_text)
+        if (validNonEmptySpan(oppositeSpan, oppositeUtf16.length - 1)) {
+          let shared = 0
+          const length = Math.min(span.end - span.start, oppositeSpan.end - oppositeSpan.start)
+          while (shared < length) {
+            const character = sliceCp(end - shared - 1, end - shared)
+            const oppositeEnd = oppositeSpan.end - shared
+            if (!/[.,!?;…]/u.test(character)
+                || character !== oppositeNode.own_text.slice(oppositeUtf16[oppositeEnd - 1], oppositeUtf16[oppositeEnd])) break
+            shared++
+          }
+          if (shared < length) end -= shared
+        }
+      }
+      ranges.push({ kind, start: span.start, end, priority: 2 })
     } else if (side === 'old' && change.type === 'insert' && validAnchor(change.old_anchor, maxCp)) {
       anchors.push({ offset: change.old_anchor, tooltip: 'Vị trí chèn thêm ở phiên bản mới' })
     } else if (side === 'new' && change.type === 'delete' && validAnchor(change.new_anchor, maxCp)) {
@@ -138,7 +159,7 @@ export function buildEvidenceSegments(
           : 'split_merge'
       for (const m of rel.members) {
         if (m.side === side && m.node_id === node.node_id && validNonEmptySpan(m.span, maxCp)) {
-          ranges.push({ kind, start: m.span.start, end: m.span.end, priority: 1, tooltip: rel.relation_type })
+          ranges.push({ kind, start: m.span.start, end: m.span.end, priority: 1, tooltip: RELATION_TOOLTIPS[rel.relation_type] ?? rel.relation_type })
         }
       }
     }

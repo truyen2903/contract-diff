@@ -1,0 +1,560 @@
+{
+  "schema_version": 1,
+  "pair": "55-doi-cho-hai-cot",
+  "seed": 20261258,
+  "holdout": false,
+  "split": "dev5",
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "lighting_boq",
+      "table_mapping": {
+        "old": {
+          "id": "lighting_boq",
+          "index": 0
+        },
+        "new": {
+          "id": "lighting_boq",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "qty",
+          "old_index": 3,
+          "new_index": 4
+        },
+        {
+          "column": "price",
+          "old_index": 4,
+          "new_index": 3
+        },
+        {
+          "column": "amount",
+          "old_index": 5,
+          "new_index": 5
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "qty",
+          "old": "40",
+          "new": "45",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "item",
+          "old": "Đèn pha LED ngoài trời 150W",
+          "new": "Đèn pha LED ngoài trời 150W",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "area",
+          "old": "Sân bãi tập kết",
+          "new": "Sân bãi tập kết",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "qty",
+          "old": "12",
+          "new": "12",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "price",
+          "old": "1.950.000",
+          "new": "1.950.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r00",
+          "column": "amount",
+          "old": "23.400.000",
+          "new": "23.400.000",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "item",
+          "old": "Cột đèn thép mạ kẽm cao 8m",
+          "new": "Cột đèn thép mạ kẽm cao 8m",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "area",
+          "old": "Đường nội bộ",
+          "new": "Đường nội bộ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "unit",
+          "old": "cột",
+          "new": "cột",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "qty",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "price",
+          "old": "5.400.000",
+          "new": "5.400.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r01",
+          "column": "amount",
+          "old": "54.000.000",
+          "new": "54.000.000",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "item",
+          "old": "Ống nhựa xoắn chịu lực HDPE D65",
+          "new": "Ống nhựa xoắn chịu lực HDPE D65",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "area",
+          "old": "Rãnh cáp vỉa hè",
+          "new": "Rãnh cáp vỉa hè",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "unit",
+          "old": "m",
+          "new": "m",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "price",
+          "old": "52.000",
+          "new": "52.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r02",
+          "column": "amount",
+          "old": "2.080.000",
+          "new": "2.080.000",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "item",
+          "old": "Tủ điều khiển chiếu sáng tự động",
+          "new": "Tủ điều khiển chiếu sáng tự động",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "area",
+          "old": "Nhà bảo vệ chính",
+          "new": "Nhà bảo vệ chính",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "unit",
+          "old": "tủ",
+          "new": "tủ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "qty",
+          "old": "1",
+          "new": "1",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "price",
+          "old": "14.500.000",
+          "new": "14.500.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r03",
+          "column": "amount",
+          "old": "14.500.000",
+          "new": "14.500.000",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "item",
+          "old": "Khung móng cột đèn M16x600",
+          "new": "Khung móng cột đèn M16x600",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "area",
+          "old": "Đường nội bộ",
+          "new": "Đường nội bộ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "unit",
+          "old": "bộ",
+          "new": "bộ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "qty",
+          "old": "10",
+          "new": "10",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "price",
+          "old": "680.000",
+          "new": "680.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "lighting_boq",
+          "row": "r04",
+          "column": "amount",
+          "old": "6.800.000",
+          "new": "6.800.000",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "lighting_boq",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            222.14552236883955
+          ],
+          "area": [
+            222.14552236883955,
+            346.5111940400261
+          ],
+          "unit": [
+            346.5111940400261,
+            425.6529850621903
+          ],
+          "qty": [
+            425.6529850621903,
+            516.100746284485
+          ],
+          "price": [
+            516.100746284485,
+            651.7723880800522
+          ],
+          "amount": [
+            651.7723880800522,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ],
+    "new": [
+      {
+        "table": "lighting_boq",
+        "page": 1,
+        "box": [
+          41.25,
+          101,
+          798.75,
+          209
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              119,
+              798.75,
+              137
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              137,
+              798.75,
+              155
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              155,
+              798.75,
+              173
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              173,
+              798.75,
+              191
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              191,
+              798.75,
+              209
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            222.14552236883955
+          ],
+          "area": [
+            222.14552236883955,
+            346.5111940400261
+          ],
+          "unit": [
+            346.5111940400261,
+            425.6529850621903
+          ],
+          "price": [
+            425.6529850621903,
+            561.3246268577575
+          ],
+          "qty": [
+            561.3246268577575,
+            651.7723880800522
+          ],
+          "amount": [
+            651.7723880800522,
+            798.75
+          ]
+        },
+        "header_bottom": 119
+      }
+    ]
+  }
+}

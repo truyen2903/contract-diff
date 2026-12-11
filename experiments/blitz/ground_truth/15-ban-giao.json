@@ -1,0 +1,681 @@
+{
+  "schema_version": 1,
+  "pair": "15-ban-giao",
+  "seed": 20261218,
+  "holdout": true,
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "handover",
+      "table_mapping": {
+        "old": {
+          "id": "handover",
+          "index": 0
+        },
+        "new": {
+          "id": "handover",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 3
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "qty",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "note",
+          "old": "Đối chiếu sổ",
+          "new": "",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "kind": "text"
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "note",
+          "old": "",
+          "new": "Dán nhãn",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "kind": "text"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "item",
+          "old": "Nhanh",
+          "new": "Nhanh",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "area",
+          "old": "Cổng ngoài",
+          "new": "Cổng ngoài",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r00",
+          "column": "note",
+          "old": "Kiểm tra niêm phong",
+          "new": "Kiểm tra niêm phong",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "item",
+          "old": "Nhanh",
+          "new": "Nhanh",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "area",
+          "old": "Cổng ngoài",
+          "new": "Cổng ngoài",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r01",
+          "column": "note",
+          "old": "Kiểm tra niêm phong",
+          "new": "Kiểm tra niêm phong",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "item",
+          "old": "Nhanh",
+          "new": "Nhanh",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "area",
+          "old": "Cổng ngoài",
+          "new": "Cổng ngoài",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r02",
+          "column": "note",
+          "old": "Kiểm tra niêm phong",
+          "new": "Kiểm tra niêm phong",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "item",
+          "old": "Thường",
+          "new": "Thường",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "area",
+          "old": "Cổng phụ",
+          "new": "Cổng phụ",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r03",
+          "column": "qty",
+          "old": "4",
+          "new": "4",
+          "old_row_index": 3,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "item",
+          "old": "Lưu kho",
+          "new": "Lưu kho",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "area",
+          "old": "Sân trong",
+          "new": "Sân trong",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "handover",
+          "row": "r04",
+          "column": "qty",
+          "old": "6",
+          "new": "6",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "notice",
+      "table_mapping": {
+        "old": {
+          "id": "notice",
+          "index": 1
+        },
+        "new": {
+          "id": "notice",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "term",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "note",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "notice",
+          "row": "r00",
+          "column": "item",
+          "old": "Báo bên vận tải",
+          "new": "Báo bên vận tải",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": true
+        },
+        {
+          "table": "notice",
+          "row": "r00",
+          "column": "term",
+          "old": "Ngày mai",
+          "new": "Ngày mai",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r00",
+          "column": "note",
+          "old": "Văn bản",
+          "new": "Văn bản",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r01",
+          "column": "item",
+          "old": "Báo đội bảo vệ",
+          "new": "Báo đội bảo vệ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r01",
+          "column": "term",
+          "old": "Sáng thứ năm",
+          "new": "Sáng thứ năm",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": true
+        },
+        {
+          "table": "notice",
+          "row": "r01",
+          "column": "note",
+          "old": "Gọi điện",
+          "new": "Gọi điện",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r02",
+          "column": "item",
+          "old": "Báo kho vật tư",
+          "new": "Báo kho vật tư",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r02",
+          "column": "term",
+          "old": "Chiều thứ sáu",
+          "new": "Chiều thứ sáu",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "notice",
+          "row": "r02",
+          "column": "note",
+          "old": "Thư điện tử",
+          "new": "Thư điện tử",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "handover",
+        "page": 1,
+        "box": [
+          41.25,
+          125,
+          798.75,
+          233
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              143,
+              798.75,
+              161
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              161,
+              798.75,
+              179
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              179,
+              798.75,
+              197
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              197,
+              798.75,
+              215
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              215,
+              798.75,
+              233
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.69444444725
+          ],
+          "area": [
+            265.69444444725,
+            420.0
+          ],
+          "qty": [
+            420.0,
+            532.22222218575
+          ],
+          "note": [
+            532.22222218575,
+            798.75
+          ]
+        },
+        "header_bottom": 143
+      },
+      {
+        "table": "notice",
+        "page": 1,
+        "box": [
+          41.25,
+          264,
+          798.75,
+          336
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              282,
+              798.75,
+              300
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              300,
+              798.75,
+              318
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              318,
+              798.75,
+              336
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            288.5969387662347
+          ],
+          "term": [
+            288.5969387662347,
+            505.0255102056276
+          ],
+          "note": [
+            505.0255102056276,
+            798.75
+          ]
+        },
+        "header_bottom": 282
+      }
+    ],
+    "new": [
+      {
+        "table": "handover",
+        "page": 1,
+        "box": [
+          41.25,
+          125,
+          798.75,
+          233
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              143,
+              798.75,
+              161
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              161,
+              798.75,
+              179
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              179,
+              798.75,
+              197
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              197,
+              798.75,
+              215
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              215,
+              798.75,
+              233
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            265.69444444725
+          ],
+          "area": [
+            265.69444444725,
+            420.0
+          ],
+          "qty": [
+            420.0,
+            532.22222218575
+          ],
+          "note": [
+            532.22222218575,
+            798.75
+          ]
+        },
+        "header_bottom": 143
+      },
+      {
+        "table": "notice",
+        "page": 1,
+        "box": [
+          41.25,
+          264,
+          798.75,
+          356
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              282,
+              798.75,
+              310
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              310,
+              798.75,
+              338
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              338,
+              798.75,
+              356
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            288.5969387662347
+          ],
+          "term": [
+            288.5969387662347,
+            505.0255102056276
+          ],
+          "note": [
+            505.0255102056276,
+            798.75
+          ]
+        },
+        "header_bottom": 282
+      }
+    ]
+  }
+}

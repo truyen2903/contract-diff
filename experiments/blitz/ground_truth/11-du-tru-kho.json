@@ -1,0 +1,1307 @@
+{
+  "schema_version": 1,
+  "pair": "11-du-tru-kho",
+  "seed": 20261214,
+  "holdout": false,
+  "renderer": "cairo",
+  "tables": [
+    {
+      "id": "warehouse_0",
+      "table_mapping": {
+        "old": {
+          "id": "warehouse_0",
+          "index": 0
+        },
+        "new": {
+          "id": "warehouse_0",
+          "index": 2
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "qty",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "warehouse_0",
+          "row": "r00",
+          "column": "item",
+          "old": "Dây hàn",
+          "new": "Dây hàn",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r00",
+          "column": "qty",
+          "old": "80",
+          "new": "80",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r00",
+          "column": "unit",
+          "old": "kg",
+          "new": "kg",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r00",
+          "column": "note",
+          "old": "Để nơi khô",
+          "new": "Để nơi khô",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r01",
+          "column": "item",
+          "old": "Tấm lót",
+          "new": "Tấm lót",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r01",
+          "column": "qty",
+          "old": "240",
+          "new": "240",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r01",
+          "column": "unit",
+          "old": "m2",
+          "new": "m2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r01",
+          "column": "note",
+          "old": "Xếp trên giá",
+          "new": "Xếp trên giá",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r02",
+          "column": "item",
+          "old": "Màng phủ",
+          "new": "Màng phủ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r02",
+          "column": "qty",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r02",
+          "column": "unit",
+          "old": "cuộn",
+          "new": "cuộn",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_0",
+          "row": "r02",
+          "column": "note",
+          "old": "Tránh nắng",
+          "new": "Tránh nắng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "warehouse_1",
+      "table_mapping": {
+        "old": {
+          "id": "warehouse_1",
+          "index": 1
+        },
+        "new": {
+          "id": "warehouse_1",
+          "index": 1
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "qty",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "warehouse_1",
+          "row": "r01",
+          "column": "qty",
+          "old": "241",
+          "new": "255",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "warehouse_1",
+          "row": "r00",
+          "column": "item",
+          "old": "Dây hàn",
+          "new": "Dây hàn",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r00",
+          "column": "qty",
+          "old": "80",
+          "new": "80",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r00",
+          "column": "unit",
+          "old": "kg",
+          "new": "kg",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r00",
+          "column": "note",
+          "old": "Để nơi khô",
+          "new": "Để nơi khô",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r01",
+          "column": "item",
+          "old": "Tấm lót",
+          "new": "Tấm lót",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r01",
+          "column": "unit",
+          "old": "m2",
+          "new": "m2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r01",
+          "column": "note",
+          "old": "Xếp trên giá",
+          "new": "Xếp trên giá",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r02",
+          "column": "item",
+          "old": "Màng phủ",
+          "new": "Màng phủ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r02",
+          "column": "qty",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r02",
+          "column": "unit",
+          "old": "cuộn",
+          "new": "cuộn",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_1",
+          "row": "r02",
+          "column": "note",
+          "old": "Tránh nắng",
+          "new": "Tránh nắng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "warehouse_2",
+      "table_mapping": {
+        "old": {
+          "id": "warehouse_2",
+          "index": 2
+        },
+        "new": {
+          "id": "warehouse_2",
+          "index": 0
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 2
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "qty",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "unit",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "note",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [],
+      "expected_non_changes": [
+        {
+          "table": "warehouse_2",
+          "row": "r00",
+          "column": "item",
+          "old": "Dây hàn",
+          "new": "Dây hàn",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r00",
+          "column": "qty",
+          "old": "80",
+          "new": "80",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r00",
+          "column": "unit",
+          "old": "kg",
+          "new": "kg",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r00",
+          "column": "note",
+          "old": "Để nơi khô",
+          "new": "Để nơi khô",
+          "old_row_index": 0,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r01",
+          "column": "item",
+          "old": "Tấm lót",
+          "new": "Tấm lót",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r01",
+          "column": "qty",
+          "old": "242",
+          "new": "242",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r01",
+          "column": "unit",
+          "old": "m2",
+          "new": "m2",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r01",
+          "column": "note",
+          "old": "Xếp trên giá",
+          "new": "Xếp trên giá",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r02",
+          "column": "item",
+          "old": "Màng phủ",
+          "new": "Màng phủ",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r02",
+          "column": "qty",
+          "old": "60",
+          "new": "60",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r02",
+          "column": "unit",
+          "old": "cuộn",
+          "new": "cuộn",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "warehouse_2",
+          "row": "r02",
+          "column": "note",
+          "old": "Tránh nắng",
+          "new": "Tránh nắng",
+          "old_row_index": 2,
+          "new_row_index": 2,
+          "formatting_only": false
+        }
+      ]
+    },
+    {
+      "id": "shifts",
+      "table_mapping": {
+        "old": {
+          "id": "shifts",
+          "index": 3
+        },
+        "new": {
+          "id": "shifts",
+          "index": 3
+        }
+      },
+      "row_mapping": [
+        {
+          "row": "r00",
+          "old_index": 0,
+          "new_index": 3
+        },
+        {
+          "row": "r01",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "row": "r02",
+          "old_index": 2,
+          "new_index": 0
+        },
+        {
+          "row": "r03",
+          "old_index": 3,
+          "new_index": 2
+        },
+        {
+          "row": "r04",
+          "old_index": 4,
+          "new_index": 4
+        }
+      ],
+      "column_mapping": [
+        {
+          "column": "item",
+          "old_index": 0,
+          "new_index": 0
+        },
+        {
+          "column": "area",
+          "old_index": 1,
+          "new_index": 1
+        },
+        {
+          "column": "qty",
+          "old_index": 2,
+          "new_index": 2
+        },
+        {
+          "column": "unit",
+          "old_index": 3,
+          "new_index": 3
+        }
+      ],
+      "expected_changes": [
+        {
+          "table": "shifts",
+          "row": "r02",
+          "column": "qty",
+          "old": "8",
+          "new": "10",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "kind": "numeric"
+        }
+      ],
+      "expected_non_changes": [
+        {
+          "table": "shifts",
+          "row": "r00",
+          "column": "item",
+          "old": "Bốc xếp",
+          "new": "Bốc xếp",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r00",
+          "column": "area",
+          "old": "Sân ga",
+          "new": "Sân ga",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r00",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r00",
+          "column": "unit",
+          "old": "giờ",
+          "new": "giờ",
+          "old_row_index": 0,
+          "new_row_index": 3,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r01",
+          "column": "item",
+          "old": "Bốc xếp",
+          "new": "Bốc xếp",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r01",
+          "column": "area",
+          "old": "Sân ga",
+          "new": "Sân ga",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r01",
+          "column": "qty",
+          "old": "8",
+          "new": "8",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r01",
+          "column": "unit",
+          "old": "giờ",
+          "new": "giờ",
+          "old_row_index": 1,
+          "new_row_index": 1,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r02",
+          "column": "item",
+          "old": "Bốc xếp",
+          "new": "Bốc xếp",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r02",
+          "column": "area",
+          "old": "Sân ga",
+          "new": "Sân ga",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r02",
+          "column": "unit",
+          "old": "giờ",
+          "new": "giờ",
+          "old_row_index": 2,
+          "new_row_index": 0,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r03",
+          "column": "item",
+          "old": "Kiểm đếm",
+          "new": "Kiểm đếm",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r03",
+          "column": "area",
+          "old": "Cổng sau",
+          "new": "Cổng sau",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r03",
+          "column": "qty",
+          "old": "3",
+          "new": "3",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r03",
+          "column": "unit",
+          "old": "giờ",
+          "new": "giờ",
+          "old_row_index": 3,
+          "new_row_index": 2,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r04",
+          "column": "item",
+          "old": "Dọn kho",
+          "new": "Dọn kho",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r04",
+          "column": "area",
+          "old": "Nhà phụ",
+          "new": "Nhà phụ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r04",
+          "column": "qty",
+          "old": "2",
+          "new": "2",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        },
+        {
+          "table": "shifts",
+          "row": "r04",
+          "column": "unit",
+          "old": "giờ",
+          "new": "giờ",
+          "old_row_index": 4,
+          "new_row_index": 4,
+          "formatting_only": false
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "old": [
+      {
+        "table": "warehouse_0",
+        "page": 1,
+        "box": [
+          41.25,
+          145,
+          798.75,
+          217
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              163,
+              798.75,
+              181
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              181,
+              798.75,
+              199
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              199,
+              798.75,
+              217
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 163
+      },
+      {
+        "table": "warehouse_1",
+        "page": 1,
+        "box": [
+          41.25,
+          312,
+          798.75,
+          384
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              330,
+              798.75,
+              348
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              348,
+              798.75,
+              366
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              366,
+              798.75,
+              384
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 330
+      },
+      {
+        "table": "warehouse_2",
+        "page": 2,
+        "box": [
+          41.25,
+          117,
+          798.75,
+          189
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              135,
+              798.75,
+              153
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              153,
+              798.75,
+              171
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              171,
+              798.75,
+              189
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 135
+      },
+      {
+        "table": "shifts",
+        "page": 2,
+        "box": [
+          41.25,
+          264,
+          798.75,
+          372
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              282,
+              798.75,
+              300
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              300,
+              798.75,
+              318
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              318,
+              798.75,
+              336
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              336,
+              798.75,
+              354
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              354,
+              798.75,
+              372
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            329.82142857864284
+          ],
+          "area": [
+            329.82142857864284,
+            528.2142856980536
+          ],
+          "qty": [
+            528.2142856980536,
+            672.499999987375
+          ],
+          "unit": [
+            672.499999987375,
+            798.75
+          ]
+        },
+        "header_bottom": 282
+      }
+    ],
+    "new": [
+      {
+        "table": "warehouse_2",
+        "page": 1,
+        "box": [
+          41.25,
+          145,
+          798.75,
+          217
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              163,
+              798.75,
+              181
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              181,
+              798.75,
+              199
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              199,
+              798.75,
+              217
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 163
+      },
+      {
+        "table": "warehouse_1",
+        "page": 1,
+        "box": [
+          41.25,
+          312,
+          798.75,
+          384
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              330,
+              798.75,
+              348
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              348,
+              798.75,
+              366
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              366,
+              798.75,
+              384
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 330
+      },
+      {
+        "table": "warehouse_0",
+        "page": 2,
+        "box": [
+          41.25,
+          117,
+          798.75,
+          189
+        ],
+        "rows": [
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              135,
+              798.75,
+              153
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              153,
+              798.75,
+              171
+            ]
+          },
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              171,
+              798.75,
+              189
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            283.65
+          ],
+          "qty": [
+            283.65,
+            404.84999999999997
+          ],
+          "unit": [
+            404.84999999999997,
+            510.9
+          ],
+          "note": [
+            510.9,
+            798.75
+          ]
+        },
+        "header_bottom": 135
+      },
+      {
+        "table": "shifts",
+        "page": 2,
+        "box": [
+          41.25,
+          264,
+          798.75,
+          372
+        ],
+        "rows": [
+          {
+            "row": "r02",
+            "box": [
+              41.25,
+              282,
+              798.75,
+              300
+            ]
+          },
+          {
+            "row": "r01",
+            "box": [
+              41.25,
+              300,
+              798.75,
+              318
+            ]
+          },
+          {
+            "row": "r03",
+            "box": [
+              41.25,
+              318,
+              798.75,
+              336
+            ]
+          },
+          {
+            "row": "r00",
+            "box": [
+              41.25,
+              336,
+              798.75,
+              354
+            ]
+          },
+          {
+            "row": "r04",
+            "box": [
+              41.25,
+              354,
+              798.75,
+              372
+            ]
+          }
+        ],
+        "columns": {
+          "item": [
+            41.25,
+            329.82142857864284
+          ],
+          "area": [
+            329.82142857864284,
+            528.2142856980536
+          ],
+          "qty": [
+            528.2142856980536,
+            672.499999987375
+          ],
+          "unit": [
+            672.499999987375,
+            798.75
+          ]
+        },
+        "header_bottom": 282
+      }
+    ]
+  }
+}
