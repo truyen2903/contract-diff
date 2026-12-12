@@ -1,4 +1,5 @@
 from bisect import bisect_left
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import heapq
 from io import BytesIO
@@ -644,15 +645,35 @@ def _preflight_page(page, rsrcmgr: PDFResourceManager, budget: _PreflightBudget,
     interpreter.process_page(page_obj)
 
 
-def count_pdf_pages(file_stream, max_pages: int) -> int:
+def count_pdf_pages(file_stream, max_pages: int, *, reject_encrypted: bool = False) -> int:
     # Đếm bằng pdfminer trước khi mở pdfplumber: dừng ở trang max_pages + 1,
     # vì PDF.close() của pdfplumber dựng lại mọi trang.
     try:
         document = PDFDocument(PDFParser(file_stream), password="")
-        return sum(1 for _ in islice(PDFPage.create_pages(document), max_pages + 1))
+        if not reject_encrypted or document.encryption is None:
+            return sum(1 for _ in islice(PDFPage.create_pages(document), max_pages + 1))
     except Exception as error:
         # Khối try chỉ gọi thư viện trên dữ liệu không tin cậy.
         raise_invalid_pdf(error)
+    raise InvalidPDFError(INVALID_PDF_MESSAGE)
+
+
+@contextmanager
+def open_preflighted_pdf_page(file_stream, page: int, *, deadline: float):
+    """Open a single physical page after the caller has checked the full page count."""
+    try:
+        pdf = pdfplumber.open(file_stream, pages=[page])
+    except Exception as error:
+        raise_invalid_pdf(error)
+    with pdf:
+        try:
+            selected = pdf.pages[0]
+            _preflight_page(
+                selected, PDFResourceManager(caching=True), _PreflightBudget(deadline=deadline), None,
+            )
+        except Exception as error:
+            raise_invalid_pdf(error)
+        yield selected
 
 
 def read_page_texts(

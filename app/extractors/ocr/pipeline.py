@@ -173,6 +173,37 @@ def _cross_check_text_layer(
     return out
 
 
+def recognize_forced_page(
+    pdf_bytes: bytes,
+    page: int,
+    *,
+    limits: OCRLimits,
+    deadline: DeadlineTracker,
+    lang: str,
+) -> OCRPageResult:
+    """Preflight and recognize the raster of an already counted physical page."""
+    deadline.start_page()
+    with pdf_extractor.open_preflighted_pdf_page(
+        BytesIO(pdf_bytes), page, deadline=deadline.effective_deadline(),
+    ) as selected:
+        width, height, rotation, _, _ = get_unrotated_cropbox_info(selected)
+        if count_pdfminer_page_image_pixels(selected) > limits.max_image_pixels:
+            raise OCRResourceLimitError("Embedded image pixels exceed the OCR limit")
+
+    deadline.check("forced page preflight")
+    return ocr_full_page(
+        PDFBytesDocument(pdf_bytes=pdf_bytes),
+        page - 1,
+        page_number=page,
+        width_pt=width,
+        height_pt=height,
+        rotation=rotation,
+        limits=limits,
+        deadline=deadline,
+        lang=lang,
+    )
+
+
 def process_pdf(
     pdf_path: str,
     *,
