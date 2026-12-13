@@ -48,6 +48,7 @@ from app.core.scan_ocr_config import (
     check_sigchld_disposition,
     disable_process_dumps,
     parse_strict_json_bytes,
+    open_fd_into_slot,
     retire_fd_slot,
     revalidate_pinned_procfs,
     revalidate_pinned_root,
@@ -104,7 +105,6 @@ EXIT_F09_SETUP_FAULT = 90
 EXIT_F13_NATIVE_REAP_FAULT = 91
 EXIT_F09_TELEMETRY_FAULT = 92
 EXIT_MEMORY_LIMIT = 93
-_RESERVED_EXITS = frozenset({EXIT_F09_SETUP_FAULT, EXIT_F13_NATIVE_REAP_FAULT, EXIT_F09_TELEMETRY_FAULT})
 
 # Compatibility alias retained for existing imports.
 ScanRunResult = ScanJobOutcome
@@ -260,39 +260,67 @@ def _default_stat_proc_pid(pid: int) -> os.stat_result:
     return os.stat(f"/proc/{pid}")
 
 
-def _read_proc_stat_via_fd(proc_fd: int, proc_dev: int | None, pid: int, close_fn: Callable[[int], None] = os.close) -> str:
-    slot = FdSlot()
-    slot.fd = os.open(f"{pid}/stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
+def _read_pinned_proc(
+    proc_fd: int, proc_dev: int | None, path: str, slot: FdSlot, close_fn: Callable[[int], None],
+    *, single_read: bool = False,
+) -> bytes:
+    if slot.custody_fault() is not None:
+        raise OSError(errno.EIO, "proc read pin custody is unresolved")
+    open_fd_into_slot(slot, path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
     try:
         if proc_dev is not None and os.fstat(slot.fd).st_dev != proc_dev:
-            raise OSError(errno.EXDEV, "proc stat device mismatch")
+            raise OSError(errno.EXDEV, "proc read device mismatch")
+        if single_read:
+            return os.read(slot.fd, 4096)
         chunks = bytearray()
-        while True:
-            chunk = os.read(slot.fd, 4096)
-            if not chunk:
-                break
+        while chunk := os.read(slot.fd, 4096):
             chunks.extend(chunk)
-        return chunks.decode("ascii", errors="replace")
+        return bytes(chunks)
     finally:
-        retire_fd_slot(slot, close_fn=close_fn)
+        closed, _ = retire_fd_slot(slot, close_fn=close_fn)
+        if not closed and sys.exc_info()[0] is None:
+            raise OSError(errno.EIO, "proc read pin close failed")
 
 
-def _read_rss_via_fd(proc_fd: int, proc_dev: int | None, pid: int, close_fn: Callable[[int], None] = os.close) -> int | None:
-    slot = FdSlot()
+def _read_proc_stat_via_fd(
+    proc_fd: int, proc_dev: int | None, pid: int, slot: FdSlot, close_fn: Callable[[int], None],
+) -> str:
+    return _read_pinned_proc(proc_fd, proc_dev, f"{pid}/stat", slot, close_fn).decode("ascii", errors="replace")
+
+
+def _read_rss_via_fd(
+    proc_fd: int, proc_dev: int | None, pid: int, slot: FdSlot, close_fn: Callable[[int], None],
+) -> int | None:
     try:
-        slot.fd = os.open(f"{pid}/statm", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
-        if proc_dev is not None and os.fstat(slot.fd).st_dev != proc_dev:
-            return None
-        raw = os.read(slot.fd, 4096).decode("ascii", errors="replace")
+        raw = _read_pinned_proc(proc_fd, proc_dev, f"{pid}/statm", slot, close_fn, single_read=True)
         parts = raw.split()
         if len(parts) >= 2:
             return int(parts[1]) * os.sysconf("SC_PAGE_SIZE")
     except (OSError, ValueError, AttributeError):
-        return None
-    finally:
-        if slot.fd >= 0:
-            retire_fd_slot(slot, close_fn=close_fn)
+        pass
     return None
+
+
+def _pipe_into_slots(read: FdSlot, write: FdSlot) -> None:
+    read.acquire_pending = write.acquire_pending = True
+    try:
+        # Adopt both ends before passing control to another function.
+        pair = os.pipe2(os.O_CLOEXEC)
+        read.fd, write.fd = pair
+    except OSError:
+        read.acquire_pending = write.acquire_pending = False
+        raise
+    read.acquire_pending = write.acquire_pending = False
+
+
+def _duplicate_into_slot(slot: FdSlot, source: int) -> None:
+    slot.acquire_pending = True
+    try:
+        slot.fd = fcntl.fcntl(source, fcntl.F_DUPFD_CLOEXEC, _CLOSEFROM_FD)
+    except OSError:
+        slot.acquire_pending = False
+        raise
+    slot.acquire_pending = False
 
 
 @dataclass(slots=True)
@@ -525,6 +553,8 @@ class _ScratchEntry:
     ino: int = -1
     identity_verified: bool = False
     unlink_attempted: bool = False
+    unlink_returned: bool = False
+    unlink_failed: bool = False
     unlink_verified: bool = False
 
 
@@ -543,9 +573,24 @@ class FlatJobScratch:
     reserved_bytes: int
     reserved_inodes: int
     mkdir_attempted: bool = False
+    mkdir_returned: bool = False
+    mkdir_failed: bool = False
     mkdir_certified_failed: bool = False
     dir_unlink_attempted: bool = False
+    dir_unlink_returned: bool = False
+    dir_unlink_failed: bool = False
     dir_removed_verified: bool = False
+    pin_slots: tuple[FdSlot, ...] = field(init=False)
+
+    def mutation_unverified(self) -> bool:
+        if self.mkdir_attempted and not (self.mkdir_returned or self.mkdir_failed):
+            return True
+        if self.dir_unlink_attempted and not (self.dir_unlink_returned or self.dir_unlink_failed):
+            return True
+        for entry in self.entries:
+            if entry.unlink_attempted and not (entry.unlink_returned or entry.unlink_failed):
+                return True
+        return False
 
     def entry_by_name(self, name: str) -> _ScratchEntry | None:
         for e in self.entries:
@@ -553,25 +598,11 @@ class FlatJobScratch:
                 return e
         return None
 
-    def close_handles(self, *, close_fn: Callable[[int], None] = os.close) -> tuple[bool, str | None]:
-        first_err: str | None = None
-        for entry in self.entries:
-            for slot in (entry.wfd_slot, entry.rfd_slot):
-                ok, err = retire_fd_slot(slot, close_fn=close_fn)
-                if not ok and first_err is None:
-                    first_err = err
-        ok_dir, err_dir = retire_fd_slot(self.dir_fd_slot, close_fn=close_fn)
-        if not ok_dir and first_err is None:
-            first_err = err_dir
-        return first_err is None, first_err
-
-    def has_ambiguous_or_bad_fd(self) -> bool:
-        if self.dir_fd_slot.ambiguous or self.dir_fd_slot.bad_fd_violation:
-            return True
-        for e in self.entries:
-            if e.wfd_slot.ambiguous or e.wfd_slot.bad_fd_violation or e.rfd_slot.ambiguous or e.rfd_slot.bad_fd_violation:
-                return True
-        return False
+    def __post_init__(self) -> None:
+        self.pin_slots = (
+            *(slot for entry in self.entries for slot in (entry.wfd_slot, entry.rfd_slot)),
+            self.dir_fd_slot,
+        )
 
 
 def _stat_ok(
@@ -658,14 +689,17 @@ def _populate_flat_job_scratch(
     scratch.mkdir_attempted = True
     try:
         os.mkdir(scratch.dir_name, 0o700, dir_fd=root_fd)
+        scratch.mkdir_returned = True
     except OSError as exc:
+        scratch.mkdir_failed = True
         if exc.errno in (errno.ENOSPC, errno.EDQUOT):
             scratch.mkdir_certified_failed = True
         raise
     if fault_hook is not None:
         fault_hook("job_after_mkdir")
 
-    scratch.dir_fd_slot.fd = os.open(
+    open_fd_into_slot(
+        scratch.dir_fd_slot,
         scratch.dir_name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=root_fd,
     )
     if fault_hook is not None:
@@ -685,7 +719,8 @@ def _populate_flat_job_scratch(
             fault_hook("job_before_file_create")
         entry.create_attempted = True
         try:
-            entry.wfd_slot.fd = os.open(
+            open_fd_into_slot(
+                entry.wfd_slot,
                 entry.name,
                 os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                 0o600,
@@ -706,7 +741,8 @@ def _populate_flat_job_scratch(
         entry.current_mode = 0o600
 
         # Store read-only pin directly into preallocated rfd_slot BEFORE first fstat (R2.7).
-        entry.rfd_slot.fd = os.open(
+        open_fd_into_slot(
+            entry.rfd_slot,
             entry.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=scratch.dir_fd_slot.fd,
         )
         if fault_hook is not None:
@@ -739,112 +775,119 @@ def _populate_flat_job_scratch(
     scratch.dir_mode = 0o500
 
 
-def _validate_and_cleanup_flat_scratch(
-    root_fd: int,
-    root_dev: int,
-    scratch: FlatJobScratch,
-    ops: OsOps,
-) -> tuple[bool, str | None]:
-    """Audit complete recorded flat layout (or partial prefix) by exact (dev, ino) before unlink/rmdir."""
-    uid = os.geteuid()
-    close_fn = ops.close
+def _verify_removed_pin(parent_fd: int, name: str, pin: FdSlot, dev: int, ino: int) -> str | None:
+    st = os.fstat(pin.fd)
+    if (st.st_dev, st.st_ino, st.st_nlink) != (dev, ino, 0):
+        return "link_survived"
     try:
-        if scratch.mkdir_certified_failed or not scratch.mkdir_attempted:
+        os.lstat(name, dir_fd=parent_fd)
+    except FileNotFoundError:
+        return None
+    return "name_present"
+
+
+def _validate_and_cleanup_flat_scratch(
+    root_fd: int, root_dev: int, scratch: FlatJobScratch, ops: OsOps,
+) -> tuple[bool, str | None]:
+    """Resume verified flat disposal from mutation and absence receipts."""
+    uid = os.geteuid()
+    dir_fd = scratch.dir_fd_slot.fd
+    try:
+        if scratch.mkdir_certified_failed or not scratch.mkdir_attempted or scratch.dir_removed_verified:
             return True, None
-        if scratch.dir_fd_slot.fd < 0 or scratch.dir_ino < 0:
+        if dir_fd < 0 or scratch.dir_ino < 0:
             return False, "dir_identity_unverified"
-        if scratch.dir_unlink_attempted:
-            return (True, None) if scratch.dir_removed_verified else (False, "ambiguous_prior_rmdir")
 
-        # Close any still-open writable creation FDs first (retaining read-only pins through unlink).
+        # Resume verification of returned effects before auditing the surviving layout.
         for entry in scratch.entries:
-            if entry.wfd_slot.fd >= 0:
-                ok_w, err_w = retire_fd_slot(entry.wfd_slot, close_fn=close_fn)
-                if not ok_w:
-                    return False, err_w or "wfd_close_failed"
-
-        rst = os.lstat(scratch.dir_name, dir_fd=root_fd)
-        dst = os.fstat(scratch.dir_fd_slot.fd)
-        if not (
-            _stat_ok(rst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)
-            and _stat_ok(dst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)
-        ):
-            return False, "job_dir_layout_mismatch"
-
-        present_entries: list[_ScratchEntry] = []
-        for entry in scratch.entries:
-            if not entry.create_attempted or entry.create_certified_failed:
+            if not entry.unlink_attempted or entry.unlink_verified:
                 continue
-            if entry.unlink_attempted:
-                if not entry.unlink_verified:
-                    return False, "ambiguous_prior_unlink"
-                continue
-            if not entry.identity_verified or entry.rfd_slot.fd < 0:
-                return False, "unverified_partial_entry"
-            present_entries.append(entry)
-
-        expected_names = {e.name for e in present_entries}
-        if set(os.listdir(scratch.dir_fd_slot.fd)) != expected_names:
-            return False, "unexpected_or_missing_entries"
-
-        for entry in sorted(present_entries, key=lambda e: e.name):
-            est = os.lstat(entry.name, dir_fd=scratch.dir_fd_slot.fd)
-            fst = os.fstat(entry.rfd_slot.fd)
-            if not (
-                _stat_ok(est, is_dir=False, uid=uid, mode=entry.current_mode, dev=root_dev, ino=entry.ino, nlink=1)
-                and (fst.st_dev, fst.st_ino, fst.st_nlink) == (entry.dev, entry.ino, 1)
-            ):
-                return False, "file_identity_mismatch"
-
-        if scratch.dir_mode != 0o700:
-            os.fchmod(scratch.dir_fd_slot.fd, 0o700)
-            scratch.dir_mode = 0o700
-            if stat.S_IMODE(os.fstat(scratch.dir_fd_slot.fd).st_mode) != 0o700:
-                return False, "dir_chmod_restore_failed"
-
-        for entry in sorted(present_entries, key=lambda e: e.name):
-            est = os.lstat(entry.name, dir_fd=scratch.dir_fd_slot.fd)
-            if not _stat_ok(est, is_dir=False, uid=uid, mode=entry.current_mode, dev=root_dev, ino=entry.ino, nlink=1):
-                return False, "pre_unlink_identity_mismatch"
-            entry.unlink_attempted = True
-            ops.unlink(entry.name, dir_fd=scratch.dir_fd_slot.fd)
-            fst_after = os.fstat(entry.rfd_slot.fd)
-            if (fst_after.st_dev, fst_after.st_ino) != (entry.dev, entry.ino) or fst_after.st_nlink != 0:
-                return False, "post_unlink_link_survived"
-            try:
-                os.lstat(entry.name, dir_fd=scratch.dir_fd_slot.fd)
-            except FileNotFoundError:
-                pass
-            else:
-                return False, "entry_present_after_unlink"
-            ok_r, err_r = retire_fd_slot(entry.rfd_slot, close_fn=close_fn)
-            if not ok_r:
-                return False, err_r or "rfd_close_failed"
+            if not entry.unlink_returned:
+                return False, "ambiguous_prior_unlink"
+            reason = _verify_removed_pin(dir_fd, entry.name, entry.rfd_slot, entry.dev, entry.ino)
+            if reason is not None:
+                return False, "post_unlink_link_survived" if reason == "link_survived" else "entry_present_after_unlink"
             entry.unlink_verified = True
 
-        if os.listdir(scratch.dir_fd_slot.fd):
-            return False, "dir_not_empty_after_unlink"
-        rst2 = os.lstat(scratch.dir_name, dir_fd=root_fd)
-        if not _stat_ok(rst2, is_dir=True, uid=uid, mode=0o700, dev=root_dev, ino=scratch.dir_ino, nlink=2):
-            return False, "pre_rmdir_identity_mismatch"
-        scratch.dir_unlink_attempted = True
-        ops.rmdir(scratch.dir_name, dir_fd=root_fd)
-        dst_after = os.fstat(scratch.dir_fd_slot.fd)
-        if (dst_after.st_dev, dst_after.st_ino) != (root_dev, scratch.dir_ino) or dst_after.st_nlink != 0:
-            return False, "post_rmdir_link_survived"
-        ok_d, err_d = retire_fd_slot(scratch.dir_fd_slot, close_fn=close_fn)
-        if not ok_d:
-            return False, err_d or "dir_fd_close_failed"
-        try:
-            os.lstat(scratch.dir_name, dir_fd=root_fd)
-        except FileNotFoundError:
-            scratch.dir_removed_verified = True
-            return True, None
-        return False, "dir_present_after_rmdir"
+        if not scratch.dir_unlink_attempted:
+            for entry in scratch.entries:
+                if entry.wfd_slot.fd >= 0:
+                    ok, reason = retire_fd_slot(entry.wfd_slot, close_fn=ops.close)
+                    if not ok:
+                        return False, reason or "wfd_close_failed"
+
+            rst = os.lstat(scratch.dir_name, dir_fd=root_fd)
+            dst = os.fstat(dir_fd)
+            if not (
+                _stat_ok(rst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)
+                and _stat_ok(dst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)
+            ):
+                return False, "job_dir_layout_mismatch"
+
+            present_entries = [
+                entry for entry in scratch.entries
+                if entry.create_attempted and not entry.create_certified_failed and not entry.unlink_verified
+            ]
+            if set(os.listdir(dir_fd)) != {entry.name for entry in present_entries}:
+                return False, "unexpected_or_missing_entries"
+            for entry in present_entries:
+                if not entry.identity_verified or entry.rfd_slot.fd < 0:
+                    return False, "unverified_partial_entry"
+                est = os.lstat(entry.name, dir_fd=dir_fd)
+                fst = os.fstat(entry.rfd_slot.fd)
+                if not (
+                    _stat_ok(est, is_dir=False, uid=uid, mode=entry.current_mode, dev=root_dev, ino=entry.ino, nlink=1)
+                    and (fst.st_dev, fst.st_ino, fst.st_nlink) == (entry.dev, entry.ino, 1)
+                ):
+                    return False, "file_identity_mismatch"
+
+            if scratch.dir_mode != 0o700:
+                os.fchmod(dir_fd, 0o700)
+                scratch.dir_mode = 0o700
+                if stat.S_IMODE(os.fstat(dir_fd).st_mode) != 0o700:
+                    return False, "dir_chmod_restore_failed"
+
+            for entry in sorted(present_entries, key=lambda e: e.name):
+                est = os.lstat(entry.name, dir_fd=dir_fd)
+                if not _stat_ok(est, is_dir=False, uid=uid, mode=entry.current_mode, dev=root_dev, ino=entry.ino, nlink=1):
+                    return False, "pre_unlink_identity_mismatch"
+                entry.unlink_attempted = True
+                try:
+                    ops.unlink(entry.name, dir_fd=dir_fd)
+                    entry.unlink_returned = True
+                except OSError:
+                    entry.unlink_failed = True
+                    raise
+                reason = _verify_removed_pin(dir_fd, entry.name, entry.rfd_slot, entry.dev, entry.ino)
+                if reason is not None:
+                    return False, "post_unlink_link_survived" if reason == "link_survived" else "entry_present_after_unlink"
+                entry.unlink_verified = True
+                ok, reason = retire_fd_slot(entry.rfd_slot, close_fn=ops.close)
+                if not ok:
+                    return False, reason or "rfd_close_failed"
+
+            if os.listdir(dir_fd):
+                return False, "dir_not_empty_after_unlink"
+            rst = os.lstat(scratch.dir_name, dir_fd=root_fd)
+            if not _stat_ok(rst, is_dir=True, uid=uid, mode=0o700, dev=root_dev, ino=scratch.dir_ino, nlink=2):
+                return False, "pre_rmdir_identity_mismatch"
+            scratch.dir_unlink_attempted = True
+            try:
+                ops.rmdir(scratch.dir_name, dir_fd=root_fd)
+                scratch.dir_unlink_returned = True
+            except OSError:
+                scratch.dir_unlink_failed = True
+                raise
+
+        if not scratch.dir_unlink_returned:
+            return False, "ambiguous_prior_rmdir"
+        reason = _verify_removed_pin(root_fd, scratch.dir_name, scratch.dir_fd_slot, root_dev, scratch.dir_ino)
+        if reason is not None:
+            return False, "post_rmdir_link_survived" if reason == "link_survived" else "dir_present_after_rmdir"
+        scratch.dir_removed_verified = True
+        return True, None
     except OSError:
         return False, "cleanup_os_error"
-    finally:
-        scratch.close_handles(close_fn=close_fn)
 
 
 @dataclass(frozen=True, slots=True)
@@ -873,6 +916,16 @@ class _StartupRequest:
     )
     prebuilt_oom: ScanOCRContainmentUnavailableError = field(
         default_factory=lambda: ScanOCRContainmentUnavailableError("Parent allocation failure during startup", reason="startup_memory_error")
+    )
+
+    prebuilt_no_launch: ScanOCRContainmentUnavailableError = field(
+        default_factory=lambda: ScanOCRContainmentUnavailableError("Owner thread did not launch", reason="bootstrap_no_launch")
+    )
+    prebuilt_ambiguous: ScanOCRContainmentUnavailableError = field(
+        default_factory=lambda: ScanOCRContainmentUnavailableError("Ambiguous owner bootstrap failure", reason="bootstrap_ambiguous")
+    )
+    prebuilt_fd_ambiguous: ScanOCRContainmentUnavailableError = field(
+        default_factory=lambda: ScanOCRContainmentUnavailableError("Unverified FD acquisition", reason="fd_acquire_ambiguous")
     )
 
 
@@ -923,7 +976,7 @@ class _GenerationRecord:
     physical_retired: bool = False
     unresolved_custody: bool = False
     active_job: "_JobRecord | None" = None
-    retained_jobs: list["_JobRecord"] = field(default_factory=list)
+    retained_job: "_JobRecord | None" = None
 
 
 @dataclass(slots=True)
@@ -962,8 +1015,10 @@ class _JobRecord:
     charge_settled: bool = False
     scratch: FlatJobScratch | None = None
     scratch_disposed: bool = False
-    quarantined: bool = False
-    pipe_pair_slot: Any = None
+    quarantine_reason: str | None = None
+    cleanup_finished: bool = False
+    settlement_fault: str | None = None
+    settlement_oom: bool = False
     boot_r: FdSlot = field(default_factory=FdSlot)
     boot_w: FdSlot = field(default_factory=FdSlot)
     ready_r: FdSlot = field(default_factory=FdSlot)
@@ -981,14 +1036,21 @@ class _JobRecord:
     ready_decided: bool = False
     ready_written: bool = False
     ready_ambiguous: bool = False
+    waitid_result: Any = None
     waitid_status: tuple[str, int] | None = None
+    terminal_census_verified: bool = False
     wait_lost: bool = False
     waitpid_attempted: bool = False
     waitpid_result: tuple[int, int] | None = None
     waitpid_ambiguous: bool = False
     verified_dead: bool = False
     physical_process_settled: bool = False
-    kills_issued: bool = False
+    stop_finished: bool = False
+    stop_signals_required: bool = False
+    group_signal_attempted: bool = False
+    group_signal_result: str | None = None
+    leader_signal_attempted: bool = False
+    leader_signal_result: str | None = None
     stop_reason: str | None = None
     stop_origin_ts: float | None = None
     fault: str | None = None
@@ -1014,28 +1076,20 @@ class _JobRecord:
         default_factory=lambda: ScanOCRContainmentUnavailableError("Parent allocation failure", reason="parent_memory_error")
     )
 
-    def close_ipc_fds(self, *, close_fn: Callable[[int], None] = os.close) -> tuple[bool, str | None]:
-        first_err: str | None = None
-        if self.pipe_pair_slot is not None:
-            pair = self.pipe_pair_slot
-            self.pipe_pair_slot = None
-            for raw_fd in pair:
-                if isinstance(raw_fd, int) and raw_fd >= 0:
-                    tmp = FdSlot(fd=raw_fd)
-                    ok, err = retire_fd_slot(tmp, close_fn=close_fn)
-                    if not ok and first_err is None:
-                        first_err = err
-        for slot in (self.ready_w, self.boot_r, self.boot_w, self.ready_r, self.dn_r, self.dn_w, *self.dup_slots):
-            ok, err = retire_fd_slot(slot, close_fn=close_fn)
-            if not ok and first_err is None:
-                first_err = err
-        return first_err is None, first_err
+    prebuilt_cancelled: ScanOCRCancelledError = field(
+        default_factory=lambda: ScanOCRCancelledError("Scan operation cancelled")
+    )
+    prebuilt_timeout: WorkerTimeoutError = field(
+        default_factory=lambda: WorkerTimeoutError("Scan operation timed out")
+    )
+    prebuilt_fd_ambiguous: ScanOCRContainmentUnavailableError = field(
+        default_factory=lambda: ScanOCRContainmentUnavailableError("Unverified FD acquisition", reason="fd_acquire_ambiguous")
+    )
 
-    def has_ambiguous_or_bad_fd(self) -> bool:
-        for slot in (self.ready_w, self.boot_r, self.boot_w, self.ready_r, self.dn_r, self.dn_w, *self.dup_slots):
-            if slot.ambiguous or slot.bad_fd_violation:
-                return True
-        return self.scratch is not None and self.scratch.has_ambiguous_or_bad_fd()
+    ipc_slots: tuple[FdSlot, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.ipc_slots = self.ready_w, self.boot_r, self.boot_w, self.ready_r, self.dn_r, self.dn_w, *self.dup_slots
 
 
 def _decode_waitid(info: Any) -> tuple[str, int] | None:
@@ -1089,6 +1143,7 @@ class ScanContainmentManager:
         "_owner_reserved_bytes",
         "_owner_reserved_inodes",
         "_owner_quarantine_list",
+        "_quarantine_projection_missing",
         "_accounting_snapshot",
         "_diagnostics_stale",
         "_prebuilt_diag_unavailable",
@@ -1125,6 +1180,7 @@ class ScanContainmentManager:
         self._owner_reserved_bytes: int = 0
         self._owner_reserved_inodes: int = 0
         self._owner_quarantine_list: list[QuarantineRecord] = []
+        self._quarantine_projection_missing = False
         self._accounting_snapshot: _AccountingSnapshot = _AccountingSnapshot(0, 0, 0, 0, 0, ())
         self._diagnostics_stale: bool = False
         self._prebuilt_diag_unavailable: ScanOCRContainmentUnavailableError = ScanOCRContainmentUnavailableError(
@@ -1298,6 +1354,9 @@ class ScanContainmentManager:
     def _publish_accounting_owner(self) -> bool:
         """Sole owner builds immutable _AccountingSnapshot outside M and publishes atomically under M."""
         try:
+            if self._quarantine_projection_missing:
+                self._mark_accounting_stale()
+                return False
             self._fire_site("accounting_before_snapshot")
             records_tuple = tuple(self._owner_quarantine_list)
             q_bytes = sum(r.reserved_bytes for r in records_tuple)
@@ -1311,11 +1370,7 @@ class ScanContainmentManager:
                 quarantine_records=records_tuple,
             )
         except Exception:
-            self._lock.acquire()
-            try:
-                self._diagnostics_stale = True
-            finally:
-                self._lock.release()
+            self._mark_accounting_stale()
             return False
 
         self._lock.acquire()
@@ -1326,23 +1381,36 @@ class ScanContainmentManager:
             self._lock.release()
         return True
 
-    def _record_first_fault_owner(
-        self,
-        reason: str,
-        *,
-        quarantine_record: QuarantineRecord | None = None,
-    ) -> None:
-        if quarantine_record is not None:
-            try:
-                self._owner_quarantine_list.append(quarantine_record)
-            except MemoryError:
-                self._lock.acquire()
-                try:
-                    self._diagnostics_stale = True
-                finally:
-                    self._lock.release()
-            self._publish_accounting_owner()
+    def _mark_accounting_stale(self) -> None:
+        self._lock.acquire()
+        try:
+            self._diagnostics_stale = True
+        finally:
+            self._lock.release()
 
+    def _project_quarantine_owner(
+        self, unit_id: str, reason: str, reserved_bytes: int, reserved_inodes: int, disposition: str,
+    ) -> None:
+        # Custody and first fault were recorded before this optional projection.
+        self._quarantine_projection_missing = True
+        record = None
+        for _ in range(2):
+            try:
+                if record is None:
+                    record = QuarantineRecord(unit_id, reason, reserved_bytes, reserved_inodes, disposition)
+                self._owner_quarantine_list.append(record)
+                break
+            except MemoryError:
+                # An append wrapper can fail after inserting the actual record.
+                if record is not None and self._owner_quarantine_list and self._owner_quarantine_list[-1] is record:
+                    break
+        else:
+            self._mark_accounting_stale()
+            return
+        self._quarantine_projection_missing = False
+        self._publish_accounting_owner()
+
+    def _record_first_fault_owner(self, reason: str) -> None:
         self._lock.acquire()
         try:
             if self._first_fault is None:
@@ -1705,85 +1773,53 @@ class ScanContainmentManager:
         self._launch_owner_ticket(gen, ticket)
         self._observe_startup_req(gen, ticket)
 
-    def _launch_owner_ticket(self, gen: _GenerationRecord, ticket: _OwnerTicket) -> None:
-        thread = ticket.thread
-        assert thread is not None
-
-        def _publish_certified_no_launch() -> None:
-            drop_key: object | None = None
-            self._lock.acquire()
-            try:
+    def _publish_failed_launch(
+        self, gen: _GenerationRecord, ticket: _OwnerTicket, native_refusal: bool,
+    ) -> BaseException:
+        drop_key = None
+        request = gen.startup_req
+        self._lock.acquire()
+        try:
+            if not ticket.launch_invoked or (native_refusal and not ticket.entry_acked):
                 ticket.no_launch_certified = True
                 gen.phase = "CLOSED"
                 gen.physical_retired = True
-                gen.startup_req.ok = False
-                gen.startup_req.error = ScanOCRContainmentUnavailableError(
-                    "Owner thread did not launch", reason="bootstrap_no_launch",
-                )
-                gen.startup_req.done = True
+                request.error = request.prebuilt_no_launch
                 if not ticket.anchor_dropped:
                     ticket.anchor_dropped = True
                     drop_key = ticket.anchor_key
-                self._notify_locked()
-            finally:
-                self._lock.release()
-            _drop_anchor(drop_key)
+            else:
+                ticket.denied = True
+                gen.phase = "START_FAILED"
+                request.error = request.prebuilt_ambiguous
+            request.ok = False
+            request.done = True
+            self._notify_locked()
+        finally:
+            self._lock.release()
+        _drop_anchor(drop_key)
+        return request.error
 
+    def _launch_owner_ticket(self, gen: _GenerationRecord, ticket: _OwnerTicket) -> None:
+        thread = ticket.thread
+        assert thread is not None
+        qualified_start = False
         try:
             self._fire_site("startup_before_thread_start")
-        except BaseException:
-            _publish_certified_no_launch()
-            raise gen.startup_req.error  # type: ignore[misc]
-
-        start_fn = self._ops.thread_start if self._ops.thread_start is not None else threading.Thread.start
-        is_qualified_stdlib_start = (
-            type(thread) is threading.Thread
-            and (
-                (start_fn is _STDLIB_THREAD_START and check_cpython_thread_start_qualified())
-                or self._certify_thread_start_for_test
+            start_fn = self._ops.thread_start if self._ops.thread_start is not None else threading.Thread.start
+            qualified_start = (
+                type(thread) is threading.Thread
+                and (
+                    (start_fn is _STDLIB_THREAD_START and check_cpython_thread_start_qualified())
+                    or self._certify_thread_start_for_test
+                )
+                and not getattr(thread, "_started").is_set()
             )
-            and not getattr(thread, "_started").is_set()
-        )
-        ticket.launch_invoked = True
-        try:
+            ticket.launch_invoked = True
             start_fn(thread)
         except BaseException as exc:
-            certified = False
-            drop_key: object | None = None
-            self._lock.acquire()
-            try:
-                if (
-                    is_qualified_stdlib_start
-                    and not ticket.entry_acked
-                    and type(exc) is RuntimeError
-                    and exc.args == ("can't start new thread",)
-                ):
-                    certified = True
-                    ticket.no_launch_certified = True
-                    gen.phase = "CLOSED"
-                    gen.physical_retired = True
-                    gen.startup_req.ok = False
-                    gen.startup_req.error = ScanOCRContainmentUnavailableError(
-                        "Native thread creation refused before launch", reason="bootstrap_no_launch",
-                    )
-                    gen.startup_req.done = True
-                    if not ticket.anchor_dropped:
-                        ticket.anchor_dropped = True
-                        drop_key = ticket.anchor_key
-                else:
-                    ticket.denied = True
-                    gen.phase = "START_FAILED"
-                    gen.startup_req.ok = False
-                    gen.startup_req.error = ScanOCRContainmentUnavailableError(
-                        "Ambiguous owner bootstrap failure", reason="bootstrap_ambiguous",
-                    )
-                    gen.startup_req.done = True
-                self._notify_locked()
-            finally:
-                self._lock.release()
-            if certified:
-                _drop_anchor(drop_key)
-            raise gen.startup_req.error  # type: ignore[misc]
+            native_refusal = qualified_start and type(exc) is RuntimeError and exc.args == ("can't start new thread",)
+            raise self._publish_failed_launch(gen, ticket, native_refusal)
 
         try:
             self._fire_site("startup_after_thread_start_return")
@@ -2222,11 +2258,9 @@ class ScanContainmentManager:
 
             residue = [e for e in os.listdir(gen.fd_slots.root_fd.fd) if e != _ROOT_LOCK_NAME]
             if residue:
-                self._record_first_fault_owner(
-                    "startup_residue",
-                    quarantine_record=QuarantineRecord("startup-residue", "startup_residue", 0, len(residue), "startup_blocked"),
-                )
-                startup_err = ScanOCRContainmentUnavailableError("Unrecognized residue blocks startup", reason="startup_residue")
+                self._record_first_fault_owner("startup_residue")
+                self._project_quarantine_owner("startup-residue", "startup_residue", 0, len(residue), "startup_blocked")
+                startup_err = self._fault_error("startup_residue", gen.startup_req.prebuilt_oom)
                 self._owner_retire_generation(gen, ticket, startup_error=startup_err)
                 return False
 
@@ -2285,10 +2319,10 @@ class ScanContainmentManager:
         assert gen.fd_slots.root_fd.fd >= 0 and gen.root_dev is not None
         uid = os.geteuid()
         lock_slot = gen.fd_slots.lock_fd
-        lock_slot.reset_for_reuse()
         self._fire_site("startup_before_lock_open")
         try:
-            lock_slot.fd = os.open(
+            open_fd_into_slot(
+                lock_slot,
                 _ROOT_LOCK_NAME,
                 os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC,
                 0o600,
@@ -2398,7 +2432,7 @@ class ScanContainmentManager:
                         qjob = self._request_slot
                         qjob.phase = "COMMITTED"
                         if self._first_fault is not None:
-                            qjob.error = ScanOCRContainmentUnavailableError("Containment latched", reason=self._first_fault)
+                            qjob.error = qjob.prebuilt_unavailable
                         else:
                             qjob.error = qjob.prebuilt_shutdown
                         qjob.done = True
@@ -2411,7 +2445,7 @@ class ScanContainmentManager:
                     # Shutdown wins against still-Queued cancel; here closing is False, so check token cancel.
                     if qjob.token.is_cancelled():
                         qjob.phase = "COMMITTED"
-                        qjob.error = ScanOCRCancelledError("Cancelled before admission")
+                        qjob.error = qjob.prebuilt_cancelled
                         qjob.done = True
                         self._request_slot = None
                         self._notify_locked()
@@ -2445,6 +2479,7 @@ class ScanContainmentManager:
         if pfd < 0:
             return base
         close_fn = base.close
+        pin = gen.fd_slots.proc_read_fd
         return OsOps(
             monotonic=base.monotonic,
             posix_spawn=base.posix_spawn,
@@ -2454,7 +2489,7 @@ class ScanContainmentManager:
             waitpid=base.waitpid,
             list_proc=(lambda fd=pfd: os.listdir(fd)) if base.list_proc is _default_list_proc else base.list_proc,
             read_proc_stat=(
-                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_proc_stat_via_fd(fd, dv, pid, cf))
+                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_proc_stat_via_fd(fd, dv, pid, pin, cf))
                 if base.read_proc_stat is _default_read_proc_stat
                 else base.read_proc_stat
             ),
@@ -2464,7 +2499,7 @@ class ScanContainmentManager:
                 else base.stat_proc_pid
             ),
             read_rss=(
-                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_rss_via_fd(fd, dv, pid, cf))
+                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_rss_via_fd(fd, dv, pid, pin, cf))
                 if base.read_rss is _read_posix_rss_bytes
                 else base.read_rss
             ),
@@ -2477,49 +2512,48 @@ class ScanContainmentManager:
             thread_start=base.thread_start,
         )
 
-    def _checkpoint_decision(
-        self,
-        gen: _GenerationRecord,
-        job: _JobRecord,
-        deadline: float | None,
-        ops: OsOps,
-    ) -> tuple[bool, str | None, float]:
-        """Section E nonblocking try-M + resample-on-contention checkpoint.
-
-        Never calls ops.monotonic() while holding M. Samples lockless token/grant flags under M.
-        Returns (allowed, reason_if_blocked, sampled_now).
-        """
-        for _ in range(8):
+    def _acquire_with_clock(self, ops: OsOps) -> float:
+        """Return with M held and a sample taken immediately before an uncontended acquisition."""
+        while True:
             now = ops.monotonic()
             if self._lock.acquire(blocking=False):
-                break
+                return now
             self._lock.acquire()
             self._lock.release()
-        else:
-            now = ops.monotonic()
-            self._lock.acquire()
+
+    def _job_block_reason_locked(
+        self, gen: _GenerationRecord, job: _JobRecord, deadline: float | None, now: float,
+    ) -> str | None:
+        expired = deadline is not None and now >= deadline
+        if expired:
+            self._update_stop_origin(job, deadline)
+        if gen.shutdown_intent:
+            self._update_stop_origin(job, gen.shutdown_intent_ts)
+        revoked = gen.grant is not None and gen.revocation_tracker.observe(gen.grant.revoked, now, job.submission_ts)
+        if revoked:
+            self._update_stop_origin(job, gen.revocation_tracker.origin_ts)
+        cancelled = job.token_tracker.observe(job.token.is_cancelled(), now, job.submission_ts)
+        if cancelled:
+            self._update_stop_origin(job, job.token_tracker.origin_ts)
+        if job.probe_stop_requested:
+            self._update_stop_origin(job, job.probe_stop_ts)
+        if self._first_fault is not None or self._owner_dead:
+            return "fault"
+        if self._current_generation is not gen:
+            return "shutdown_pending"
+        if gen.shutdown_intent or revoked or cancelled or job.probe_stop_requested:
+            return "cancelled"
+        return "timeout" if expired else None
+
+    def _checkpoint_decision(
+        self, gen: _GenerationRecord, job: _JobRecord, deadline: float | None, ops: OsOps,
+    ) -> tuple[bool, str | None, float]:
+        now = self._acquire_with_clock(ops)
         try:
-            if self._first_fault is not None:
-                return False, f"fault:{self._first_fault}", now
-            if gen.shutdown_intent:
-                if gen.shutdown_intent_ts is not None:
-                    self._update_stop_origin(job, gen.shutdown_intent_ts)
-                return False, "cancelled", now
-            if gen.grant is not None and gen.revocation_tracker.observe(gen.grant.revoked, now, job.submission_ts):
-                self._update_stop_origin(job, gen.revocation_tracker.origin_ts)
-                return False, "cancelled", now
-            if job.probe_stop_requested:
-                self._update_stop_origin(job, job.probe_stop_ts or now)
-                return False, "cancelled", now
-            if job.token_tracker.observe(job.token.is_cancelled(), now, job.submission_ts):
-                self._update_stop_origin(job, job.token_tracker.origin_ts)
-                return False, "cancelled", now
-            if deadline is not None and now >= deadline:
-                self._update_stop_origin(job, deadline)
-                return False, "timeout", now
-            return True, None, now
+            reason = self._job_block_reason_locked(gen, job, deadline, now)
         finally:
             self._lock.release()
+        return reason is None, reason, now
 
     @staticmethod
     def _update_stop_origin(job: _JobRecord, ts: float | None) -> None:
@@ -2536,7 +2570,7 @@ class ScanContainmentManager:
         *,
         commit_to_facade: bool,
     ) -> None:
-        ops = self._effective_ops(gen)
+        ops = self._ops
         envelope = job.envelope
         provisional_outcome: ScanJobOutcome | None = None
         provisional_error: BaseException | None = None
@@ -2544,6 +2578,7 @@ class ScanContainmentManager:
         latch_reason: str | None = None
 
         try:
+            ops = self._effective_ops(gen)
             # 1. Shared SEC15B semaphore acquisition via public API only (Section B / R2.2).
             sem = _worker_mod.worker_slots
             job.semaphore_ref = sem
@@ -2564,12 +2599,12 @@ class ScanContainmentManager:
             if not got_slot:
                 provisional_error = WorkerBusyError()
                 return
-            self._fire_site("job_after_sem_acquire")
 
             # Record admission time and compute absolute deadlines once (Section B / R1.7).
             t_start = ops.monotonic()
             job.admission_ts = t_start
             job.deadline = t_start + job.timeout_s
+            job.hs_deadline = min(t_start + READY_HANDSHAKE_TIMEOUT_SECONDS, job.deadline)
             real_clock = ops.monotonic is time.monotonic
             real_anchor = t_start if real_clock else time.monotonic()
             job.abs_deadline = job.deadline if real_clock else (real_anchor + job.timeout_s)
@@ -2578,6 +2613,7 @@ class ScanContainmentManager:
                 job.abs_deadline - config.OCR_RESERVE_SECONDS,
             )
             job.phase = "ACTIVE"
+            self._fire_site("job_after_sem_acquire")
 
             # Recheck intent after acquire before staging.
             allowed, blk_reason, _ = self._checkpoint_decision(gen, job, job.deadline, ops)
@@ -2638,8 +2674,10 @@ class ScanContainmentManager:
             ):
                 provisional_error = ScanOCRStorageQuotaError("Instance scratch quota exhausted")
                 return
-            self._owner_reserved_bytes += envelope.scratch_reservation_bytes
-            self._owner_reserved_inodes += envelope.scratch_reservation_inodes
+            next_bytes = self._owner_reserved_bytes + envelope.scratch_reservation_bytes
+            next_inodes = self._owner_reserved_inodes + envelope.scratch_reservation_inodes
+            self._owner_reserved_bytes = next_bytes
+            self._owner_reserved_inodes = next_inodes
             job.charge_reserved = True
             self._publish_accounting_owner()
 
@@ -2684,21 +2722,17 @@ class ScanContainmentManager:
                 return
 
             # 5. Allocate IPC pipes & spawn FDs directly into preallocated slots (Section C / no wake FD).
-            job.pipe_pair_slot = os.pipe2(os.O_CLOEXEC)
-            job.boot_r.fd, job.boot_w.fd = job.pipe_pair_slot
-            job.pipe_pair_slot = None
+            _pipe_into_slots(job.boot_r, job.boot_w)
             self._fire_site("job_after_pipe_create")
 
-            job.pipe_pair_slot = os.pipe2(os.O_CLOEXEC)
-            job.ready_r.fd, job.ready_w.fd = job.pipe_pair_slot
-            job.pipe_pair_slot = None
+            _pipe_into_slots(job.ready_r, job.ready_w)
             os.set_blocking(job.ready_w.fd, False)
 
-            job.dn_r.fd = os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
-            job.dn_w.fd = os.open(os.devnull, os.O_WRONLY | os.O_CLOEXEC)
+            open_fd_into_slot(job.dn_r, os.devnull, os.O_RDONLY | os.O_CLOEXEC)
+            open_fd_into_slot(job.dn_w, os.devnull, os.O_WRONLY | os.O_CLOEXEC)
             src_fds = (job.dn_r.fd, job.dn_w.fd, job.dn_w.fd, job.boot_w.fd, job.ready_r.fd)
-            for idx, src_fd in enumerate(src_fds):
-                job.dup_slots[idx].fd = fcntl.fcntl(src_fd, fcntl.F_DUPFD_CLOEXEC, _CLOSEFROM_FD)
+            for slot, src_fd in zip(job.dup_slots, src_fds):
+                _duplicate_into_slot(slot, src_fd)
             self._fire_site("job_after_dup_create")
 
             actions: list[tuple[Any, ...]] = (
@@ -2729,7 +2763,7 @@ class ScanContainmentManager:
 
             # 6. Pre-dispatch decision checkpoint & direct os.posix_spawn from owner thread (Sections D & E).
             self._fire_site("job_before_dispatch_decision")
-            allowed, blk_reason, _ = self._checkpoint_decision(gen, job, job.deadline, ops)
+            allowed, blk_reason, _ = self._checkpoint_decision(gen, job, job.hs_deadline, ops)
             if not allowed:
                 provisional_error = self._error_for_block(blk_reason)
                 return
@@ -2753,13 +2787,7 @@ class ScanContainmentManager:
                 latch_reason = job.fault
                 provisional_error = ScanOCRContainmentUnavailableError("Ambiguous spawn failure", reason=latch_reason)
                 if not isinstance(exc, Exception):
-                    self._record_first_fault_owner(
-                        latch_reason,
-                        quarantine_record=QuarantineRecord(
-                            job.scratch.unit_id, latch_reason, envelope.scratch_reservation_bytes,
-                            envelope.scratch_reservation_inodes, "unknown_spawn",
-                        ),
-                    )
+                    self._record_first_fault_owner(latch_reason)
                     gen.unresolved_custody = True
                     raise
                 return
@@ -2784,6 +2812,7 @@ class ScanContainmentManager:
             # 8. Sole stop, census, and exact reap policy (Section F & H2).
             self._fire_site("job_before_stop_verify")
             self._owner_stop_and_verify(gen, job, ops)
+            job.stop_finished = True
 
             if job.fault is not None or not job.verified_dead or job.f13_latched:
                 latch_this_job = True
@@ -2812,11 +2841,11 @@ class ScanContainmentManager:
                 job.fault = job.fault or f"owner_exception:{type(exc).__name__}"
                 latch_this_job = True
                 latch_reason = job.fault
-                provisional_error = ScanOCRContainmentUnavailableError("Scan containment fault", reason=latch_reason)
+                provisional_error = self._fault_error(latch_reason, job.prebuilt_unavailable)
             else:
                 latch_this_job = True
-                latch_reason = f"owner_exception:{type(exc).__name__}"
-                provisional_error = ScanOCRContainmentUnavailableError("Owner job exception", reason=latch_reason)
+                latch_reason = "owner_job_exception"
+                provisional_error = self._fault_error(latch_reason, job.prebuilt_unavailable)
         finally:
             # Single unified settlement & unwind path (Section G).
             # If a BaseException (e.g. simulated owner death via SystemExit in A10) is unwinding,
@@ -2825,7 +2854,7 @@ class ScanContainmentManager:
             if exc_type is not None and not issubclass(exc_type, Exception):
                 if job.pid is not None or job.spawn_ambiguous:
                     gen.unresolved_custody = True
-                    gen.retained_jobs.append(job)
+                    gen.retained_job = job
                 if job.fault is not None:
                     self._record_first_fault_owner(job.fault)
             else:
@@ -2846,61 +2875,43 @@ class ScanContainmentManager:
             return ScanOCRCancelledError("Scan operation cancelled")
         if reason == "timeout":
             return WorkerTimeoutError("Scan operation timed out")
-        if reason is not None and reason.startswith("fault:"):
-            return ScanOCRContainmentUnavailableError("Containment latched", reason=reason[6:])
+        if reason == "fault":
+            return ScanOCRContainmentUnavailableError("Containment latched", reason=self._first_fault or "owner_dead")
         return ScanOCRContainmentUnavailableError("Containment unavailable", reason=reason or "containment_unavailable")
 
     def _owner_poll_waitid_once(self, job: _JobRecord, ops: OsOps) -> bool:
         if job.waitid_status is not None or job.wait_lost or job.pid is None:
             return job.waitid_status is not None or job.wait_lost
-        try:
-            info = ops.waitid(os.P_PID, job.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
-        except ChildProcessError:
-            job.wait_lost = True
-            job.fault = job.fault or "wait_ownership_lost"
-            job.keep_slot = True
-            return True
-        except OSError:
-            job.wait_lost = True
-            job.fault = job.fault or "waitid_failed"
-            job.keep_slot = True
-            return True
-        if info is not None:
-            job.waitid_status = _decode_waitid(info)
-            self._update_stop_origin(job, ops.monotonic())
-            return True
-        return False
+        if job.waitid_result is None:
+            try:
+                job.waitid_result = ops.waitid(os.P_PID, job.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+            except ChildProcessError:
+                job.wait_lost = True
+                job.fault = job.fault or "wait_ownership_lost"
+                job.keep_slot = True
+                return True
+            except OSError:
+                job.wait_lost = True
+                job.fault = job.fault or "waitid_failed"
+                job.keep_slot = True
+                return True
+        if job.waitid_result is None:
+            return False
+        self._update_stop_origin(job, ops.monotonic())
+        job.waitid_status = _decode_waitid(job.waitid_result)
+        return job.waitid_status is not None
 
     def _owner_check_runtime_stop(self, gen: _GenerationRecord, job: _JobRecord, dl: float, ops: OsOps) -> bool:
-        now = ops.monotonic()
-        self._lock.acquire()
+        now = self._acquire_with_clock(ops)
         try:
-            if self._first_fault is not None:
-                job.fault = job.fault or self._first_fault
-                return True
-            if gen.shutdown_intent:
-                self._update_stop_origin(job, gen.shutdown_intent_ts or now)
-                job.stop_reason = job.stop_reason or "cancelled"
-                return True
+            reason = self._job_block_reason_locked(gen, job, dl, now)
+            if reason == "fault":
+                job.fault = job.fault or self._first_fault or "owner_dead"
+            elif reason is not None:
+                job.stop_reason = job.stop_reason or reason
+            return reason is not None
         finally:
             self._lock.release()
-        if gen.grant is not None and gen.revocation_tracker.observe(gen.grant.revoked, now, job.submission_ts):
-            self._update_stop_origin(job, gen.revocation_tracker.origin_ts)
-            job.stop_reason = job.stop_reason or "cancelled"
-            return True
-        if job.probe_stop_requested:
-            self._update_stop_origin(job, job.probe_stop_ts or now)
-            job.stop_reason = job.stop_reason or "cancelled"
-            return True
-        if job.token_tracker.observe(job.token.is_cancelled(), now, job.submission_ts):
-            self._update_stop_origin(job, job.token_tracker.origin_ts)
-            job.stop_reason = job.stop_reason or "cancelled"
-            return True
-        if now >= dl:
-            self._update_stop_origin(job, dl)
-            job.stop_reason = job.stop_reason or "timeout"
-            return True
-        return False
 
     def _owner_retry_zero_rss(
         self,
@@ -2960,7 +2971,6 @@ class ScanContainmentManager:
         if job.fault is not None:
             return
 
-        job.hs_deadline = min(ops.monotonic() + READY_HANDSHAKE_TIMEOUT_SECONDS, job.deadline)
         boot_buf = bytearray()
         boot_acked = False
 
@@ -3021,8 +3031,8 @@ class ScanContainmentManager:
                 job.stop_reason = "cancelled"
             elif blk_reason == "timeout":
                 job.stop_reason = "timeout"
-            elif blk_reason is not None and blk_reason.startswith("fault:"):
-                job.fault = job.fault or blk_reason[6:]
+            elif blk_reason == "fault":
+                job.fault = job.fault or self._first_fault or "owner_dead"
             retire_fd_slot(job.ready_w, close_fn=ops.close)
             return
 
@@ -3130,190 +3140,163 @@ class ScanContainmentManager:
 
     # ── Sole stop, census, exact reap & 1.0s late F13 window (Sections F & H2) ─
 
+    def _stop_budget(
+        self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps, timeout_reason: str,
+    ) -> float | None:
+        now = self._acquire_with_clock(ops)
+        try:
+            deadline = job.deadline if job.ready_written else job.hs_deadline
+            reason = self._job_block_reason_locked(gen, job, deadline, now)
+            if reason == "fault":
+                job.fault = job.fault or self._first_fault or "owner_dead"
+            elif reason is not None:
+                job.stop_reason = job.stop_reason or reason
+            self._update_stop_origin(job, now)
+        finally:
+            self._lock.release()
+
+        timely_deadline = job.stop_origin_ts + STOP_VERIFY_TIMEOUT_SECONDS
+        if job.late_window_deadline is None:
+            if now < timely_deadline:
+                return timely_deadline
+            job.f13_latched = job.keep_slot = True
+            job.fault = job.fault or timeout_reason
+            job.late_window_deadline = now + LATE_F13_PHYSICAL_WINDOW_SECONDS
+        return job.late_window_deadline if now < job.late_window_deadline else None
+
+    def _signal_owned_group(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> None:
+        if job.wait_lost or job.waitpid_attempted:
+            return
+        if not job.group_signal_attempted:
+            job.group_signal_attempted = True
+            try:
+                ops.killpg(job.pid, signal.SIGKILL)
+                job.group_signal_result = "sent"
+            except OSError:
+                job.group_signal_result = "killpg_failed"
+                job.fault, job.keep_slot = job.fault or job.group_signal_result, True
+        if not job.leader_signal_attempted and self._stop_budget(gen, job, ops, "stop_signal_timeout") is not None:
+            job.leader_signal_attempted = True
+            try:
+                ops.kill(job.pid, signal.SIGKILL)
+                job.leader_signal_result = "sent"
+            except OSError:
+                job.leader_signal_result = "kill_failed"
+                job.fault, job.keep_slot = job.fault or job.leader_signal_result, True
+
+    def _promote_waitpid_receipt(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> None:
+        if job.waitpid_result is None or not job.terminal_census_verified or job.waitid_status is None:
+            return
+        pid, status = job.waitpid_result
+        if pid != job.pid or _decode_waitpid(status) != job.waitid_status:
+            job.fault, job.keep_slot = job.fault or "waitpid_status_mismatch", True
+            return
+        job.physical_process_settled = True
+        self._stop_budget(gen, job, ops, "stop_reap_timeout")
+        job.verified_dead = not job.f13_latched
+
     def _owner_stop_and_verify(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> None:
         assert job.pid is not None
-        pid = job.pid
-        real_clock = ops.monotonic is time.monotonic
-
-        # Ensure READY is closed before other stop actions.
-        if job.ready_w.fd >= 0:
-            ok_rc, err_rc = retire_fd_slot(job.ready_w, close_fn=ops.close)
-            if not ok_rc and job.fault is None:
-                job.fault = err_rc or "ready_fd_close_failed"
-
-        # Capture earliest applicable stop origin (shutdown, revocation, cancel, deadline, or now).
-        now0 = ops.monotonic()
-        self._owner_check_runtime_stop(gen, job, job.deadline, ops)
-        self._update_stop_origin(job, now0)
-        assert job.stop_origin_ts is not None
-        timely_deadline = job.stop_origin_ts + STOP_VERIFY_TIMEOUT_SECONDS
-
-        def _check_budget(timeout_reason: str) -> float | None:
-            """Check timely_deadline first; on overrun latch F13 and grant one 1.0s physical window."""
-            now = ops.monotonic()
-            if not job.f13_latched:
-                if now < timely_deadline:
-                    return timely_deadline
-                job.f13_latched = True
-                job.keep_slot = True
-                job.fault = job.fault or timeout_reason
-                job.late_window_deadline = now + LATE_F13_PHYSICAL_WINDOW_SECONDS
-                return job.late_window_deadline
-            assert job.late_window_deadline is not None
-            if now < job.late_window_deadline:
-                return job.late_window_deadline
-            return None
-
-        def _kill_both() -> None:
-            if job.wait_lost or job.waitpid_attempted:
-                return
-            job.kills_issued = True
-            err: str | None = None
-            try:
-                ops.killpg(pid, signal.SIGKILL)
-            except OSError:
-                err = "killpg_failed"
-            try:
-                ops.kill(pid, signal.SIGKILL)
-            except OSError:
-                err = err or "kill_failed"
-            if err is not None:
-                job.fault = job.fault or err
-                job.keep_slot = True
-
-        # Initial poll before deciding whether clean exit 0 skips immediate kills.
-        self._owner_poll_waitid_once(job, ops)
-        cur_dl = _check_budget("stop_leader_timeout")
-        if cur_dl is None:
+        if job.waitpid_attempted:
+            self._promote_waitpid_receipt(gen, job, ops)
             return
-        if job.token.is_cancelled() and job.stop_reason is None:
-            job.stop_reason = "cancelled"
 
-        is_clean_0 = (
-            job.stop_reason is None
-            and job.fault is None
-            and not job.f13_latched
-            and job.waitid_status == ("exited", EXIT_OK)
+        if job.ready_w.fd >= 0:
+            _, err = retire_fd_slot(job.ready_w, close_fn=ops.close)
+            job.fault = job.fault or err
+
+        budget = self._stop_budget(gen, job, ops, "stop_leader_timeout")
+        if budget is None:
+            return
+        self._owner_poll_waitid_once(job, ops)
+        if self._stop_budget(gen, job, ops, "stop_leader_timeout") is None:
+            return
+        clean_exit = (
+            job.stop_reason is None and job.fault is None and job.waitid_status == ("exited", EXIT_OK)
         )
-        if not is_clean_0:
-            _kill_both()
-            cur_dl = _check_budget("stop_signal_timeout")
-            if cur_dl is None:
-                return
+        if not clean_exit:
+            job.stop_signals_required = True
+        if job.stop_signals_required:
+            self._signal_owned_group(gen, job, ops)
 
-        # 1. Wait for exact unreaped leader terminal state via WNOWAIT.
         while job.waitid_status is None and not job.wait_lost:
-            cur_dl = _check_budget("stop_leader_timeout")
-            if cur_dl is None:
+            budget = self._stop_budget(gen, job, ops, "stop_leader_timeout")
+            if budget is None:
                 return
             self._owner_poll_waitid_once(job, ops)
-            cur_dl = _check_budget("stop_leader_timeout")
-            if cur_dl is None:
+            budget = self._stop_budget(gen, job, ops, "stop_leader_timeout")
+            if budget is None:
                 return
-            if job.waitid_status is None and not job.wait_lost and real_clock:
-                rem = max(0.0, cur_dl - ops.monotonic())
-                _sleep_poll(min(_RETRY_SLICE_SECONDS, rem))
+            if job.waitid_status is None and not job.wait_lost and ops.monotonic is time.monotonic:
+                _sleep_poll(min(_RETRY_SLICE_SECONDS, max(0.0, budget - ops.monotonic())))
 
-        # Reserved worker exit precedence (sticky native reap fault, setup, telemetry).
-        if job.waitid_status is not None and job.waitid_status[0] == "exited" and job.waitid_status[1] in _RESERVED_EXITS:
+        if job.wait_lost or job.waitid_status is None:
+            return
+        if job.waitid_status[0] == "exited":
             code = job.waitid_status[1]
             if code == EXIT_F13_NATIVE_REAP_FAULT:
                 job.fault, job.keep_slot = "native_reap_fault", True
             elif code == EXIT_F09_SETUP_FAULT:
                 job.fault = job.fault or "worker_setup_fault"
-            else:
+            elif code == EXIT_F09_TELEMETRY_FAULT:
                 job.fault = job.fault or "worker_peak_telemetry_fault"
-            if not job.kills_issued:
-                _kill_both()
-                cur_dl = _check_budget("stop_signal_timeout")
-                if cur_dl is None:
-                    return
 
-        # Revalidate pinned procfs before terminal census when using real procfs.
-        if (
+        if not job.terminal_census_verified and (
             gen.fd_slots.proc_fd.fd >= 0
             and gen.proc_dev is not None
             and gen.proc_mnt_id is not None
             and ops.census_group is None
             and self._ops.list_proc is _default_list_proc
         ):
+            if self._stop_budget(gen, job, ops, "stop_census_timeout") is None:
+                return
             try:
                 revalidate_pinned_procfs(
-                    gen.fd_slots.proc_fd.fd,
-                    gen.proc_dev,
-                    gen.proc_mnt_id,
-                    mountinfo_path=self._mountinfo_path,
-                    text_slot=gen.fd_slots.text_fd,
-                    close_fn=ops.close,
+                    gen.fd_slots.proc_fd.fd, gen.proc_dev, gen.proc_mnt_id,
+                    mountinfo_path=self._mountinfo_path, text_slot=gen.fd_slots.text_fd, close_fn=ops.close,
                 )
             except ScanOCRContainmentUnavailableError as exc:
                 job.fault = job.fault or exc.reason or "procfs_revalidation_failed"
                 job.keep_slot = True
                 return
 
-        # 2. Complete no-live-member terminal census before any consuming reap.
-        group_empty = False
-        if job.waitid_status is not None and not job.wait_lost:
-            first_pass = True
-            while True:
-                cur_dl = _check_budget("stop_census_timeout")
-                if cur_dl is None:
-                    return
-                census = self._owner_run_census(pid, leader_terminal=True, ops=ops, known_members=job.known_members)
-                # Update known members and check census BEFORE checking late-window cutoff so a late receipt updates custody.
-                if not census.ok:
-                    job.fault, job.keep_slot = job.fault or census.error or "stop_census_failed", True
-                    if not job.kills_issued:
-                        _kill_both()
-                    return
-                self._record_known_identities(job, census)
-                cur_dl = _check_budget("stop_census_timeout")
-                if not census.live_members:
-                    group_empty = True
-                    break
-                if first_pass and is_clean_0:
-                    job.fault, job.keep_slot, job.f13_latched = "live_member_after_clean_exit", True, True
-                    _kill_both()
-                first_pass = False
-                if cur_dl is None:
-                    return
-                if real_clock:
-                    rem = max(0.0, cur_dl - ops.monotonic())
-                    _sleep_poll(min(_RETRY_SLICE_SECONDS, rem))
+        while not job.terminal_census_verified:
+            if self._stop_budget(gen, job, ops, "stop_census_timeout") is None:
+                return
+            census = self._owner_run_census(job.pid, leader_terminal=True, ops=ops, known_members=job.known_members)
+            if census.ok and not census.live_members:
+                job.terminal_census_verified = True
+                break
+            budget = self._stop_budget(gen, job, ops, "stop_census_timeout")
+            if not census.ok:
+                job.fault, job.keep_slot = job.fault or census.error or "stop_census_failed", True
+            elif clean_exit:
+                job.fault = job.fault or "live_member_after_clean_exit"
+                job.f13_latched = job.keep_slot = True
+            if budget is None:
+                return
+            job.stop_signals_required = True
+            self._signal_owned_group(gen, job, ops)
+            if not census.ok:
+                return
+            self._record_known_identities(job, census)
+            if ops.monotonic is time.monotonic:
+                _sleep_poll(min(_RETRY_SLICE_SECONDS, max(0.0, budget - ops.monotonic())))
 
-        # 3. Consuming exact reap via waitpid(pid, WNOHANG) ONLY after terminal WNOWAIT + empty census!
-        if job.waitid_status is not None and group_empty and not job.wait_lost and not job.waitpid_attempted:
-            # Allow consuming reap within timely budget OR the single late 1.0s physical window.
-            cur_dl = _check_budget("stop_reap_timeout")
-            if cur_dl is None:
-                return
-            job.waitpid_attempted = True
-            try:
-                # Store consuming result immediately BEFORE decoding or checking clock (Section F / 2B.3).
-                job.waitpid_result = ops.waitpid(pid, os.WNOHANG)
-            except OSError:
-                job.fault, job.keep_slot = job.fault or "waitpid_failed", True
-                return
-            except BaseException:
-                job.waitpid_ambiguous = True
-                job.fault, job.keep_slot = job.fault or "waitpid_ambiguous", True
-                raise
-            self._fire_site("job_after_waitpid_store")
-            rpid, wstatus = job.waitpid_result
-            if rpid != pid or _decode_waitpid(wstatus) != job.waitid_status:
-                job.fault, job.keep_slot = job.fault or "waitpid_status_mismatch", True
-                return
-            # Exact death is physically proved! Even if clock overran timely_deadline, physical process custody is settled.
-            job.physical_process_settled = True
-            if not job.f13_latched and ops.monotonic() >= timely_deadline:
-                job.f13_latched = True
-                job.keep_slot = True
-                job.fault = job.fault or "stop_reap_timeout"
-                return
-            if not job.f13_latched:
-                job.verified_dead = True
-        else:
-            job.fault, job.keep_slot = job.fault or "unverified_process_death", True
+        if self._stop_budget(gen, job, ops, "stop_reap_timeout") is None:
+            return
+        job.waitpid_attempted = True
+        try:
+            job.waitpid_result = ops.waitpid(job.pid, os.WNOHANG)
+        except OSError:
+            job.fault, job.keep_slot = job.fault or "waitpid_failed", True
+            return
+        except BaseException:
+            job.waitpid_ambiguous = True
+            job.fault, job.keep_slot = job.fault or "waitpid_ambiguous", True
+            raise
+        self._fire_site("job_after_waitpid_store")
+        self._promote_waitpid_receipt(gen, job, ops)
 
     # ── Single strict exit-aware artifact boundary (Section I) ──────────────
 
@@ -3404,217 +3387,245 @@ class ScanContainmentManager:
 
     # ── Single settlement & commit (Section G, H, H2) ───────────────────────
 
+    @staticmethod
+    def _fault_error(reason: str, fallback: BaseException) -> BaseException:
+        try:
+            return ScanOCRContainmentUnavailableError("Scan containment fault", reason=reason)
+        except MemoryError:
+            return fallback
+
+    @staticmethod
+    def _settle_job_pins(gen: _GenerationRecord, job: _JobRecord, pins: tuple[FdSlot, ...], ops: OsOps) -> None:
+        for slot in pins:
+            for attempt in range(2):
+                try:
+                    _, close_fault = retire_fd_slot(slot, close_fn=ops.close)
+                    job.settlement_fault = job.settlement_fault or close_fault
+                    break
+                except MemoryError:
+                    job.settlement_oom = True
+                    if attempt == 1:
+                        job.settlement_fault = job.settlement_fault or "fd_close_unverified"
+                        gen.unresolved_custody = True
+            if slot.custody_fault() is not None or slot.fd >= 0:
+                gen.unresolved_custody = True
+
+    def _settle_process(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> bool:
+        if not job.spawn_attempted or job.spawn_no_child_certified:
+            return True
+        if job.pid is not None and not job.stop_finished and not job.wait_lost and not job.waitpid_ambiguous:
+            for _ in range(2):
+                try:
+                    # When unwind precedes normal stop, EOF and both signals terminate the worker.
+                    if job.waitpid_result is None and not job.terminal_census_verified:
+                        job.stop_signals_required = True
+                    self._owner_stop_and_verify(gen, job, ops)
+                    job.stop_finished = True
+                    break
+                except MemoryError:
+                    job.settlement_oom = True
+                except Exception:
+                    job.fault = job.fault or "unwind_stop_error"
+                    break
+        return job.physical_process_settled and not job.spawn_ambiguous
+
+    def _settle_scratch(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps, can_dispose: bool) -> None:
+        scratch = job.scratch
+        if scratch is None:
+            job.scratch_disposed = job.cleanup_finished = True
+            return
+        if not job.cleanup_finished:
+            if not scratch.mkdir_attempted or scratch.mkdir_certified_failed:
+                job.scratch_disposed = True
+            elif can_dispose:
+                for _ in range(2):
+                    try:
+                        ok, reason = _validate_and_cleanup_flat_scratch(
+                            gen.fd_slots.root_fd.fd, gen.root_dev, scratch, ops,
+                        )
+                        job.scratch_disposed = ok
+                        job.settlement_fault = job.settlement_fault or reason
+                        break
+                    except MemoryError:
+                        job.settlement_oom = True
+                    except Exception:
+                        job.settlement_fault = job.settlement_fault or "cleanup_exception"
+                        break
+                else:
+                    job.settlement_fault = job.settlement_fault or "cleanup_memory_error"
+            job.cleanup_finished = True
+        if scratch.mutation_unverified() or job.settlement_fault == "cleanup_memory_error":
+            job.settlement_fault = job.settlement_fault or "scratch_mutation_unverified"
+            gen.unresolved_custody = True
+        else:
+            self._settle_job_pins(gen, job, scratch.pin_slots, ops)
+
+    def _settle_quota(self, gen: _GenerationRecord, job: _JobRecord, *, no_child_or_dead: bool) -> None:
+        if not job.charge_reserved or job.charge_settled:
+            return
+        envelope = job.envelope
+        if job.quarantine_reason is not None:
+            gen.retained_job = job
+            job.charge_settled = True
+            self._project_quarantine_owner(
+                job.scratch.unit_id if job.scratch is not None else "job-quarantine",
+                job.quarantine_reason, envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes,
+                "quarantined" if no_child_or_dead else "unverified_death_quarantined",
+            )
+        else:
+            # Prepare both counter values before publishing either mutation.
+            next_bytes = self._owner_reserved_bytes - envelope.scratch_reservation_bytes
+            next_inodes = self._owner_reserved_inodes - envelope.scratch_reservation_inodes
+            self._owner_reserved_bytes = next_bytes
+            self._owner_reserved_inodes = next_inodes
+            job.charge_settled = True
+            self._publish_accounting_owner()
+
+    def _settle_permit(self, job: _JobRecord, *, no_child_or_dead: bool) -> None:
+        if not (
+            no_child_or_dead and job.sem_acquired and not job.sem_acquire_ambiguous
+            and not job.sem_release_attempted and not job.keep_slot and not job.f13_latched
+        ):
+            return
+        try:
+            self._fire_site("job_before_sem_release")
+        except MemoryError:
+            job.settlement_oom = True
+        except Exception:
+            pass  # The hook failed before invocation, so release is still due.
+        job.sem_release_attempted = True
+        try:
+            job.semaphore_ref.release()
+            job.sem_released = True
+        except Exception:
+            job.sem_release_ambiguous = True
+            job.keep_slot = True
+            job.settlement_fault = job.settlement_fault or "semaphore_release_ambiguous"
+            self._record_first_fault_owner(job.settlement_fault)
+
     def _owner_settle_job(
-        self,
-        gen: _GenerationRecord,
-        ticket: _OwnerTicket,
-        job: _JobRecord,
-        ops: OsOps,
-        *,
-        provisional_outcome: ScanJobOutcome | None,
-        provisional_error: BaseException | None,
-        latch_this_job: bool,
-        latch_reason: str | None,
-        commit_to_facade: bool,
+        self, gen: _GenerationRecord, ticket: _OwnerTicket, job: _JobRecord, ops: OsOps, *,
+        provisional_outcome: ScanJobOutcome | None, provisional_error: BaseException | None,
+        latch_this_job: bool, latch_reason: str | None, commit_to_facade: bool,
     ) -> None:
         job.phase = "FINISHING"
-        envelope = job.envelope
+        job.settlement_fault = (latch_reason or "containment_fault") if latch_this_job else None
 
-        # Always retire job IPC/spawn FDs first.
-        ipc_ok, ipc_err = job.close_ipc_fds(close_fn=ops.close)
-        if not ipc_ok:
-            latch_this_job = True
-            latch_reason = latch_reason or ipc_err or "ipc_fd_close_failed"
-
-        # If a child was spawned and stop/verify did not run yet (e.g. recoverable MemoryError), stop it now!
-        if job.pid is not None and not job.physical_process_settled and not job.verified_dead and not job.wait_lost and not job.waitpid_ambiguous:
-            try:
-                job.fault = job.fault or latch_reason or "owner_unwind_stop"
-                self._owner_stop_and_verify(gen, job, ops)
-            except Exception as exc:
-                job.fault = job.fault or f"unwind_stop_error:{type(exc).__name__}"
-                job.keep_slot = True
-                latch_this_job = True
-                latch_reason = latch_reason or job.fault
-
-        # Determine whether physical process custody is settled (no live/unknown child!).
-        no_child_or_dead = (
-            (not job.spawn_attempted)
-            or job.spawn_no_child_certified
-            or job.verified_dead
-            or job.physical_process_settled
-        ) and not job.spawn_ambiguous
-
-        # Decide scratch disposal vs quarantine (Section G).
-        can_dispose_scratch = (
-            no_child_or_dead
-            and not job.f13_latched
-            and not latch_this_job
-            and job.fault is None
-            and not job.has_ambiguous_or_bad_fd()
-        )
-        # Note: ENOSPC/EDQUOT partial staging or clean OOM with verified prefix can dispose scratch!
-        release_charge = False
+        # Capture an already ambiguous acquisition before stop can report its consequences.
+        fd_fault = gen.fd_slots.custody_fault()
+        for pin in job.ipc_slots:
+            fd_fault = fd_fault or pin.custody_fault()
         if job.scratch is not None:
-            if not job.scratch.mkdir_attempted or job.scratch.mkdir_certified_failed:
-                job.scratch.close_handles(close_fn=ops.close)
-                job.scratch_disposed = True
-                release_charge = True
-            elif can_dispose_scratch and gen.fd_slots.root_fd.fd >= 0 and gen.root_dev is not None:
-                try:
-                    self._fire_site("job_before_scratch_cleanup")
-                    ok_clean, clean_reason = _validate_and_cleanup_flat_scratch(
-                        gen.fd_slots.root_fd.fd, gen.root_dev, job.scratch, ops,
-                    )
-                except MemoryError:
-                    job.scratch.close_handles(close_fn=ops.close)
-                    ok_clean, clean_reason = False, "cleanup_memory_error"
-                except Exception as exc:
-                    job.scratch.close_handles(close_fn=ops.close)
-                    ok_clean, clean_reason = False, f"cleanup_exception:{type(exc).__name__}"
-                if ok_clean:
-                    job.scratch_disposed = True
-                    release_charge = True
-                else:
-                    latch_this_job = True
-                    latch_reason = latch_reason or clean_reason or "cleanup_failed"
-                    provisional_outcome = None
-                    provisional_error = ScanOCRContainmentUnavailableError("Scratch cleanup failed", reason=latch_reason)
-                    job.quarantined = True
-            else:
-                job.scratch.close_handles(close_fn=ops.close)
-                job.quarantined = True
-                latch_this_job = True
-                latch_reason = latch_reason or job.fault or "scratch_quarantined"
-                if provisional_error is None or provisional_outcome is not None:
-                    provisional_outcome = None
-                    provisional_error = ScanOCRContainmentUnavailableError("Scan containment fault", reason=latch_reason)
-        else:
-            release_charge = True
+            for pin in job.scratch.pin_slots:
+                fd_fault = fd_fault or pin.custody_fault()
+        job.settlement_fault = job.settlement_fault or job.fault or fd_fault
 
-        # Check FD ambiguity / bad FD violations.
-        if job.has_ambiguous_or_bad_fd():
-            latch_this_job = True
-            latch_reason = latch_reason or "fd_custody_fault"
-            gen.unresolved_custody = True
-            provisional_outcome = None
-            provisional_error = ScanOCRContainmentUnavailableError("FD custody violation", reason=latch_reason)
-
+        # Finish the work from receipts even when its provisional result has already failed.
+        self._settle_job_pins(gen, job, job.ipc_slots, ops)
+        no_child_or_dead = self._settle_process(gen, job, ops)
+        fd_fault = fd_fault or gen.fd_slots.custody_fault()
+        job.settlement_fault = job.settlement_fault or job.fault or fd_fault
         if not no_child_or_dead:
             gen.unresolved_custody = True
             job.keep_slot = True
-            latch_this_job = True
-            latch_reason = latch_reason or job.fault or "unverified_process_death"
-            provisional_outcome = None
-            provisional_error = ScanOCRContainmentUnavailableError("Unverified child process death", reason=latch_reason)
+            job.settlement_fault = job.settlement_fault or "unverified_process_death"
 
-        # Settle quota accounting (Section G).
-        if job.charge_reserved and not job.charge_settled:
-            if release_charge:
-                self._owner_reserved_bytes -= envelope.scratch_reservation_bytes
-                self._owner_reserved_inodes -= envelope.scratch_reservation_inodes
-                job.charge_settled = True
-                self._publish_accounting_owner()
-            else:
-                job.charge_settled = True
-                q_rec = QuarantineRecord(
-                    job.scratch.unit_id if job.scratch is not None else "job-quarantine",
-                    latch_reason or job.fault or "quarantined",
-                    envelope.scratch_reservation_bytes,
-                    envelope.scratch_reservation_inodes,
-                    "unverified_death_quarantined" if not no_child_or_dead else "quarantined",
-                )
-                self._record_first_fault_owner(latch_reason or job.fault or "quarantined", quarantine_record=q_rec)
-                latch_this_job = False  # already recorded with quarantine record
-
-        if latch_this_job:
-            self._record_first_fault_owner(latch_reason or job.fault or "containment_fault")
-
-        # Release shared SEC15B slot ONLY when exact no-child/death proved, no keep_slot, and permit cleanly acquired (Section B/G).
-        can_release_slot = (
-            no_child_or_dead
-            and job.sem_acquired
-            and not job.sem_acquire_ambiguous
-            and not job.sem_released
-            and not job.sem_release_ambiguous
-            and not job.keep_slot
-            and not job.f13_latched
+        try:
+            if job.scratch is not None and no_child_or_dead and job.settlement_fault is None:
+                self._fire_site("job_before_scratch_cleanup")
+        except MemoryError:
+            job.settlement_oom = True
+        except Exception:
+            job.settlement_fault = job.settlement_fault or "cleanup_exception"
+        self._settle_scratch(
+            gen, job, ops, no_child_or_dead and not job.f13_latched
+            and job.settlement_fault is None and fd_fault is None,
         )
-        if can_release_slot:
-            try:
-                self._fire_site("job_before_sem_release")
-            except Exception:
-                # Provable pre-call failure leaves sem_release_attempted=False -> retry once immediately!
-                pass
-            if not job.sem_release_attempted:
-                job.sem_release_attempted = True
-                try:
-                    job.semaphore_ref.release()
-                    job.sem_released = True
-                except BaseException:
-                    job.sem_release_ambiguous = True
-                    job.keep_slot = True
-                    self._record_first_fault_owner("semaphore_release_ambiguous")
-                    provisional_outcome = None
-                    provisional_error = ScanOCRContainmentUnavailableError(
-                        "Shared permit release ambiguous", reason="semaphore_release_ambiguous",
-                    )
+        fd_fault = fd_fault or gen.fd_slots.custody_fault()
+        if fd_fault is not None:
+            gen.unresolved_custody = True
+            job.settlement_fault = job.settlement_fault or fd_fault
+        if not job.scratch_disposed or gen.unresolved_custody:
+            job.settlement_fault = job.settlement_fault or "scratch_quarantined"
+            job.quarantine_reason = job.settlement_fault
 
-        # Final terminal commit checkpoint (Section E & H): refuse candidate acceptance on fault, stop, or deadline!
+        if job.settlement_fault is not None:
+            self._record_first_fault_owner(job.settlement_fault)
+        # The permit follows process proof independently of scratch diagnostics.
+        self._settle_permit(job, no_child_or_dead=no_child_or_dead)
+        if gen.unresolved_custody or job.keep_slot:
+            gen.retained_job = job
+        for _ in range(2):
+            try:
+                self._settle_quota(gen, job, no_child_or_dead=no_child_or_dead)
+                break
+            except MemoryError:
+                job.settlement_oom = True
+        else:
+            self._mark_accounting_stale()
+            if not job.charge_settled:
+                job.quarantine_reason = job.quarantine_reason or "quota_settlement_memory_error"
+                gen.retained_job = job
+                gen.unresolved_custody = True
+                self._record_first_fault_owner(job.quarantine_reason)
+
+        error = provisional_error
+        if fd_fault == "fd_acquire_ambiguous" or job.settlement_fault == "fd_acquire_ambiguous":
+            error = job.prebuilt_fd_ambiguous
+        elif job.settlement_fault is not None:
+            error = self._fault_error(job.settlement_fault, job.prebuilt_unavailable)
+        elif job.settlement_oom:
+            error = job.prebuilt_oom
         try:
             self._fire_site("job_before_terminal_commit")
         except MemoryError:
-            provisional_outcome = None
-            provisional_error = job.prebuilt_oom
+            error = error or job.prebuilt_oom
         except Exception:
-            provisional_outcome = None
-            provisional_error = job.prebuilt_unavailable
+            error = error or job.prebuilt_unavailable
 
-        if provisional_outcome is not None and provisional_error is None:
-            allowed, blk_reason, _ = self._checkpoint_decision(gen, job, job.deadline, ops)
-            if not allowed:
-                provisional_outcome = None
-                provisional_error = self._error_for_block(blk_reason)
+        self._commit_settled_job(gen, ticket, job, ops, provisional_outcome, error, commit_to_facade)
 
-        if gen.unresolved_custody:
-            gen.retained_jobs.append(job)
-
-        # Store final job disposition into job slots (before publishing done).
-        job.phase = "COMMITTED"
-        if provisional_error is not None:
-            job.outcome = None
-            job.error = provisional_error
-        else:
-            job.outcome = provisional_outcome
-            job.error = None
-
-        if not commit_to_facade:
-            job.done = True
-            return
-
-        # H L135 & Pass-4 MINOR 3: if shutdown or sticky first_fault is already ordered at job settlement,
-        # attempt retirement BEFORE publishing job.done, committing expected_exit + Closed + job.done atomically!
-        should_retire_now = False
-        self._lock.acquire()
+    def _commit_settled_job(
+        self, gen: _GenerationRecord, ticket: _OwnerTicket, job: _JobRecord, ops: OsOps,
+        outcome: ScanJobOutcome | None, error: BaseException | None, commit_to_facade: bool,
+    ) -> None:
         try:
-            if (
-                self._first_fault is not None
-                or gen.phase == "CLOSING"
-                or self._has_shutdown_or_revocation_locked(gen)
-            ):
-                if gen.phase == "OPEN":
-                    gen.phase = "CLOSING"
-                should_retire_now = True
+            now = self._acquire_with_clock(ops)
+        except MemoryError:
+            error = error or job.prebuilt_oom
+            now = None
+            self._lock.acquire()
+        try:
+            reason = None
+            if now is not None:
+                reason = self._job_block_reason_locked(gen, job, job.deadline if job.admission_ts is not None else None, now)
+            retire = commit_to_facade and (
+                self._first_fault is not None or gen.phase != "OPEN" or gen.shutdown_intent
+                or gen.revocation_tracker.observed_set
+                or (now is None and gen.grant is not None and gen.grant.revoked)
+            )
+            if error is None:
+                if reason == "cancelled":
+                    error = job.prebuilt_cancelled
+                elif reason == "timeout":
+                    error = job.prebuilt_timeout
+                elif reason is not None or retire or outcome is None:
+                    error = job.prebuilt_unavailable
+            job.phase = "COMMITTED"
+            job.error = error
+            job.outcome = outcome if error is None else None
+            if retire:
+                gen.phase = "CLOSING"
             else:
-                gen.active_job = None
                 job.done = True
-                if self._request_slot is job:
-                    self._request_slot = None
+                if commit_to_facade:
+                    gen.active_job = None
+                    if self._request_slot is job:
+                        self._request_slot = None
                 self._notify_locked()
         finally:
             self._lock.release()
-
-        if should_retire_now:
+        if retire:
             self._owner_retire_generation(gen, ticket, pending_job=job)
 
     # ── Single-claimant physical retirement & unresolved-custody park (H2) ──
@@ -3636,82 +3647,37 @@ class ScanContainmentManager:
             if self._request_slot is not None and self._request_slot is not pending_job and self._request_slot.phase == "QUEUED":
                 qjob = self._request_slot
                 qjob.phase = "COMMITTED"
-                qjob.error = (
-                    ScanOCRContainmentUnavailableError("Containment latched", reason=self._first_fault)
-                    if self._first_fault is not None
-                    else qjob.prebuilt_shutdown
-                )
+                qjob.error = qjob.prebuilt_unavailable if self._first_fault is not None else qjob.prebuilt_shutdown
                 qjob.done = True
                 self._request_slot = None
                 self._notify_locked()
         finally:
             self._lock.release()
 
-        # If unresolved custody exists, never release flock or claim Closed; publish pending completions and park!
-        if gen.unresolved_custody:
-            self._commit_unresolved_closing_and_park(gen, ticket, pending_job=pending_job, startup_error=startup_error)
-            return
-
-        # Attempt bounded single-claimant physical FD retirement (retryable on provable pre-call error!).
-        retired_ok = False
-        for attempt in range(3):
-            gen.retirement_claiming = True
-            pre_call_failed = False
-            try:
-                ok_tr, err_tr = gen.fd_slots.close_transients(close_fn=ops.close)
-                if not ok_tr:
-                    self._handle_retire_fd_error(gen, err_tr)
-
-                ok_r, err_r = retire_fd_slot(
-                    gen.fd_slots.root_fd,
-                    close_fn=ops.close,
-                    pre_close_hook=lambda _s: self._fire_site("retire_before_root_close"),
-                )
-                if not ok_r:
-                    self._handle_retire_fd_error(gen, err_r)
-
-                ok_p, err_p = retire_fd_slot(
-                    gen.fd_slots.proc_fd,
-                    close_fn=ops.close,
-                    pre_close_hook=lambda _s: self._fire_site("retire_before_proc_close"),
-                )
-                if not ok_p:
-                    self._handle_retire_fd_error(gen, err_p)
-
-                # Close lock_fd LAST (H2: transient/root/proc pins closed before lock FD).
-                ok_l, err_l = retire_fd_slot(
-                    gen.fd_slots.lock_fd,
-                    close_fn=ops.close,
-                    pre_close_hook=lambda _s: self._fire_site("retire_before_lock_close"),
-                )
-                if not ok_l:
-                    self._handle_retire_fd_error(gen, err_l)
-            except Exception as exc:
-                # Provable pre-call failure leaves uninvoked slots eligible for retry; ambiguous close marks slot.ambiguous!
-                if self._any_gen_fd_ambiguous_or_ebadf(gen):
-                    gen.unresolved_custody = True
-                    self._record_first_fault_owner(f"retire_ambiguous:{type(exc).__name__}")
-                    gen.retirement_claiming = False
-                    break
-                pre_call_failed = True
-                gen.retirement_claiming = False
-                if attempt < 2:
-                    _sleep_poll(_RETRY_SLICE_SECONDS)
-                    continue
-                gen.unresolved_custody = True
-                self._record_first_fault_owner(f"retire_pre_call_failed:{type(exc).__name__}")
-                break
-
-            gen.retirement_claiming = False
-            if self._any_gen_fd_ambiguous_or_ebadf(gen) or self._any_gen_fd_still_open(gen):
-                gen.unresolved_custody = True
-                break
-            if not pre_call_failed:
-                retired_ok = True
-                break
-
-        if not retired_ok or gen.unresolved_custody:
+        fd_fault = gen.fd_slots.custody_fault()
+        if fd_fault is not None:
             gen.unresolved_custody = True
+            self._record_first_fault_owner(fd_fault)
+            if startup_error is not None and fd_fault == "fd_acquire_ambiguous":
+                startup_error = gen.startup_req.prebuilt_fd_ambiguous
+
+        if not gen.unresolved_custody:
+            gen.retirement_claiming = True
+            for attempt in range(3):
+                try:
+                    self._retire_generation_pins(gen, ops)
+                    break
+                except Exception:
+                    # Retired slots carry their original receipts. Retry only untouched closes.
+                    fault = gen.fd_slots.custody_fault()
+                    if fault is not None or attempt == 2:
+                        gen.unresolved_custody = True
+                        self._record_first_fault_owner(fault or "retire_pre_call_failed")
+                        break
+                    _sleep_poll(_RETRY_SLICE_SECONDS)
+            gen.retirement_claiming = False
+
+        if gen.unresolved_custody:
             self._commit_unresolved_closing_and_park(gen, ticket, pending_job=pending_job, startup_error=startup_error)
             return
 
@@ -3738,27 +3704,27 @@ class ScanContainmentManager:
         # Test seam (A07): injecting an exception right after Closed publication must NEVER mark owner_dead!
         self._fire_site("retire_after_closed_commit")
 
-    def _handle_retire_fd_error(self, gen: _GenerationRecord, err: str | None) -> None:
-        reason = err or "fd_close_failed"
-        self._record_first_fault_owner(reason)
-        if reason in ("fd_close_ebadf", "fd_close_ambiguous"):
-            gen.unresolved_custody = True
-
-    @staticmethod
-    def _any_gen_fd_ambiguous_or_ebadf(gen: _GenerationRecord) -> bool:
-        s = gen.fd_slots
-        for slot in (s.trav_a, s.trav_b, s.text_fd, s.root_fd, s.proc_fd, s.lock_fd):
-            if slot.ambiguous or slot.bad_fd_violation:
-                return True
-        return False
-
-    @staticmethod
-    def _any_gen_fd_still_open(gen: _GenerationRecord) -> bool:
-        s = gen.fd_slots
-        for slot in (s.trav_a, s.trav_b, s.text_fd, s.root_fd, s.proc_fd, s.lock_fd):
-            if slot.fd >= 0:
-                return True
-        return False
+    def _retire_generation_pins(self, gen: _GenerationRecord, ops: OsOps) -> None:
+        slots = gen.fd_slots
+        for slot, site in (
+            (slots.trav_a, None), (slots.trav_b, None), (slots.text_fd, None), (slots.proc_read_fd, None),
+            (slots.root_fd, "retire_before_root_close"), (slots.proc_fd, "retire_before_proc_close"),
+            (slots.lock_fd, "retire_before_lock_close"),
+        ):
+            if slot is slots.lock_fd and (
+                gen.unresolved_custody
+                or any(pin.fd >= 0 or pin.custody_fault() is not None for pin in slots.preceding_pins)
+            ):
+                gen.unresolved_custody = True
+                return
+            if site is not None and slot.fd >= 0:
+                self._fire_site(site)
+            _, reason = retire_fd_slot(slot, close_fn=ops.close)
+            if reason is not None:
+                self._record_first_fault_owner(reason)
+            if slot.custody_fault() is not None:
+                gen.unresolved_custody = True
+                return
 
     def _commit_unresolved_closing_and_park(
         self,

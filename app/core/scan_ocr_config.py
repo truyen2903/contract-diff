@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 import ctypes
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import errno
 import inspect
 import json
@@ -202,33 +202,68 @@ class FdSlot:
     """Preallocated one-shot FD custody slot with Linux close-errno and ambiguity receipts (zero __del__)."""
 
     fd: int = -1
+    acquire_pending: bool = False
     close_invoked: bool = False
     retired: bool = False
     close_errno: int | None = None
     bad_fd_violation: bool = False
     ambiguous: bool = False
 
+    def custody_fault(self) -> str | None:
+        if self.acquire_pending and self.fd < 0:
+            return "fd_acquire_ambiguous"
+        if self.bad_fd_violation:
+            return "fd_close_ebadf"
+        if self.ambiguous or (self.close_invoked and not self.retired):
+            return "fd_close_ambiguous"
+        return None
+
+    def late_close_fault(self) -> str | None:
+        if self.close_errno is None or self.close_errno in (0, errno.EINTR):
+            return None
+        try:
+            return f"fd_close_error:{self.close_errno}"
+        except MemoryError:
+            return "fd_close_failed"
+
     def reset_for_reuse(self) -> None:
-        if self.fd >= 0 or self.ambiguous or self.bad_fd_violation:
+        if self.fd >= 0 or self.custody_fault() is not None:
             raise RuntimeError("Cannot reuse FD slot with live or faulted custody")
         self.fd = -1
+        self.acquire_pending = False
         self.close_invoked = False
         self.retired = False
         self.close_errno = None
 
     def transfer_to(self, dest: "FdSlot") -> None:
-        if dest.fd >= 0 or dest.ambiguous or dest.bad_fd_violation:
+        if dest.fd >= 0 or dest.custody_fault() is not None:
             raise RuntimeError("Destination FD slot is occupied or faulted")
         dest.fd = self.fd
+        dest.acquire_pending = False
         dest.close_invoked = False
         dest.retired = False
         dest.close_errno = None
         dest.bad_fd_violation = False
         dest.ambiguous = False
         self.fd = -1
+        self.acquire_pending = False
         self.close_invoked = False
         self.retired = False
         self.close_errno = None
+
+
+def open_fd_into_slot(
+    slot: FdSlot, path: str, flags: int, mode: int = 0o777, *, dir_fd: int | None = None,
+) -> None:
+    slot.reset_for_reuse()
+    slot.acquire_pending = True
+    try:
+        slot.fd = os.open(path, flags, mode, dir_fd=dir_fd)
+    except OSError:
+        # A qualified open error returns no descriptor.
+        slot.acquire_pending = False
+        raise
+    slot.acquire_pending = False
 
 
 def retire_fd_slot(
@@ -245,17 +280,16 @@ def retire_fd_slot(
     - Observed EBADF records ownership violation, retires the numeric slot, and returns fault.
     - Non-OSError exception after close invocation marks slot ambiguous and forbids numeric reuse.
     """
+    fault = slot.custody_fault()
+    if fault is not None:
+        return False, fault
     if slot.fd < 0:
-        if slot.ambiguous:
-            return False, "fd_close_ambiguous"
-        if slot.bad_fd_violation:
-            return False, "fd_close_ebadf"
-        if slot.close_errno is not None and slot.close_errno not in (0, errno.EINTR):
-            return False, f"fd_close_error:{slot.close_errno}"
-        return True, None
+        fault = slot.late_close_fault()
+        return fault is None, fault
     if pre_close_hook is not None:
         pre_close_hook(slot)
     fd = slot.fd
+    slot.acquire_pending = False
     slot.close_invoked = True
     try:
         close_fn(fd)
@@ -273,7 +307,11 @@ def retire_fd_slot(
             return False, "fd_close_ebadf"
         slot.close_errno = err if err is not None else -1
         slot.retired = True
-        return False, f"fd_close_error:{slot.close_errno}"
+        return False, slot.late_close_fault()
+    except Exception:
+        slot.fd = -1
+        slot.ambiguous = True
+        return False, "fd_close_ambiguous"
     except BaseException:
         slot.fd = -1
         slot.ambiguous = True
@@ -295,10 +333,24 @@ class QualificationFdSlots:
     proc_fd: FdSlot
     root_fd: FdSlot
     lock_fd: FdSlot
+    proc_read_fd: FdSlot
+    preceding_pins: tuple[FdSlot, ...] = field(init=False)
+    all_pins: tuple[FdSlot, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.preceding_pins = self.trav_a, self.trav_b, self.text_fd, self.proc_read_fd, self.root_fd, self.proc_fd
+        self.all_pins = (*self.preceding_pins, self.lock_fd)
+
+    def custody_fault(self) -> str | None:
+        for slot in self.all_pins:
+            reason = slot.custody_fault()
+            if reason is not None:
+                return reason
+        return None
 
     @classmethod
     def create(cls) -> "QualificationFdSlots":
-        return cls(FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot())
+        return cls(FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot())
 
     def close_transients(
         self,
@@ -307,7 +359,10 @@ class QualificationFdSlots:
         pre_close_hook: Callable[[str, FdSlot], None] | None = None,
     ) -> tuple[bool, str | None]:
         first_err: str | None = None
-        for name, slot in (("trav_a", self.trav_a), ("trav_b", self.trav_b), ("text_fd", self.text_fd)):
+        for name, slot in (
+            ("trav_a", self.trav_a), ("trav_b", self.trav_b), ("text_fd", self.text_fd),
+            ("proc_read_fd", self.proc_read_fd),
+        ):
             hook = (lambda s, n=name: pre_close_hook(n, s)) if pre_close_hook is not None else None
             ok, err = retire_fd_slot(slot, close_fn=close_fn, pre_close_hook=hook)
             if not ok and first_err is None:
@@ -620,11 +675,7 @@ def _read_text_fd(
     if nofollow:
         flags |= getattr(os, "O_NOFOLLOW", 0)
     target = FdSlot() if slot is None else slot
-    target.reset_for_reuse()
-    if dir_fd is not None:
-        target.fd = os.open(path, flags, dir_fd=dir_fd)
-    else:
-        target.fd = os.open(path, flags)
+    open_fd_into_slot(target, path, flags, dir_fd=dir_fd)
     try:
         chunks = bytearray()
         while True:
@@ -635,7 +686,7 @@ def _read_text_fd(
         return chunks.decode("utf-8", errors="replace")
     finally:
         ok_close, close_err = retire_fd_slot(target, close_fn=close_fn)
-        if not ok_close and close_err is not None:
+        if not ok_close and close_err is not None and sys.exc_info()[0] is None:
             raise ScanOCRContainmentUnavailableError("Transient FD close failed", reason=close_err)
 
 
@@ -705,9 +756,8 @@ def _verify_procfs_fd_and_mount(
     if self_link != str(my_pid):
         raise ScanOCRContainmentUnavailableError("Procfs PID namespace mismatch", reason="procfs_pid_namespace_mismatch")
     stat_slot = FdSlot() if text_slot is None else text_slot
-    stat_slot.reset_for_reuse()
     try:
-        stat_slot.fd = os.open(f"{my_pid}/stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
+        open_fd_into_slot(stat_slot, f"{my_pid}/stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
         if os.fstat(stat_slot.fd).st_dev != pst.st_dev:
             raise ScanOCRContainmentUnavailableError("Procfs stat device mismatch", reason="procfs_mount_id_mismatch")
         raw_stat = os.read(stat_slot.fd, 4096).decode("ascii", errors="replace").strip()
@@ -717,7 +767,7 @@ def _verify_procfs_fd_and_mount(
         raise ScanOCRContainmentUnavailableError("Procfs stat unreadable", reason="procfs_stat_unreadable") from exc
     finally:
         ok_close, close_err = retire_fd_slot(stat_slot, close_fn=close_fn)
-        if not ok_close and close_err is not None:
+        if not ok_close and close_err is not None and sys.exc_info()[0] is None:
             raise ScanOCRContainmentUnavailableError("Procfs stat FD close failed", reason=close_err)
     rparen = raw_stat.rfind(")")
     if not raw_stat.startswith(f"{my_pid} (") or rparen < 0:
@@ -738,11 +788,10 @@ def open_verified_procfs(
     """Open and pin /proc without symlinks into owner slot and verify effective full procfs mount."""
     local_slots = slots is None
     use_slots = QualificationFdSlots.create() if slots is None else slots
-    use_slots.proc_fd.reset_for_reuse()
     if fault_hook is not None:
         fault_hook("startup_before_proc_open")
     try:
-        use_slots.proc_fd.fd = os.open("/proc", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        open_fd_into_slot(use_slots.proc_fd, "/proc", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     except OSError as exc:
         raise ScanOCRContainmentUnavailableError("Unable to open /proc", reason="procfs_open_failed") from exc
     if fault_hook is not None:
@@ -928,7 +977,7 @@ def open_verified_tmp_root(
     try:
         if fault_hook is not None:
             fault_hook("startup_before_root_open")
-        cur_slot.fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        open_fd_into_slot(cur_slot, "/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         if fault_hook is not None:
             fault_hook("startup_after_root_open")
         st = os.fstat(cur_slot.fd)
@@ -938,8 +987,7 @@ def open_verified_tmp_root(
             raise ScanOCRContainmentUnavailableError("Untrusted scratch ancestor", reason="untrusted_ancestor")
 
         for idx, comp in enumerate(parts):
-            nxt_slot.reset_for_reuse()
-            nxt_slot.fd = os.open(comp, flags, dir_fd=cur_slot.fd)
+            open_fd_into_slot(nxt_slot, comp, flags, dir_fd=cur_slot.fd)
             ok_close, close_err = retire_fd_slot(cur_slot, close_fn=close_fn)
             if not ok_close:
                 raise ScanOCRContainmentUnavailableError("Traversal FD close failed", reason=close_err)

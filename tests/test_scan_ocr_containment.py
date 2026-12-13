@@ -5512,3 +5512,453 @@ def test_a13_gate_l_pre_boot_api_sigkill_and_testclient_compat(tmp_path):
         assert r_h.status_code == 200
         r_s = client.post("/api/v1/ocr/sessions")
         assert r_s.status_code == 404 and r_s.json()["error_code"] == "OCR_DISABLED"
+
+
+@pytest.fixture
+def settlement_worker(tmp_path):
+    entry = tmp_path / "settlement_worker.py"
+    entry.write_text(
+        "import os, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "assert os.read(4, 1) == b'R'; os.close(4)\n"
+        "os.chdir(sys.argv[2])\n"
+        "open('result.json', 'w').write('{\"page_count\": 1}')\n"
+        "open('status.json', 'w').write('{\"ok\": true}')\n",
+        encoding="utf-8",
+    )
+    return str(entry)
+
+
+def _assert_settlement_flock(root, *, held):
+    fd = os.open(root / ".scan_ocr_root.lock", os.O_RDWR | os.O_CLOEXEC)
+    try:
+        if held:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finally:
+        os.close(fd)
+
+
+@pytest.mark.parametrize("effect", ["pipe", "dup", "manifest", "startup", "proc_stat"])
+def test_r3_f1_lost_fd_return(tmpfs_root, monkeypatch, settlement_worker, effect):
+    real_open, real_pipe, real_fcntl = os.open, os.pipe2, fcntl.fcntl
+    missing = []
+    manager = _new_mgr(environ=_make_env(tmpfs_root))
+    if effect != "startup":
+        manager._startup_for_test(run_probe=False)
+
+    def capture(*fds):
+        missing.extend(fds)
+        raise MemoryError("FD syscall completed before its return was lost")
+
+    def wrapped_open(path, flags, *args, **kwargs):
+        fd = real_open(path, flags, *args, **kwargs)
+        if not missing and kwargs.get("dir_fd") is not None and (
+            (effect == "manifest" and path == "manifest.json" and not flags & os.O_CREAT)
+            or (effect == "proc_stat" and path == f"{os.getpid()}/stat")
+        ):
+            capture(fd)
+        if not missing and effect == "startup" and path == "/proc":
+            capture(fd)
+        return fd
+
+    def wrapped_pipe(flags):
+        fds = real_pipe(flags)
+        if effect == "pipe" and not missing:
+            capture(*fds)
+        return fds
+
+    def wrapped_fcntl(fd, command, *args):
+        result = real_fcntl(fd, command, *args)
+        if effect == "dup" and command == fcntl.F_DUPFD_CLOEXEC and not missing:
+            capture(result)
+        return result
+
+    monkeypatch.setattr(os, "open", wrapped_open)
+    monkeypatch.setattr(os, "pipe2", wrapped_pipe)
+    monkeypatch.setattr(fcntl, "fcntl", wrapped_fcntl)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            if effect == "startup":
+                manager._startup_for_test(run_probe=False)
+            else:
+                manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+        assert missing
+        for fd in missing:
+            os.fstat(fd)
+        assert failed.value.reason == "fd_acquire_ambiguous"
+        assert manager.latch_reason == "fd_acquire_ambiguous"
+        assert manager.shutdown(timeout_s=0) is False
+        assert manager.host_diagnostics["owner_dead"] is False
+        if effect != "startup":
+            expected_charge = 0 if effect == "proc_stat" else SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+            assert manager.quarantined_bytes == expected_charge
+            _assert_settlement_flock(tmpfs_root, held=True)
+        _assert_all_shared_slots_free()
+    finally:
+        for fd in missing:
+            os.close(fd)
+
+
+@pytest.mark.parametrize("intent", ["old_gap", "shutdown", "token", "expiry", "contended_expiry"])
+def test_r3_f2_candidate_terminal_order(tmpfs_root, monkeypatch, settlement_worker, intent):
+    from app.core import scan_ocr_worker as sow
+
+    token = ScanCancelToken()
+    entry = threading.Event()
+    resume = threading.Event()
+    contended = threading.Event()
+    offset = 0.0
+    manager = None
+    original = sow.ScanContainmentManager._checkpoint_decision
+
+    def barrier():
+        entry.set()
+        assert resume.wait(5)
+
+    def checkpoint(self, gen, job, deadline, ops):
+        decision = original(self, gen, job, deadline, ops)
+        if intent == "old_gap" and job.phase == "FINISHING":
+            # Reproduce shutdown after the old acceptance had dropped M.
+            assert manager.shutdown(timeout_s=0) is False
+            _assert_settlement_flock(tmpfs_root, held=True)
+            entry.set()
+        return decision
+
+    def hook(site):
+        if intent != "old_gap" and site == "job_before_terminal_commit":
+            barrier()
+
+    monkeypatch.setattr(sow.ScanContainmentManager, "_checkpoint_decision", checkpoint)
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(
+        fault_hook=hook, monotonic=lambda: time.monotonic() + offset,
+    ))
+    manager._startup_for_test(run_probe=False)
+    manager_lock = manager.raw._lock
+
+    class ObserveContention:
+        def acquire(self, blocking=True):
+            acquired = manager_lock.acquire(blocking)
+            if not blocking and not acquired:
+                contended.set()
+            return acquired
+
+        def release(self):
+            manager_lock.release()
+
+    if intent == "contended_expiry":
+        manager.raw._lock = ObserveContention()
+    future = submit_off_main(manager.raw._run_job_for_test, "intake_count", {},
+                             worker_entry=settlement_worker, cancel_token=token, timeout_s=10)
+    try:
+        if intent != "old_gap":
+            assert entry.wait(5)
+            if intent == "shutdown":
+                assert manager.shutdown(timeout_s=0) is False
+                _assert_settlement_flock(tmpfs_root, held=True)
+            elif intent == "token":
+                token.cancel()
+            elif intent == "expiry":
+                offset = 11
+            else:
+                with manager_lock:
+                    resume.set()
+                    assert contended.wait(5)
+                    offset = 11
+        resume.set()
+        if intent in ("shutdown", "token") or entry.is_set() and intent == "old_gap":
+            with pytest.raises(ScanOCRCancelledError):
+                future.result(timeout=5)
+        elif intent in ("expiry", "contended_expiry"):
+            with pytest.raises(worker.WorkerTimeoutError):
+                future.result(timeout=5)
+        else:
+            result = future.result(timeout=5)
+            assert not entry.is_set(), "shutdown crossed a separate FINISHING checkpoint"
+            assert result.payload == {"page_count": 1}
+        _assert_all_shared_slots_free()
+    finally:
+        resume.set()
+        assert manager.shutdown()
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+def test_r3_f3_waitpid_receipt_survives_oom(tmpfs_root, settlement_worker, repeat):
+    receipts = []
+    after = []
+
+    def waitpid(pid, flags):
+        receipt = os.waitpid(pid, flags)
+        receipts.append(receipt)
+        return receipt
+
+    def waitid(*args):
+        assert not receipts, "waitid replayed after consuming the child"
+        return os.waitid(*args)
+
+    def hook(site):
+        if site == "job_after_waitpid_store":
+            after.append(site)
+            if repeat or len(after) == 1:
+                raise MemoryError("after exact receipt")
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(waitpid=waitpid, waitid=waitid, fault_hook=hook))
+    manager._startup_for_test(run_probe=False)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+        assert len(receipts) == len(after) == 1
+        pid, status = receipts[0]
+        assert pid > 0 and status == 0 and not Path(f"/proc/{pid}").exists()
+        assert failed.value.reason == "parent_memory_error"
+        assert manager.is_open and manager.reserved_bytes == 0
+        _assert_all_shared_slots_free()
+    finally:
+        assert manager.shutdown(timeout_s=0.25)
+
+
+def test_r3_f4_expiry_precedes_late_shutdown(tmpfs_root, settlement_worker):
+    entered, release = threading.Event(), threading.Event()
+    spawned = []
+    clock = _FakeClock()
+
+    def spawn(*args, **kwargs):
+        pid = os.posix_spawn(*args, **kwargs)
+        spawned.append(pid)
+        entered.set()
+        assert release.wait(5)
+        return pid
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(
+        posix_spawn=spawn, monotonic=clock.monotonic,
+    ))
+    manager._startup_for_test(run_probe=False)
+    future = submit_off_main(manager.raw._run_job_for_test, "intake_count", {},
+                             worker_entry=settlement_worker, timeout_s=0.2)
+    try:
+        assert entered.wait(5)
+        clock.advance(0.2 + STOP_VERIFY_TIMEOUT_SECONDS + 0.101)
+        assert manager.shutdown(timeout_s=0) is False
+        _assert_settlement_flock(tmpfs_root, held=True)
+    finally:
+        release.set()
+    with pytest.raises(ScanOCRContainmentUnavailableError):
+        future.result(timeout=5)
+    assert manager.shutdown()
+    assert manager.latch_reason.startswith("stop_")
+    assert manager.quarantined_bytes == SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+    assert not Path(f"/proc/{spawned[0]}").exists()
+    assert worker.worker_slots.acquire(blocking=False)
+    assert not worker.worker_slots.acquire(blocking=False)
+
+
+def test_r3_f5_live_native_after_clean_exit(tmpfs_root, tmp_path):
+    entry = tmp_path / "live_native.py"
+    native_path = tmp_path / "native"
+    entry.write_text(
+        "import os, subprocess, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "assert os.read(4, 1) == b'R'; os.close(4)\n"
+        "child = subprocess.Popen(['/bin/sleep', '30'])\n"
+        f"open({str(native_path)!r}, 'w').write(str(child.pid))\n"
+        "os.chdir(sys.argv[2])\n"
+        "open('result.json', 'w').write('{\"page_count\": 1}')\n"
+        "open('status.json', 'w').write('{\"ok\": true}')\n",
+        encoding="utf-8",
+    )
+    leaders = []
+    ready = False
+
+    def spawn(*args, **kwargs):
+        pid = os.posix_spawn(*args, **kwargs)
+        leaders.append(pid)
+        return pid
+
+    def hook(site):
+        nonlocal ready
+        if site == "job_after_ready_write":
+            ready = True
+
+    def waitid(idtype, pid, flags):
+        # Force observation of the real EXIT_OK and its surviving native at the first
+        # post-READY poll, with no race against the runtime census.
+        return os.waitid(idtype, pid, flags & ~os.WNOHANG if ready else flags)
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(posix_spawn=spawn, waitid=waitid, fault_hook=hook))
+    manager._startup_for_test(run_probe=False)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+        assert ready and failed.value.reason == "live_member_after_clean_exit"
+        assert manager.shutdown(timeout_s=0.25)
+        assert not Path(f"/proc/{leaders[0]}").exists()
+        native = int(native_path.read_text())
+        try:
+            raw = Path(f"/proc/{native}/stat").read_text()
+        except FileNotFoundError:
+            pass
+        else:
+            assert parse_proc_stat(raw)[0] == "Z"
+        assert manager.quarantined_bytes == SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+        assert worker.worker_slots.acquire(blocking=False)
+        assert not worker.worker_slots.acquire(blocking=False)
+    finally:
+        if leaders and Path(f"/proc/{leaders[0]}").exists():
+            os.killpg(leaders[0], signal.SIGKILL)
+            os.waitpid(leaders[0], 0)
+
+
+def test_r3_f6_bad_pin_cannot_retire_flock(tmpfs_root):
+    pins = {}
+    closes = []
+
+    def close(fd):
+        closes.append(fd)
+        if fd == pins.get("root"):
+            os.close(fd)
+            raise OSError(errno.EBADF, "original root pin invalid, alias remains")
+        os.close(fd)
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(close=close))
+    manager._startup_for_test(run_probe=False)
+    slots = manager.raw._current_generation.fd_slots
+    pins["root"], lock = slots.root_fd.fd, slots.lock_fd.fd
+    closes.clear()
+    alias = os.dup(pins["root"])
+    try:
+        assert manager.shutdown(timeout_s=0.25) is False
+        assert manager.latch_reason == "fd_close_ebadf"
+        os.fstat(alias)
+        assert lock not in closes
+        _assert_settlement_flock(tmpfs_root, held=True)
+    finally:
+        os.close(alias)
+
+
+@pytest.mark.parametrize("site", ["ops_once", "ops_always", "record_once", "record_always", "append_always"])
+def test_r3_f7_settlement_allocation_failure(tmpfs_root, monkeypatch, settlement_worker, site):
+    from app.core import scan_ocr_worker as sow
+
+    def unlink(*args, **kwargs):
+        raise OSError(errno.EBUSY, "scratch stays")
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(unlink=unlink))
+    manager._startup_for_test(run_probe=False)
+    calls = []
+
+    def fail(factory, *args, **kwargs):
+        calls.append(site)
+        if site.endswith("always") or len(calls) == 1:
+            raise MemoryError(site)
+        return factory(*args, **kwargs)
+
+    if site.startswith("ops"):
+        monkeypatch.setattr(sow, "OsOps", lambda *args, **kwargs: fail(OsOps, *args, **kwargs))
+    elif site.startswith("record"):
+        original = sow.QuarantineRecord
+        monkeypatch.setattr(sow, "QuarantineRecord", lambda *args, **kwargs: fail(original, *args, **kwargs))
+    else:
+        class FailedAppend(list):
+            def append(self, item):
+                fail(super().append, item)
+        manager.raw._owner_quarantine_list = FailedAppend()
+
+    with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+        manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+    assert calls
+    assert not manager.host_diagnostics["owner_dead"]
+    _assert_all_shared_slots_free()
+    if site.startswith("ops"):
+        assert failed.value.reason == "parent_memory_error"
+        assert manager.is_open and manager.reserved_bytes == 0
+    else:
+        assert manager.latch_reason == "cleanup_os_error"
+        diag = manager.host_diagnostics
+        assert diag["diagnostics_stale"] is site.endswith("always")
+        if diag["diagnostics_stale"]:
+            assert diag["quarantined_bytes"] is diag["quarantine_count"] is None
+            with pytest.raises(ScanOCRContainmentUnavailableError, match="stale"):
+                _ = manager.quarantine_records
+        else:
+            assert diag["quarantine_count"] == 1
+            assert diag["quarantined_bytes"] == SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+    assert manager.shutdown()
+    _assert_settlement_flock(tmpfs_root, held=False)
+
+
+@pytest.mark.parametrize("mode", ["pre_start", "certified", "ambiguous"])
+def test_r3_f8_bootstrap_error_prebuilt(tmpfs_root, monkeypatch, mode):
+    from app.core import scan_ocr_worker as sow
+
+    armed = False
+
+    def make_error(*args, **kwargs):
+        if armed and kwargs.get("reason") in ("bootstrap_no_launch", "bootstrap_ambiguous"):
+            raise MemoryError("bootstrap exception allocation")
+        return ScanOCRContainmentUnavailableError(*args, **kwargs)
+
+    def hook(site):
+        nonlocal armed
+        if site == "startup_before_thread_start":
+            armed = True
+            if mode == "pre_start":
+                raise RuntimeError("before Thread.start")
+
+    def start(thread):
+        if mode == "certified":
+            raise RuntimeError("can't start new thread")
+        raise RuntimeError("uncertified refusal")
+
+    monkeypatch.setattr(sow, "ScanOCRContainmentUnavailableError", make_error)
+    before = sow._anchor_count()
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(fault_hook=hook, thread_start=start))
+    manager.raw._certify_thread_start_for_test = mode == "certified"
+    with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+        manager._startup_for_test(run_probe=False)
+    assert manager.raw._current_generation.startup_req.done
+    assert sow._anchor_count() == before + (mode == "ambiguous")
+    assert failed.value.reason == ("bootstrap_ambiguous" if mode == "ambiguous" else "bootstrap_no_launch")
+    assert manager.shutdown(timeout_s=0) is (mode != "ambiguous")
+
+
+@pytest.mark.parametrize("mutation", ["unlink", "rmdir"])
+def test_r3_f7_resume_scratch_verification_after_real_mutation(tmpfs_root, monkeypatch, settlement_worker, mutation):
+    real_fstat = os.fstat
+    mutated = set()
+    faulted = False
+
+    def fstat(fd):
+        nonlocal faulted
+        st = real_fstat(fd)
+        if mutated and not faulted and st.st_nlink == 0:
+            faulted = True
+            raise MemoryError("stat result allocation after verified syscall return")
+        return st
+
+    def unlink(name, *, dir_fd):
+        assert name not in mutated, "unlink was replayed"
+        os.unlink(name, dir_fd=dir_fd)
+        if mutation == "unlink":
+            mutated.add(name)
+
+    def rmdir(name, *, dir_fd):
+        assert name not in mutated, "rmdir was replayed"
+        os.rmdir(name, dir_fd=dir_fd)
+        if mutation == "rmdir":
+            mutated.add(name)
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(unlink=unlink, rmdir=rmdir))
+    manager._startup_for_test(run_probe=False)
+    monkeypatch.setattr(os, "fstat", fstat)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+        assert failed.value.reason == "parent_memory_error"
+        assert faulted
+        assert manager.is_open and manager.reserved_bytes == 0
+        assert not list(tmpfs_root.glob("job-*"))
+        _assert_all_shared_slots_free()
+    finally:
+        assert manager.shutdown()
