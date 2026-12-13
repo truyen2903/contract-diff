@@ -92,6 +92,7 @@ def apply_temp_root_env(temp_root: str, environ=None) -> None:
 
 OCR_ENABLED_ENV = "OCR_FIRST_CLASS_ENABLED"
 OCR_TMP_ROOT_ENV = "OCR_FIRST_CLASS_TMP_ROOT"
+OCR_ORIGIN_ENV = "OCR_FIRST_CLASS_ORIGIN"
 OCR_SWAP_ATTESTED_ENV = "OCR_FIRST_CLASS_SWAP_ATTESTED"
 OCR_COREDUMP_ATTESTED_ENV = "OCR_FIRST_CLASS_COREDUMP_ATTESTED"
 OCR_PDFIUM_PYTHON_ENV = "OCR_FIRST_CLASS_PDFIUM_PYTHON"
@@ -918,6 +919,10 @@ def _read_fd_mount_id(
     return None
 
 
+def _mountinfo_escape(path: str) -> str:
+    return "".join(f"\\{ord(c):03o}" if c in " \t\n\\" else c for c in path)
+
+
 def _verify_tmpfs_mount_and_capacity(
     root_fd: int,
     root_st: os.stat_result,
@@ -926,6 +931,7 @@ def _verify_tmpfs_mount_and_capacity(
     mountinfo_path: str,
     min_free_bytes: int,
     min_free_inodes: int,
+    expected_root_path: str | None = None,
     proc_fd: int | None = None,
     text_slot: FdSlot | None = None,
     close_fn: Callable[[int], None] = os.close,
@@ -934,15 +940,13 @@ def _verify_tmpfs_mount_and_capacity(
     if mnt_id is None or (expected_mnt_id is not None and mnt_id != expected_mnt_id):
         raise ScanOCRContainmentUnavailableError("Scratch mount ID mismatch", reason="mount_id_mismatch")
     try:
-        matched = [
-            e for e in _parse_mountinfo(mountinfo_path, proc_fd=proc_fd, text_slot=text_slot, close_fn=close_fn)
-            if e[0] == mnt_id
-        ]
+        mounts = _parse_mountinfo(mountinfo_path, proc_fd=proc_fd, text_slot=text_slot, close_fn=close_fn)
     except OSError as exc:
         raise ScanOCRContainmentUnavailableError("Unable to read mountinfo", reason="mountinfo_unreadable") from exc
+    matched = [entry for entry in mounts if entry[0] == mnt_id]
     if not matched:
         raise ScanOCRContainmentUnavailableError("Scratch mount ID not found", reason="mount_not_found")
-    _, maj_min, _, _, m_opts, fstype, s_opts = matched[-1]
+    _, maj_min, mount_root, mount_point, m_opts, fstype, s_opts = matched[-1]
     if fstype != "tmpfs" or maj_min != f"{os.major(root_st.st_dev)}:{os.minor(root_st.st_dev)}":
         raise ScanOCRContainmentUnavailableError("Scratch root is not on tmpfs", reason="not_tmpfs")
     opts = {o.strip() for o in (m_opts + "," + s_opts).split(",") if o.strip()}
@@ -952,6 +956,17 @@ def _verify_tmpfs_mount_and_capacity(
         vfs = os.fstatvfs(root_fd)
     except OSError as exc:
         raise ScanOCRContainmentUnavailableError("Unable to stat scratch capacity", reason="statvfs_failed") from exc
+    if expected_root_path is not None:
+        if (
+            mount_root != "/" or mount_point != _mountinfo_escape(expected_root_path)
+            or any(entry[0] != mnt_id and entry[1] == maj_min for entry in mounts)
+        ):
+            raise ScanOCRContainmentUnavailableError("Scratch root must be a dedicated mount", reason="not_dedicated")
+        if (
+            not 0 < vfs.f_blocks * vfs.f_frsize <= SCAN_INSTANCE_MAX_BYTES
+            or not 0 < vfs.f_files <= SCAN_INSTANCE_MAX_INODES
+        ):
+            raise ScanOCRContainmentUnavailableError("Scratch mount is not hard capped", reason="mount_capacity_unbounded")
     if int(vfs.f_bavail) * int(vfs.f_frsize) < min_free_bytes:
         raise ScanOCRContainmentUnavailableError("Insufficient scratch tmpfs bytes", reason="insufficient_bytes")
     if int(vfs.f_files) > 0 and int(vfs.f_favail) < min_free_inodes:
@@ -965,6 +980,7 @@ def open_verified_tmp_root(
     mountinfo_path: str = "/proc/self/mountinfo",
     min_free_bytes: int = SCAN_PREFLIGHT_MIN_FREE_BYTES,
     min_free_inodes: int = SCAN_PREFLIGHT_MIN_FREE_INODES,
+    require_dedicated: bool = False,
     proc_fd: int | None = None,
     slots: QualificationFdSlots | None = None,
     close_fn: Callable[[int], None] = os.close,
@@ -1022,6 +1038,7 @@ def open_verified_tmp_root(
             mountinfo_path=mountinfo_path,
             min_free_bytes=min_free_bytes,
             min_free_inodes=min_free_inodes,
+            expected_root_path="/" + "/".join(parts) if require_dedicated else None,
             proc_fd=proc_fd,
             text_slot=use_slots.text_fd,
             close_fn=close_fn,
@@ -1193,6 +1210,9 @@ def verify_local_host_contract(
     active_swap: bool | None = None
     ext_core: bool | None = None
     try:
+        require_dedicated = OCR_ORIGIN_ENV in env
+        if require_dedicated and configured_scan_origin(env) is None:
+            raise ScanOCRContainmentUnavailableError(reason="invalid_origin")
         ok, active_swap, reason = check_swap_policy(swaps_path, env, text_slot=use_slots.text_fd, close_fn=close_fn)
         if not ok:
             if local_slots:
@@ -1218,6 +1238,7 @@ def verify_local_host_contract(
         root_fd, root_dev, root_ino, root_mnt_id = open_verified_tmp_root(
             env.get(OCR_TMP_ROOT_ENV, ""),
             mountinfo_path=mountinfo_path,
+            require_dedicated=require_dedicated,
             proc_fd=proc_fd,
             slots=use_slots,
             close_fn=close_fn,
@@ -1528,3 +1549,34 @@ def validate_scan_result_payload(kind: str, request_payload: Mapping[str, Any], 
             raise ValueError(f"Malformed {kind} JSON object payload")
         return decoded
     raise ValueError(f"Result payload not allowed for job kind {kind!r}")
+
+
+# First-class request/storage limits. The legacy constants remain authoritative for PDFs.
+SCAN_JSON_MAX_BYTES = 256 * 1024
+SCAN_UPLOAD_MAX_BYTES = config.MAX_UPLOAD_FILE_BYTES + SCAN_JSON_MAX_BYTES
+SCAN_BODY_TIMEOUT_SECONDS = 30
+SCAN_STREAM_CHUNK_BYTES = 64 * 1024
+SCAN_SESSION_MAX_BYTES = 72 * 1024 * 1024
+SCAN_MAX_SESSIONS = 8
+
+
+class ScanOCRSessionQuotaError(ScanOCRError):
+    status_code, error_code = 429, "OCR_SESSION_QUOTA"
+
+
+def is_scan_loopback_authority(value: str) -> bool:
+    """Accept explicit loopback names/literals and an optional decimal port."""
+    import re
+
+    match = re.fullmatch(
+        r"(localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?", value, flags=re.ASCII | re.IGNORECASE,
+    )
+    return match is not None and (match[2] is None or 1 <= int(match[2]) <= 65535)
+
+
+def configured_scan_origin(environ: Mapping[str, str] | None = None) -> str | None:
+    value = (os.environ if environ is None else environ).get(OCR_ORIGIN_ENV, "")
+    scheme, _, authority = value.partition("://")
+    if scheme in ("http", "https") and is_scan_loopback_authority(authority):
+        return value
+    return None
