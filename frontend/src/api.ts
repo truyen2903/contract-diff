@@ -1,7 +1,8 @@
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from './ocr'
 import type {
-  OcrCancelResult, OcrDocumentKind, OcrPageStage, OcrPreview, OcrRecognition, OcrSelection,
-  OcrSession, OcrSessionCreated, StructuredResult,
+  OcrCancelResult, OcrComparisonResult, OcrDocumentKind, OcrPageDetail, OcrPageStage, OcrPreview,
+  OcrRecognition, OcrReviewResult, OcrReviewWrite, OcrSelection, OcrSession, OcrSessionCreated,
+  OcrSessionRef, StructuredResult,
 } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -278,7 +279,8 @@ export class OcrApiError extends ApiError {
   constructor(response: Response, data: unknown) {
     const envelope = isPlainObject(data) ? data : {}
     super('Không thể xử lý yêu cầu OCR.', response.status,
-      typeof envelope.error_code === 'string' ? envelope.error_code : 'REQUEST_FAILED')
+      typeof envelope.error_code === 'string' ? envelope.error_code : 'REQUEST_FAILED',
+      isErrorSide(envelope.side) ? envelope.side : undefined)
     const retryAfter = response.headers.get('Retry-After')?.trim()
     const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : NaN
     const delay = Number.isFinite(seconds) ? seconds : Date.parse(retryAfter ?? '') - Date.now()
@@ -312,6 +314,13 @@ const OCR_ERRORS: Record<string, string> = {
   OCR_STORAGE_QUOTA: 'Đã đạt giới hạn dữ liệu tạm. Hãy đóng phiên khác hoặc chờ phiên hết hạn.',
   OCR_OPERATION_QUOTA: 'Đã đạt giới hạn thao tác OCR. Hãy chờ rồi thử lại.',
   OCR_UNRECOGNIZED_INK: 'Không đọc được chữ trên trang. Có thể thử lại riêng trang này.',
+  OCR_STALE_REVISION: 'Phiên bản đã thay đổi. Bản nháp vẫn được giữ. Hãy kiểm tra dữ liệu mới trước khi lưu lại.',
+  OCR_CONFIRMATION_REQUIRED: 'Hãy đối chiếu ảnh hoặc loại trừ các trang còn thiếu trong phạm vi so sánh.',
+  OCR_NO_COMPARABLE_TEXT: 'Mỗi phiên bản cần có văn bản để so sánh.',
+  OCR_PREVIEW_NOT_READY: 'Ảnh gốc chưa sẵn sàng. Hãy chạy hoặc thử lại OCR cho trang này.',
+  OCR_PREVIEW_REQUIRED: 'Hãy mở ảnh gốc trước khi xác nhận trang.',
+  OCR_ARTIFACT_TOO_LARGE: 'Dữ liệu trang vượt giới hạn kích thước. Hãy rút gọn phần hiệu đính hoặc chọn lại phạm vi.',
+  INVALID_TEXT_COMBINING_RUN: 'Văn bản có quá nhiều dấu kết hợp trên một ký tự. Hãy kiểm tra nội dung đã nhập.',
   SERVER_BUSY: 'Máy chủ đang bận. Vui lòng thử lại sau ít giây.',
 }
 
@@ -330,16 +339,21 @@ export function formatOcrError(error: unknown, context?: { page?: number; langua
     ?? 'Không thể xử lý yêu cầu OCR. Kiểm tra tệp và cài đặt rồi thử lại.'
 }
 
-async function requestOcr<T>(url: string, init: RequestInit, capability?: OcrCapability): Promise<T> {
+async function fetchOcr(url: string, init: RequestInit, capability?: OcrCapability) {
   const headers = new Headers(init.headers)
   if (capability) headers.set('Authorization', `Bearer ${capability.token}`)
   // OCR capabilities must stay on the UI origin, including in a Vite proxy deployment.
   const response = await fetch(url, {
     ...init, headers, mode: 'same-origin', credentials: 'omit', cache: 'no-store', redirect: 'error',
   })
+  if (!response.ok) throw new OcrApiError(response, await response.json().catch(() => null))
+  return response
+}
+
+async function requestOcr<T>(url: string, init: RequestInit, capability?: OcrCapability): Promise<T> {
+  const response = await fetchOcr(url, init, capability)
   if (response.status === 204) return undefined as T
   const data: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new OcrApiError(response, data)
   if (!isPlainObject(data)) throw new ApiError('Phản hồi OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
   return data as T
 }
@@ -361,6 +375,12 @@ function checkedOcrSession(session: OcrSession, id: string, kind?: OcrDocumentKi
 
 function ocrJson(method: 'POST' | 'PUT', payload: unknown, signal?: AbortSignal): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal }
+}
+
+function validReviewPayload(review: unknown) {
+  return isPlainObject(review) && isNonEmptyString(review.review_revision) && typeof review.text === 'string'
+    && isStringArray(review.excluded_line_ids) && Array.isArray(review.provenance_runs) && Array.isArray(review.critical_spans)
+    && isStringArray(review.warning_codes) && isStringArray(review.failed_attempt_warning_codes)
 }
 
 export const ocrApi = {
@@ -413,6 +433,58 @@ export const ocrApi = {
       `${ocrSessionPath(capability)}/pages/${page}/${stage === 'PREVIEW' ? 'preview' : 'recognize'}`,
       ocrJson('POST', { operation_id: operationId }, signal), capability,
     )
+  },
+
+  async page(capability: OcrCapability, page: number, signal?: AbortSignal) {
+    const detail = await requestOcr<OcrPageDetail>(`${ocrSessionPath(capability)}/pages/${page}`, { method: 'GET', signal }, capability)
+    const recognition = detail.recognition
+    if (!isPlainObject(detail.state) || (detail.preview !== null && !isPlainObject(detail.preview))
+      || (recognition !== null && (!isPlainObject(recognition) || typeof recognition.text !== 'string'
+        || !Array.isArray(recognition.lines) || !Array.isArray(recognition.tables) || !Array.isArray(recognition.warnings)))
+      || (detail.review !== null && !validReviewPayload(detail.review))) {
+      throw new ApiError('Phản hồi trang OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    return detail
+  },
+
+  async image(capability: OcrCapability, page: number, signal: AbortSignal) {
+    const response = await fetchOcr(`${ocrSessionPath(capability)}/pages/${page}/image`, { method: 'GET', signal }, capability)
+    if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'image/png') {
+      throw new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    const image = await response.blob()
+    if (!image.size || image.size > 1024 * 1024) throw new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE')
+    return image
+  },
+
+  async review(capability: OcrCapability, page: number, write: OcrReviewWrite, signal: AbortSignal) {
+    const result = await requestOcr<OcrReviewResult>(`${ocrSessionPath(capability)}/pages/${page}/review`,
+      ocrJson('PUT', write, signal), capability)
+    if (!isNonEmptyString(result.revision) || !validReviewPayload(result.review)) {
+      throw new ApiError('Phản hồi hiệu đính OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    return result
+  },
+
+  async compare(old: OcrSessionRef, next: OcrSessionRef, oldCapability: OcrCapability,
+    newCapability: OcrCapability, operationId: string, signal: AbortSignal) {
+    if (old.session_id !== oldCapability.sessionId || next.session_id !== newCapability.sessionId
+      || !SESSION_ID.test(old.session_id) || !SESSION_ID.test(next.session_id)) {
+      throw new ApiError('Phiên OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    const init = ocrJson('POST', { operation_id: operationId, old, new: next }, signal)
+    const headers = new Headers(init.headers)
+    headers.set('X-OCR-Old-Token', oldCapability.token)
+    headers.set('X-OCR-New-Token', newCapability.token)
+    const result = await requestOcr<OcrComparisonResult>('/api/v1/comparisons/structured/ocr', { ...init, headers })
+    const scope = result.scan_ocr
+    if (!isStructuredResult(result) || !isPlainObject(scope) || scope.review_required !== true
+      || scope.transcript_coverage !== 'ALL_INCLUDED_PAGES_REVIEWED'
+      || !['COMPLETE', 'PARTIAL', 'INCOMPLETE'].includes(scope.processing_status)
+      || !isPlainObject(scope.old) || !Array.isArray(scope.old.pages) || !isPlainObject(scope.new) || !Array.isArray(scope.new.pages)) {
+      throw new ApiError('Phản hồi so sánh OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    return result
   },
 
   cancel(capability: OcrCapability, operationId: string, signal: AbortSignal) {

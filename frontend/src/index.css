@@ -458,6 +458,8 @@ kbd {
 .ocr-panel input, .ocr-panel progress { accent-color: var(--accent); }
 .ocr-panel header p, .ocr-privacy { color: var(--text-secondary); }
 .ocr-actions:empty { display: none; }
+.ocr-intake-entry { display: grid; align-content: start; min-width: 0; gap: var(--space-3); }
+.ocr-intake-entry > .button { justify-self: start; }
 .form-page-header { margin-bottom: var(--space-5); }
 .comparison-form { padding: var(--space-6); }
 .form-controls-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-5); }

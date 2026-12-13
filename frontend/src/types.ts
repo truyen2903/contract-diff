@@ -442,9 +442,11 @@ export interface OcrPreview {
   displayed_pt_to_px: [number, number, number, number, number, number]
 }
 
-type OcrSpan = [number, number]
-type OcrBox = [number, number, number, number]
-type OcrSource = 'PDF_TEXT' | 'OCR'
+export type OcrSpan = [number, number]
+export type OcrBox = [number, number, number, number]
+export type OcrSource = 'PDF_TEXT' | 'OCR'
+export type OcrProvenance = OcrSource | 'USER_EDITED'
+export type OcrCriticalKind = 'money' | 'date' | 'number' | 'percent' | 'negation'
 
 export interface OcrRecognition {
   page: number
@@ -464,7 +466,7 @@ export interface OcrRecognition {
       span: OcrSpan
       box: OcrBox | null
       confidence: number | null
-      critical: 'money' | 'date' | 'number' | 'percent' | 'negation' | null
+      critical: OcrCriticalKind | null
       readings: string[]
     }[]
   }[]
@@ -482,4 +484,93 @@ export interface OcrRecognition {
 
 export interface OcrCancelResult {
   status: 'CANCEL_REQUESTED' | 'TERMINAL'
+}
+
+export interface OcrProvenanceRun {
+  span: OcrSpan
+  kind: OcrProvenance
+  recognition_span?: OcrSpan
+}
+
+export interface OcrCriticalSpan { span: OcrSpan; kind: OcrCriticalKind }
+
+interface OcrReviewContent {
+  recognition_revision: string | null
+  disposition: OcrDisposition
+  text: string
+  excluded_line_ids: string[]
+}
+
+export interface OcrReviewWrite extends OcrReviewContent {
+  expected_review_revision: string | null
+}
+
+export interface OcrReview extends OcrReviewContent {
+  review_revision: string
+  provenance_runs: OcrProvenanceRun[]
+  critical_spans: OcrCriticalSpan[]
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+}
+
+export interface OcrPageDetail {
+  state: OcrPageState
+  preview: OcrPreview | null
+  recognition: OcrRecognition | null
+  review: OcrReview | null
+}
+
+export interface OcrReviewResult { review: OcrReview; revision: string }
+
+export interface OcrSessionRef {
+  session_id: string
+  revision: string
+  range?: OcrPageRange
+}
+
+interface OcrComparedPage {
+  page: number
+  review_status: OcrDisposition | null
+  recognition_status: OcrTerminalStatus | null
+  recognition_revision: string | null
+  review_revision: string | null
+  recognition_source: OcrSource | null
+  provenance_runs: OcrProvenanceRun[]
+  critical_spans: OcrCriticalSpan[]
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+  excluded_line_ids: string[]
+  edited_line_count: number
+  edits: { recognition_span: OcrSpan | null; transcript_span: OcrSpan | null; before: string; after: string }[]
+  tables: {
+    table_id: string
+    assessment: 'STRUCTURED' | 'UNASSESSED'
+    row_count: number | null
+    column_count: number | null
+    warning_codes: string[]
+    transcript_spans: OcrSpan[]
+    node_id: string | null
+    table_index: number | null
+  }[]
+}
+
+interface OcrSideScope {
+  kind: OcrDocumentKind
+  physical_page_count: number
+  revision: string
+  selection: OcrPageRange | OcrScanSelection
+  range: OcrPageRange
+  pages: OcrComparedPage[]
+  warning_codes: string[]
+  edits_truncated: boolean
+}
+
+export interface OcrComparisonResult extends StructuredResult {
+  scan_ocr: {
+    review_required: true
+    processing_status: 'COMPLETE' | 'PARTIAL' | 'INCOMPLETE'
+    transcript_coverage: 'ALL_INCLUDED_PAGES_REVIEWED'
+    old: OcrSideScope
+    new: OcrSideScope
+  }
 }

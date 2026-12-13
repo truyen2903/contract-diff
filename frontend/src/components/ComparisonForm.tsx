@@ -14,6 +14,8 @@ const MAX_TEXT_CHARS = 500_000
 
 interface ComparisonFormProps {
   ocr?: OcrWorkspaceView
+  restoreOcrMode?: boolean
+  onOcrModeChange?: (active: boolean) => void
   onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
 }
 
@@ -50,8 +52,8 @@ const OCR_OPTIONS: readonly SegmentedOption<Mode>[] = [
   },
 ]
 
-export function ComparisonForm({ onComplete, ocr }: ComparisonFormProps) {
-  const [chosenMode, setMode] = useState<Mode>('text')
+export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChange }: ComparisonFormProps) {
+  const [chosenMode, setMode] = useState<Mode>(restoreOcrMode ? 'ocr' : 'text')
   const ocrEnabled = ocr?.state.enabled === true
   const mode = chosenMode === 'ocr' && !ocrEnabled ? 'text' : chosenMode
   const [oldText, setOldText] = useState('')
@@ -151,6 +153,7 @@ export function ComparisonForm({ onComplete, ocr }: ComparisonFormProps) {
           value={mode}
           onChange={(next) => {
             setMode(next)
+            onOcrModeChange?.(next === 'ocr')
             setError(null)
           }}
           ariaLabel="Loại tài liệu"

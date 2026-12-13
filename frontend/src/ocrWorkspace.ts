@@ -1,8 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiError, formatOcrError, isOcrDisabled, isOcrServerBusy, ocrApi, type OcrCapability } from './api'
-import type { OcrDocumentKind, OcrLanguage, OcrPageStage, OcrPageState, OcrSelection, OcrSession } from './types'
+import { codePointToUtf16Offsets } from './evidence'
+import type {
+  OcrComparisonResult, OcrCriticalKind, OcrDisposition, OcrDocumentKind, OcrLanguage, OcrPageDetail, OcrPageRange,
+  OcrPageStage, OcrPageState, OcrPreview, OcrProvenance, OcrRecognition, OcrReview, OcrReviewWrite,
+  OcrSelection, OcrSession, OcrSpan,
+} from './types'
 
 export const OCR_PAGE_LIMIT = 20
+export const OCR_SOURCE_LABELS: Record<OcrProvenance, string> = {
+  PDF_TEXT: 'Trích xuất trực tiếp', OCR: 'OCR thử nghiệm', USER_EDITED: 'Đã chỉnh sửa thủ công',
+}
 const PAGE_ATTEMPT_LIMIT = 3
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_SETTLE_MS = 32_000
@@ -14,7 +22,14 @@ const INDEPENDENT_FAILURES = new Set([
 
 type Slot = 'old' | 'new'
 type RunMode = 'start' | 'resume' | 'retry'
-type WorkKind = 'upload' | 'close' | 'select' | 'run' | 'sync'
+type WorkKind = 'upload' | 'close' | 'select' | 'run' | 'sync' | 'review' | 'compare'
+
+export interface OcrReviewDraft {
+  text: string
+  excludedLineIds: string[]
+  recognitionRevision: string | null
+  reviewRevision: string | null
+}
 
 interface Draft {
   rangeMode: 'all' | 'range'
@@ -34,6 +49,9 @@ interface OcrDocument {
   unavailable: boolean
   needsSync: boolean
   undecidedOperation: string | null
+  pageDetails: Partial<Record<number, OcrPageDetail>>
+  reviewDrafts: Partial<Record<number, OcrReviewDraft>>
+  compareRange: string
 }
 
 interface ActiveWork {
@@ -51,12 +69,15 @@ interface WorkspaceState {
   paired: boolean
   documents: Record<Slot, OcrDocument>
   work: ActiveWork | null
+  review: { slot: Slot; page: number } | null
+  handoff: boolean
+  compareNotice: string | null
 }
 
 function emptyDocument(kind: OcrDocumentKind = 'SCAN'): OcrDocument {
   return {
     kind, file: null, capability: null, session: null, error: null, paused: false, unavailable: false,
-    needsSync: false, undecidedOperation: null,
+    needsSync: false, undecidedOperation: null, pageDetails: {}, reviewDrafts: {}, compareRange: '',
     draft: { rangeMode: 'all', range: '', language: 'vie+eng', forced: true },
   }
 }
@@ -72,6 +93,167 @@ export function isOcrSelectionLocked(session: OcrSession | null) {
 
 export function ocrPageUsable(page: OcrPageState) {
   return page.recognition_status === 'COMPLETE' || page.recognition_status === 'PARTIAL'
+}
+
+export function ocrDetailMatches(detail: OcrPageDetail, page: OcrPageState) {
+  return detail.state.page === page.page && detail.state.preview_ready === page.preview_ready
+    && detail.state.preview_attempts === page.preview_attempts
+    && detail.state.recognition_revision === page.recognition_revision && detail.state.review_revision === page.review_revision
+    && detail.state.review_status === page.review_status
+}
+
+export function ocrDraftMatches(draft: OcrReviewDraft, page: OcrPageState) {
+  return draft.recognitionRevision === page.recognition_revision && draft.reviewRevision === page.review_revision
+}
+
+export function recognitionLines(recognition: OcrRecognition | null) {
+  if (!recognition) return []
+  const offsets = codePointToUtf16Offsets(recognition.text)
+  return recognition.lines.map((line) => ({ ...line, text: recognition.text.slice(offsets[line.span[0]], offsets[line.span[1]]) }))
+}
+
+export function reviewBaseline(detail: OcrPageDetail, excluded: readonly string[] = []) {
+  return excluded.length
+    ? recognitionLines(detail.recognition).filter((line) => !excluded.includes(line.line_id)).map((line) => line.text).join('\n')
+    : detail.recognition?.text ?? ''
+}
+
+export function initialReviewDraft(detail: OcrPageDetail): OcrReviewDraft {
+  const review = detail.review
+  return {
+    text: review?.disposition === 'CHECKED_AGAINST_IMAGE' ? review.text : review?.disposition === 'CONFIRMED_BLANK' ? '' : reviewBaseline(detail),
+    excludedLineIds: review?.excluded_line_ids ?? [],
+    recognitionRevision: detail.state.recognition_revision, reviewRevision: detail.state.review_revision,
+  }
+}
+
+function uniquePositions(lines: readonly string[]) {
+  const positions = new Map<string, number>()
+  lines.forEach((line, index) => positions.set(line, positions.has(line) ? -1 : index))
+  return positions
+}
+
+// Client estimates apply to drafts. Saved source claims come from the review runs.
+export function reviewLines(detail: OcrPageDetail, draft?: OcrReviewDraft) {
+  const { text, excludedLineIds } = draft ?? initialReviewDraft(detail)
+  const original = recognitionLines(detail.recognition).filter((line) => !excludedLineIds.includes(line.line_id))
+  const edited = text.split('\n')
+  const compatible = (!draft || ocrDraftMatches(draft, detail.state)) && ocrPageUsable(detail.state)
+  const saved = !draft && detail.review?.disposition === 'CHECKED_AGAINST_IMAGE' ? detail.review : null
+  const baselineTexts = original.map((line) => line.text)
+  const identity = text === reviewBaseline(detail, excludedLineIds)
+  const originalPositions = uniquePositions(baselineTexts)
+  const editedPositions = uniquePositions(edited)
+  const positions = edited.map((line, index) => identity ? index
+    : editedPositions.get(line) === index ? originalPositions.get(line) ?? -1 : -1)
+  // Any inversion disqualifies both participating anchors.
+  const ceiling: number[] = []
+  for (let i = positions.length - 1, next = Infinity; i >= 0; i--) {
+    ceiling[i] = next
+    if (positions[i] >= 0) next = Math.min(next, positions[i])
+  }
+  const originalsBySpan = new Map(original.map((line) => [line.span.join(','), line]))
+  const savedRuns = saved?.provenance_runs ?? []
+  const savedCritical = saved?.critical_spans ?? []
+  let cpStart = 0
+  let runIndex = 0
+  let criticalIndex = 0
+  let previous = -1
+  return edited.map((line, index) => {
+    const cpEnd = cpStart + codePointToUtf16Offsets(line).length - 1
+    const span: OcrSpan = [cpStart, cpEnd]
+    cpStart = cpEnd + 1
+    const position = positions[index]
+    const anchor = compatible && position > previous && position < ceiling[index] ? original[position] : undefined
+    previous = Math.max(previous, position)
+    while (runIndex < savedRuns.length && savedRuns[runIndex].span[1] <= span[0]) runIndex++
+    const runs = []
+    for (let i = runIndex; i < savedRuns.length && savedRuns[i].span[0] < span[1]; i++) {
+      if (savedRuns[i].span[1] > span[0]) runs.push(savedRuns[i])
+    }
+    const kinds = [...new Set<OcrProvenance>(saved ? runs.map((run) => run.kind) : anchor ? [anchor.source] : ['USER_EDITED'])]
+    const run = runs.length === 1 ? runs[0] : undefined
+    const linked = run?.recognition_span && run.kind !== 'USER_EDITED' && run.span.join(',') === span.join(',')
+      ? originalsBySpan.get(run.recognition_span.join(',')) : undefined
+    const sourceLine = saved ? linked?.text === line && linked?.source === run?.kind && compatible
+      ? linked : undefined : anchor
+    while (criticalIndex < savedCritical.length && savedCritical[criticalIndex].span[1] <= span[0]) criticalIndex++
+    const critical: OcrCriticalKind[] = []
+    for (let i = criticalIndex; i < savedCritical.length && savedCritical[i].span[0] < span[1]; i++) {
+      critical.push(savedCritical[i].kind)
+    }
+    return { text: line, span, kinds, sourceLine, critical }
+  })
+}
+
+export function compareScope(document: OcrDocument): OcrPageRange | null {
+  const { session, compareRange } = document
+  if (!session || (session.kind === 'SCAN' && !session.selection)) return null
+  const selection = session.selection ?? { first_page: 1, last_page: session.page_count }
+  if (!compareRange.trim()) return selection
+  const match = /^(\d+)\s*-\s*(\d+)$/.exec(compareRange.trim())
+  if (!match) return null
+  const first_page = Number(match[1])
+  const last_page = Number(match[2])
+  return first_page >= selection.first_page && last_page <= selection.last_page && first_page <= last_page
+    ? { first_page, last_page } : null
+}
+
+function inScope(page: number, range: OcrPageRange) {
+  return page >= range.first_page && page <= range.last_page
+}
+
+function validReviewText(text: string) {
+  let length = 0
+  for (const character of text) {
+    const cp = character.codePointAt(0)!
+    if (++length > 20_000 || (cp < 32 && cp !== 9 && cp !== 10) || (cp >= 127 && cp <= 159)
+      || (cp >= 0xD800 && cp <= 0xDFFF)) return false
+  }
+  return true
+}
+
+function reviewMatchesWrite(review: OcrReview | null, write: OcrReviewWrite): review is OcrReview {
+  return Boolean(review?.review_revision && review.recognition_revision === write.recognition_revision
+    && review.disposition === write.disposition && review.text === write.text
+    && review.excluded_line_ids.join('\n') === write.excluded_line_ids.join('\n'))
+}
+
+function coherentDetail(detail: OcrPageDetail, page: OcrPageState) {
+  return ocrDetailMatches(detail, page)
+    && (detail.recognition?.recognition_revision ?? null) === page.recognition_revision
+    && (detail.review?.review_revision ?? null) === page.review_revision
+    && Boolean(detail.preview) === page.preview_ready && (!detail.preview || detail.preview.page === page.page)
+    && (!detail.recognition || (detail.recognition.page === page.page && detail.recognition.status === page.recognition_status))
+    && (!detail.review || (detail.review.recognition_revision === page.recognition_revision && detail.review.disposition === page.review_status))
+}
+
+export function compareBlock(documents: WorkspaceState['documents']) {
+  if (!documents.old.session || !documents.new.session) return 'Chọn tệp PDF cho cả hai phiên bản.'
+  if (documents.old.kind === 'DIGITAL' && documents.new.kind === 'DIGITAL') return 'Dùng chế độ PDF kỹ thuật số để so sánh hai bản kỹ thuật số.'
+  let count = 0
+  for (const slot of ['old', 'new'] as const) {
+    const document = documents[slot]
+    const label = ocrDocumentLabel(slot, true)
+    const { session } = document
+    if (!session || !document.capability || document.unavailable || document.needsSync || session.active) return `${label}: cần phiên đang hoạt động và đã đồng bộ.`
+    const selection = resolveOcrSelection(document, label)
+    if (!isOcrSelectionLocked(session) && ('error' in selection || !sameOcrSelection(session.selection, selection.selection))) {
+      return `${label}: lưu phạm vi đã chọn trước khi so sánh.`
+    }
+    const range = compareScope(document)
+    if (!range) return `${label}: chọn khoảng trang hợp lệ trong phạm vi đã lưu.`
+    if (document.kind !== 'SCAN') continue
+    count += range.last_page - range.first_page + 1
+    const pages = session.pages.filter(({ page }) => inScope(page, range))
+    if (pages.some(({ page }) => Boolean(document.reviewDrafts[page]))) return `${label}: còn bản nháp chưa lưu trong phạm vi so sánh.`
+    const pending = pages.filter((page) => !page.review_revision || page.review_status === 'UNREVIEWED')
+    if (pending.length || pages.length !== range.last_page - range.first_page + 1) {
+      return `${label}: cần đối chiếu hoặc loại trừ các trang ${pending.map(({ page }) => page).join(', ') || 'còn thiếu'}.`
+    }
+    if (!pages.some((page) => page.review_status === 'CHECKED_AGAINST_IMAGE')) return `${label}: cần ít nhất một trang có văn bản đã đối chiếu.`
+  }
+  return count > OCR_PAGE_LIMIT ? `Tổng số trang cần OCR là ${count} trang, vượt giới hạn 20 trang mỗi lần.` : null
 }
 
 function nextStage(page: OcrPageState) {
@@ -142,6 +324,7 @@ function pause(ms: number, signal: AbortSignal) {
 class OcrWorkspace {
   private state: WorkspaceState = {
     enabled: false, paired: false, documents: { old: emptyDocument(), new: emptyDocument() }, work: null,
+    review: null, handoff: false, compareNotice: null,
   }
   private listeners = new Set<() => void>()
   private controller: AbortController | null = null
@@ -202,7 +385,9 @@ class OcrWorkspace {
   }
 
   setPaired = (paired: boolean) => {
-    if (!this.state.work && (paired || this.state.documents.old.kind === 'SCAN')) this.update({ paired })
+    if (!this.state.work && (paired || this.state.documents.old.kind === 'SCAN')) {
+      this.update({ paired, ...(!paired && this.state.review?.slot === 'new' && { review: null }) })
+    }
   }
 
   setKind = (slot: Slot, kind: OcrDocumentKind) => {
@@ -227,12 +412,14 @@ class OcrWorkspace {
       return
     }
     const document = this.state.documents[slot]
-    if (document.session?.pages.some((page) => page.review_revision !== null)
-      && !window.confirm('Thay tệp sẽ xóa phiên đã hiệu đính. Bạn có muốn tiếp tục?')) return
+    if ((Object.keys(document.reviewDrafts).length || document.session?.pages.some((page) => page.review_revision !== null))
+      && !window.confirm('Thay tệp sẽ xóa bản nháp và dữ liệu đã hiệu đính của phiên này. Bạn có muốn tiếp tục?')) return
     const signal = this.begin(slot, 'upload')
     try {
       if (document.capability) await ocrApi.delete(document.capability)
       signal.throwIfAborted()
+      if (this.state.review?.slot === slot) this.update({ review: null })
+      this.update({ compareNotice: null })
       this.patch(slot, { ...emptyDocument(kind), file })
       const { session, session_token } = await this.backoff(slot, signal, () => ocrApi.create(file, kind, signal))
       const capability = { sessionId: session.session_id, token: session_token }
@@ -254,15 +441,186 @@ class OcrWorkspace {
   close = async (slot: Slot) => {
     if (this.state.work) return
     const document = this.state.documents[slot]
-    if (document.session?.pages.some((page) => page.review_revision !== null)
-      && !window.confirm('Phiên đã hiệu đính sẽ bị xóa. Bạn có muốn tiếp tục?')) return
+    if ((Object.keys(document.reviewDrafts).length || document.session?.pages.some((page) => page.review_revision !== null))
+      && !window.confirm('Bản nháp và dữ liệu đã hiệu đính của phiên này sẽ bị xóa. Bạn có muốn tiếp tục?')) return
     const signal = this.begin(slot, 'close')
     try {
       if (document.capability) await ocrApi.delete(document.capability)
       signal.throwIfAborted()
       this.patch(slot, emptyDocument(document.kind))
+      if (this.state.review?.slot === slot) this.update({ review: null })
+      this.update({ compareNotice: null })
     } catch (error) {
       if (!signal.aborted) this.report(slot, error)
+    } finally {
+      this.finish(signal)
+    }
+  }
+
+  openReview = (slot: Slot, page?: number) => {
+    const pages = this.state.documents[slot].session?.pages ?? []
+    const target = page ?? pages.find((entry) => entry.preview_ready)?.page ?? pages[0]?.page
+    if (target !== undefined && pages.some((entry) => entry.page === target)) this.update({ review: { slot, page: target } })
+  }
+
+  closeReview = () => this.update({ review: null })
+
+  reviewImageError = (slot: Slot, error: unknown) => {
+    if (isOcrDisabled(error) || (error instanceof ApiError && SESSION_GONE.has(error.code))) this.report(slot, error)
+  }
+
+  loadReview = async (slot: Slot, page: number, signal: AbortSignal) => {
+    const { capability, needsSync } = this.state.documents[slot]
+    if (!capability || needsSync || this.state.work) return
+    try {
+      const detail = await ocrApi.page(capability, page, signal)
+      if (!signal.aborted && this.state.documents[slot].capability === capability) {
+        const document = this.state.documents[slot]
+        const current = document.session?.pages.find((entry) => entry.page === page)
+        if (!current || !coherentDetail(detail, current)) {
+          this.patch(slot, { needsSync: true })
+          throw new ApiError('', 409, 'OCR_STALE_REVISION')
+        }
+        this.patch(slot, { pageDetails: { ...document.pageDetails, [page]: detail }, error: null })
+      }
+    } catch (error) {
+      if (!signal.aborted && this.state.documents[slot].capability === capability) this.report(slot, error, page)
+    }
+  }
+
+  private acceptReview(slot: Slot, session: OcrSession, detail: OcrPageDetail) {
+    const document = this.state.documents[slot]
+    const page = detail.state.page
+    const reviewDrafts = { ...document.reviewDrafts }
+    delete reviewDrafts[page]
+    this.patch(slot, {
+      session, pageDetails: { ...document.pageDetails, [page]: detail }, reviewDrafts, needsSync: false,
+    })
+    this.update({ compareNotice: null })
+  }
+
+  setReviewDraft = (slot: Slot, page: number, draft: OcrReviewDraft | null) => {
+    if (this.state.work) return
+    const document = this.state.documents[slot]
+    const reviewDrafts = { ...document.reviewDrafts }
+    const detail = document.pageDetails[page]
+    const base = detail && initialReviewDraft(detail)
+    if (!draft || (detail && base && ocrDraftMatches(draft, detail.state) && draft.text === base.text
+      && draft.excludedLineIds.join('\n') === base.excludedLineIds.join('\n'))) delete reviewDrafts[page]
+    else if (detail) reviewDrafts[page] = draft
+    this.patch(slot, { reviewDrafts })
+  }
+
+  saveReview = async (slot: Slot, page: number, disposition: OcrDisposition) => {
+    const document = this.state.documents[slot]
+    const { capability, session } = document
+    const detail = document.pageDetails[page]
+    const current = session?.pages.find((entry) => entry.page === page)
+    if (this.state.work || document.needsSync || !capability || !session || !current || session.active
+      || !detail || !ocrDetailMatches(detail, current)) return false
+    const draft = document.reviewDrafts[page] ?? initialReviewDraft(detail)
+    const checked = disposition === 'CHECKED_AGAINST_IMAGE'
+    const positive = checked || disposition === 'CONFIRMED_BLANK'
+    if ((positive && (!detail.preview || !detail.recognition || !ocrDraftMatches(draft, current)))
+      || (checked && !draft.text.trim())) return false
+    const write: OcrReviewWrite = {
+      recognition_revision: current.recognition_revision, expected_review_revision: current.review_revision,
+      disposition, text: checked ? draft.text.replace(/\r\n?/g, '\n').normalize('NFC') : '',
+      excluded_line_ids: checked ? draft.excludedLineIds : [],
+    }
+    if (checked && !validReviewText(write.text)) {
+      this.patch(slot, { error: 'Văn bản có ký tự điều khiển, ký tự Unicode lỗi hoặc vượt quá 20.000 ký tự.' })
+      return false
+    }
+    if (!checked && document.reviewDrafts[page]
+      && !window.confirm('Thao tác này sẽ bỏ bản nháp của trang sau khi lưu. Bạn có muốn tiếp tục?')) return false
+    const signal = this.begin(slot, 'review')
+    try {
+      const { review, revision } = await ocrApi.review(capability, page, write, signal)
+      signal.throwIfAborted()
+      if (!revision || !reviewMatchesWrite(review, write)) {
+        throw new ApiError('', 502, 'INVALID_RESPONSE')
+      }
+      const state = { ...current, review_revision: review.review_revision, review_status: review.disposition }
+      this.acceptReview(slot, { ...session, revision, pages: session.pages.map((entry) => entry.page === page ? state : entry) },
+        { ...detail, review, state })
+      return true
+    } catch (error) {
+      if (!signal.aborted) {
+        // A lost response may have committed. Re-read before another write, keeping the local draft.
+        if (!(error instanceof ApiError) || ['OCR_STALE_REVISION', 'INVALID_RESPONSE'].includes(error.code)) {
+          this.patch(slot, { needsSync: true })
+          try {
+            const latest = await this.refresh(slot, capability, signal)
+            const latestPage = latest.pages.find((entry) => entry.page === page)
+            if (latestPage?.review_revision && latestPage.review_revision !== write.expected_review_revision
+              && latestPage.recognition_revision === write.recognition_revision && (!(error instanceof ApiError) || error.code === 'INVALID_RESPONSE')) {
+              const published = await ocrApi.page(capability, page, signal)
+              signal.throwIfAborted()
+              if (coherentDetail(published, latestPage) && reviewMatchesWrite(published.review, write)) {
+                this.acceptReview(slot, latest, published)
+                return true
+              }
+            }
+            signal.throwIfAborted()
+            this.patch(slot, { needsSync: false })
+          } catch (refreshError) {
+            if (!signal.aborted && refreshError instanceof ApiError && SESSION_GONE.has(refreshError.code)) {
+              this.report(slot, refreshError, page)
+              return false
+            }
+          }
+        }
+        if (!signal.aborted) this.report(slot, error, page)
+      }
+      return false
+    } finally {
+      this.finish(signal)
+    }
+  }
+
+  startHandoff = () => {
+    if (!this.state.work) this.update({ paired: true, handoff: true, compareNotice: null })
+  }
+
+  setCompareRange = (slot: Slot, compareRange: string) => {
+    if (!this.state.work) {
+      this.patch(slot, { compareRange })
+      this.update({ compareNotice: null })
+    }
+  }
+
+  compare = async (): Promise<OcrComparisonResult | undefined> => {
+    const { documents, work, paired } = this.state
+    if (!paired || work || compareBlock(documents)) return
+    const { old, new: next } = documents
+    const ref = (document: OcrDocument) => ({
+      session_id: document.session!.session_id, revision: document.session!.revision,
+      ...(document.compareRange.trim() && { range: compareScope(document)! }),
+    })
+    const signal = this.begin('old', 'compare')
+    this.update({ compareNotice: null })
+    try {
+      const result = await ocrApi.compare(ref(old), ref(next), old.capability!, next.capability!, crypto.randomUUID(), signal)
+      signal.throwIfAborted()
+      this.update({ compareNotice: 'AEDD đã trả về kết quả so sánh.' })
+      return result
+    } catch (error) {
+      if (!signal.aborted) {
+        this.update({ compareNotice: formatOcrError(error) })
+        if (error instanceof ApiError && (SESSION_GONE.has(error.code) || error.code === 'OCR_STALE_REVISION')) {
+          for (const slot of ['old', 'new'] as const) {
+            const capability = documents[slot].capability!
+            this.patch(slot, { needsSync: true })
+            try {
+              await this.refresh(slot, capability, signal)
+              if (!signal.aborted) this.patch(slot, { needsSync: false })
+            } catch (refreshError) {
+              if (!signal.aborted) this.report(slot, refreshError)
+            }
+          }
+        }
+      }
     } finally {
       this.finish(signal)
     }
@@ -382,7 +740,12 @@ class OcrWorkspace {
     if (paired && other.session && !other.unavailable) {
       const otherSelection = resolveOcrSelection(other, ocrDocumentLabel(otherSlot, true))
       if ('error' in otherSelection) return otherSelection
-      total += otherSelection.count
+      const projection = other.compareRange.trim() && other.kind === 'SCAN' && compareScope(other)
+      const included = projection ? other.session.pages.filter(({ page }) => inScope(page, projection)) : []
+      const confirmedProjection = projection && included.length === projection.last_page - projection.first_page + 1
+        && included.every((page) => page.review_revision && page.review_status !== 'UNREVIEWED' && !other.reviewDrafts[page.page])
+        && included.some((page) => page.review_status === 'CHECKED_AGAINST_IMAGE')
+      total += confirmedProjection ? included.length : otherSelection.count
     }
     if (total > OCR_PAGE_LIMIT) {
       return { error: `Tổng số trang cần OCR là ${total} trang, vượt giới hạn 20 trang mỗi lần.` }
@@ -411,8 +774,9 @@ class OcrWorkspace {
     const id = crypto.randomUUID()
     this.patchWork({ operation: { id, page: page.page, stage } })
     let failure: unknown
+    let payload: OcrPreview | OcrRecognition | undefined
     try {
-      await this.backoff(slot, signal, () => ocrApi.stage(capability, page.page, stage, id, signal))
+      payload = await this.backoff(slot, signal, () => ocrApi.stage(capability, page.page, stage, id, signal))
     } catch (error) {
       failure = error
     }
@@ -436,6 +800,17 @@ class OcrWorkspace {
     this.patch(slot, { needsSync: false, undecidedOperation: null })
     this.patchWork({ operation: null })
     if (!failure || (uncertain && (outcome.status === 'COMPLETE' || outcome.status === 'PARTIAL'))) {
+      // Retain the delivered artifacts only after the session confirms what committed.
+      const { pageDetails } = this.state.documents[slot]
+      const cached = pageDetails[page.page]
+      const detail: OcrPageDetail = {
+        state: current,
+        preview: payload && 'displayed_pt_to_px' in payload ? payload
+          : cached?.state.preview_attempts === current.preview_attempts ? cached.preview : null,
+        recognition: payload && 'recognition_revision' in payload ? payload : cached?.recognition ?? null,
+        review: cached?.review?.review_revision === current.review_revision ? cached?.review ?? null : null,
+      }
+      if (coherentDetail(detail, current)) this.patch(slot, { pageDetails: { ...pageDetails, [page.page]: detail } })
       return { current, failed: false }
     }
     if (admitted && INDEPENDENT_FAILURES.has(outcome.error_code ?? (failure instanceof ApiError ? failure.code : ''))) {
@@ -493,7 +868,9 @@ class OcrWorkspace {
 }
 
 export type OcrWorkspaceController = Pick<OcrWorkspace,
-  'setPaired' | 'setKind' | 'setDraft' | 'upload' | 'close' | 'run' | 'stop' | 'sync'>
+  'setPaired' | 'setKind' | 'setDraft' | 'upload' | 'close' | 'run' | 'stop' | 'sync'
+  | 'openReview' | 'closeReview' | 'loadReview' | 'reviewImageError' | 'setReviewDraft' | 'saveReview'
+  | 'startHandoff' | 'setCompareRange' | 'compare'>
 
 export function useOcrWorkspace() {
   const [controller] = useState(() => new OcrWorkspace())
@@ -510,16 +887,17 @@ export function useOcrWorkspace() {
       controller.pagehide()
     }
   }, [controller])
-  const hasActiveWork = state.work?.kind === 'run' || state.work?.kind === 'upload' || state.work?.kind === 'select'
+  const shouldWarn = ['run', 'upload', 'select', 'review', 'compare'].some((kind) => kind === state.work?.kind)
+    || Object.values(state.documents).some((document) => Object.keys(document.reviewDrafts).length > 0)
   useEffect(() => {
-    if (!hasActiveWork) return
+    if (!shouldWarn) return
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault()
       event.returnValue = true
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [hasActiveWork])
+  }, [shouldWarn])
   return { state, controller }
 }
 

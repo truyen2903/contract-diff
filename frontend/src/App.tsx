@@ -41,6 +41,7 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
 
 export default function App() {
   const ocr = useOcrWorkspace()
+  const [ocrModeActive, setOcrModeActive] = useState(false)
   const [view, setView] = useState<View>('new')
   const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
@@ -68,7 +69,8 @@ export default function App() {
         onResults={() => result && setView('results')}
       />
       <main className="main-content">
-        {view === 'new' && <NewComparison onComplete={onComplete} ocr={ocr} />}
+        {view === 'new' && <NewComparison onComplete={onComplete} ocr={ocr}
+          restoreOcrMode={ocrModeActive} onOcrModeChange={setOcrModeActive} />}
         {view === 'results' && comparison && (
           <Results
             {...comparison}
@@ -82,16 +84,18 @@ export default function App() {
   )
 }
 
-function NewComparison({ onComplete, ocr }: {
+function NewComparison({ onComplete, ocr, restoreOcrMode, onOcrModeChange }: {
   onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
   ocr: OcrWorkspaceView
+  restoreOcrMode: boolean
+  onOcrModeChange: (active: boolean) => void
 }) {
   return (
     <div className="page-wrap form-page">
       <div className="form-page-header">
         <h1>So sánh hợp đồng</h1>
       </div>
-      <ComparisonForm onComplete={onComplete} ocr={ocr} />
+      <ComparisonForm onComplete={onComplete} ocr={ocr} restoreOcrMode={restoreOcrMode} onOcrModeChange={onOcrModeChange} />
     </div>
   )
 }

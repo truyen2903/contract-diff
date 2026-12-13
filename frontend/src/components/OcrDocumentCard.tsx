@@ -8,13 +8,14 @@ import { FileDrop } from './FileDrop'
 import { OcrProgressPanel } from './OcrProgressPanel'
 import { Alert, Button } from './ui'
 
-export function OcrDocumentCard({ slot, label, document, paired, controller, work }: {
+export function OcrDocumentCard({ slot, label, document, paired, controller, work, reviewOpen }: {
   slot: OcrSlot
   label: string
   document: OcrDocument
   paired: boolean
   controller: OcrWorkspaceController
   work: ActiveWork | null
+  reviewOpen?: boolean
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -68,7 +69,7 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
         authoritativePages={session?.page_count} displayName={session?.filename}
         onChange={(next) => { if (next) void controller.upload(slot, next) }} onClear={close} />
       {ownWork?.kind === 'upload' && <p role="status">Đang tải tệp PDF và kiểm tra kích thước trang…</p>}
-      {error && (ownWork?.backingOff
+      {error && !reviewOpen && (ownWork?.backingOff
         ? <p role="status">{error} Đang chờ để thử lại một lần.</p>
         : <Alert id={`${id}-error`} tone="danger">{error}</Alert>)}
       {!session && file && !work && !unavailable && <Button className="justify-self-start" type="button" variant="secondary"

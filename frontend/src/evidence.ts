@@ -28,6 +28,18 @@ export function codePointToUtf16Offsets(value: string): number[] {
   return offsets
 }
 
+export function utf16ToCodePointOffset(offsets: readonly number[], index: number): number | null {
+  if (!Number.isInteger(index)) return null
+  let start = 0
+  let end = offsets.length
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2)
+    if (offsets[middle] < index) start = middle + 1
+    else end = middle
+  }
+  return offsets[start] === index ? start : null
+}
+
 function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
   return Boolean(
     span
