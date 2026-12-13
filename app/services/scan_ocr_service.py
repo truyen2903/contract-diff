@@ -23,6 +23,7 @@ from app.core.scan_ocr_config import (
     ScanOCRArtifactTooLargeError,
     ScanOCRCancelledError,
     ScanOCRContainmentUnavailableError,
+    ScanOCRDisabledError,
     ScanOCRError,
     ScanOCRStorageQuotaError,
     validate_ocr_page_payload,
@@ -481,13 +482,11 @@ class ScanRegistry:
             state = session.pages.get(page) or _Page()
             prior = self._terminal(session, op_id, now)
             if prior is not None:
-                if prior.refused_until is not None:
-                    raise ScanOCRCancelledError()
                 if prior.view.page != page:
                     raise LifecycleError(422, "OCR_INVALID_REQUEST")
+                if prior.refused_until is not None:
+                    raise ScanOCRCancelledError()
                 active = session.active
-                if session.mutation and active is None:
-                    raise LifecycleError(409, "OCR_SESSION_BUSY")
                 if state.latest != op_id or (active and active.revision is not None and active.view.page == page):
                     raise LifecycleError(409, "OCR_ATTEMPT_SUPERSEDED")
                 if prior.error:
@@ -495,6 +494,7 @@ class ScanRegistry:
                 assert state.retained is not None and isinstance(session.selection, ScanSelection)
                 self._hold_record(session, state.retained)
                 return session, state, session.selection, state.retained
+            selection = self._selected(session, page)
             _prune(session.intents, now, float)
             if op_id in session.intents or cancel.is_cancelled():
                 raise ScanOCRCancelledError()
@@ -504,7 +504,6 @@ class ScanRegistry:
                 if active is not None and active.view.operation_id == op_id and not collision:
                     raise LifecycleError(422, "OCR_INVALID_REQUEST")
                 raise LifecycleError(409, "OCR_PAGE_BUSY" if collision else "OCR_SESSION_BUSY")
-            selection = self._selected(session, page)
             if len(session.operations) >= OPERATION_LIMIT:
                 for known in tuple(session.operations):
                     self._terminal(session, known, now)
@@ -514,8 +513,6 @@ class ScanRegistry:
                 raise LifecycleError(409, "OCR_PAGE_ALREADY_COMPLETE")
             if state.attempts >= ATTEMPT_LIMIT:
                 raise LifecycleError(422, "OCR_ATTEMPT_LIMIT")
-            if session.readers:
-                raise LifecycleError(409, "OCR_PAGE_BUSY")
             active = _Operation(Operation(operation_id=op_id, stage="RECOGNIZE", page=page), cancel)
             session.active = active
             session.mutation = True
@@ -630,7 +627,10 @@ class ScanRegistry:
                         descriptor, manager=self.manager, cancel_token=cancel, lease_ref=source,
                         candidate_reservation_ref=candidate, timeout_s=remaining,
                     )
-                except (WorkerBusyError, ScanOCRStorageQuotaError):
+                except (
+                    WorkerBusyError, ScanOCRStorageQuotaError,
+                    ScanOCRDisabledError, ScanOCRContainmentUnavailableError,
+                ):
                     self._refused_dispatch(session, work)
                     raise
                 except Exception as exc:
@@ -718,8 +718,6 @@ class ScanRegistry:
             session = self._authorized(ident, token, now)
             self._rate(session, now)
             selection = self._selected(session, page)
-            if session.mutation and session.active is None:
-                raise LifecycleError(409, "OCR_SESSION_BUSY")
             state = self._page_view(session, page)
             stored = session.pages.get(page)
             record = stored.retained if stored else None
@@ -761,6 +759,10 @@ def _warnings(codes: tuple[str, ...]) -> list[Warning]:
 
 
 def _recognition_error(exc: Exception) -> tuple[int, str]:
+    from app.extractors.pdf_extractor import InvalidPDFError
+
+    if isinstance(exc, InvalidPDFError):
+        return 400, "INVALID_OR_ENCRYPTED_PDF"
     if isinstance(exc, WorkerTimeoutError):
         return 504, "PROCESSING_TIMEOUT"
     if isinstance(exc, ScanOCRError):
@@ -807,9 +809,14 @@ def _adapt_recognition(
                 ))
             codes.add("OCR_UNRECOGNIZED_INK")
     text = data["text"]
-    if not text.strip():
-        warning_codes = tuple(sorted(codes | {"OCR_UNRECOGNIZED_INK"}))
-        return None, warning_codes, tuple((regions + _warnings(warning_codes))[:256])
+    has_text = bool(text.strip())
+    if not has_text:
+        codes.add("OCR_UNRECOGNIZED_INK")
+    warning_codes = tuple(sorted(codes))
+    summaries = _warnings(warning_codes)
+    warnings = regions[:256 - len(summaries)] + summaries
+    if not has_text:
+        return None, warning_codes, tuple(warnings)
     if text != "\n".join(line["text"] for line in data["lines"]):
         raise ValueError("Inconsistent OCR transcript")
     lines = []
@@ -837,11 +844,10 @@ def _adapt_recognition(
         line_start = line_end + 1
     gaps = {"OCR_PAGE_TIMEOUT_DEGRADED", "OCR_PASS_TIMEOUT_DEGRADED",
             "OCR_RENDER_FAILED_DEGRADED", "OCR_UNRECOGNIZED_INK"}
-    warning_codes = tuple(sorted(codes))
     recognition = Recognition(
         page=page, recognition_revision=revision, status="PARTIAL" if codes & gaps else "COMPLETE",
         requested_language=selection.language, effective_language=selection.language, source="OCR",
-        text=text, lines=lines, tables=[], warnings=(regions + _warnings(warning_codes))[:256],
+        text=text, lines=lines, tables=[], warnings=warnings,
         blank_suggested=False, wall_ms=max(0, round(outcome.duration_s * 1000)),
     )
     return recognition, warning_codes, tuple(recognition.warnings)

@@ -27,6 +27,7 @@ from app.core.scan_ocr_config import (
     SCAN_STREAM_CHUNK_BYTES,
     SCAN_UPLOAD_MAX_BYTES,
     ScanOCRArtifactTooLargeError,
+    ScanOCRCancelledError,
     ScanOCRContainmentUnavailableError,
     ScanOCRError,
     is_scan_loopback_authority,
@@ -304,8 +305,6 @@ class ScanRequestGuard:
             bookkeeping = None
             if registry is not None and (match := cancellation or deletion):
                 ident, *op = match.groups()
-                if op:
-                    operation_id(op[0])
                 bookkeeping = registry.claim_bookkeeping(ident, _bearer(scope), op[0] if op else None)
             if bookkeeping is None:
                 try:
@@ -685,12 +684,21 @@ async def _create_session(request: Request) -> JSONResponse:
     token = ScanCancelToken()
     registry = intake.registry
 
+    def check_cancelled() -> None:
+        if token.is_cancelled():
+            raise ScanOCRCancelledError()
+
+    def while_uploading(action: Callable[..., _T], *args: Any) -> _T:
+        # Check inside the offload so queued work also observes shutdown.
+        check_cancelled()
+        return action(*args)
+
     def validate_and_publish():
         nonlocal transferred
+        check_cancelled()
         with artifact.lease() as source:
             pages = count_staged_scan(source, session, manager=intake.manager, cancel_token=token)
-        if token.is_cancelled():
-            raise ScanRequestError(409, "OCR_OPERATION_CANCELLED")
+        check_cancelled()
         artifact.promote()
         if registry is None:
             raise ScanOCRContainmentUnavailableError()
@@ -704,12 +712,13 @@ async def _create_session(request: Request) -> JSONResponse:
         try:
             with anyio.fail_after(max(0, request.scope[_BODY_DEADLINE] - anyio.current_time())):
                 with anyio.CancelScope(shield=True):
-                    session = await run_scan_facade(intake.storage.session)
-                artifact = await run_scan_facade(session.stage, MAX_UPLOAD_FILE_BYTES)
+                    session = await run_scan_facade(while_uploading, intake.storage.session)
+                artifact = await run_scan_facade(while_uploading, session.stage, MAX_UPLOAD_FILE_BYTES)
                 parser = ScanMultipart(boundary, artifact)
                 async for chunk in request.stream():
                     if chunk:
-                        await run_scan_facade(parser.feed, chunk)
+                        await run_scan_facade(while_uploading, parser.feed, chunk)
+                check_cancelled()
                 kind, filename = parser.finish()
                 await anyio.lowlevel.checkpoint()
         except TimeoutError:

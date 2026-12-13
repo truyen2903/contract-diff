@@ -587,3 +587,310 @@ def test_three_attempt_limit_and_session_tombstone_limit(runtime, clock):
     expect(request("DELETE", first[0], headers=headers(first[1])), 404, "OCR_SESSION_NOT_FOUND")
     assert request("DELETE", last[0], headers=headers(last[1])).status_code == 204
     assert runtime.storage.snapshot().sessions == 1
+
+
+async def _post_recognition(client, path, token, operation, page=1):
+    return await client.post(f"{path}/pages/{page}/recognize", headers=headers(token),
+                             json={"operation_id": operation})
+
+
+@pytest.mark.parametrize("refused", [False, True], ids=["committed", "refused"])
+def test_review_observations_during_recognition_cleanup(runtime, monkeypatch, refused):
+    from app.services.scan_ocr_storage import Artifact
+
+    path, token = create()
+    prior, operation = str(uuid4()), str(uuid4())
+    original = recognize(path, prior, token)
+    assert original.status_code == 200
+    if refused:
+        def busy(*args, **kwargs):
+            raise WorkerBusyError()
+        monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", busy)
+
+    original_close = Artifact.close
+    loop = None
+    entered = asyncio.Event()
+    resume = Event()
+
+    def pause_close(artifact):
+        if not resume.is_set():
+            loop.call_soon_threadsafe(entered.set)
+            assert resume.wait(10)
+        return original_close(artifact)
+
+    monkeypatch.setattr(Artifact, "close", pause_close)
+
+    async def run():
+        nonlocal loop
+        loop = asyncio.get_running_loop()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url=ORIGIN) as client:
+            work = asyncio.create_task(_post_recognition(client, path, token, operation))
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+                pages = [await client.get(f"{path}/pages/{page}", headers=headers(token)) for page in (1, 2)]
+                replay = await _post_recognition(client, path, token, prior if refused else operation)
+            finally:
+                resume.set()
+                completed = await work
+            assert [page.status_code for page in pages] == [200, 200], [page.text for page in pages]
+            assert pages[1].json()["recognition"] is None
+            if refused:
+                expect(completed, 503, "SERVER_BUSY")
+            else:
+                assert completed.status_code == 200
+            expected = original if refused else completed
+            assert (replay.status_code, replay.content) == (200, expected.content)
+            assert pages[0].json()["recognition"] == expected.json()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("page", [1, 2], ids=["replacement", "other-page"])
+def test_review_recognition_during_page_read_lease(runtime, monkeypatch, page):
+    from contextlib import contextmanager
+
+    path, token = create()
+    previous = recognize(path, str(uuid4()), token)
+    assert previous.status_code == 200
+    original_open = scan_ocr_jobs._open_immutable_source
+    loop = None
+    entered = asyncio.Event()
+    resume = Event()
+
+    @contextmanager
+    def pause_read(*args, **kwargs):
+        with original_open(*args, **kwargs) as stream:
+            loop.call_soon_threadsafe(entered.set)
+            assert resume.wait(10)
+            yield stream
+
+    monkeypatch.setattr(scan_ocr_jobs, "_open_immutable_source", pause_read)
+
+    async def run():
+        nonlocal loop
+        loop = asyncio.get_running_loop()
+        before = runtime.storage.snapshot()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url=ORIGIN) as client:
+            read = asyncio.create_task(client.get(path + "/pages/1", headers=headers(token)))
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+                result = await _post_recognition(client, path, token, str(uuid4()), page)
+                during = runtime.storage.snapshot()
+            finally:
+                resume.set()
+                old = await read
+            assert result.status_code == 200, result.text
+            assert old.status_code == 200
+            assert old.json()["recognition"] == previous.json()
+            assert during.reserved_inodes == before.reserved_inodes + 1
+            assert runtime.storage.snapshot().reserved_inodes == before.reserved_inodes + (page == 2)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("condition", "expected_status", "code"), [
+    ("unavailable", 503, "OCR_CONTAINMENT_UNAVAILABLE"),
+    ("chunked", 413, "PAYLOAD_TOO_LARGE"),
+    ("controls-full", 429, "OCR_OPERATION_QUOTA"),
+    ("ready", 422, "OCR_INVALID_REQUEST"),
+])
+def test_review_invalid_cancel_id_respects_request_guard(runtime, monkeypatch, condition, expected_status, code):
+    path, token = create()
+    if condition == "unavailable":
+        runtime.manager.is_open = False
+
+    async def nonempty_body():
+        yield b"unexpected body"
+
+    async def run():
+        entered, resume = asyncio.Event(), asyncio.Event()
+        occupied = 0
+        route = importlib.import_module("app.api.routes.scan_ocr")
+        original = route.run_scan_facade
+
+        async def hold_controls(action, *args, **kwargs):
+            nonlocal occupied
+            if action == runtime.registry.sweep and occupied < 8:
+                occupied += 1
+                if occupied == 8:
+                    entered.set()
+                await resume.wait()
+            return await original(action, *args, **kwargs)
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url=ORIGIN) as client:
+            holders = []
+            if condition == "controls-full":
+                monkeypatch.setattr(route, "run_scan_facade", hold_controls)
+                holders = [asyncio.create_task(client.get(path, headers=headers(token))) for _ in range(8)]
+            try:
+                if holders:
+                    await asyncio.wait_for(entered.wait(), 5)
+                response = await client.post(f"{path}/operations/not-a-uuid/cancel", headers=headers(token),
+                                             content=nonempty_body() if condition == "chunked" else None)
+                expect(response, expected_status, code)
+            finally:
+                resume.set()
+                assert all(response.status_code == 200 for response in await asyncio.gather(*holders))
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("error", "http_status", "code"), [
+    ("disabled", 404, "OCR_DISABLED"),
+    ("unavailable", 503, "OCR_CONTAINMENT_UNAVAILABLE"),
+])
+def test_review_system_refusals_do_not_commit_attempt(runtime, monkeypatch, error, http_status, code):
+    from app.core.scan_ocr_config import ScanOCRDisabledError
+
+    path, token = create()
+    operation = str(uuid4())
+    before = status(path, token)
+    custody_checks = []
+    verify = scan_ocr_jobs.verify_scan_job_custody
+
+    def verify_custody(storage, manager):
+        custody_checks.append(manager)
+        return verify(storage, manager)
+
+    def refuse(*args, **kwargs):
+        if error == "disabled":
+            raise ScanOCRDisabledError()
+        raise ScanOCRContainmentUnavailableError()
+
+    monkeypatch.setattr(scan_ocr_jobs, "verify_scan_job_custody", verify_custody)
+    monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", refuse)
+    expect(recognize(path, operation, token), http_status, code)
+    assert custody_checks == [runtime.manager]
+    assert status(path, token) == before
+    response = request("PUT", f"{path}/selection", headers=headers(token), content=(
+        '{"first_page":1,"last_page":1,"policy":"FORCE_OCR","language":"eng"}'
+    ))
+    assert response.status_code == 200, response.text
+    monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", worker_result)
+    assert recognize(path, operation, token).status_code == 200
+
+
+def test_review_worker_invalid_pdf_is_a_replayable_bad_request(runtime, monkeypatch):
+    from app.extractors.pdf_extractor import InvalidPDFError
+
+    path, token = create()
+    operation = str(uuid4())
+
+    def invalid(*args, **kwargs):
+        raise InvalidPDFError("PRIVATE-native-detail")
+
+    monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", invalid)
+    first = recognize(path, operation, token)
+    expect(first, 400, "INVALID_OR_ENCRYPTED_PDF")
+    assert recognize(path, operation, token).content == first.content
+    assert status(path, token)["pages"][0]["recognition_attempts"] == 1
+
+
+@pytest.mark.parametrize(("kind", "page", "code"), [
+    ("DIGITAL", 1, "OCR_INVALID_REQUEST"),
+    ("SCAN", 99, "OCR_INVALID_PAGE_RANGE"),
+])
+def test_review_invalid_target_precedes_cancel_intent(runtime, kind, page, code):
+    path, token = create(kind)
+    operation = str(uuid4())
+    assert cancel(path, operation, token).status_code == 200
+    expect(recognize(path, operation, token, page), 422, code)
+
+
+def test_review_busy_refusal_receipt_keeps_its_page(runtime, monkeypatch):
+    path, token = create()
+    for _ in range(16):
+        assert cancel(path, str(uuid4()), token).status_code == 200
+
+    operation = str(uuid4())
+    ident = path.rsplit("/", 1)[-1]
+
+    def cancelled_before_busy_return(descriptor, *, cancel_token, **kwargs):
+        assert runtime.registry.cancel(ident, token.encode(), operation) == "CANCEL_REQUESTED"
+        assert cancel_token.is_cancelled()
+        raise WorkerBusyError()
+
+    monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", cancelled_before_busy_return)
+    expect(recognize(path, operation, token), 409, "OCR_OPERATION_CANCELLED")
+    expect(recognize(path, operation, token, page=2), 422, "OCR_INVALID_REQUEST")
+    expect(recognize(path, operation, token), 409, "OCR_OPERATION_CANCELLED")
+
+
+@pytest.mark.parametrize("empty", [False, True], ids=["partial", "failed"])
+def test_review_bounded_force_warnings_preserve_summaries(runtime, monkeypatch, empty):
+    path, token = create()
+
+    def capped_payload(descriptor, **kwargs):
+        outcome = worker_result(descriptor, **kwargs)
+        outcome.payload["warnings"] = [
+            f"OCR_UNVERIFIED bbox=[{i % 100},25,{i % 100 + 1},40] ink_without_recognized_text"
+            for i in range(255)
+        ] + ["OCR_UNVERIFIED line=1 word=1 low_confidence=40.0"]
+        if empty:
+            outcome.payload.update(text="", lines=[])
+        return outcome
+
+    monkeypatch.setattr(scan_ocr_jobs, "run_scan_job", capped_payload)
+    result = recognize(path, str(uuid4()), token)
+    if empty:
+        expect(result, 422, "OCR_UNRECOGNIZED_INK")
+        result = request("GET", path + "/pages/1", headers=headers(token))
+        assert result.status_code == 200
+        recognition = result.json()["recognition"]
+    else:
+        assert result.status_code == 200, result.text
+        recognition = result.json()
+    warnings = recognition["warnings"]
+    assert len(warnings) == 256
+    assert {warning["code"] for warning in warnings if warning.get("box") is None} == {
+        "OCR_UNRECOGNIZED_INK", "OCR_UNVERIFIED",
+    }
+    assert sum(warning.get("box") is not None for warning in warnings) == 254
+
+
+@pytest.mark.parametrize("boundary", ["session", "stage", "finish"])
+def test_review_upload_checks_shutdown_at_intake_boundaries(runtime, monkeypatch, boundary):
+    from app.api.routes.scan_ocr import ScanMultipart
+    from app.services.scan_ocr_storage import StorageSession
+
+    def unexpected(*args):
+        pytest.fail(f"cancelled upload called {boundary}")
+
+    def stop():
+        runtime.registry.sweep(shutdown=True)
+
+    if boundary == "session":
+        original_begin = runtime.registry.begin_upload
+
+        def begin(token):
+            original_begin(token)
+            stop()
+
+        monkeypatch.setattr(runtime.registry, "begin_upload", begin)
+        monkeypatch.setattr(runtime.storage, "session", unexpected)
+    elif boundary == "stage":
+        original_session = runtime.storage.session
+
+        def session():
+            result = original_session()
+            stop()
+            return result
+
+        monkeypatch.setattr(runtime.storage, "session", session)
+        monkeypatch.setattr(StorageSession, "stage", unexpected)
+    else:
+        original_feed = ScanMultipart.feed
+
+        def feed(parser, chunk):
+            original_feed(parser, chunk)
+            stop()
+
+        monkeypatch.setattr(ScanMultipart, "feed", feed)
+        monkeypatch.setattr(ScanMultipart, "finish", unexpected)
+
+    response = request("POST", UPLOAD, headers={
+        "Origin": ORIGIN, "Content-Type": "multipart/form-data; boundary=test",
+    }, content=upload())
+    expect(response, 409, "OCR_OPERATION_CANCELLED")
+    assert runtime.registry.drained()
+    assert runtime.storage.snapshot() == StorageUsage(0, 0, 0)

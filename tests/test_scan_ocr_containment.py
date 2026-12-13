@@ -6336,3 +6336,90 @@ def test_p2b_lifespan_shutdown_during_real_count(tmpfs_root, monkeypatch, make_p
             job.exception(timeout=10)
         off_main(manager.shutdown)
         storage.close()
+
+
+def test_review_shutdown_cancels_stream_before_more_tmpfs_writes(tmpfs_root, monkeypatch):
+    import asyncio
+
+    import httpx
+
+    from app import main
+    from app.core import scan_ocr_config as scan_config, scan_ocr_worker as sow
+    from app.services.scan_ocr_storage import Artifact, StorageUsage
+    from test_scan_ocr_storage import ORIGIN, UPLOAD, expect, upload
+
+    env = _make_env(tmpfs_root, OCR_FIRST_CLASS_ORIGIN=ORIGIN)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+
+    manager = ScanContainmentManager(environ=env)
+    monkeypatch.setattr(sow, "get_default_manager", lambda: manager)
+    verify_mount = scan_config._verify_tmpfs_mount_and_capacity
+
+    def verify_subdirectory(*args, **kwargs):
+        # Use the real user tmpfs, relaxing only the dedicated mount requirement.
+        return verify_mount(*args, **{**kwargs, "expected_root_path": None})
+
+    monkeypatch.setattr(scan_config, "_verify_tmpfs_mount_and_capacity", verify_subdirectory)
+    real_shutdown = main._lifespan_sync_shutdown
+    real_write = Artifact.write
+    writes_after_shutdown = []
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        started, leave, reading, unlocked = (asyncio.Event() for _ in range(4))
+        storage = None
+
+        def shutdown(grant):
+            clean = real_shutdown(grant)
+            _assert_settlement_flock(tmpfs_root, held=False)
+            loop.call_soon_threadsafe(unlocked.set)
+            return clean
+
+        def write(artifact, data):
+            if not manager.is_open:
+                writes_after_shutdown.append(len(data))
+            return real_write(artifact, data)
+
+        monkeypatch.setattr(main, "_lifespan_sync_shutdown", shutdown)
+        monkeypatch.setattr(Artifact, "write", write)
+
+        async def lifespan():
+            nonlocal storage
+            async with main._lifespan(main.app):
+                intake = main.app.state.scan_intake
+                assert intake is not None
+                storage = intake.storage
+                started.set()
+                await leave.wait()
+
+        pdf = b"%PDF-1.7\n" + b"a" * 256 + b"b" * 256
+        body = upload(pdf)
+        split = body.index(b"b" * 256)
+
+        async def chunks():
+            yield body[:split]
+            reading.set()
+            await unlocked.wait()
+            yield body[split:split + 128]
+            yield body[split + 128:]
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url=ORIGIN) as client:
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(lifespan())
+                await asyncio.wait_for(started.wait(), 5)
+                work = tasks.create_task(client.post(UPLOAD, headers={
+                    "Origin": ORIGIN, "Content-Type": "multipart/form-data; boundary=test",
+                }, content=chunks()))
+                await asyncio.wait_for(reading.wait(), 5)
+                assert storage.snapshot().sessions == 1
+                leave.set()
+                response = await asyncio.wait_for(work, 5)
+
+        assert not writes_after_shutdown, writes_after_shutdown
+        expect(response, 409, "OCR_OPERATION_CANCELLED")
+        assert storage.snapshot() == StorageUsage(0, 0, 0)
+        assert storage._root_fd == -1
+        assert sorted(path.name for path in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+
+    asyncio.run(run())
