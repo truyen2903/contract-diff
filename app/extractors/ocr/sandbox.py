@@ -22,11 +22,11 @@ import os
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
 from app.core import config
+from app.core.scan_ocr_config import apply_temp_root_env
 
 try:  # imported up front: nothing may be imported inside the post-fork hook
     import resource
@@ -35,7 +35,6 @@ except ImportError:  # pragma: no cover - non-POSIX
 
 THREAD_ENV = config.OCR_THREAD_ENV
 _PR_SET_PDEATHSIG = 1
-_PR_GET_DUMPABLE = 3
 _PR_SET_DUMPABLE = 4
 _IS_LINUX = sys.platform.startswith("linux")
 
@@ -55,39 +54,6 @@ _SCAN_RUNTIME: dict[str, object] = {
     "enabled": False, "temp_root": None, "pdfium_python": None,
     "tesseract_binary": None, "tessdata_prefix": None, "controlled_env": None, "native_reap_fault": None,
 }
-
-
-def set_parent_death_sigkill(expected_ppid: int) -> bool:
-    if not _IS_LINUX or _prctl is None or _prctl(_PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0) != 0:
-        return False
-    return os.getppid() == int(expected_ppid)
-
-
-def get_process_dumpable() -> int | None:
-    if not _IS_LINUX or _prctl is None:
-        return None
-    res = int(_prctl(_PR_GET_DUMPABLE, 0, 0, 0, 0))
-    return res if res >= 0 else None
-
-
-def disable_process_dumps() -> bool:
-    if not _IS_LINUX or _prctl is None or resource is None:
-        return False
-    try:
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        if resource.getrlimit(resource.RLIMIT_CORE) != (0, 0):
-            return False
-    except (OSError, ValueError):
-        return False
-    return _prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0) == 0 and get_process_dumpable() == 0
-
-
-def apply_temp_root_env(temp_root: str, environ=None) -> None:
-    target = os.environ if environ is None else environ
-    for key in ("TMPDIR", "TEMP", "TMP"):
-        target[key] = temp_root
-    if environ is None:
-        tempfile.tempdir = temp_root
 
 
 def configure_scan_worker_runtime(*, temp_root=None, pdfium_python=None, tesseract_binary=None,
@@ -235,7 +201,9 @@ def _rewrite_scan_native_cmd(cmd):
     out = list(cmd)
     if pdfium_py and len(out) >= 3 and out[1] == "-I" and os.path.basename(str(out[2])) == "_render_child.py":
         out[0] = pdfium_py
-    elif tess_bin and os.path.basename(str(out[0])) == "tesseract":
+    elif os.path.basename(str(out[0])) == "tesseract":
+        if not tess_bin:
+            raise FileNotFoundError("Pinned Tesseract executable is unavailable")
         out[0] = tess_bin
     return out
 

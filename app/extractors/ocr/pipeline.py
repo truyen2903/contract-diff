@@ -180,6 +180,7 @@ def recognize_forced_page(
     limits: OCRLimits,
     deadline: DeadlineTracker,
     lang: str,
+    tesseract_binary: str = "tesseract",
 ) -> OCRPageResult:
     """Preflight and recognize the raster of an already counted physical page."""
     deadline.start_page()
@@ -201,6 +202,7 @@ def recognize_forced_page(
         limits=limits,
         deadline=deadline,
         lang=lang,
+        binary=tesseract_binary,
     )
 
 

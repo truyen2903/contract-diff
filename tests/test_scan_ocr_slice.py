@@ -103,7 +103,7 @@ def local_scan_manager():
         "OCR_FIRST_CLASS_SWAP_ATTESTED": "1",
         "OCR_FIRST_CLASS_COREDUMP_ATTESTED": "1",
     })
-    mgr.startup(run_probe=True)
+    mgr.startup()
     try:
         yield mgr
     finally:

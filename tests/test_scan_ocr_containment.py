@@ -8,7 +8,10 @@ and test-only native wrapper executables at the production pinned-command launch
 from __future__ import annotations
 
 import errno
-import fcntl
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows collection guard
+    fcntl = None  # type: ignore[assignment]
 import hashlib
 import json
 import os
@@ -169,13 +172,37 @@ def _wait_for_condition(pred, timeout_s: float = 5.0) -> bool:
     return bool(pred())
 
 
+def _open_fifo_bounded(path: Path, flags: int, timeout_s: float = 10.0) -> int:
+    """Open a FIFO with O_NONBLOCK and a bounded deadline so a failing harness never strands."""
+    deadline = time.monotonic() + timeout_s
+    nonblock_flag = getattr(os, "O_NONBLOCK", 0)
+    cloexec_flag = getattr(os, "O_CLOEXEC", 0)
+    is_write = bool(flags & os.O_WRONLY)
+    while True:
+        try:
+            return os.open(path, flags | nonblock_flag | cloexec_flag)
+        except OSError as exc:
+            if is_write and exc.errno == errno.ENXIO and time.monotonic() < deadline:
+                select.poll().poll(5)
+                continue
+            raise TimeoutError(f"Bounded FIFO open timed out for {path}: {exc}") from exc
+
+
 def _read_exact_fd(fd: int, n: int, deadline: float) -> bytes:
     buf = bytearray()
+    poller = select.poll()
+    poller.register(fd, select.POLLIN)
     while len(buf) < n:
         rem = deadline - time.monotonic()
-        if rem <= 0 or not select.select([fd], [], [], rem)[0]:
+        if rem <= 0:
             raise TimeoutError("timed out reading FIFO")
-        chunk = os.read(fd, n - len(buf))
+        events = poller.poll(rem * 1000.0)
+        if not events:
+            raise TimeoutError("timed out reading FIFO")
+        try:
+            chunk = os.read(fd, n - len(buf))
+        except BlockingIOError:
+            continue
         if not chunk:
             raise EOFError("unexpected EOF on FIFO")
         buf.extend(chunk)
@@ -198,8 +225,8 @@ def _open_fifo_reader_thread(fifo_path: Path, deadline_s: float = 10.0) -> tuple
     def _reader():
         fd = None
         try:
-            fd = os.open(fifo_path, os.O_RDONLY)
             dl = time.monotonic() + deadline_s
+            fd = _open_fifo_bounded(fifo_path, os.O_RDONLY, timeout_s=deadline_s)
             pid_line = _read_line_fd(fd, dl).decode("ascii").strip()
             result["pid"] = int(pid_line)
             length = struct.unpack(">I", _read_exact_fd(fd, 4, dl))[0]
@@ -377,17 +404,35 @@ def test_host_preflight_checks_all_fail_closed(tmp_path, tmpfs_root, monkeypatch
     ok, _, reason = check_coredump_policy(str(tmp_path / "missing_cp"), environ={}, apply_controls=False)
     assert not ok and reason == "core_pattern_unreadable"
 
-    # 3. Procfs visibility mount checks (hidepid=1/2/noaccess/invisible rejected).
+    # 3. Procfs visibility mount checks (hidepid=1/2/noaccess/invisible rejected; matches real /proc mnt_id + dev).
+    proc_st = os.stat("/proc")
+    proc_maj_min = f"{os.major(proc_st.st_dev)}:{os.minor(proc_st.st_dev)}"
+    proc_mnt_id = None
+    _pfd = os.open("/proc", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for _ln in Path(f"/proc/self/fdinfo/{_pfd}").read_text(encoding="ascii").splitlines():
+            if _ln.startswith("mnt_id:"):
+                proc_mnt_id = int(_ln.split(":", 1)[1].strip())
+    finally:
+        os.close(_pfd)
+    assert proc_mnt_id is not None
+
     for bad_opt in ("hidepid=1", "hidepid=2", "hidepid=noaccess", "hidepid=invisible"):
         mi = tmp_path / "mountinfo_bad"
-        mi.write_text(f"53 44 0:25 / /proc rw,nosuid,nodev,noexec - proc proc rw,{bad_opt}\n")
+        mi.write_text(f"{proc_mnt_id} 1 {proc_maj_min} / /proc rw,nosuid,nodev,noexec - proc proc rw,{bad_opt}\n")
         ok, reason = verify_procfs_mount(str(mi))
         assert not ok and reason == "procfs_visibility_restricted"
 
     mi_ok = tmp_path / "mountinfo_ok"
-    mi_ok.write_text("53 44 0:25 / /proc rw,nosuid,nodev,noexec - proc proc rw\n")
+    mi_ok.write_text(f"{proc_mnt_id} 1 {proc_maj_min} / /proc rw,nosuid,nodev,noexec - proc proc rw\n")
     ok, reason = verify_procfs_mount(str(mi_ok))
     assert ok and reason is None
+
+    # PID-namespace mismatch via /proc/self link check fails closed.
+    with monkeypatch.context() as mp:
+        mp.setattr("app.core.scan_ocr_config.os.readlink", lambda *a, **kw: "99999999")
+        ok_ns, reason_ns = verify_procfs_mount(str(mi_ok))
+        assert not ok_ns and reason_ns == "procfs_pid_namespace_mismatch"
 
     # 4. Tmp root path checks: relative, symlink, world-writable ancestor, wrong mode, non-tmpfs, low space.
     with pytest.raises(ScanOCRContainmentUnavailableError):
@@ -465,7 +510,7 @@ def test_real_root_lock_contention_and_startup_residue(tmpfs_root):
 def test_live_startup_probe_succeeds_and_fails_closed_on_probe_fault(tmpfs_root):
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
     try:
-        mgr.startup(run_probe=True)
+        mgr.startup()
         assert mgr.is_open
         assert mgr.reserved_bytes == 0
         assert mgr.reserved_inodes == 0
@@ -492,7 +537,7 @@ def test_live_startup_probe_succeeds_and_fails_closed_on_probe_fault(tmpfs_root)
         mgr_bad = ScanContainmentManager(environ=_make_env(root2), ops=ops)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr_bad.startup(run_probe=True)
+                mgr_bad.startup()
             assert not mgr_bad.is_open
             assert mgr_bad.is_latched
         finally:
@@ -527,7 +572,7 @@ def test_live_startup_probe_succeeds_and_fails_closed_on_probe_fault(tmpfs_root)
         mgr_hide = ScanContainmentManager(environ=_make_env(root3), ops=ops_hide)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr_hide.startup(run_probe=True)
+                mgr_hide.startup()
             assert not mgr_hide.is_open
         finally:
             mgr_hide.shutdown()
@@ -558,14 +603,14 @@ def test_pre_ready_stall_cancelled_and_handshake_expiry(tmp_path, tmpfs_root):
     )
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=True)
+    mgr.startup()
     try:
         # Subcase A: cancel while stalled before READY.
         cancel = ScanCancelToken()
         child_pid_box: list[int] = []
 
         def _trigger_cancel_on_barrier():
-            fd = os.open(barrier_fifo, os.O_RDONLY)
+            fd = _open_fifo_bounded(barrier_fifo, os.O_RDONLY, timeout_s=5.0)
             try:
                 pid_s = _read_line_fd(fd, time.monotonic() + 5.0).decode("ascii").strip()
                 child_pid_box.append(int(pid_s))
@@ -576,7 +621,7 @@ def test_pre_ready_stall_cancelled_and_handshake_expiry(tmp_path, tmpfs_root):
         t = threading.Thread(target=_trigger_cancel_on_barrier, daemon=True)
         t.start()
         with pytest.raises(ScanOCRCancelledError):
-            mgr.run_job("intake_count", {}, cancel_token=cancel, worker_entry=str(stall_script))
+            mgr._run_job_for_test("intake_count", {}, cancel_token=cancel, worker_entry=str(stall_script))
         t.join(timeout=5.0)
         assert child_pid_box
         # Dead & reaped (not even zombie in /proc), scratch gone, Open, slot reusable!
@@ -590,10 +635,10 @@ def test_pre_ready_stall_cancelled_and_handshake_expiry(tmp_path, tmpfs_root):
         mgr_clk = ScanContainmentManager(environ=_make_env(_make_private_tmpfs_root("cdiff-hs-")), ops=OsOps(monotonic=clock.monotonic))
         hs_root = Path(mgr_clk._environ["OCR_FIRST_CLASS_TMP_ROOT"])
         try:
-            mgr_clk.startup(run_probe=False)
+            mgr_clk._startup_for_test(run_probe=False)
 
             def _advance_clock_on_barrier():
-                fd = os.open(barrier_fifo, os.O_RDONLY)
+                fd = _open_fifo_bounded(barrier_fifo, os.O_RDONLY, timeout_s=5.0)
                 try:
                     _read_line_fd(fd, time.monotonic() + 5.0)
                     clock.advance(worker.READY_HANDSHAKE_TIMEOUT_SECONDS + 1.0)
@@ -603,7 +648,7 @@ def test_pre_ready_stall_cancelled_and_handshake_expiry(tmp_path, tmpfs_root):
             t2 = threading.Thread(target=_advance_clock_on_barrier, daemon=True)
             t2.start()
             with pytest.raises(worker.WorkerTimeoutError):
-                mgr_clk.run_job("intake_count", {}, worker_entry=str(stall_script))
+                mgr_clk._run_job_for_test("intake_count", {}, worker_entry=str(stall_script))
             t2.join(timeout=5.0)
             assert mgr_clk.is_open
             assert sorted(p.name for p in hs_root.iterdir()) == [".scan_ocr_root.lock"]
@@ -629,10 +674,10 @@ def test_request_thread_exit_does_not_fire_worker_pdeathsig(tmp_path, tmpfs_root
     entry.write_text(
         "import json, os, sys\n"
         f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
-        "from app.extractors.ocr import sandbox\n"
+        "from app.core.scan_ocr_config import set_parent_death_sigkill\n"
         "expected_ppid = int(sys.argv[1])\n"
         "job_dir = sys.argv[2]\n"
-        "assert sandbox.set_parent_death_sigkill(expected_ppid)\n"
+        "assert set_parent_death_sigkill(expected_ppid)\n"
         "os.write(3, b'BOOT\\n')\n"
         "os.close(3)\n"
         "assert os.read(4, 1) == b'R'\n"
@@ -646,7 +691,7 @@ def test_request_thread_exit_does_not_fire_worker_pdeathsig(tmp_path, tmpfs_root
     )
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=True)
+    mgr.startup()
     try:
         out_q: queue.Queue = queue.Queue()
         dispatched = threading.Event()
@@ -654,7 +699,7 @@ def test_request_thread_exit_does_not_fire_worker_pdeathsig(tmp_path, tmpfs_root
 
         def _owner_thread():
             try:
-                res = mgr.run_job("intake_count", {}, worker_entry=str(entry))
+                res = mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
                 out_q.put(("ok", res))
             except BaseException as exc:
                 out_q.put(("err", exc))
@@ -673,7 +718,7 @@ def test_request_thread_exit_does_not_fire_worker_pdeathsig(tmp_path, tmpfs_root
         rt.start()
 
         # Wait for checkpoint 1 from worker.
-        fd1 = os.open(cp1_fifo, os.O_RDONLY)
+        fd1 = _open_fifo_bounded(cp1_fifo, os.O_RDONLY, timeout_s=5.0)
         try:
             assert _read_line_fd(fd1, time.monotonic() + 5.0) == b"1\n"
         finally:
@@ -685,11 +730,11 @@ def test_request_thread_exit_does_not_fire_worker_pdeathsig(tmp_path, tmpfs_root
         req_thread_exited.set()
 
         # Release gate and confirm worker survived request-thread exit to reach checkpoint 2!
-        fdg = os.open(gate_fifo, os.O_WRONLY)
+        fdg = _open_fifo_bounded(gate_fifo, os.O_WRONLY, timeout_s=5.0)
         os.write(fdg, b"G")
         os.close(fdg)
 
-        fd2 = os.open(cp2_fifo, os.O_RDONLY)
+        fd2 = _open_fifo_bounded(cp2_fifo, os.O_RDONLY, timeout_s=5.0)
         try:
             assert _read_line_fd(fd2, time.monotonic() + 5.0) == b"2\n"
         finally:
@@ -710,7 +755,7 @@ def test_spawn_helper_unexpected_exit_unblocks_owner_and_fails_closed(tmpfs_root
         raise BaseException("simulated unexpected helper crash")
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(posix_spawn=_boom))
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         with pytest.raises(ScanOCRContainmentUnavailableError) as exc:
             mgr.run_job("intake_count", {})
@@ -757,9 +802,9 @@ def test_natural_worker_exit_during_rss_poll_survives(tmp_path, tmpfs_root, rss_
         encoding="utf-8",
     )
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(read_rss=_racy_rss))
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
-        res = mgr.run_job("intake_count", {}, worker_entry=str(entry))
+        res = mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
         assert res.payload == {"page_count": 2}
         assert mgr.is_open
         _assert_all_shared_slots_free()
@@ -791,10 +836,10 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
         return worker.MAX_WORKER_MEMORY_BYTES + 1024 * 1024
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(read_rss=_huge_after_ready))
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         with pytest.raises(worker.PDFResourceLimitError):
-            mgr.run_job("intake_count", {}, worker_entry=str(entry_hold))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry_hold))
         assert mgr.is_open
         _assert_all_shared_slots_free()
     finally:
@@ -812,10 +857,10 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
     root2 = _make_private_tmpfs_root("cdiff-peak-")
     try:
         mgr2 = ScanContainmentManager(environ=_make_env(root2))
-        mgr2.startup(run_probe=False)
+        mgr2._startup_for_test(run_probe=False)
         try:
             with pytest.raises(worker.PDFResourceLimitError):
-                mgr2.run_job("intake_count", {}, worker_entry=str(entry_peak))
+                mgr2._run_job_for_test("intake_count", {}, worker_entry=str(entry_peak))
             assert mgr2.is_open
             _assert_all_shared_slots_free()
         finally:
@@ -835,10 +880,10 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
     root3 = _make_private_tmpfs_root("cdiff-tel-")
     try:
         mgr3 = ScanContainmentManager(environ=_make_env(root3))
-        mgr3.startup(run_probe=False)
+        mgr3._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr3.run_job("intake_count", {}, worker_entry=str(entry_tel))
+                mgr3._run_job_for_test("intake_count", {}, worker_entry=str(entry_tel))
             assert mgr3.is_latched
             # F09 with verified death releases the shared slot.
             _assert_all_shared_slots_free()
@@ -868,7 +913,7 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
 
         ops_v = OsOps(read_rss=_rss_with_ghost, census_group=_census_with_ghost, read_proc_stat=real_read_stat)
         mgr4 = ScanContainmentManager(environ=_make_env(root4), ops=ops_v)
-        mgr4.startup(run_probe=False)
+        mgr4._startup_for_test(run_probe=False)
         try:
             entry_ok = tmp_path / "vanish_ok.py"
             entry_ok.write_text(
@@ -880,7 +925,7 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
                 "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
                 encoding="utf-8",
             )
-            res = mgr4.run_job("intake_count", {}, worker_entry=str(entry_ok))
+            res = mgr4._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
             assert res.payload == {"page_count": 1}
             assert mgr4.is_open
         finally:
@@ -901,10 +946,10 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
                 return fh.read()
 
         mgr5 = ScanContainmentManager(environ=_make_env(root5), ops=OsOps(read_proc_stat=_eacces_mid_run))
-        mgr5.startup(run_probe=False)
+        mgr5._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr5.run_job("intake_count", {}, worker_entry=str(entry_hold))
+                mgr5._run_job_for_test("intake_count", {}, worker_entry=str(entry_hold))
             assert poll_hits["n"] >= 1
             assert mgr5.is_latched
         finally:
@@ -936,10 +981,10 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
             encoding="utf-8",
         )
         mgr6 = ScanContainmentManager(environ=_make_env(root6))
-        mgr6.startup(run_probe=False)
+        mgr6._startup_for_test(run_probe=False)
         try:
             with pytest.raises(worker.PDFResourceLimitError):
-                mgr6.run_job("intake_count", {}, worker_entry=str(entry_as))
+                mgr6._run_job_for_test("intake_count", {}, worker_entry=str(entry_as))
             assert mgr6.is_open
             _assert_all_shared_slots_free()
         finally:
@@ -947,37 +992,38 @@ def test_rss_over_limit_and_vanished_native_and_worker_final_peak(tmp_path, tmpf
     finally:
         _cleanup_tree(root6)
 
-    # Subcase 7: Verify real worker enforces RLIMIT_CORE=(0,0), PR_SET_DUMPABLE=0, RLIMIT_FSIZE, TMPDIR==job_dir.
+    # Subcase 7: Verify REAL production worker bootstrap enforces RLIMIT_CORE=(0,0), PR_SET_DUMPABLE=0, RLIMIT_FSIZE, TMPDIR==job_dir.
     root7 = _make_private_tmpfs_root("cdiff-worker-ctrl-")
     try:
+        ctrl_out = tmp_path / "real_bootstrap_ctrl.json"
         entry_ctrl = tmp_path / "check_ctrl.py"
         entry_ctrl.write_text(
             "import json, os, resource, sys\n"
             f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
-            "from app.extractors.ocr import sandbox\n"
-            "from app.core.scan_ocr_worker import _apply_worker_rlimits\n"
-            "from app.core.scan_ocr_config import SCAN_JOB_ENVELOPES\n"
+            "import app.core.scan_ocr_jobs as jobs\n"
+            "from app.core.scan_ocr_config import get_process_dumpable\n"
+            "from app.core.scan_ocr_worker import _worker_entry_main\n"
             "job_dir = sys.argv[2]\n"
-            "assert sandbox.disable_process_dumps()\n"
-            "assert _apply_worker_rlimits(SCAN_JOB_ENVELOPES['intake_count'])\n"
-            "os.write(3, b'BOOT\\n'); os.close(3)\n"
-            "assert os.read(4, 1) == b'R'; os.close(4)\n"
-            "out = {\n"
-            "    'core': list(resource.getrlimit(resource.RLIMIT_CORE)),\n"
-            "    'dumpable': sandbox.get_process_dumpable(),\n"
-            "    'fsize': list(resource.getrlimit(resource.RLIMIT_FSIZE)),\n"
-            "    'tmpdir_match': os.environ.get('TMPDIR') == job_dir,\n"
-            "    'pgid_eq_pid': os.getpgrp() == os.getpid() == os.getsid(0),\n"
-            "}\n"
-            "with open(os.path.join(job_dir, 'result.json'), 'w') as rf: json.dump(out, rf)\n"
-            "with open(os.path.join(job_dir, 'status.json'), 'w') as sf: json.dump({'ok': True}, sf)\n",
+            "def _capture_exec(*a, **kw):\n"
+            "    out = {\n"
+            "        'core': list(resource.getrlimit(resource.RLIMIT_CORE)),\n"
+            "        'dumpable': get_process_dumpable(),\n"
+            "        'fsize': list(resource.getrlimit(resource.RLIMIT_FSIZE)),\n"
+            "        'tmpdir_match': os.environ.get('TMPDIR') == job_dir,\n"
+            "        'pgid_eq_pid': os.getpgrp() == os.getpid() == os.getsid(0),\n"
+            "    }\n"
+            f"    with open({str(ctrl_out)!r}, 'w') as fh: json.dump(out, fh)\n"
+            "    return b'{\"page_count\":1}'\n"
+            "jobs.execute_scan_worker_job = _capture_exec\n"
+            "raise SystemExit(_worker_entry_main(sys.argv))\n",
             encoding="utf-8",
         )
         mgr7 = ScanContainmentManager(environ=_make_env(root7))
-        mgr7.startup(run_probe=False)
+        mgr7._startup_for_test(run_probe=False)
         try:
-            res7 = mgr7.run_job("intake_count", {}, worker_entry=str(entry_ctrl))
-            assert res7.payload == {
+            res7 = mgr7._run_job_for_test("intake_count", {}, worker_entry=str(entry_ctrl))
+            assert res7.payload == {"page_count": 1}
+            assert json.loads(ctrl_out.read_text(encoding="utf-8")) == {
                 "core": [0, 0],
                 "dumpable": 0,
                 "fsize": [64 * 1024, 64 * 1024],
@@ -1026,7 +1072,7 @@ def test_p2a_review5_race1_signal_eperm_blocks_publication_latches_and_keeps_slo
     def _eperm_kill(pid: int, sig: int) -> None:
         signal_calls.append(f"kill:{pid}")
         # Release worker so it writes valid-looking output and exits 0!
-        fdg = os.open(gate, os.O_WRONLY)
+        fdg = _open_fifo_bounded(gate, os.O_WRONLY, timeout_s=5.0)
         os.write(fdg, b"G")
         os.close(fdg)
         raise PermissionError(errno.EPERM, "injected EPERM")
@@ -1035,7 +1081,7 @@ def test_p2a_review5_race1_signal_eperm_blocks_publication_latches_and_keeps_slo
         environ=_make_env(tmpfs_root),
         ops=OsOps(killpg=_eperm_killpg, kill=_eperm_kill),
     )
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         cancel = ScanCancelToken()
 
@@ -1050,7 +1096,7 @@ def test_p2a_review5_race1_signal_eperm_blocks_publication_latches_and_keeps_slo
         t = threading.Thread(target=_cancel_at_ack, daemon=True)
         t.start()
         with pytest.raises(ScanOCRContainmentUnavailableError):
-            mgr.run_job("intake_count", {}, cancel_token=cancel, worker_entry=str(entry))
+            mgr._run_job_for_test("intake_count", {}, cancel_token=cancel, worker_entry=str(entry))
         t.join(timeout=5.0)
 
         # Both killpg AND direct kill were attempted!
@@ -1097,10 +1143,10 @@ def test_live_member_after_clean_exit_0_and_echild_and_owner_stop_race(tmp_path,
         return real_census(pgid, leader_pid, leader_terminal=leader_terminal, ops=ops)
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(census_group=_live_once_then_empty))
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         with pytest.raises(ScanOCRContainmentUnavailableError) as exc:
-            mgr.run_job("intake_count", {}, worker_entry=str(entry_ok))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
         assert exc.value.reason == "live_member_after_clean_exit"
         assert mgr.is_latched
         # Slot kept permanently charged even though housekeeping census emptied!
@@ -1139,10 +1185,10 @@ def test_live_member_after_clean_exit_0_and_echild_and_owner_stop_race(tmp_path,
             environ=_make_env(root2),
             ops=OsOps(killpg=_rec_killpg, kill=_rec_kill, waitid=_waitid_with_racing_cancel),
         )
-        mgr2.startup(run_probe=False)
+        mgr2._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRCancelledError):
-                mgr2.run_job("intake_count", {}, cancel_token=cancel, worker_entry=str(entry_ok))
+                mgr2._run_job_for_test("intake_count", {}, cancel_token=cancel, worker_entry=str(entry_ok))
             assert "killpg" in seen_signals and "kill" in seen_signals
             assert mgr2.is_open
             _assert_all_shared_slots_free()
@@ -1178,10 +1224,10 @@ def test_live_member_after_clean_exit_0_and_echild_and_owner_stop_race(tmp_path,
             environ=_make_env(root3),
             ops=OsOps(posix_spawn=_track_spawn, waitid=_echild_waitid, kill=_guard_kill, killpg=_guard_kill),
         )
-        mgr3.startup(run_probe=False)
+        mgr3._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr3.run_job("intake_count", {}, worker_entry=str(entry_ok))
+                mgr3._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
             assert mgr3.is_latched
             assert signaled_after_echild == []
             assert worker.worker_slots.acquire(blocking=False) is True
@@ -1269,10 +1315,10 @@ def test_native_reap_fault_swallowed_as_warning_still_exits_f13_and_latches(tmp_
     )
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         with pytest.raises(ScanOCRContainmentUnavailableError):
-            mgr.run_job("intake_count", {}, worker_entry=str(entry))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
         assert mgr.is_latched
         assert worker.worker_slots.acquire(blocking=False) is True
         assert worker.worker_slots.acquire(blocking=False) is False
@@ -1310,12 +1356,12 @@ def test_f2_m1_abrupt_worker_crash_with_active_native_stays_open_and_expiry_latc
     )
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=True)
+    mgr.startup()
     try:
         pids: list[tuple[int, int]] = []
 
         def _sigkill_worker_at_barrier():
-            fd = os.open(ack_fifo, os.O_RDONLY)
+            fd = _open_fifo_bounded(ack_fifo, os.O_RDONLY, timeout_s=5.0)
             try:
                 line = _read_line_fd(fd, time.monotonic() + 5.0).decode("ascii").strip()
                 wpid, cpid = (int(x) for x in line.split(":"))
@@ -1327,7 +1373,7 @@ def test_f2_m1_abrupt_worker_crash_with_active_native_stays_open_and_expiry_latc
         t = threading.Thread(target=_sigkill_worker_at_barrier, daemon=True)
         t.start()
         with pytest.raises(worker.WorkerCrashedError):
-            mgr.run_job("intake_count", {}, worker_entry=str(entry))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
         t.join(timeout=5.0)
 
         wpid, cpid = pids[0]
@@ -1367,10 +1413,10 @@ def test_f2_m1_abrupt_worker_crash_with_active_native_stays_open_and_expiry_latc
             environ=_make_env(root2),
             ops=OsOps(monotonic=clock.monotonic, census_group=_transient_live),
         )
-        mgr2.startup(run_probe=False)
+        mgr2._startup_for_test(run_probe=False)
         try:
             with pytest.raises(worker.WorkerCrashedError):
-                mgr2.run_job("intake_count", {}, worker_entry=str(entry_crash))
+                mgr2._run_job_for_test("intake_count", {}, worker_entry=str(entry_crash))
             assert calls["n"] >= 2
             assert mgr2.is_open
             _assert_all_shared_slots_free()
@@ -1401,10 +1447,10 @@ def test_f2_m1_abrupt_worker_crash_with_active_native_stays_open_and_expiry_latc
             environ=_make_env(root3),
             ops=OsOps(monotonic=clock3.monotonic, posix_spawn=_track, census_group=_always_live),
         )
-        mgr3.startup(run_probe=False)
+        mgr3._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError):
-                mgr3.run_job("intake_count", {}, worker_entry=str(entry_crash))
+                mgr3._run_job_for_test("intake_count", {}, worker_entry=str(entry_crash))
             assert mgr3.is_latched
             assert worker.worker_slots.acquire(blocking=False) is True
             assert worker.worker_slots.acquire(blocking=False) is False
@@ -1508,10 +1554,10 @@ def test_f2_m2_multithreaded_zombie_leader_counts_as_live(tmp_path, tmpfs_root):
             read_rss=lambda pid: 1024 * 1024 if pid == 777777 else worker._read_posix_rss_bytes(pid),
         ),
     )
-    mgr.startup(run_probe=False)
+    mgr._startup_for_test(run_probe=False)
     try:
         with pytest.raises(ScanOCRContainmentUnavailableError):
-            mgr.run_job("intake_count", {}, worker_entry=str(entry))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
         assert mgr.is_latched
         # Blocked reap (leader left unreaped) and blocked cleanup (job dir quarantined in place).
         assert reaped == []
@@ -1534,7 +1580,7 @@ def test_f2_m2_multithreaded_zombie_leader_counts_as_live(tmp_path, tmpfs_root):
 @pytest.mark.skipif(not _IS_LINUX, reason="Linux output envelope & RLIMIT_FSIZE tests")
 def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path, tmpfs_root):
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=True)
+    mgr.startup()
     try:
         # 1. Exact cap succeeds for intake_count (64 KiB) AND structured_compare (8 MiB)!
         exact_writer = tmp_path / "exact_writer.py"
@@ -1542,20 +1588,24 @@ def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path
             "import json, os, sys\n"
             "os.write(3, b'BOOT\\n'); os.close(3)\n"
             "assert os.read(4, 1) == b'R'; os.close(4)\n"
-            "job_dir = sys.argv[2]\n"
+            "job_dir, kind = sys.argv[2], sys.argv[3]\n"
             "with open(os.path.join(job_dir, 'manifest.json')) as mf: m = json.load(mf)\n"
             "target = int(m['payload']['target_bytes'])\n"
-            "prefix = '{\"pad\":\"'\n"
-            "suffix = '\"}'\n"
-            "body = (prefix + 'a' * (target - len(prefix) - len(suffix)) + suffix).encode('ascii')\n"
+            "if kind == 'intake_count':\n"
+            "    base = b'{\"page_count\":1}'\n"
+            "    body = base + b' ' * (target - len(base))\n"
+            "else:\n"
+            "    prefix = '{\"pad\":\"'\n"
+            "    suffix = '\"}'\n"
+            "    body = (prefix + 'a' * (target - len(prefix) - len(suffix)) + suffix).encode('ascii')\n"
             "with open(os.path.join(job_dir, 'result.json'), 'wb') as rf: rf.write(body)\n"
             "with open(os.path.join(job_dir, 'status.json'), 'w') as sf: json.dump({'ok': True}, sf)\n",
             encoding="utf-8",
         )
-        res_64k = mgr.run_job("intake_count", {"target_bytes": 64 * 1024}, worker_entry=str(exact_writer))
+        res_64k = mgr._run_job_for_test("intake_count", {"target_bytes": 64 * 1024}, worker_entry=str(exact_writer))
         assert len(res_64k.raw_bytes) == 64 * 1024
 
-        res_8m = mgr.run_job("structured_compare", {"target_bytes": 8 * 1024 * 1024}, worker_entry=str(exact_writer))
+        res_8m = mgr._run_job_for_test("structured_compare", {"target_bytes": 8 * 1024 * 1024}, worker_entry=str(exact_writer))
         assert len(res_8m.raw_bytes) == 8 * 1024 * 1024
         assert mgr.is_open
 
@@ -1583,7 +1633,7 @@ def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path
             encoding="utf-8",
         )
         with pytest.raises(ScanOCRArtifactTooLargeError) as exc_big:
-            mgr.run_job("intake_count", {}, worker_entry=str(fsize_writer))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(fsize_writer))
         assert exc_big.value.status_code == 422
         assert exc_big.value.error_code == "OCR_ARTIFACT_TOO_LARGE"
         assert mgr.is_open
@@ -1599,7 +1649,7 @@ def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path
             encoding="utf-8",
         )
         with pytest.raises(worker.WorkerCrashedError):
-            mgr.run_job("intake_count", {}, worker_entry=str(empty_writer))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(empty_writer))
         assert mgr.is_open
 
         # 4. Typed processing error (e.g. INVALID_OR_ENCRYPTED_PDF) -> InvalidPDFError.
@@ -1615,7 +1665,7 @@ def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path
             encoding="utf-8",
         )
         with pytest.raises(InvalidPDFError):
-            mgr.run_job("intake_count", {}, worker_entry=str(typed_err))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(typed_err))
         assert mgr.is_open
 
         # 5. Disk exhaustion (ENOSPC) -> 429 OCR_STORAGE_QUOTA after verified stop & cleanup, stays Open.
@@ -1631,30 +1681,33 @@ def test_output_boundaries_real_fsize_efbig_compare_and_disk_exhaustion(tmp_path
             encoding="utf-8",
         )
         with pytest.raises(ScanOCRStorageQuotaError) as exc_q:
-            mgr.run_job("intake_count", {}, worker_entry=str(enospc_writer))
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(enospc_writer))
         assert exc_q.value.status_code == 429
         assert exc_q.value.error_code == "OCR_STORAGE_QUOTA"
         assert mgr.is_open
 
-        # 6. Late exit 0 after deadline suppresses candidate -> WorkerTimeoutError.
+        # 6. Late processing exit 0 (stop/reap completes within 1s stop budget, but 30s job deadline expired)
+        # suppresses candidate -> WorkerTimeoutError (504), stays Open. (Late stop/reap F13 is tested separately.)
         clock = _FakeClock()
         root_late = _make_private_tmpfs_root("cdiff-late-")
         try:
-            real_waitpid = os.waitpid
+            real_unlink_late = os.unlink
+            expired_in_finish = {"done": False}
 
-            def _expire_at_reap(pid, flags):
-                res = real_waitpid(pid, flags)
-                clock.advance(worker.COMPARISON_TIMEOUT_SECONDS + 1.0)
-                return res
+            def _expire_in_finish(name, *, dir_fd=None):
+                if not expired_in_finish["done"]:
+                    expired_in_finish["done"] = True
+                    clock.advance(worker.COMPARISON_TIMEOUT_SECONDS + 1.0)
+                return real_unlink_late(name, dir_fd=dir_fd)
 
             mgr_late = ScanContainmentManager(
                 environ=_make_env(root_late),
-                ops=OsOps(monotonic=clock.monotonic, waitpid=_expire_at_reap),
+                ops=OsOps(monotonic=clock.monotonic, unlink=_expire_in_finish),
             )
-            mgr_late.startup(run_probe=False)
+            mgr_late._startup_for_test(run_probe=False)
             try:
                 with pytest.raises(worker.WorkerTimeoutError):
-                    mgr_late.run_job("intake_count", {"target_bytes": 64}, worker_entry=str(exact_writer))
+                    mgr_late._run_job_for_test("intake_count", {"target_bytes": 64}, worker_entry=str(exact_writer))
                 assert mgr_late.is_open
             finally:
                 mgr_late.shutdown()
@@ -1744,11 +1797,13 @@ def test_p2a_review5_races2_and_3_flat_scratch_cleanup_faults(tmp_path, tamper_k
             if tamper_kind == "ebusy_unlink":
                 raise OSError(errno.EBUSY, "injected EBUSY")
             if tamper_kind == "unlink_sentinel_race" and name == "result.json":
-                # P2A-REVIEW5 Finding 3: swap file for sentinel immediately before unlinkat;
-                # unlink succeeds on sentinel, but pinned FD still has st_nlink == 1!
+                # P2A-REVIEW5 Finding 3 / R2 Finding 5: swap file for sentinel immediately before unlinkat;
+                # OS deletes the substitute at the swapped name, while the original survives with st_nlink == 1
+                # and is caught by the post-unlink fstat check.
                 jdir = [p for p in root.iterdir() if p.name.startswith("job-")][0]
                 moved = same_mount_dir / "raced_original.json"
                 os.rename(jdir / "result.json", moved)
+                untouched_sentinel.append(moved)
                 fd = os.open(jdir / "result.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 os.close(fd)
                 real_unlink(name, dir_fd=dir_fd)
@@ -1757,10 +1812,10 @@ def test_p2a_review5_races2_and_3_flat_scratch_cleanup_faults(tmp_path, tamper_k
 
         ops = OsOps(waitpid=_tamper_on_reap, unlink=_faulty_unlink)
         mgr = ScanContainmentManager(environ=_make_env(root), ops=ops)
-        mgr.startup(run_probe=False)
+        mgr._startup_for_test(run_probe=False)
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError) as exc_clean:
-                mgr.run_job("intake_count", {}, worker_entry=str(entry))
+                mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
 
             if tamper_kind == "unlink_sentinel_race":
                 assert exc_clean.value.reason == "post_unlink_link_survived"
@@ -1809,7 +1864,7 @@ def test_concurrent_legacy_and_scan_worker_isolation_and_single_scan_permit(tmp_
     )
 
     mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
-    mgr.startup(run_probe=True)
+    mgr.startup()
     fds_before = len(os.listdir("/proc/self/fd"))
     try:
         # 1. Start scan worker and confirm a second concurrent scan gets 503 SERVER_BUSY
@@ -1818,13 +1873,13 @@ def test_concurrent_legacy_and_scan_worker_isolation_and_single_scan_permit(tmp_
         scan_q: queue.Queue = queue.Queue()
         t_scan = threading.Thread(
             target=lambda: scan_q.put(
-                _capture_exc(mgr.run_job, "intake_count", {}, cancel_token=scan_cancel, worker_entry=str(scan_entry))
+                _capture_exc(mgr._run_job_for_test, "intake_count", {}, cancel_token=scan_cancel, worker_entry=str(scan_entry))
             ),
             daemon=True,
         )
         t_scan.start()
 
-        fdr = os.open(scan_ready, os.O_RDONLY)
+        fdr = _open_fifo_bounded(scan_ready, os.O_RDONLY, timeout_s=5.0)
         try:
             assert _read_line_fd(fdr, time.monotonic() + 5.0) == b"S\n"
         finally:
@@ -1834,17 +1889,34 @@ def test_concurrent_legacy_and_scan_worker_isolation_and_single_scan_permit(tmp_
         with pytest.raises(worker.WorkerBusyError):
             mgr.run_job("intake_count", {})
 
-        # Meanwhile a real legacy SEC15B multiprocessing worker CAN acquire the 2nd shared slot concurrently!
+        # Meanwhile a real legacy SEC15B multiprocessing worker CAN acquire the 2nd shared slot concurrently;
+        # require its FIFO checkpoint to PROVE real overlap before cancelling the scan worker!
         leg_q: queue.Queue = queue.Queue()
         t_leg = threading.Thread(
-            target=lambda: leg_q.put(_capture_exc(worker.run_in_worker, worker_jobs.echo, "legacy-ok", 42)),
+            target=lambda: leg_q.put(
+                _capture_exc(worker.run_in_worker, worker_jobs.fifo_barrier, str(leg_ready), str(leg_go), ("legacy-ok", 42))
+            ),
             daemon=True,
         )
         t_leg.start()
 
-        # Cancel the scan worker while the legacy worker runs concurrently.
+        leg_rfd = _open_fifo_bounded(leg_ready, os.O_RDONLY, timeout_s=10.0)
+        try:
+            assert _read_line_fd(leg_rfd, time.monotonic() + 10.0) == b"L\n"
+        finally:
+            os.close(leg_rfd)
+
+        # Both the legacy worker AND the scan worker are now provably active simultaneously!
+        # Cancel the scan worker while the legacy worker is paused at its checkpoint.
         scan_cancel.cancel()
         t_scan.join(timeout=5.0)
+
+        # Release the legacy worker after scan cancellation completes and confirm it finishes cleanly.
+        leg_gfd = _open_fifo_bounded(leg_go, os.O_WRONLY, timeout_s=5.0)
+        try:
+            os.write(leg_gfd, b"G")
+        finally:
+            os.close(leg_gfd)
         t_leg.join(timeout=5.0)
 
         scan_res = scan_q.get(timeout=2.0)
@@ -1878,6 +1950,7 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
 
     # Subcase A: Deterministic cancel while real PDFium / Tesseract executable is blocked on stdin.
     root_cancel = _make_private_tmpfs_root(f"cdiff-wrap-c-{target}-")
+    bin_cancel = _make_private_tmpfs_root(f"cdiff-wbin-c-{target}-")
     try:
         ack_fifo = tmp_path / f"{target}_c_ack.fifo"
         feed_fifo = tmp_path / f"{target}_c_feed.fifo"
@@ -1896,11 +1969,11 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
             }),
             encoding="utf-8",
         )
-        launcher = _write_exec_launcher(tmp_path / f"wrap_{target}_c", wrapper_py, cfg_path)
+        launcher = _write_exec_launcher(bin_cancel / f"wrap_{target}_c", wrapper_py, cfg_path)
         env_key = "OCR_FIRST_CLASS_PDFIUM_PYTHON" if target == "pdfium" else "OCR_FIRST_CLASS_TESSERACT_BIN"
 
         mgr = ScanContainmentManager(environ=_make_env(root_cancel, **{env_key: str(launcher)}))
-        mgr.startup(run_probe=True)
+        mgr.startup()
         try:
             ack_done, ack_box = _open_fifo_reader_thread(ack_fifo, deadline_s=15.0)
             cancel = ScanCancelToken()
@@ -1921,7 +1994,8 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
                 assert len(payload) > 16
 
                 # Open feed_fifo for write, send only partial input so real binary blocks on read(0).
-                feed_fd = os.open(feed_fifo, os.O_WRONLY)
+                feed_fd = _open_fifo_bounded(feed_fifo, os.O_WRONLY, timeout_s=10.0)
+                os.set_blocking(feed_fd, True)
                 try:
                     os.write(feed_fd, payload[:8])
                     # Observe the real executable identity & PGID via procfs within bounded harness wait!
@@ -1957,9 +2031,11 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
             mgr.shutdown()
     finally:
         _cleanup_tree(root_cancel)
+        _cleanup_tree(bin_cancel)
 
     # Subcase B: Companion success run releases complete original input and verifies real forced OCR output!
     root_ok = _make_private_tmpfs_root(f"cdiff-wrap-ok-{target}-")
+    bin_ok = _make_private_tmpfs_root(f"cdiff-wbin-ok-{target}-")
     try:
         ack_fifo = tmp_path / f"{target}_ok_ack.fifo"
         feed_fifo = tmp_path / f"{target}_ok_feed.fifo"
@@ -1978,11 +2054,11 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
             }),
             encoding="utf-8",
         )
-        launcher = _write_exec_launcher(tmp_path / f"wrap_{target}_ok", wrapper_py, cfg_path)
+        launcher = _write_exec_launcher(bin_ok / f"wrap_{target}_ok", wrapper_py, cfg_path)
         env_key = "OCR_FIRST_CLASS_PDFIUM_PYTHON" if target == "pdfium" else "OCR_FIRST_CLASS_TESSERACT_BIN"
 
         mgr_ok = ScanContainmentManager(environ=_make_env(root_ok, **{env_key: str(launcher)}))
-        mgr_ok.startup(run_probe=True)
+        mgr_ok.startup()
         try:
             ack_done, ack_box = _open_fifo_reader_thread(ack_fifo, deadline_s=15.0)
             job_q: queue.Queue = queue.Queue()
@@ -1999,7 +2075,8 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
                 assert "error" not in ack_box
                 payload = ack_box["payload"]
 
-                feed_fd = os.open(feed_fifo, os.O_WRONLY)
+                feed_fd = _open_fifo_bounded(feed_fifo, os.O_WRONLY, timeout_s=10.0)
+                os.set_blocking(feed_fd, True)
                 try:
                     view = memoryview(payload)
                     sent = 0
@@ -2025,6 +2102,7 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
             mgr_ok.shutdown()
     finally:
         _cleanup_tree(root_ok)
+        _cleanup_tree(bin_ok)
 
 
 # ── 10. Separate plain subprocess API crash harness & restart refusal ────────
@@ -2034,6 +2112,7 @@ def test_native_wrapper_cancel_and_companion_success(tmp_path, target):
 def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_path):
     pdf_bytes = _make_disagreement_pdf()
     root = _make_private_tmpfs_root("cdiff-apicrash-")
+    bin_dir = _make_private_tmpfs_root("cdiff-apicrash-bin-")
     try:
         ack_fifo = tmp_path / "crash_ack.fifo"
         feed_fifo = tmp_path / "crash_feed.fifo"
@@ -2050,7 +2129,7 @@ def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_pa
             }),
             encoding="utf-8",
         )
-        launcher = _write_exec_launcher(tmp_path / "wrap_crash_pdfium", PDFIUM_WRAPPER, cfg_path)
+        launcher = _write_exec_launcher(bin_dir / "wrap_crash_pdfium", PDFIUM_WRAPPER, cfg_path)
         pdf_path = tmp_path / "crash_source.pdf"
         pdf_path.write_bytes(pdf_bytes)
 
@@ -2062,7 +2141,7 @@ def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_pa
             "from app.core.scan_ocr_worker import ScanContainmentManager\n"
             "from app.core.scan_ocr_jobs import recognize_scan_ocr_fixture\n"
             "mgr = ScanContainmentManager()\n"
-            "mgr.startup(run_probe=True)\n"
+            "mgr.startup()\n"
             f"recognize_scan_ocr_fixture(Path({str(pdf_path)!r}), 2, manager=mgr)\n",
             encoding="utf-8",
         )
@@ -2078,7 +2157,8 @@ def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_pa
             native_pid = ack_box["pid"]
             payload = ack_box["payload"]
 
-            feed_fd = os.open(feed_fifo, os.O_WRONLY)
+            feed_fd = _open_fifo_bounded(feed_fifo, os.O_WRONLY, timeout_s=10.0)
+            os.set_blocking(feed_fd, True)
             os.write(feed_fd, payload[:8])
             assert _wait_for_condition(
                 lambda: (
@@ -2109,7 +2189,7 @@ def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_pa
         mgr_restart = ScanContainmentManager(environ=_make_env(root))
         try:
             with pytest.raises(ScanOCRContainmentUnavailableError) as exc_r:
-                mgr_restart.startup(run_probe=True)
+                mgr_restart.startup()
             assert exc_r.value.reason == "startup_residue"
             assert mgr_restart.is_latched
             # Residue stays quarantined in place (not deleted on restart!).
@@ -2118,6 +2198,7 @@ def test_api_process_crash_triggers_pdeathsig_and_restart_refuses_residue(tmp_pa
             mgr_restart.shutdown()
     finally:
         _cleanup_tree(root)
+        _cleanup_tree(bin_dir)
 
 
 @pytest.mark.skipif(not _IS_LINUX, reason="Linux legacy isolation and sandbox regression test")
@@ -2314,3 +2395,866 @@ def test_legacy_import_isolation_and_sandbox_behavior_unchanged_without_scan_con
         assert popen_scan[1][0] == ["/pinned/tesseract", "stdin", "stdout"]
     finally:
         sandbox.reset_scan_worker_runtime()
+
+
+# ── 12. Round-2 independent review regressions (Findings 1-10) ───────────────
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 1 regression")
+def test_r2_f1_high_fds_and_monitor_exception_never_abandon_child(tmp_path, tmpfs_root):
+    # Subcase A: High FDs (> 1023) must not crash select() or abandon child.
+    entry_ok = tmp_path / "f1_ok.py"
+    entry_ok.write_text(
+        "import json, os, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "assert os.read(4, 1) == b'R'; os.close(4)\n"
+        "job_dir = sys.argv[2]\n"
+        "with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 2}, fh)\n"
+        "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+        encoding="utf-8",
+    )
+    spawned_a: list[int] = []
+    real_spawn = os.posix_spawn
+
+    def _track_a(*a, **kw):
+        p = real_spawn(*a, **kw)
+        spawned_a.append(p)
+        return p
+
+    mgr_a = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(posix_spawn=_track_a))
+    mgr_a._startup_for_test(run_probe=False)
+    filler_fds: list[int] = []
+    try:
+        dn = os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
+        filler_fds.append(dn)
+        while filler_fds[-1] <= 1030:
+            filler_fds.append(os.dup(dn))
+        res = mgr_a._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
+        assert res.payload == {"page_count": 2}
+        assert mgr_a.is_open
+        assert mgr_a.reserved_bytes == 0
+        assert sorted(p.name for p in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+        _assert_all_shared_slots_free()
+    finally:
+        for fd in filler_fds:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        for p in spawned_a:
+            try:
+                os.kill(p, signal.SIGKILL)
+                os.waitpid(p, os.WNOHANG)
+            except OSError:
+                pass
+        mgr_a.shutdown()
+
+    # Subcase B: Injected monitor exception after READY must stop/reap child, latch & quarantine scratch.
+    root_b = _make_private_tmpfs_root("cdiff-r2-f1b-")
+    spawned_b: list[int] = []
+    try:
+        hold_fifo = tmp_path / "f1b_hold.fifo"
+        os.mkfifo(hold_fifo, 0o600)
+        entry_hold = tmp_path / "f1b_hold.py"
+        entry_hold.write_text(
+            "import os\n"
+            "os.write(3, b'BOOT\\n'); os.close(3)\n"
+            "assert os.read(4, 1) == b'R'; os.close(4)\n"
+            f"fd = os.open({str(hold_fifo)!r}, os.O_RDONLY); os.read(fd, 1)\n",
+            encoding="utf-8",
+        )
+
+        def _track_b(*a, **kw):
+            p = real_spawn(*a, **kw)
+            spawned_b.append(p)
+            return p
+
+        def _boom_on_poll(wpid: int, census: GroupCensus) -> None:
+            raise RuntimeError("injected monitor boom")
+
+        mgr_b = ScanContainmentManager(environ=_make_env(root_b), ops=OsOps(posix_spawn=_track_b))
+        mgr_b._startup_for_test(run_probe=False)
+        try:
+            with pytest.raises(ScanOCRContainmentUnavailableError):
+                mgr_b._run_job_for_test("intake_count", {}, worker_entry=str(entry_hold), on_poll=_boom_on_poll)
+            assert spawned_b, "child must have spawned"
+            assert not os.path.exists(f"/proc/{spawned_b[-1]}"), "abandoned child still alive!"
+            assert mgr_b.is_latched
+            expected_res = SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+            assert mgr_b.quarantined_bytes == expected_res
+            assert mgr_b.reserved_bytes == expected_res
+            _assert_all_shared_slots_free()
+        finally:
+            for p in spawned_b:
+                try:
+                    os.kill(p, signal.SIGKILL)
+                    os.waitpid(p, os.WNOHANG)
+                except OSError:
+                    pass
+            mgr_b.shutdown()
+    finally:
+        _cleanup_tree(root_b)
+
+    # Subcase C: Injected exception inside stop/verify retains shared slot and latches; bad timeout does not leak permits.
+    root_c = _make_private_tmpfs_root("cdiff-r2-f1c-")
+    spawned_c: list[int] = []
+    try:
+        def _track_c(*a, **kw):
+            p = real_spawn(*a, **kw)
+            spawned_c.append(p)
+            return p
+
+        def _boom_waitpid(pid: int, flags: int):
+            raise RuntimeError("waitpid exploded")
+
+        mgr_c = ScanContainmentManager(
+            environ=_make_env(root_c),
+            ops=OsOps(posix_spawn=_track_c, waitpid=_boom_waitpid),
+        )
+        mgr_c._startup_for_test(run_probe=False)
+        try:
+            with pytest.raises((ValueError, TypeError)):
+                mgr_c.run_job("intake_count", {}, timeout_s="not-a-float")  # type: ignore[arg-type]
+            _assert_all_shared_slots_free()
+
+            with pytest.raises(ScanOCRContainmentUnavailableError):
+                mgr_c._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
+            assert mgr_c.is_latched
+            # Unverified death must RETAIN one shared SEC15B slot!
+            assert worker.worker_slots.acquire(blocking=False) is True
+            assert worker.worker_slots.acquire(blocking=False) is False
+            worker.worker_slots.release()
+        finally:
+            for p in spawned_c:
+                try:
+                    os.kill(p, signal.SIGKILL)
+                    os.waitpid(p, os.WNOHANG)
+                except OSError:
+                    pass
+            mgr_c.shutdown()
+    finally:
+        _cleanup_tree(root_c)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 2 regression")
+def test_r2_f2_helper_death_after_reply_blocks_ready_and_distinguishes_undispatched(tmp_path, tmpfs_root):
+    # Subcase A: Helper delivers real PID, then dies from its next request wait BEFORE child installs PDEATHSIG.
+    marker = tmp_path / "post_ready_marker"
+    tid_file = tmp_path / "helper_tid"
+    entry = tmp_path / "f2_child.py"
+    entry.write_text(
+        "import json, os, select, sys\n"
+        f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
+        "from app.core.scan_ocr_config import set_parent_death_sigkill\n"
+        "expected_ppid, job_dir = int(sys.argv[1]), sys.argv[2]\n"
+        f"htid = int(open({str(tid_file)!r}).read().strip())\n"
+        "task_path = f'/proc/{expected_ppid}/task/{htid}'\n"
+        "while os.path.exists(task_path):\n"
+        "    select.poll().poll(5)\n"
+        "assert set_parent_death_sigkill(expected_ppid), 'ppid still matches API process'\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "b = os.read(4, 1)\n"
+        "os.close(4)\n"
+        "if b == b'R':\n"
+        f"    open({str(marker)!r}, 'w').write('READY_RECEIVED')\n"
+        "    with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+        "    with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+        encoding="utf-8",
+    )
+
+    spawned: list[int] = []
+    real_spawn = os.posix_spawn
+    mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
+    mgr._startup_for_test(run_probe=False)
+    try:
+        helper = mgr._helper
+        assert helper is not None
+        orig_wait = helper._req_cv.wait
+        spawn_done = {"n": 0}
+
+        def _capture_spawn(*a, **kw):
+            tid_file.write_text(str(threading.get_native_id()), encoding="utf-8")
+            p = real_spawn(*a, **kw)
+            spawned.append(p)
+            spawn_done["n"] += 1
+            return p
+
+        def _die_on_next_wait(*a, **kw):
+            if spawn_done["n"] >= 1:
+                raise SystemExit(1)
+            return orig_wait(*a, **kw)
+
+        helper._spawn_fn = _capture_spawn
+        helper._req_cv.wait = _die_on_next_wait  # type: ignore[method-assign]
+
+        with pytest.raises(ScanOCRContainmentUnavailableError):
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+
+        assert not marker.exists(), "Document-bearing READY must NOT be released after helper death!"
+        assert mgr.is_latched
+        assert spawned and not os.path.exists(f"/proc/{spawned[-1]}")
+        # Child death was verified -> shared slot released!
+        _assert_all_shared_slots_free()
+
+        # Next request immediately fails closed with 503 and does NOT retain an extra slot.
+        with pytest.raises(ScanOCRContainmentUnavailableError):
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+        _assert_all_shared_slots_free()
+    finally:
+        for p in spawned:
+            try:
+                os.kill(p, signal.SIGKILL)
+                os.waitpid(p, os.WNOHANG)
+            except OSError:
+                pass
+        mgr.shutdown()
+
+    # Subcase B: Launch rejected before dispatch (already-dead helper) must NOT retain an extra slot.
+    root_b = _make_private_tmpfs_root("cdiff-r2-f2b-")
+    try:
+        mgr_b = ScanContainmentManager(environ=_make_env(root_b))
+        mgr_b._startup_for_test(run_probe=False)
+        try:
+            assert mgr_b._helper is not None
+            mgr_b._helper.stop()
+            with pytest.raises(ScanOCRContainmentUnavailableError):
+                mgr_b.run_job("intake_count", {})
+            assert mgr_b.is_latched
+            _assert_all_shared_slots_free()
+        finally:
+            mgr_b.shutdown()
+    finally:
+        _cleanup_tree(root_b)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 3 regression")
+def test_r2_f3_shutdown_retains_lock_until_owner_finishes_and_duplicate_lifecycle_safe(tmp_path, tmpfs_root):
+    # Subcase A: Delayed spawn PID during shutdown retains helper, root_fd and flock until owner completes.
+    spawn_entered = threading.Event()
+    release_spawn = threading.Event()
+    real_spawn = os.posix_spawn
+    spawned: list[int] = []
+
+    def _delayed_spawn(*a, **kw):
+        spawn_entered.set()
+        release_spawn.wait(timeout=10.0)
+        p = real_spawn(*a, **kw)
+        spawned.append(p)
+        return p
+
+    entry = tmp_path / "f3_ok.py"
+    entry.write_text(
+        "import json, os, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "b = os.read(4, 1); os.close(4)\n"
+        "if b == b'R':\n"
+        "    job_dir = sys.argv[2]\n"
+        "    with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+        "    with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+        encoding="utf-8",
+    )
+
+    mgr = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(posix_spawn=_delayed_spawn))
+    mgr._startup_for_test(run_probe=False)
+    job_q: queue.Queue = queue.Queue()
+    try:
+        t = threading.Thread(
+            target=lambda: job_q.put(_capture_exc(mgr._run_job_for_test, "intake_count", {}, worker_entry=str(entry))),
+            daemon=True,
+        )
+        t.start()
+        assert spawn_entered.wait(timeout=5.0)
+
+        # Call shutdown with short bounded timeout while owner is still waiting on delayed spawn reply.
+        mgr.shutdown(timeout_s=0.1)  # type: ignore[call-arg]
+        assert mgr.shutdown_pending is True  # type: ignore[attr-defined]
+        assert not mgr.is_open
+
+        # Another open description MUST NOT be able to acquire flock while owner is still unfinished!
+        probe_fd = os.open(tmpfs_root / ".scan_ocr_root.lock", os.O_RDWR)
+        try:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(probe_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            os.close(probe_fd)
+
+        # Now release spawn reply -> owner receives real PID, stops/verifies child with valid root_fd, finishes cleanly!
+        release_spawn.set()
+        t.join(timeout=10.0)
+        res = job_q.get(timeout=2.0)
+        assert isinstance(res, ScanOCRCancelledError), f"expected clean cancel after shutdown, got {res!r}"
+        assert spawned and not os.path.exists(f"/proc/{spawned[-1]}")
+        assert not mgr.is_latched
+        assert mgr.shutdown_pending is False  # type: ignore[attr-defined]
+        assert sorted(p.name for p in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+        _assert_all_shared_slots_free()
+
+        # After owner finished, the deferred shutdown MUST have released the flock!
+        probe_fd2 = os.open(tmpfs_root / ".scan_ocr_root.lock", os.O_RDWR)
+        try:
+            fcntl.flock(probe_fd2, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(probe_fd2, fcntl.LOCK_UN)
+        finally:
+            os.close(probe_fd2)
+    finally:
+        release_spawn.set()
+        for p in spawned:
+            try:
+                os.kill(p, signal.SIGKILL)
+                os.waitpid(p, os.WNOHANG)
+            except OSError:
+                pass
+        mgr.shutdown()
+
+    # Subcase B: Duplicate startup() and duplicate shutdown() are lifecycle-safe and leak no FDs.
+    root_b = _make_private_tmpfs_root("cdiff-r2-f3b-")
+    try:
+        mgr_b = ScanContainmentManager(environ=_make_env(root_b))
+        mgr_b._startup_for_test(run_probe=False)
+        try:
+            fds_before = len(os.listdir("/proc/self/fd"))
+            mgr_b._startup_for_test(run_probe=False)
+            assert mgr_b.is_open
+            fds_after = len(os.listdir("/proc/self/fd"))
+            assert fds_after == fds_before
+            res_b = mgr_b._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+            assert res_b.payload == {"page_count": 1}
+        finally:
+            mgr_b.shutdown()
+            mgr_b.shutdown()  # duplicate shutdown safe
+    finally:
+        _cleanup_tree(root_b)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 4 regression")
+def test_r2_f4_partial_staging_enospc_cleaned_and_ambiguous_quarantined(tmp_path, tmpfs_root, monkeypatch):
+    from app.core import scan_ocr_worker
+
+    real_write = os.write
+    fail_active = {"on": True}
+
+    def _enospc_after_10(fd: int, data: bytes | memoryview) -> int:
+        if fail_active["on"] and len(data) > 10:
+            real_write(fd, bytes(data)[:10])
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real_write(fd, data)
+
+    # Subcase A: ENOSPC after 10 real manifest bytes twice in succession cleans partial dirs & stays Open.
+    mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
+    mgr._startup_for_test(run_probe=False)
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(scan_ocr_worker.os, "write", _enospc_after_10)
+            for _ in range(2):
+                with pytest.raises(ScanOCRStorageQuotaError) as exc:
+                    mgr.run_job("intake_count", {})
+                assert exc.value.status_code == 429
+                assert mgr.is_open
+                assert mgr.reserved_bytes == 0
+                assert mgr.quarantined_bytes == 0
+                assert sorted(p.name for p in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+                _assert_all_shared_slots_free()
+    finally:
+        mgr.shutdown()
+
+    # Subcase B: ENOSPC after 10 manifest bytes + cleanup failure latches & reclassifies charge in place.
+    root_b = _make_private_tmpfs_root("cdiff-r2-f4b-")
+    try:
+        def _ebusy_unlink(name, *, dir_fd=None):
+            raise OSError(errno.EBUSY, "Device or resource busy")
+
+        mgr_b = ScanContainmentManager(environ=_make_env(root_b), ops=OsOps(unlink=_ebusy_unlink))
+        mgr_b._startup_for_test(run_probe=False)
+        try:
+            with monkeypatch.context() as mp:
+                mp.setattr(scan_ocr_worker.os, "write", _enospc_after_10)
+                with pytest.raises(ScanOCRContainmentUnavailableError):
+                    mgr_b.run_job("intake_count", {})
+            assert mgr_b.is_latched
+            expected_res = SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+            assert mgr_b.quarantined_bytes == expected_res
+            assert mgr_b.reserved_bytes == expected_res
+            _assert_all_shared_slots_free()  # no child created
+        finally:
+            mgr_b.shutdown()
+    finally:
+        _cleanup_tree(root_b)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 5 regression")
+def test_r2_f5_rmdir_directory_swap_detected_and_latches(tmp_path):
+    root = _make_private_tmpfs_root("cdiff-r2-f5-")
+    aux = _make_private_tmpfs_root("cdiff-r2-f5-aux-")
+    try:
+        entry = tmp_path / "f5_ok.py"
+        entry.write_text(
+            "import json, os, sys\n"
+            "os.write(3, b'BOOT\\n'); os.close(3)\n"
+            "assert os.read(4, 1) == b'R'; os.close(4)\n"
+            "job_dir = sys.argv[2]\n"
+            "with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+            "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+            encoding="utf-8",
+        )
+        moved_dir = aux / "relocated_orig_job_dir"
+        real_rmdir = os.rmdir
+
+        def _swap_before_rmdir(name, *, dir_fd=None):
+            orig = root / name
+            os.rename(orig, moved_dir)
+            os.mkdir(orig, 0o700)
+            real_rmdir(name, dir_fd=dir_fd)
+
+        mgr = ScanContainmentManager(environ=_make_env(root), ops=OsOps(rmdir=_swap_before_rmdir))
+        mgr._startup_for_test(run_probe=False)
+        try:
+            with pytest.raises(ScanOCRContainmentUnavailableError) as exc:
+                mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+            assert exc.value.reason == "post_rmdir_link_survived"
+            assert mgr.is_latched
+            assert moved_dir.exists() and moved_dir.is_dir()
+            expected_res = SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+            assert mgr.quarantined_bytes == expected_res
+            assert mgr.reserved_bytes == expected_res
+            _assert_all_shared_slots_free()
+        finally:
+            mgr.shutdown()
+    finally:
+        _cleanup_tree(root)
+        _cleanup_tree(aux)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 6 regression")
+def test_r2_f6_procfs_overmount_omitted_census_and_startup_probe_exact_child(tmp_path, tmpfs_root):
+    # Subcase A: Non-proc overmount at /proc and non-root bind mount must be rejected.
+    pst = os.stat("/proc")
+    maj_min = f"{os.major(pst.st_dev)}:{os.minor(pst.st_dev)}"
+    real_mnt_id = None
+    pfd = os.open("/proc", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for line in Path(f"/proc/self/fdinfo/{pfd}").read_text(encoding="ascii").splitlines():
+            if line.startswith("mnt_id:"):
+                real_mnt_id = int(line.split(":", 1)[1].strip())
+    finally:
+        os.close(pfd)
+    assert real_mnt_id is not None
+
+    overmount_mi = tmp_path / "mi_overmount"
+    overmount_mi.write_text(
+        f"{real_mnt_id} 1 {maj_min} / /proc rw,nosuid,nodev,noexec - proc proc rw\n"
+        f"{real_mnt_id + 1} {real_mnt_id} 0:99 / /proc rw - tmpfs tmpfs rw\n",
+        encoding="utf-8",
+    )
+    ok_ov, reason_ov = verify_procfs_mount(str(overmount_mi))
+    assert not ok_ov and reason_ov in ("procfs_overmounted", "procfs_mount_id_mismatch")
+
+    subroot_mi = tmp_path / "mi_subroot"
+    subroot_mi.write_text(
+        f"{real_mnt_id} 1 {maj_min} /sub /proc rw,nosuid,nodev,noexec - proc proc rw\n",
+        encoding="utf-8",
+    )
+    ok_sub, reason_sub = verify_procfs_mount(str(subroot_mi))
+    assert not ok_sub and reason_sub == "procfs_not_root"
+
+    # Subcase B: Filtering numeric enumeration to hide live child after leader exits 0 must fail closed!
+    child_pid_file = tmp_path / "f6_child_pid"
+    hold_fifo = tmp_path / "f6_hold.fifo"
+    go_fifo = tmp_path / "f6_go.fifo"
+    os.mkfifo(hold_fifo, 0o600)
+    os.mkfifo(go_fifo, 0o600)
+    hide_state = {"child_pid": None, "saw_both": False}
+    real_list = os.listdir
+
+    def _filtered_list() -> list[str]:
+        entries = real_list("/proc")
+        if hide_state["saw_both"] and hide_state["child_pid"] is not None:
+            return [e for e in entries if e != str(hide_state["child_pid"])]
+        return entries
+
+    child_cmd = f"import os; fd=os.open({json.dumps(str(hold_fifo))}, os.O_RDONLY); os.read(fd, 1)"
+    entry_spawn_sync = tmp_path / "f6_leader_sync.py"
+    entry_spawn_sync.write_text(
+        "import json, os, subprocess, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "assert os.read(4, 1) == b'R'; os.close(4)\n"
+        "job_dir = sys.argv[2]\n"
+        f"c = subprocess.Popen([sys.executable, '-I', '-c', {child_cmd!r}])\n"
+        f"with open({str(child_pid_file)!r}, 'w') as pf: pf.write(str(c.pid))\n"
+        f"gf = os.open({str(go_fifo)!r}, os.O_RDONLY); os.read(gf, 1); os.close(gf)\n"
+        "with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+        "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n"
+        "os._exit(0)\n",
+        encoding="utf-8",
+    )
+
+    def _on_poll_f6(wpid: int, census: GroupCensus) -> None:
+        if not hide_state["saw_both"] and child_pid_file.exists():
+            txt = child_pid_file.read_text(encoding="ascii").strip()
+            if txt.isdigit():
+                cpid = int(txt)
+                if cpid in census.live_members:
+                    hide_state["child_pid"] = cpid
+                    hide_state["saw_both"] = True
+                    gfd = _open_fifo_bounded(go_fifo, os.O_WRONLY, timeout_s=5.0)
+                    os.write(gfd, b"G")
+                    os.close(gfd)
+
+    mgr_b = ScanContainmentManager(environ=_make_env(tmpfs_root), ops=OsOps(list_proc=_filtered_list))
+    mgr_b._startup_for_test(run_probe=False)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as exc_f6:
+            mgr_b._run_job_for_test("intake_count", {}, worker_entry=str(entry_spawn_sync), on_poll=_on_poll_f6)
+        assert exc_f6.value.reason == "census_omitted_group_member"
+        assert mgr_b.is_latched
+        # Must NOT have released both slots (F13 retains shared slot!).
+        assert worker.worker_slots.acquire(blocking=False) is True
+        assert worker.worker_slots.acquire(blocking=False) is False
+        worker.worker_slots.release()
+    finally:
+        if hide_state["child_pid"] is not None:
+            try:
+                os.kill(hide_state["child_pid"], signal.SIGKILL)
+            except OSError:
+                pass
+        mgr_b.shutdown()
+
+    # Subcase C: Direct census missing unreaped leader must fail closed.
+    c_miss = census_process_group(
+        100, 100, leader_terminal=True,
+        ops=OsOps(list_proc=lambda: ["self"], read_proc_stat=lambda p: ""),
+    )
+    assert not c_miss.ok and c_miss.error == "unreaped_leader_missing"
+
+    # Subcase D: Startup probe refuses a second live group member whose PID does NOT match status.json child_pid.
+    root_probe = _make_private_tmpfs_root("cdiff-r2-f6-probe-")
+    try:
+        from app.core import scan_ocr_worker as _sow
+
+        orig_read_pinned = _sow._read_pinned_bounded
+
+        def _fake_wrong_child_pid(scratch, name, cap):
+            if name == "status.json":
+                return json.dumps({"ok": True, "child_pid": 99999998}).encode("utf-8"), None
+            return orig_read_pinned(scratch, name, cap)
+
+        clock_p = _FakeClock()
+        poll_count = {"n": 0}
+        real_census = census_process_group
+
+        def _advance_census(pgid, leader_pid, *, leader_terminal, ops):
+            res = real_census(pgid, leader_pid, leader_terminal=leader_terminal, ops=ops)
+            if not leader_terminal and len(res.live_members) >= 2:
+                poll_count["n"] += 1
+                if poll_count["n"] >= 3:
+                    clock_p.advance(10.0)
+            return res
+
+        mgr_p = ScanContainmentManager(
+            environ=_make_env(root_probe),
+            ops=OsOps(monotonic=clock_p.monotonic, census_group=_advance_census),
+        )
+        orig_fn = _sow._read_pinned_bounded
+        _sow._read_pinned_bounded = _fake_wrong_child_pid
+        try:
+            with pytest.raises(ScanOCRContainmentUnavailableError) as exc_p:
+                mgr_p.startup()
+            assert exc_p.value.reason == "startup_probe_failed"
+            assert mgr_p.is_latched
+        finally:
+            _sow._read_pinned_bounded = orig_fn
+            mgr_p.shutdown()
+    finally:
+        _cleanup_tree(root_probe)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 7 regression")
+def test_r2_f7_stop_deadline_after_reap_and_absolute_worker_deadline(tmp_path, tmpfs_root):
+    # Subcase A: Advancing monotonic clock by 1.1s inside final waitpid (while 30s job budget still has time)
+    # must fail F13 (503, Latched, output suppressed, slot & charge retained).
+    entry_ok = tmp_path / "f7_ok.py"
+    entry_ok.write_text(
+        "import json, os, sys\n"
+        "os.write(3, b'BOOT\\n'); os.close(3)\n"
+        "assert os.read(4, 1) == b'R'; os.close(4)\n"
+        "job_dir = sys.argv[2]\n"
+        "with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+        "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+        encoding="utf-8",
+    )
+    clock = _FakeClock()
+    real_waitpid = os.waitpid
+
+    def _slow_reap(pid: int, flags: int):
+        res = real_waitpid(pid, flags)
+        clock.advance(STOP_VERIFY_TIMEOUT_SECONDS + 0.1)
+        return res
+
+    mgr = ScanContainmentManager(
+        environ=_make_env(tmpfs_root),
+        ops=OsOps(monotonic=clock.monotonic, waitpid=_slow_reap),
+    )
+    mgr._startup_for_test(run_probe=False)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError):
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(entry_ok))
+        assert mgr.is_latched
+        expected_res = SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+        assert mgr.quarantined_bytes == expected_res
+        assert mgr.reserved_bytes == expected_res
+        # Late reap is F13 -> retains one shared SEC15B slot!
+        assert worker.worker_slots.acquire(blocking=False) is True
+        assert worker.worker_slots.acquire(blocking=False) is False
+        worker.worker_slots.release()
+    finally:
+        mgr.shutdown()
+
+    # Subcase B: Manifest carries absolute monotonic deadlines (no duration reset after spawn/BOOT).
+    root_b = _make_private_tmpfs_root("cdiff-r2-f7b-")
+    try:
+        manifest_dump = tmp_path / "f7_manifest.json"
+        entry_m = tmp_path / "f7_manifest.py"
+        entry_m.write_text(
+            "import json, os, sys\n"
+            "os.write(3, b'BOOT\\n'); os.close(3)\n"
+            "assert os.read(4, 1) == b'R'; os.close(4)\n"
+            "job_dir = sys.argv[2]\n"
+            f"open({str(manifest_dump)!r}, 'wb').write(open(os.path.join(job_dir, 'manifest.json'), 'rb').read())\n"
+            "with open(os.path.join(job_dir, 'result.json'), 'w') as fh: json.dump({'page_count': 1}, fh)\n"
+            "with open(os.path.join(job_dir, 'status.json'), 'w') as fh: json.dump({'ok': True}, fh)\n",
+            encoding="utf-8",
+        )
+        mgr_b = ScanContainmentManager(environ=_make_env(root_b))
+        mgr_b._startup_for_test(run_probe=False)
+        try:
+            t0 = time.monotonic()
+            mgr_b._run_job_for_test("intake_count", {}, timeout_s=15.0, worker_entry=str(entry_m))
+            t1 = time.monotonic()
+            m = json.loads(manifest_dump.read_text(encoding="utf-8"))
+            assert "deadline_monotonic" in m and "recognition_deadline_monotonic" in m
+            assert t0 + 14.5 <= m["deadline_monotonic"] <= t1 + 15.0
+            assert m["recognition_deadline_monotonic"] <= m["deadline_monotonic"] - config.OCR_RESERVE_SECONDS + 1e-6
+        finally:
+            mgr_b.shutdown()
+    finally:
+        _cleanup_tree(root_b)
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 8 regression")
+def test_r2_f8_malformed_typed_artifacts_and_empty_status_rejected_in_finish(tmp_path, tmpfs_root):
+    mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
+    mgr._startup_for_test(run_probe=False)
+    try:
+        def _write_case(name: str, res_json: str, status_json: str | None) -> Path:
+            p = tmp_path / f"f8_{name}.py"
+            st_line = (
+                f"with open(os.path.join(job_dir, 'status.json'), 'w') as sf: sf.write({status_json!r})\n"
+                if status_json is not None else ""
+            )
+            p.write_text(
+                "import os, sys\n"
+                "os.write(3, b'BOOT\\n'); os.close(3)\n"
+                "assert os.read(4, 1) == b'R'; os.close(4)\n"
+                "job_dir = sys.argv[2]\n"
+                f"with open(os.path.join(job_dir, 'result.json'), 'w') as rf: rf.write({res_json!r})\n"
+                + st_line,
+                encoding="utf-8",
+            )
+            return p
+
+        # 1. Reviewer's exact probe: `[]` in intake result + empty status on exit 0 -> MUST fail 500!
+        with pytest.raises(worker.WorkerCrashedError):
+            mgr._run_job_for_test("intake_count", {}, worker_entry=str(_write_case("list_empty_st", "[]", None)))
+
+        # 2. Negative, zero, bool, over-limit, extra-key intake_count -> ALL rejected in finish!
+        for idx, bad_res in enumerate([
+            json.dumps({"page_count": -1}),
+            json.dumps({"page_count": 0}),
+            json.dumps({"page_count": True}),
+            json.dumps({"page_count": config.MAX_PDF_PAGES + 1}),
+            json.dumps({"page_count": 1, "extra": 1}),
+            json.dumps({"page_count": 1}),  # paired with status ok=False below
+        ]):
+            st = json.dumps({"ok": False}) if idx == 5 else json.dumps({"ok": True})
+            with pytest.raises(worker.WorkerCrashedError):
+                mgr._run_job_for_test("intake_count", {}, worker_entry=str(_write_case(f"intake_{idx}", bad_res, st)))
+
+        # 3. Malformed page_recognize_force (wrong page, bad bbox length/inversion, >3 readings, verified=True).
+        valid_page = {
+            "page": 2, "width": 540.0, "height": 200.0, "rotation": 0, "source": "OCR", "text": "OK",
+            "lines": [{
+                "text": "OK", "bbox": [10.0, 10.0, 50.0, 30.0],
+                "words": [{
+                    "text": "OK", "bbox": [10.0, 10.0, 50.0, 30.0], "conf": 95.0,
+                    "source": "OCR", "critical": None, "verified": False,
+                    "readings": [{"text": "OK", "conf": 95.0, "config": "dpi=300"}],
+                }],
+            }],
+            "warnings": [],
+        }
+        bad_pages = [
+            {**valid_page, "page": 1},  # wrong selected page
+            {**valid_page, "width": -10.0},  # non-positive width
+            {**valid_page, "lines": [{**valid_page["lines"][0], "bbox": [10.0, 10.0, 50.0]}]},  # truncated bbox
+            {**valid_page, "lines": [{**valid_page["lines"][0], "bbox": [50.0, 10.0, 10.0, 30.0]}]},  # inverted bbox
+            {**valid_page, "lines": [{**valid_page["lines"][0], "words": [{**valid_page["lines"][0]["words"][0], "verified": True}]}]},
+            {**valid_page, "lines": [{**valid_page["lines"][0], "words": [{**valid_page["lines"][0]["words"][0], "readings": [{"text": "a", "conf": 1.0, "config": "c"}] * 4}]}]},
+        ]
+        for idx, bp in enumerate(bad_pages):
+            with pytest.raises(worker.WorkerCrashedError):
+                mgr._run_job_for_test(
+                    "page_recognize_force", {"source_path": "/unused.pdf", "page": 2, "lang": "eng"},
+                    worker_entry=str(_write_case(f"force_{idx}", json.dumps(bp), json.dumps({"ok": True}))),
+                )
+
+        assert mgr.is_open
+        _assert_all_shared_slots_free()
+    finally:
+        mgr.shutdown()
+
+
+@pytest.mark.skipif(not _IS_LINUX, reason="Linux Round-2 Finding 9 regression")
+def test_r2_f9_allocator_limit_memory_error_maps_to_sec15b_422(tmp_path, tmpfs_root):
+    # Exercise the ACTUAL production _worker_entry_main under real kernel RLIMIT_AS.
+    def _make_prod_oom_entry(mode: str) -> Path:
+        p = tmp_path / f"f9_prod_{mode}.py"
+        if mode == "real_2gib":
+            body = "    _ = bytearray(2 * 1024 * 1024 * 1024)\n    return b'{\"page_count\":1}'\n"
+        elif mode == "wrapped":
+            body = "    try:\n        raise MemoryError('inner oom')\n    except MemoryError as e:\n        raise RuntimeError('wrapped') from e\n"
+        elif mode == "enomem":
+            body = "    raise OSError(errno.ENOMEM, 'Cannot allocate memory')\n"
+        else:
+            body = "    from app.extractors.ocr import sandbox\n    sandbox.record_native_reap_fault('injected_reap_fault')\n    raise MemoryError('oom after reap fault')\n"
+        p.write_text(
+            "import errno, sys\n"
+            f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
+            "import app.core.scan_ocr_jobs as jobs\n"
+            "from app.core.scan_ocr_worker import _worker_entry_main\n"
+            "def _fake_exec(*a, **kw):\n"
+            + body
+            + "jobs.execute_scan_worker_job = _fake_exec\n"
+            "raise SystemExit(_worker_entry_main(sys.argv))\n",
+            encoding="utf-8",
+        )
+        return p
+
+    mgr = ScanContainmentManager(environ=_make_env(tmpfs_root))
+    mgr._startup_for_test(run_probe=False)
+    try:
+        for mode in ("real_2gib", "wrapped", "enomem"):
+            with pytest.raises(worker.PDFResourceLimitError):
+                mgr._run_job_for_test("intake_count", {}, worker_entry=str(_make_prod_oom_entry(mode)))
+            assert mgr.is_open
+            assert mgr.reserved_bytes == 0
+            assert sorted(p.name for p in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+            _assert_all_shared_slots_free()
+
+        # Sticky native reap fault MUST take precedence over MemoryError!
+        with pytest.raises(ScanOCRContainmentUnavailableError) as exc_f13:
+            mgr._run_job_for_test(
+                "page_recognize_force", {"source_path": "/unused.pdf", "page": 1, "lang": "eng"},
+                worker_entry=str(_make_prod_oom_entry("sticky_precedence")),
+            )
+        assert exc_f13.value.reason == "native_reap_fault"
+        assert mgr.is_latched
+    finally:
+        mgr.shutdown()
+
+
+@pytest.mark.skipif(not _IS_LINUX or shutil.which("tesseract") is None, reason="Linux + Tesseract required")
+def test_r2_f10_configured_private_tesseract_binary_and_missing_pinned_engine(tmp_path, monkeypatch):
+    from app.core.scan_ocr_config import ScanOCREngineUnavailableError
+
+    pdf_bytes = _make_disagreement_pdf()
+    real_tess = shutil.which("tesseract")
+    assert real_tess is not None
+
+    # Subcase A: Private-dir configured executable NOT named "tesseract" passes preflight and is used for --list-langs & OCR.
+    priv_bin_dir = _make_private_tmpfs_root("cdiff-r2-f10bin-")
+    root_a = _make_private_tmpfs_root("cdiff-r2-f10a-")
+    try:
+        marker = priv_bin_dir / "custom_tess_invocations.log"
+        custom_bin = priv_bin_dir / "private-ocr-engine"
+        custom_bin.write_text(
+            f"#!/bin/sh\necho \"$@\" >> \"{marker}\"\nexec \"{real_tess}\" \"$@\"\n",
+            encoding="utf-8",
+        )
+        os.chmod(custom_bin, 0o700)
+
+        mgr_a = ScanContainmentManager(
+            environ=_make_env(root_a, OCR_FIRST_CLASS_TESSERACT_BIN=str(custom_bin)),
+        )
+        mgr_a._startup_for_test(run_probe=False)
+        try:
+            with stage_scan_ocr_fixture(tmp_path, pdf_bytes) as source:
+                page_res = recognize_scan_ocr_fixture(source, 2, manager=mgr_a)
+                # Also verify execute_scan_worker_job uses the absolute tesseract_binary directly even when PATH has no tesseract!
+                from app.core.scan_ocr_jobs import execute_scan_worker_job
+                from app.extractors.ocr import tesseract as _tess_mod
+
+                _tess_mod.resolve_tesseract_binary.cache_clear()
+                with monkeypatch.context() as mp:
+                    mp.setattr(_tess_mod.shutil, "which", lambda name: None)
+                    out_raw = execute_scan_worker_job(
+                        "page_recognize_force",
+                        {"source_path": str(source), "page": 2, "lang": "eng"},
+                        worker_deadline=time.monotonic() + 20.0,
+                        recognition_deadline=time.monotonic() + 15.0,
+                        result_cap_bytes=SCAN_JOB_ENVELOPES["page_recognize_force"].result_cap_bytes,
+                        tesseract_binary=str(custom_bin),
+                    )
+                assert "2471" in json.loads(out_raw.decode("utf-8"))["text"]
+            assert page_res.page == 2 and "2471" in page_res.text
+            assert marker.exists()
+            log_text = marker.read_text(encoding="utf-8")
+            assert "--list-langs" in log_text and "stdin" in log_text
+            assert mgr_a.is_open
+            _assert_all_shared_slots_free()
+        finally:
+            mgr_a.shutdown()
+    finally:
+        _cleanup_tree(root_a)
+        _cleanup_tree(priv_bin_dir)
+
+    # Subcase B: Missing pinned tesseract configuration -> explicit ScanOCREngineUnavailableError (never PATH fallback).
+    root_b = _make_private_tmpfs_root("cdiff-r2-f10b-")
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr("app.core.scan_ocr_config.shutil.which", lambda name: None)
+            mgr_b = ScanContainmentManager(environ=_make_env(root_b))
+            mgr_b._startup_for_test(run_probe=False)
+        try:
+            with stage_scan_ocr_fixture(tmp_path, pdf_bytes) as source:
+                with pytest.raises(ScanOCREngineUnavailableError) as exc_eng:
+                    recognize_scan_ocr_fixture(source, 2, manager=mgr_b)
+            assert exc_eng.value.status_code == 503
+            assert exc_eng.value.error_code == "OCR_ENGINE_UNAVAILABLE"
+            assert mgr_b.is_open
+            _assert_all_shared_slots_free()
+        finally:
+            mgr_b.shutdown()
+    finally:
+        _cleanup_tree(root_b)
+
+    # Subcase C: World-writable /tmp executable or tessdata dir fails Local trust policy in preflight.
+    root_c = _make_private_tmpfs_root("cdiff-r2-f10c-")
+    try:
+        tmp_exec = tmp_path / "untrusted_tess"
+        tmp_exec.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        os.chmod(tmp_exec, 0o700)
+        res_untrusted_bin = verify_local_host_contract(
+            environ=_make_env(root_c, OCR_FIRST_CLASS_TESSERACT_BIN=str(tmp_exec)),
+            apply_controls=False,
+        )
+        assert not res_untrusted_bin.ok and res_untrusted_bin.reason == "invalid_tesseract_command"
+
+        tmp_td = tmp_path / "untrusted_tessdata"
+        tmp_td.mkdir(mode=0o700)
+        res_untrusted_td = verify_local_host_contract(
+            environ=_make_env(root_c, OCR_FIRST_CLASS_TESSDATA_PREFIX=str(tmp_td)),
+            apply_controls=False,
+        )
+        assert not res_untrusted_td.ok and res_untrusted_td.reason == "invalid_tessdata_prefix"
+    finally:
+        _cleanup_tree(root_c)
+

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 import errno
 import json
+import math
 import os
 import secrets
 import select
@@ -24,19 +25,21 @@ if __name__ == "__main__" and _REPO_ROOT not in sys.path:
 
 from app.core import config, worker as _worker_mod
 from app.core.scan_ocr_config import (
-    SCAN_INSTANCE_MAX_BYTES, SCAN_INSTANCE_MAX_INODES, SCAN_JOB_ENVELOPES,
-    HostPreflightResult, ScanJobEnvelope, ScanOCRArtifactTooLargeError, ScanOCRCancelledError,
-    ScanOCRContainmentUnavailableError, ScanOCRDisabledError, ScanOCREngineUnavailableError,
-    ScanOCRError, ScanOCRRenderFailedError, ScanOCRStorageQuotaError,
-    apply_temp_root_env, disable_process_dumps, revalidate_pinned_root, scan_ocr_opt_in_requested,
-    set_parent_death_sigkill, verify_local_host_contract,
+    SCAN_INSTANCE_MAX_BYTES, SCAN_INSTANCE_MAX_INODES, SCAN_JOB_ENVELOPES, SCAN_STATUS_MAX_BYTES,
+    HostPreflightResult, ScanJobEnvelope, ScanJobOutcome,
+    ScanOCRArtifactTooLargeError, ScanOCRCancelledError, ScanOCRContainmentUnavailableError,
+    ScanOCRDisabledError, ScanOCREngineUnavailableError, ScanOCRRenderFailedError,
+    ScanOCRStorageQuotaError, apply_temp_root_env, disable_process_dumps,
+    revalidate_pinned_procfs, revalidate_pinned_root, scan_ocr_opt_in_requested,
+    set_parent_death_sigkill, validate_scan_result_payload, verify_local_host_contract,
 )
 from app.core.worker import (
     COMPARISON_TIMEOUT_SECONDS, MAX_WORKER_AS_BYTES, MAX_WORKER_MEMORY_BYTES,
     READY_HANDSHAKE_TIMEOUT_SECONDS, RSS_POLL_INTERVAL_SECONDS,
     PDFExtractionTimeoutError, PDFResourceLimitError,
     WorkerBusyError, WorkerCrashedError, WorkerTimeoutError,
-    _RSS_ZERO_RETRY_DELAYS_SECONDS, _read_posix_peak_rss_bytes, _read_posix_rss_bytes, worker_slots,
+    _RSS_ZERO_RETRY_DELAYS_SECONDS, _has_memory_error,
+    _read_posix_peak_rss_bytes, _read_posix_rss_bytes, worker_slots,
 )
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
 
@@ -62,6 +65,9 @@ EXIT_F09_TELEMETRY_FAULT = 92
 EXIT_MEMORY_LIMIT = 93
 _RESERVED_EXITS = frozenset({EXIT_F09_SETUP_FAULT, EXIT_F13_NATIVE_REAP_FAULT, EXIT_F09_TELEMETRY_FAULT})
 
+# Alias kept so existing references to ScanRunResult stay valid without duplicating the dataclass.
+ScanRunResult = ScanJobOutcome
+
 
 def _close_fds(*fds: int | None) -> None:
     for fd in fds:
@@ -75,12 +81,80 @@ def _close_fds(*fds: int | None) -> None:
 def _write_all_fd(fd: int, data: bytes) -> None:
     view, sent = memoryview(data), 0
     while sent < len(data):
-        sent += os.write(fd, view[sent:])
+        n = os.write(fd, view[sent:])
+        if n <= 0:
+            raise OSError(errno.EIO, "short write")
+        sent += n
+
+
+def _poll_fds(fds: Sequence[int], timeout_s: float) -> list[tuple[int, int]]:
+    poller = select.poll()
+    for fd in fds:
+        poller.register(fd, select.POLLIN)
+    return poller.poll(max(0.0, float(timeout_s)) * 1000.0)
+
+
+def _sleep_poll(timeout_s: float) -> None:
+    if timeout_s > 0.0:
+        select.poll().poll(float(timeout_s) * 1000.0)
+
+
+def _drain_fd_nonblock(fd: int) -> None:
+    while True:
+        try:
+            chunk = os.read(fd, 64)
+        except BlockingIOError:
+            return
+        except OSError:
+            return
+        if not chunk:
+            return
+
+
+def _default_list_proc() -> list[str]:
+    return os.listdir("/proc")
 
 
 def _default_read_proc_stat(pid: int) -> str:
     with open(f"/proc/{pid}/stat", "r", encoding="ascii", errors="replace") as fh:
         return fh.read()
+
+
+def _default_stat_proc_pid(pid: int) -> os.stat_result:
+    return os.stat(f"/proc/{pid}")
+
+
+def _read_proc_stat_via_fd(proc_fd: int, proc_dev: int | None, pid: int) -> str:
+    fd = os.open(f"{pid}/stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
+    try:
+        if proc_dev is not None and os.fstat(fd).st_dev != proc_dev:
+            raise OSError(errno.EXDEV, "proc stat device mismatch")
+        chunks = bytearray()
+        while True:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                break
+            chunks.extend(chunk)
+        return chunks.decode("ascii", errors="replace")
+    finally:
+        os.close(fd)
+
+
+def _read_rss_via_fd(proc_fd: int, proc_dev: int | None, pid: int) -> int | None:
+    try:
+        fd = os.open(f"{pid}/statm", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
+        try:
+            if proc_dev is not None and os.fstat(fd).st_dev != proc_dev:
+                return None
+            raw = os.read(fd, 4096).decode("ascii", errors="replace")
+        finally:
+            os.close(fd)
+        parts = raw.split()
+        if len(parts) >= 2:
+            return int(parts[1]) * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return None
 
 
 @dataclass(slots=True)
@@ -91,9 +165,9 @@ class OsOps:
     kill: Callable[[int, int], None] = os.kill
     waitid: Callable[..., Any] = field(default_factory=lambda: getattr(os, "waitid", None))
     waitpid: Callable[[int, int], tuple[int, int]] = os.waitpid
-    list_proc: Callable[[], list[str]] = lambda: os.listdir("/proc")
+    list_proc: Callable[[], list[str]] = _default_list_proc
     read_proc_stat: Callable[[int], str] = _default_read_proc_stat
-    stat_proc_pid: Callable[[int], os.stat_result] = lambda pid: os.stat(f"/proc/{pid}")
+    stat_proc_pid: Callable[[int], os.stat_result] = _default_stat_proc_pid
     read_rss: Callable[[int], int | None] = _read_posix_rss_bytes
     unlink: Callable[..., None] = os.unlink
     rmdir: Callable[..., None] = os.rmdir
@@ -152,16 +226,6 @@ class GroupCensus:
     error: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
-class ScanRunResult:
-    kind: str
-    payload: Any
-    raw_bytes: bytes | None
-    peak_rss_bytes: int | None
-    api_rss_bytes: int | None
-    duration_s: float
-
-
 def parse_proc_stat(data: str) -> tuple[str, int, int]:
     """Parse (state, pgrp, num_threads) from /proc/<pid>/stat past the final ')' of comm."""
     rparen = data.rfind(")")
@@ -180,17 +244,30 @@ def _is_dead_member(state: str, num_threads: int) -> bool:
     return state == "X" or (state == "Z" and num_threads == 1)
 
 
-def census_process_group(pgid: int, leader_pid: int, *, leader_terminal: bool, ops: OsOps) -> GroupCensus:
-    """Enumerate all numeric /proc entries without UID filtering and return live group members."""
+def census_process_group(
+    pgid: int,
+    leader_pid: int,
+    *,
+    leader_terminal: bool,
+    ops: OsOps,
+    known_members: Collection[int] = (),
+) -> GroupCensus:
+    """Enumerate all numeric /proc entries without UID filtering and enforce leader/member invariants."""
+    del leader_terminal  # leader remains unreaped through both active and terminal censuses
     try:
         names = ops.list_proc()
     except OSError:
         return GroupCensus(ok=False, error="proc_list_failed")
-    live, members = [], []
+    live: list[int] = []
+    members: list[int] = []
+    seen_pids: set[int] = set()
+    leader_seen_in_group = False
+
     for name in names:
         if not name.isdigit():
             continue
         pid = int(name)
+        seen_pids.add(pid)
         try:
             raw = ops.read_proc_stat(pid)
         except (FileNotFoundError, ProcessLookupError):
@@ -209,20 +286,47 @@ def census_process_group(pgid: int, leader_pid: int, *, leader_terminal: bool, o
             return GroupCensus(ok=False, error="malformed_stat")
         if pgrp != pgid:
             continue
+        if pid == leader_pid:
+            leader_seen_in_group = True
         members.append(pid)
         if not _is_dead_member(state, num_threads):
             live.append(pid)
+
+    if not leader_seen_in_group:
+        return GroupCensus(ok=False, error="unreaped_leader_missing")
+
+    for kpid in known_members:
+        if kpid == leader_pid or kpid in seen_pids:
+            continue
+        try:
+            raw = ops.read_proc_stat(kpid)
+        except (FileNotFoundError, ProcessLookupError):
+            try:
+                ops.stat_proc_pid(kpid)
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            except OSError:
+                return GroupCensus(ok=False, error="known_member_disappearance_ambiguous")
+            return GroupCensus(ok=False, error="known_member_disappearance_ambiguous")
+        except OSError:
+            return GroupCensus(ok=False, error="known_member_unreadable")
+        try:
+            _, k_pgrp, _ = parse_proc_stat(raw)
+        except ValueError:
+            return GroupCensus(ok=False, error="known_member_malformed_stat")
+        if k_pgrp == pgid:
+            return GroupCensus(ok=False, error="census_omitted_group_member")
+        return GroupCensus(ok=False, error="census_incomplete_view")
+
     return GroupCensus(ok=True, live_members=tuple(live), all_members=tuple(members))
 
 
 @dataclass(slots=True)
 class _FilePin:
-    name: str
     dev: int
     ino: int
     mode: int
     fd: int | None
-    removed: bool = False
 
 
 @dataclass(slots=True)
@@ -246,7 +350,10 @@ class FlatJobScratch:
         self.dir_fd = None
 
 
-def _stat_ok(st: os.stat_result, *, is_dir: bool, uid: int, mode: int, dev: int, ino: int | None = None, nlink: int | None = None) -> bool:
+def _stat_ok(
+    st: os.stat_result, *, is_dir: bool, uid: int, mode: int, dev: int,
+    ino: int | None = None, nlink: int | None = None,
+) -> bool:
     if (stat.S_ISDIR(st.st_mode) if is_dir else stat.S_ISREG(st.st_mode)) is False:
         return False
     if st.st_uid != uid or stat.S_IMODE(st.st_mode) != mode or st.st_dev != dev:
@@ -258,48 +365,58 @@ def _stat_ok(st: os.stat_result, *, is_dir: bool, uid: int, mode: int, dev: int,
 
 def _create_flat_job_scratch(
     root_fd: int, root_path: str, root_dev: int, envelope: ScanJobEnvelope, manifest_bytes: bytes,
+    *, on_created: Callable[[FlatJobScratch], None],
 ) -> FlatJobScratch:
     if len(manifest_bytes) > envelope.manifest_cap_bytes:
         raise ValueError("manifest exceeds cap")
     uid, unit_id = os.geteuid(), secrets.token_hex(8)
     dir_name = f"job-{unit_id}"
-    dir_fd: int | None = None
-    pins: dict[str, _FilePin] = {}
-    try:
-        os.mkdir(dir_name, 0o700, dir_fd=root_fd)
-        dir_fd = os.open(dir_name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=root_fd)
-        dst, lst = os.fstat(dir_fd), os.lstat(dir_name, dir_fd=root_fd)
-        if not _stat_ok(dst, is_dir=True, uid=uid, mode=0o700, dev=root_dev, nlink=2) or (lst.st_dev, lst.st_ino) != (dst.st_dev, dst.st_ino):
-            raise ScanOCRContainmentUnavailableError("Job dir identity mismatch", reason="scratch_create_mismatch")
-        for fname, fmode, data in (("manifest.json", 0o400, manifest_bytes), ("status.json", 0o600, b""), (envelope.result_filename, 0o600, b"")):
-            wfd = os.open(fname, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=dir_fd)
-            try:
-                if data:
-                    _write_all_fd(wfd, data)
-                if fmode != 0o600:
-                    os.fchmod(wfd, fmode)
-                fst = os.fstat(wfd)
-                if not _stat_ok(fst, is_dir=False, uid=uid, mode=fmode, dev=root_dev, nlink=1):
-                    raise ScanOCRContainmentUnavailableError("Scratch file mismatch", reason="scratch_create_mismatch")
-                rfd = os.open(fname, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
-                if (os.fstat(rfd).st_dev, os.fstat(rfd).st_ino) != (fst.st_dev, fst.st_ino):
-                    os.close(rfd)
-                    raise ScanOCRContainmentUnavailableError("Scratch pin mismatch", reason="scratch_create_mismatch")
-                pins[fname] = _FilePin(fname, int(fst.st_dev), int(fst.st_ino), fmode, rfd)
-            finally:
-                os.close(wfd)
-        os.fchmod(dir_fd, 0o500)
-        if stat.S_IMODE(os.fstat(dir_fd).st_mode) != 0o500:
-            raise ScanOCRContainmentUnavailableError("Failed to set 0500 job dir", reason="scratch_chmod_failed")
-        return FlatJobScratch(
-            unit_id, dir_name, os.path.join(root_path, dir_name), dir_fd, int(dst.st_dev), int(dst.st_ino),
-            0o500, pins, envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes,
-        )
-    except BaseException:
-        for pin in pins.values():
-            _close_fds(pin.fd)
-        _close_fds(dir_fd)
-        raise
+    os.mkdir(dir_name, 0o700, dir_fd=root_fd)
+    # Hand ownership immediately to the caller as soon as mkdir succeeds so partial writes never escape cleanup.
+    scratch = FlatJobScratch(
+        unit_id, dir_name, os.path.join(root_path, dir_name), None, root_dev, -1, 0o700, {},
+        envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes,
+    )
+    on_created(scratch)
+
+    dir_fd = os.open(dir_name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=root_fd)
+    scratch.dir_fd = dir_fd
+    dst, lst = os.fstat(dir_fd), os.lstat(dir_name, dir_fd=root_fd)
+    if not _stat_ok(dst, is_dir=True, uid=uid, mode=0o700, dev=root_dev, nlink=2) or (lst.st_dev, lst.st_ino) != (dst.st_dev, dst.st_ino):
+        raise ScanOCRContainmentUnavailableError("Job dir identity mismatch", reason="scratch_create_mismatch")
+    scratch.dir_dev = int(dst.st_dev)
+    scratch.dir_ino = int(dst.st_ino)
+
+    for fname, fmode, data in (("manifest.json", 0o400, manifest_bytes), ("status.json", 0o600, b""), (envelope.result_filename, 0o600, b"")):
+        wfd = os.open(fname, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=dir_fd)
+        try:
+            # Record and pin the exact inode BEFORE any write so partial writes are owned and verifiable.
+            fst = os.fstat(wfd)
+            if not _stat_ok(fst, is_dir=False, uid=uid, mode=0o600, dev=root_dev, nlink=1):
+                raise ScanOCRContainmentUnavailableError("Scratch file mismatch", reason="scratch_create_mismatch")
+            rfd = os.open(fname, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
+            rst = os.fstat(rfd)
+            if (rst.st_dev, rst.st_ino) != (fst.st_dev, fst.st_ino):
+                os.close(rfd)
+                raise ScanOCRContainmentUnavailableError("Scratch pin mismatch", reason="scratch_create_mismatch")
+            scratch.pins[fname] = _FilePin(int(fst.st_dev), int(fst.st_ino), 0o600, rfd)
+
+            if data:
+                _write_all_fd(wfd, data)
+            if fmode != 0o600:
+                os.fchmod(wfd, fmode)
+                fst2 = os.fstat(wfd)
+                if not _stat_ok(fst2, is_dir=False, uid=uid, mode=fmode, dev=root_dev, ino=int(fst.st_ino), nlink=1):
+                    raise ScanOCRContainmentUnavailableError("Scratch chmod mismatch", reason="scratch_create_mismatch")
+                scratch.pins[fname].mode = fmode
+        finally:
+            os.close(wfd)
+
+    os.fchmod(dir_fd, 0o500)
+    if stat.S_IMODE(os.fstat(dir_fd).st_mode) != 0o500:
+        raise ScanOCRContainmentUnavailableError("Failed to set 0500 job dir", reason="scratch_chmod_failed")
+    scratch.dir_mode = 0o500
+    return scratch
 
 
 def _read_pinned_bounded(scratch: FlatJobScratch, name: str, cap: int) -> tuple[bytes | None, str | None]:
@@ -330,13 +447,13 @@ def _validate_and_cleanup_flat_scratch(root_fd: int, root_dev: int, scratch: Fla
     """Validate complete flat layout by exact (st_dev, st_ino) before deleting; stop on first fault."""
     uid = os.geteuid()
     try:
-        if scratch.dir_fd is None:
+        if scratch.dir_fd is None or scratch.dir_ino < 0:
             return False, "dir_fd_closed"
         rst, dst = os.lstat(scratch.dir_name, dir_fd=root_fd), os.fstat(scratch.dir_fd)
         if not (_stat_ok(rst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)
                 and _stat_ok(dst, is_dir=True, uid=uid, mode=scratch.dir_mode, dev=root_dev, ino=scratch.dir_ino, nlink=2)):
             return False, "job_dir_layout_mismatch"
-        expected = {n for n, p in scratch.pins.items() if not p.removed}
+        expected = set(scratch.pins.keys())
         if set(os.listdir(scratch.dir_fd)) != expected:
             return False, "unexpected_or_missing_entries"
         for name in sorted(expected):
@@ -358,9 +475,11 @@ def _validate_and_cleanup_flat_scratch(root_fd: int, root_dev: int, scratch: Fla
             if not _stat_ok(est, is_dir=False, uid=uid, mode=pin.mode, dev=root_dev, ino=pin.ino, nlink=1):
                 return False, "pre_unlink_identity_mismatch"
             ops.unlink(name, dir_fd=scratch.dir_fd)
-            if pin.fd is None or os.fstat(pin.fd).st_nlink != 0:
+            if pin.fd is None:
+                return False, "missing_file_pin"
+            fst_after = os.fstat(pin.fd)
+            if (fst_after.st_dev, fst_after.st_ino) != (pin.dev, pin.ino) or fst_after.st_nlink != 0:
                 return False, "post_unlink_link_survived"
-            pin.removed = True
             os.close(pin.fd)
             pin.fd = None
         if os.listdir(scratch.dir_fd):
@@ -369,6 +488,10 @@ def _validate_and_cleanup_flat_scratch(root_fd: int, root_dev: int, scratch: Fla
         if not _stat_ok(rst2, is_dir=True, uid=uid, mode=0o700, dev=root_dev, ino=scratch.dir_ino, nlink=2):
             return False, "pre_rmdir_identity_mismatch"
         ops.rmdir(scratch.dir_name, dir_fd=root_fd)
+        # Keep dir_fd open through post-rmdir check to prove our exact directory inode was unlinked.
+        dst_after = os.fstat(scratch.dir_fd)
+        if (dst_after.st_dev, dst_after.st_ino) != (root_dev, scratch.dir_ino) or dst_after.st_nlink != 0:
+            return False, "post_rmdir_link_survived"
         os.close(scratch.dir_fd)
         scratch.dir_fd = None
         try:
@@ -388,6 +511,7 @@ class _SpawnCell:
     argv: list[str]
     env: dict[str, str]
     file_actions: list[tuple[Any, ...]]
+    dispatched: bool = False
     done: bool = False
     pid: int | None = None
     error: BaseException | None = None
@@ -395,23 +519,33 @@ class _SpawnCell:
 
 
 class _SpawnHelper:
-    """API-lifespan spawn-only thread; finally completes any pending cell so the owner never hangs."""
+    """API-lifespan spawn-only thread; finally completes any pending cell and publishes unexpected death."""
 
-    def __init__(self, spawn_fn: Callable[..., int]) -> None:
+    def __init__(self, spawn_fn: Callable[..., int], *, on_unexpected_death: Callable[[], None] | None = None) -> None:
         self._spawn_fn = spawn_fn
+        self._on_unexpected_death = on_unexpected_death
         self._lock = threading.Lock()
         self._req_cv = threading.Condition(self._lock)
         self._rep_cv = threading.Condition(self._lock)
+        self._started = threading.Event()
         self._pending: _SpawnCell | None = None
         self._stop = self._dead = False
+        self.tid: int | None = None
         self._thread = threading.Thread(target=self._run, name="scan-ocr-spawn-helper", daemon=True)
 
     def start(self) -> None:
         self._thread.start()
+        self._started.wait(timeout=5.0)
+
+    def is_healthy(self) -> bool:
+        with self._lock:
+            return (not self._dead) and (not self._stop) and self._thread.is_alive()
 
     def _run(self) -> None:
         cur: _SpawnCell | None = None
         local_pid: int | None = None
+        self.tid = threading.get_native_id()
+        self._started.set()
         try:
             while True:
                 with self._lock:
@@ -420,6 +554,8 @@ class _SpawnHelper:
                     if self._stop and self._pending is None:
                         return
                     cur = self._pending
+                    assert cur is not None
+                    cur.dispatched = True
                 local_pid, err = None, None
                 try:
                     local_pid = self._spawn_fn(cur.executable, cur.argv, cur.env, file_actions=cur.file_actions, setsid=True)
@@ -434,8 +570,10 @@ class _SpawnHelper:
         except BaseException:
             return
         finally:
+            unexpected = False
             with self._lock:
                 self._dead = True
+                unexpected = not self._stop
                 for cell in (cur, self._pending):
                     if cell is not None and not cell.done:
                         if cell.pid is None and local_pid is not None:
@@ -443,11 +581,16 @@ class _SpawnHelper:
                         cell.helper_failed = cell.done = True
                 self._pending = None
                 self._rep_cv.notify_all()
+            if unexpected and self._on_unexpected_death is not None:
+                try:
+                    self._on_unexpected_death()
+                except BaseException:
+                    pass
 
     def spawn(self, executable: str, argv: list[str], env: dict[str, str], file_actions: list[tuple[Any, ...]]) -> _SpawnCell:
         cell = _SpawnCell(executable, argv, env, file_actions)
         with self._lock:
-            if self._dead or self._stop:
+            if self._dead or self._stop or not self._thread.is_alive():
                 cell.helper_failed = cell.done = True
                 return cell
             self._pending = cell
@@ -482,6 +625,16 @@ def _decode_waitpid(status: int) -> tuple[str, int]:
     return ("other", int(status))
 
 
+def _release_lifecycle_resources(
+    helper: _SpawnHelper | None, lock_fd: int | None, preflight: HostPreflightResult | None,
+) -> None:
+    if helper is not None:
+        helper.stop()
+    _close_fds(lock_fd)
+    if preflight is not None:
+        preflight.close()
+
+
 class ScanContainmentManager:
     """Single-owner Local containment lifecycle, fixed scratch ledger, and 2-state latch."""
 
@@ -493,6 +646,7 @@ class ScanContainmentManager:
         self._environ = dict(os.environ if environ is None else environ)
         self._ops = ops or OsOps()
         self._mountinfo_path, self._swaps_path, self._core_pattern_path = mountinfo_path, swaps_path, core_pattern_path
+        self._lifecycle_lock = threading.Lock()
         self._gate_lock = threading.Lock()
         self._owner_done = threading.Event()
         self._owner_done.set()
@@ -500,12 +654,13 @@ class ScanContainmentManager:
         self.latch_reason: str | None = None
         self._scan_active = False
         self._active_cancel: ScanCancelToken | None = None
+        self._active_wake_w: int | None = None
+        self._shutdown_pending = False
         self._preflight: HostPreflightResult | None = None
         self._root_path = ""
         self._lock_fd: int | None = None
         self._helper: _SpawnHelper | None = None
         self.reserved_bytes = self.reserved_inodes = 0
-        self.quarantined_bytes = self.quarantined_inodes = 0
         self._quarantine_records: list[QuarantineRecord] = []
 
     @property
@@ -517,6 +672,18 @@ class ScanContainmentManager:
         return self.state == "LATCHED"
 
     @property
+    def shutdown_pending(self) -> bool:
+        return self._shutdown_pending
+
+    @property
+    def quarantined_bytes(self) -> int:
+        return sum(r.reserved_bytes for r in self._quarantine_records)
+
+    @property
+    def quarantined_inodes(self) -> int:
+        return sum(r.reserved_inodes for r in self._quarantine_records)
+
+    @property
     def quarantine_records(self) -> tuple[QuarantineRecord, ...]:
         return tuple(self._quarantine_records)
 
@@ -525,6 +692,7 @@ class ScanContainmentManager:
         pf = self._preflight
         return {
             "state": self.state, "latch_reason": self.latch_reason,
+            "shutdown_pending": self._shutdown_pending,
             "active_swap": pf.active_swap if pf else None,
             "core_pattern_external": pf.core_pattern_external if pf else None,
             "reserved_bytes": self.reserved_bytes, "reserved_inodes": self.reserved_inodes,
@@ -537,48 +705,145 @@ class ScanContainmentManager:
             self.state = "LATCHED"
             self.latch_reason = self.latch_reason or reason
             if scratch is not None:
-                self.quarantined_bytes += scratch.reserved_bytes
-                self.quarantined_inodes += scratch.reserved_inodes
                 self._quarantine_records.append(
                     QuarantineRecord(scratch.unit_id, reason, scratch.reserved_bytes, scratch.reserved_inodes, disposition)
                 )
 
-    def startup(self, *, run_probe: bool = True) -> None:
+    def _on_helper_unexpected_death(self) -> None:
+        with self._gate_lock:
+            self.state = "LATCHED"
+            self.latch_reason = self.latch_reason or "spawn_helper_died"
+            if self._active_wake_w is not None:
+                try:
+                    os.write(self._active_wake_w, b"H")
+                except OSError:
+                    pass
+
+    def _is_helper_faulted_locked(self) -> str | None:
+        if self.state == "LATCHED":
+            return self.latch_reason or "containment_latched"
+        if self._helper is None or not self._helper.is_healthy():
+            self.state = "LATCHED"
+            self.latch_reason = self.latch_reason or "spawn_helper_died"
+            return self.latch_reason
+        return None
+
+    def _check_helper_faulted(self) -> str | None:
+        with self._gate_lock:
+            return self._is_helper_faulted_locked()
+
+    def _effective_ops(self) -> OsOps:
+        pf = self._preflight
+        base = self._ops
+        if pf is None or pf.proc_fd is None:
+            return base
+        pfd, pdev = pf.proc_fd, pf.proc_dev
+        return OsOps(
+            monotonic=base.monotonic,
+            posix_spawn=base.posix_spawn,
+            killpg=base.killpg,
+            kill=base.kill,
+            waitid=base.waitid,
+            waitpid=base.waitpid,
+            list_proc=(lambda fd=pfd: os.listdir(fd)) if base.list_proc is _default_list_proc else base.list_proc,
+            read_proc_stat=(lambda pid, fd=pfd, dv=pdev: _read_proc_stat_via_fd(fd, dv, pid)) if base.read_proc_stat is _default_read_proc_stat else base.read_proc_stat,
+            stat_proc_pid=(lambda pid, fd=pfd: os.stat(str(pid), dir_fd=fd, follow_symlinks=False)) if base.stat_proc_pid is _default_stat_proc_pid else base.stat_proc_pid,
+            read_rss=(lambda pid, fd=pfd, dv=pdev: _read_rss_via_fd(fd, dv, pid)) if base.read_rss is _read_posix_rss_bytes else base.read_rss,
+            unlink=base.unlink,
+            rmdir=base.rmdir,
+            census_group=base.census_group,
+        )
+
+    def startup(self) -> None:
+        """Verify Local host contract, acquire root lock, check residue, and run live startup probe."""
+        self._startup_internal(run_probe=True)
+
+    def _startup_for_test(self, *, run_probe: bool = True) -> None:
+        """Private test harness seam allowing synthetic tests to skip the live probe when needed."""
+        self._startup_internal(run_probe=run_probe)
+
+    def _startup_internal(self, *, run_probe: bool) -> None:
         if not scan_ocr_opt_in_requested(self._environ):
             raise ScanOCRDisabledError("First-class OCR is disabled", reason="opt_in_absent")
-        if self.state == "LATCHED":
-            raise ScanOCRContainmentUnavailableError("Containment latched", reason=self.latch_reason)
-        pf = verify_local_host_contract(
-            environ=self._environ, mountinfo_path=self._mountinfo_path,
-            swaps_path=self._swaps_path, core_pattern_path=self._core_pattern_path,
-        )
-        if not pf.ok or pf.root_fd is None or pf.root_dev is None or pf.root_ino is None or pf.root_mnt_id is None:
-            pf.close()
-            raise ScanOCRContainmentUnavailableError("Host contract failed", reason=pf.reason)
-        self._preflight, self._root_path = pf, self._environ["OCR_FIRST_CLASS_TMP_ROOT"]
-        try:
-            self._acquire_lock_and_check_residue()
-            self._helper = _SpawnHelper(self._ops.posix_spawn)
-            self._helper.start()
+        with self._lifecycle_lock:
             with self._gate_lock:
-                self.state = "STARTING"
-            if run_probe:
-                self._run_startup_probe()
-            with self._gate_lock:
-                if self.state != "STARTING":
-                    raise ScanOCRContainmentUnavailableError("Probe latched containment", reason=self.latch_reason)
-                self.state = "OPEN"
-        except BaseException:
-            if self.state != "LATCHED":
-                self.state = "CLOSED"
-            if self._helper is not None:
-                self._helper.stop()
-                self._helper = None
-            raise
+                if self.state == "LATCHED":
+                    raise ScanOCRContainmentUnavailableError("Containment latched", reason=self.latch_reason)
+                if self.state == "SHUTTING_DOWN" or self._shutdown_pending:
+                    raise ScanOCRContainmentUnavailableError("Containment shutdown in progress", reason="shutdown_in_progress")
+                if self.state == "OPEN":
+                    fault = self._is_helper_faulted_locked()
+                    if fault is not None:
+                        raise ScanOCRContainmentUnavailableError("Containment unavailable", reason=fault)
+                    return
 
-    def _acquire_lock_and_check_residue(self) -> None:
-        pf = self._preflight
-        assert pf is not None and pf.root_fd is not None and pf.root_dev is not None
+            pf = verify_local_host_contract(
+                environ=self._environ, mountinfo_path=self._mountinfo_path,
+                swaps_path=self._swaps_path, core_pattern_path=self._core_pattern_path,
+            )
+            if not pf.ok or pf.root_fd is None or pf.root_dev is None or pf.root_ino is None or pf.root_mnt_id is None or pf.proc_fd is None:
+                pf.close()
+                raise ScanOCRContainmentUnavailableError("Host contract failed", reason=pf.reason)
+
+            lfd: int | None = None
+            try:
+                lfd = self._acquire_root_lock(pf)
+            except BaseException:
+                pf.close()
+                raise
+
+            self._preflight = pf
+            self._root_path = self._environ["OCR_FIRST_CLASS_TMP_ROOT"]
+            self._lock_fd = lfd
+
+            try:
+                residue = [e for e in os.listdir(pf.root_fd) if e != _ROOT_LOCK_NAME]
+                if residue:
+                    with self._gate_lock:
+                        self.state = "LATCHED"
+                        self.latch_reason = self.latch_reason or "startup_residue"
+                        self._quarantine_records.append(
+                            QuarantineRecord("startup-residue", "startup_residue", 0, len(residue), "startup_blocked")
+                        )
+                    raise ScanOCRContainmentUnavailableError("Unrecognized residue blocks startup", reason="startup_residue")
+
+                self._helper = _SpawnHelper(self._ops.posix_spawn, on_unexpected_death=self._on_helper_unexpected_death)
+                self._helper.start()
+                with self._gate_lock:
+                    if self.state != "LATCHED":
+                        self.state = "STARTING"
+                if run_probe:
+                    self._run_startup_probe()
+                with self._gate_lock:
+                    if self.state != "STARTING":
+                        raise ScanOCRContainmentUnavailableError("Probe latched containment", reason=self.latch_reason)
+                    fault = self._is_helper_faulted_locked()
+                    if fault is not None:
+                        raise ScanOCRContainmentUnavailableError("Spawn helper unhealthy after probe", reason=fault)
+                    self.state = "OPEN"
+            except BaseException:
+                release_all = False
+                helper_to_stop: _SpawnHelper | None = None
+                lock_to_close: int | None = None
+                pf_to_close: HostPreflightResult | None = None
+                with self._gate_lock:
+                    if self.state != "LATCHED":
+                        self.state = "CLOSED"
+                        release_all = True
+                    if not self._scan_active:
+                        helper_to_stop = self._helper
+                        self._helper = None
+                        if release_all:
+                            lock_to_close = self._lock_fd
+                            pf_to_close = self._preflight
+                            self._lock_fd = None
+                            self._preflight = None
+                _release_lifecycle_resources(helper_to_stop, lock_to_close, pf_to_close)
+                raise
+
+    @staticmethod
+    def _acquire_root_lock(pf: HostPreflightResult) -> int:
+        assert pf.root_fd is not None and pf.root_dev is not None
         uid = os.geteuid()
         try:
             lfd = os.open(_ROOT_LOCK_NAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=pf.root_fd)
@@ -595,27 +860,39 @@ class ScanContainmentManager:
             chk = os.lstat(_ROOT_LOCK_NAME, dir_fd=pf.root_fd)
             if (chk.st_dev, chk.st_ino) != (lst.st_dev, lst.st_ino):
                 raise ScanOCRContainmentUnavailableError("Root lock replaced", reason="root_lock_replaced")
+            return lfd
         except BaseException:
             os.close(lfd)
             raise
-        self._lock_fd = lfd
-        residue = [e for e in os.listdir(pf.root_fd) if e != _ROOT_LOCK_NAME]
-        if residue:
-            self._latch("startup_residue", disposition="startup_residue_quarantined")
-            self._quarantine_records.append(QuarantineRecord("startup-residue", "startup_residue", 0, len(residue), "startup_blocked"))
-            raise ScanOCRContainmentUnavailableError("Unrecognized residue blocks startup", reason="startup_residue")
 
     def _run_startup_probe(self) -> None:
-        cancel, seen = ScanCancelToken(), {"both": False}
+        cancel = ScanCancelToken()
+        seen: dict[str, Any] = {"both": False, "child_pid": None}
 
-        def _on_poll(wpid: int, census: GroupCensus) -> None:
-            if len(census.live_members) >= 2 and wpid in census.live_members:
+        def _probe_poll(wpid: int, census: GroupCensus, scratch: FlatJobScratch, known_members: set[int]) -> None:
+            if seen["child_pid"] is None:
+                st_bytes, st_err = _read_pinned_bounded(scratch, "status.json", SCAN_STATUS_MAX_BYTES)
+                if st_err is None and st_bytes:
+                    try:
+                        parsed = json.loads(st_bytes.decode("utf-8"), parse_constant=_reject_json_constant)
+                    except (UnicodeDecodeError, ValueError):
+                        parsed = None
+                    if isinstance(parsed, dict) and parsed.get("ok") is True:
+                        cpid = parsed.get("child_pid")
+                        if type(cpid) is int and cpid > 0 and cpid != wpid:
+                            seen["child_pid"] = cpid
+                            known_members.add(cpid)
+            target_cpid = seen["child_pid"]
+            if target_cpid is not None and wpid in census.live_members and target_cpid in census.live_members:
                 seen["both"] = True
                 cancel.cancel()
 
         try:
-            self._run_job_internal("startup_probe", {}, cancel_token=cancel, timeout_s=min(5.0, COMPARISON_TIMEOUT_SECONDS),
-                                   memory_limit_bytes=MAX_WORKER_MEMORY_BYTES, worker_entry=None, on_poll=_on_poll, allow_starting=True)
+            self._run_job_internal(
+                "startup_probe", {}, cancel_token=cancel, timeout_s=min(5.0, COMPARISON_TIMEOUT_SECONDS),
+                memory_limit_bytes=MAX_WORKER_MEMORY_BYTES, worker_entry=None, on_poll=None,
+                allow_starting=True, probe_observer=_probe_poll,
+            )
         except ScanOCRCancelledError:
             if not seen["both"] or self.state == "LATCHED":
                 self._latch("startup_probe_incomplete")
@@ -629,32 +906,58 @@ class ScanContainmentManager:
         self._latch("startup_probe_unexpected_success")
         raise ScanOCRContainmentUnavailableError("Startup probe exited unexpectedly", reason="startup_probe_unexpected_success")
 
-    def shutdown(self) -> None:
-        with self._gate_lock:
-            if self.state != "LATCHED":
-                self.state = "SHUTDOWN"
-            active_cancel = self._active_cancel
-        if active_cancel is not None:
-            active_cancel.cancel()
-        self._owner_done.wait(timeout=5.0)
-        if self._helper is not None:
-            self._helper.stop()
-            self._helper = None
-        _close_fds(self._lock_fd)
-        self._lock_fd = None
-        if self._preflight is not None:
-            self._preflight.close()
+    def shutdown(self, *, timeout_s: float = 5.0) -> bool:
+        """Close admission, cancel active owner, and retain helper/root/flock until owner finishes."""
+        with self._lifecycle_lock:
+            with self._gate_lock:
+                has_resources = (
+                    self._scan_active or self._helper is not None
+                    or self._lock_fd is not None or self._preflight is not None
+                )
+                if not has_resources and not self._shutdown_pending:
+                    if self.state != "LATCHED":
+                        self.state = "SHUTDOWN"
+                    return True
+                if self.state != "LATCHED":
+                    self.state = "SHUTTING_DOWN"
+                active_cancel = self._active_cancel
+            if active_cancel is not None:
+                active_cancel.cancel()
+            self._owner_done.wait(timeout=max(0.0, float(timeout_s)))
+            with self._gate_lock:
+                if self._scan_active:
+                    # Keep helper, root_fd and flock intact until owner posts a terminal disposition.
+                    self._shutdown_pending = True
+                    return False
+                helper, lock_fd, preflight = self._helper, self._lock_fd, self._preflight
+                self._helper = None
+                self._lock_fd = None
+                self._preflight = None
+                self._shutdown_pending = False
+                if self.state != "LATCHED":
+                    self.state = "SHUTDOWN"
+            _release_lifecycle_resources(helper, lock_fd, preflight)
+            return True
 
-    def _run_census(self, pgid: int, leader_pid: int, *, leader_terminal: bool) -> GroupCensus:
-        fn = self._ops.census_group or census_process_group
-        return fn(pgid, leader_pid, leader_terminal=leader_terminal, ops=self._ops)
+    def _run_census(
+        self, pgid: int, leader_pid: int, *, leader_terminal: bool,
+        ops: OsOps, known_members: Collection[int] = (),
+    ) -> GroupCensus:
+        if ops.census_group is not None:
+            res = ops.census_group(pgid, leader_pid, leader_terminal=leader_terminal, ops=ops)
+            if res.ok and leader_pid not in res.all_members:
+                return GroupCensus(ok=False, error="unreaped_leader_missing")
+            return res
+        return census_process_group(
+            pgid, leader_pid, leader_terminal=leader_terminal, ops=ops, known_members=known_members,
+        )
 
-    def _confirm_gone_or_dead(self, mpid: int) -> bool:
+    def _confirm_gone_or_dead(self, mpid: int, ops: OsOps) -> bool:
         try:
-            raw = self._ops.read_proc_stat(mpid)
+            raw = ops.read_proc_stat(mpid)
         except (FileNotFoundError, ProcessLookupError):
             try:
-                self._ops.stat_proc_pid(mpid)
+                ops.stat_proc_pid(mpid)
             except (FileNotFoundError, ProcessLookupError):
                 return True
             except OSError:
@@ -668,22 +971,50 @@ class ScanContainmentManager:
             return False
         return _is_dead_member(state, threads)
 
-    def _retry_zero_rss(self, mpid: int, limit_dl: float, token: ScanCancelToken, stop_check: Callable[[], bool]) -> int | None:
+    def _wait_wake_or_timeout(self, wake_r: int, timeout_s: float) -> bool:
+        if timeout_s <= 0.0:
+            return False
+        events = _poll_fds((wake_r,), timeout_s)
+        for fd, ev in events:
+            if fd == wake_r:
+                if ev & select.POLLIN:
+                    _drain_fd_nonblock(wake_r)
+                return True
+        return False
+
+    def _retry_zero_rss(
+        self, mpid: int, limit_dl: float, wake_r: int, token: ScanCancelToken,
+        ops: OsOps, stop_check: Callable[[], bool],
+    ) -> int | None:
         rss: int | None = 0
         for delay in _RSS_ZERO_RETRY_DELAYS_SECONDS:
-            rem = limit_dl - self._ops.monotonic()
-            if rem <= 0.0 or token.wait(min(delay, rem)) or stop_check():
+            rem = limit_dl - ops.monotonic()
+            if rem <= 0.0 or token.is_cancelled() or self._check_helper_faulted() is not None or stop_check():
                 break
-            rss = self._ops.read_rss(mpid)
+            if self._wait_wake_or_timeout(wake_r, min(delay, rem)):
+                if token.is_cancelled() or self._check_helper_faulted() is not None or stop_check():
+                    break
+            rss = ops.read_rss(mpid)
             if rss is None or rss > 0:
                 break
         return rss
 
     def run_job(
+        self, kind: str, payload: dict[str, Any], *,
+        cancel_token: ScanCancelToken | None = None, timeout_s: float | None = None,
+    ) -> ScanJobOutcome:
+        """Run one allowlisted scan job through the fixed trusted worker entry."""
+        return self._run_job_internal(
+            kind, payload, cancel_token=cancel_token, timeout_s=timeout_s,
+            memory_limit_bytes=None, worker_entry=None, on_poll=None, allow_starting=False,
+        )
+
+    def _run_job_for_test(
         self, kind: str, payload: dict[str, Any], *, cancel_token: ScanCancelToken | None = None,
         timeout_s: float | None = None, memory_limit_bytes: int | None = None,
         worker_entry: str | None = None, on_poll: Callable[[int, GroupCensus], None] | None = None,
-    ) -> ScanRunResult:
+    ) -> ScanJobOutcome:
+        """Private test harness seam exposing synthetic entry/poll/limit overrides."""
         return self._run_job_internal(
             kind, payload, cancel_token=cancel_token, timeout_s=timeout_s,
             memory_limit_bytes=memory_limit_bytes, worker_entry=worker_entry, on_poll=on_poll, allow_starting=False,
@@ -693,40 +1024,87 @@ class ScanContainmentManager:
         self, kind: str, payload: dict[str, Any], *, cancel_token: ScanCancelToken | None,
         timeout_s: float | None, memory_limit_bytes: int | None, worker_entry: str | None,
         on_poll: Callable[[int, GroupCensus], None] | None, allow_starting: bool,
-    ) -> ScanRunResult:
+        probe_observer: Callable[[int, GroupCensus, FlatJobScratch, set[int]], None] | None = None,
+    ) -> ScanJobOutcome:
         if not scan_ocr_opt_in_requested(self._environ):
             raise ScanOCRDisabledError("First-class OCR is disabled", reason="opt_in_absent")
         envelope = SCAN_JOB_ENVELOPES.get(kind)
         if envelope is None:
             raise ValueError(f"Unsupported scan job kind: {kind!r}")
+        eff_timeout_s = COMPARISON_TIMEOUT_SECONDS if timeout_s is None else float(timeout_s)
+        if not math.isfinite(eff_timeout_s) or eff_timeout_s < 0.0:
+            raise ValueError("timeout_s must be a non-negative finite number")
+        eff_mem = MAX_WORKER_MEMORY_BYTES if memory_limit_bytes is None else int(memory_limit_bytes)
+        if eff_mem <= 0:
+            raise ValueError("memory_limit_bytes must be positive")
         token = cancel_token or ScanCancelToken()
         if token.is_cancelled():
             raise ScanOCRCancelledError("Cancelled before admission")
 
         with self._gate_lock:
             allowed = ("OPEN", "STARTING") if allow_starting else ("OPEN",)
-            if self.state not in allowed or self._preflight is None or self._preflight.root_fd is None or self._helper is None:
+            if self.state == "LATCHED":
+                raise ScanOCRContainmentUnavailableError("Containment latched", reason=self.latch_reason or "containment_latched")
+            if (self.state not in allowed or self._preflight is None
+                    or self._preflight.root_fd is None or self._preflight.proc_fd is None):
                 raise ScanOCRContainmentUnavailableError("Containment unavailable", reason=self.latch_reason or "not_ready")
+            helper_fault = self._is_helper_faulted_locked()
+            if helper_fault is not None:
+                raise ScanOCRContainmentUnavailableError("Containment unavailable", reason=helper_fault)
             if self._scan_active or not _worker_mod.worker_slots.acquire(blocking=False):
                 raise WorkerBusyError()
             self._scan_active, self._active_cancel = True, token
             self._owner_done.clear()
 
-        ops = self._ops
-        t_start = ops.monotonic()
-        deadline = t_start + (COMPARISON_TIMEOUT_SECONDS if timeout_s is None else float(timeout_s))
-        eff_mem = MAX_WORKER_MEMORY_BYTES if memory_limit_bytes is None else int(memory_limit_bytes)
+        ops = self._effective_ops()
         scratch: FlatJobScratch | None = None
-        charge_held, release_slot = False, True
+        charge_held = False
+        release_charge = False
+        release_slot = False
+        scratch_disposed = False
+        dispatch_attempted = False
+        spawned_pid: int | None = None
+        stop_verified = False
+        owned_fds: set[int] = set()
         boot_r = boot_w = ready_r = ready_w = wake_r = wake_w = -1
-        temp_fds: list[int] = []
+        run_st: dict[str, Any] = {
+            "ready_w": -1, "waitid_status": None, "wait_lost": False,
+            "stop_reason": None, "fault": None, "keep_slot": False,
+            "max_group_rss": 0, "api_rss": None, "known_members": set(),
+        }
+
+        def _track(fd: int) -> int:
+            owned_fds.add(fd)
+            return fd
+
+        def _close_owned(*fds: int) -> None:
+            for fd in fds:
+                if fd >= 0:
+                    owned_fds.discard(fd)
+                    _close_fds(fd)
 
         try:
+            t_start = ops.monotonic()
+            deadline = t_start + eff_timeout_s
+            real_clock = ops.monotonic is time.monotonic
+            real_anchor = t_start if real_clock else time.monotonic()
+            abs_deadline = deadline if real_clock else (real_anchor + eff_timeout_s)
+            recog_deadline = min(
+                real_anchor + config.OCR_TOTAL_BUDGET_SECONDS,
+                abs_deadline - config.OCR_RESERVE_SECONDS,
+            )
+
             pf = self._preflight
-            assert pf is not None and pf.root_fd is not None and pf.root_dev is not None and pf.root_ino is not None and pf.root_mnt_id is not None
+            assert (pf is not None and pf.root_fd is not None and pf.root_dev is not None
+                    and pf.root_ino is not None and pf.root_mnt_id is not None
+                    and pf.proc_fd is not None and pf.proc_dev is not None and pf.proc_mnt_id is not None)
             try:
-                revalidate_pinned_root(pf.root_fd, pf.root_dev, pf.root_ino, pf.root_mnt_id,
-                                       envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes, mountinfo_path=self._mountinfo_path)
+                revalidate_pinned_procfs(pf.proc_fd, pf.proc_dev, pf.proc_mnt_id, mountinfo_path=self._mountinfo_path)
+                revalidate_pinned_root(
+                    pf.root_fd, pf.root_dev, pf.root_ino, pf.root_mnt_id,
+                    envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes,
+                    mountinfo_path=self._mountinfo_path, proc_fd=pf.proc_fd,
+                )
             except ScanOCRContainmentUnavailableError as exc:
                 self._latch(exc.reason or "root_revalidation_failed")
                 raise
@@ -740,34 +1118,85 @@ class ScanContainmentManager:
                 charge_held = True
 
             manifest = {
-                "kind": kind, "payload": payload, "remaining_s": max(0.0, deadline - ops.monotonic()),
-                "memory_limit_bytes": eff_mem, "result_cap_bytes": envelope.result_cap_bytes,
-                "fsize_limit_bytes": envelope.fsize_limit_bytes, "result_filename": envelope.result_filename,
-                "pdfium_python": pf.pdfium_python, "tesseract_binary": pf.tesseract_binary, "tessdata_prefix": pf.tessdata_prefix,
+                "kind": kind,
+                "payload": payload,
+                "deadline_monotonic": abs_deadline,
+                "recognition_deadline_monotonic": recog_deadline,
+                "memory_limit_bytes": eff_mem,
+                "pdfium_python": pf.pdfium_python,
+                "tesseract_binary": pf.tesseract_binary,
+                "tessdata_prefix": pf.tessdata_prefix,
             }
             manifest_bytes = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+            def _bind_scratch(created: FlatJobScratch) -> None:
+                nonlocal scratch
+                scratch = created
+
             try:
-                scratch = _create_flat_job_scratch(pf.root_fd, self._root_path, pf.root_dev, envelope, manifest_bytes)
+                scratch = _create_flat_job_scratch(
+                    pf.root_fd, self._root_path, pf.root_dev, envelope, manifest_bytes, on_created=_bind_scratch,
+                )
             except ScanOCRContainmentUnavailableError as exc:
-                self._latch(exc.reason or "scratch_create_failed")
+                if scratch is not None:
+                    scratch.close_handles()
+                    self._latch(exc.reason or "scratch_create_failed", scratch=scratch, disposition="scratch_create_fault")
+                    scratch_disposed = True
+                else:
+                    self._latch(exc.reason or "scratch_create_failed")
                 raise
             except OSError as exc:
                 if exc.errno in (errno.ENOSPC, errno.EDQUOT):
-                    raise ScanOCRStorageQuotaError("Scratch tmpfs exhausted") from exc
-                self._latch("scratch_create_os_error")
+                    if scratch is None:
+                        raise ScanOCRStorageQuotaError("Scratch tmpfs exhausted") from exc
+                    ok_clean, clean_reason = _validate_and_cleanup_flat_scratch(pf.root_fd, pf.root_dev, scratch, ops)
+                    if ok_clean:
+                        scratch_disposed = True
+                        release_charge = True
+                        raise ScanOCRStorageQuotaError("Scratch tmpfs exhausted") from exc
+                    self._latch(clean_reason or "partial_scratch_cleanup_failed", scratch=scratch, disposition="partial_staging_quarantined")
+                    scratch_disposed = True
+                    raise ScanOCRContainmentUnavailableError("Partial scratch cleanup failed", reason=clean_reason) from exc
+                if scratch is not None:
+                    scratch.close_handles()
+                    self._latch("scratch_create_os_error", scratch=scratch, disposition="scratch_create_fault")
+                    scratch_disposed = True
+                else:
+                    self._latch("scratch_create_os_error")
                 raise ScanOCRContainmentUnavailableError("Scratch creation failed", reason="scratch_create_os_error") from exc
 
+            # Track every single pipe, devnull, and duplicated FD as acquired so partial setup unwinds cleanly.
             boot_r, boot_w = os.pipe()
+            _track(boot_r)
+            _track(boot_w)
             ready_r, ready_w = os.pipe()
+            _track(ready_r)
+            _track(ready_w)
             wake_r, wake_w = os.pipe()
+            _track(wake_r)
+            _track(wake_w)
             os.set_blocking(wake_r, False)
             os.set_blocking(wake_w, False)
+            os.set_blocking(ready_w, False)
             token.attach_wake_fd(wake_w)
-            dn_r = os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
-            dn_w = os.open(os.devnull, os.O_WRONLY | os.O_CLOEXEC)
-            mapped = [fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, _CLOSEFROM_FD) for fd in (dn_r, dn_w, dn_w, boot_w, ready_r)]
+            with self._gate_lock:
+                self._active_wake_w = wake_w
+                if self._is_helper_faulted_locked() is not None:
+                    try:
+                        os.write(wake_w, b"H")
+                    except OSError:
+                        pass
+
+            dn_r = _track(os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC))
+            dn_w = _track(os.open(os.devnull, os.O_WRONLY | os.O_CLOEXEC))
+            mapped: list[int] = []
+            for src_fd in (dn_r, dn_w, dn_w, boot_w, ready_r):
+                mapped.append(_track(fcntl.fcntl(src_fd, fcntl.F_DUPFD_CLOEXEC, _CLOSEFROM_FD)))
             temp_fds = [dn_r, dn_w, *mapped]
-            actions: list[tuple[Any, ...]] = [(os.POSIX_SPAWN_DUP2, src, dst) for dst, src in enumerate(mapped)] + [(os.POSIX_SPAWN_CLOSEFROM, _CLOSEFROM_FD)]
+            actions: list[tuple[Any, ...]] = (
+                [(os.POSIX_SPAWN_DUP2, src, dst) for dst, src in enumerate(mapped)]
+                + [(os.POSIX_SPAWN_CLOSEFROM, _CLOSEFROM_FD)]
+            )
 
             child_env = {
                 "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
@@ -778,66 +1207,129 @@ class ScanContainmentManager:
                 child_env["TESSDATA_PREFIX"] = pf.tessdata_prefix
             argv = [sys.executable, "-I", _THIS_FILE if worker_entry is None else worker_entry, str(os.getpid()), scratch.dir_path, kind]
 
+            assert self._helper is not None
+            dispatch_attempted = True
             cell = self._helper.spawn(sys.executable, argv, child_env, actions)
-            _close_fds(*temp_fds, boot_w, ready_r)
-            temp_fds.clear()
+            # Record spawn ownership IMMEDIATELY before any fallible work.
+            if cell.pid is not None:
+                spawned_pid = cell.pid
+                run_st["known_members"].add(spawned_pid)
+
+            _close_owned(*temp_fds, boot_w, ready_r)
             boot_w = ready_r = -1
 
-            if cell.helper_failed and cell.pid is None:
-                release_slot = False
-                self._latch("spawn_helper_failed", scratch=scratch, disposition="unknown_spawn")
-                charge_held = False
-                scratch.close_handles()
-                raise ScanOCRContainmentUnavailableError("Spawn helper failed", reason="spawn_helper_failed")
-            if not cell.helper_failed and (cell.error is not None or cell.pid is None):
+            if spawned_pid is None:
+                if cell.helper_failed and not cell.dispatched:
+                    # Launch rejected before dispatch -> proved no child was created; do not retain extra slot.
+                    release_slot = True
+                    scratch.close_handles()
+                    self._latch("spawn_helper_failed", scratch=scratch, disposition="helper_dead_before_dispatch")
+                    scratch_disposed = True
+                    raise ScanOCRContainmentUnavailableError("Spawn helper died before dispatch", reason="spawn_helper_failed")
+                if cell.helper_failed:
+                    # True unknown in-flight spawn -> retain SEC15B slot and quarantine scratch.
+                    release_slot = False
+                    scratch.close_handles()
+                    self._latch("spawn_helper_failed", scratch=scratch, disposition="unknown_spawn")
+                    scratch_disposed = True
+                    raise ScanOCRContainmentUnavailableError("Spawn helper failed in flight", reason="spawn_helper_failed")
+                # Clean posix_spawn exception -> proved no child was created.
+                release_slot = True
                 ok_clean, clean_reason = _validate_and_cleanup_flat_scratch(pf.root_fd, pf.root_dev, scratch, ops)
                 if not ok_clean:
                     self._latch(clean_reason or "cleanup_failed", scratch=scratch, disposition="cleanup_failed_no_child")
-                    charge_held = False
+                    scratch_disposed = True
                     raise ScanOCRContainmentUnavailableError("Scratch cleanup failed", reason=clean_reason)
+                scratch_disposed = True
+                release_charge = True
                 raise WorkerCrashedError("Failed to spawn scan worker") from cell.error
 
-            pid = cell.pid
-            assert pid is not None
-            run_st = self._run_handshake_and_poll(
-                pid, boot_r, ready_w, wake_r, token, deadline, eff_mem, on_poll,
-                initial_fault="spawn_helper_failed" if cell.helper_failed else None,
-            )
+            # Ownership of spawned_pid is now recorded; route ALL exceptions through stop/verify & terminal disposition.
+            run_st["ready_w"] = ready_w
+            if cell.helper_failed:
+                run_st["fault"] = "spawn_helper_failed"
+            monitor_base_exc: BaseException | None = None
+            try:
+                self._run_handshake_and_poll(
+                    spawned_pid, boot_r, ready_w, wake_r, token, deadline, eff_mem, ops,
+                    scratch, on_poll, probe_observer, run_st,
+                    close_ready_fd=lambda: _close_owned(ready_w),
+                )
+            except BaseException as exc:
+                run_st["fault"] = run_st["fault"] or f"monitor_exception:{type(exc).__name__}"
+                if not isinstance(exc, Exception):
+                    monitor_base_exc = exc
+
             ready_w = run_st["ready_w"]
-            _close_fds(ready_w, boot_r)
+            _close_owned(ready_w, boot_r)
             ready_w = boot_r = -1
 
-            verified_dead, fault, keep_slot, waitid_st, stop_reason = self._stop_and_verify(
-                pid, token, run_st["waitid_status"], run_st["wait_lost"],
-                run_st["stop_reason"], run_st["fault"], run_st["keep_slot"],
-            )
+            stop_base_exc: BaseException | None = None
+            try:
+                verified_dead, fault, keep_slot, waitid_st, stop_reason = self._stop_and_verify(
+                    spawned_pid, token, run_st["waitid_status"], run_st["wait_lost"],
+                    run_st["stop_reason"], run_st["fault"], run_st["keep_slot"],
+                    ops, run_st["known_members"],
+                )
+            except BaseException as exc:
+                verified_dead = False
+                fault = run_st["fault"] or f"stop_verify_exception:{type(exc).__name__}"
+                keep_slot = True
+                waitid_st = run_st["waitid_status"]
+                stop_reason = run_st["stop_reason"]
+                if not isinstance(exc, Exception):
+                    stop_base_exc = exc
+            stop_verified = True
+
             if fault is not None or not verified_dead:
                 release_slot = bool(verified_dead and not keep_slot)
                 scratch.close_handles()
-                self._latch(fault or "unverified_process_death", scratch=scratch,
-                            disposition="verified_dead_fault" if verified_dead else "unverified_death_quarantined")
-                charge_held = False
-                raise ScanOCRContainmentUnavailableError("Scan containment fault", reason=fault)
+                self._latch(
+                    fault or "unverified_process_death", scratch=scratch,
+                    disposition="verified_dead_fault" if verified_dead else "unverified_death_quarantined",
+                )
+                scratch_disposed = True
+                if stop_base_exc is not None:
+                    raise stop_base_exc
+                if monitor_base_exc is not None:
+                    raise monitor_base_exc
+                raise ScanOCRContainmentUnavailableError("Scan containment fault", reason=fault or "unverified_process_death")
 
-            status_obj, raw_res, decoded, over_cap, malformed, w_peak = self._read_outputs_if_eligible(
-                scratch, envelope, waitid_st, stop_reason,
+            # Child death is verified with no keep_slot fault; slot may now be released on any finish outcome.
+            release_slot = True
+
+            # Checkpoint 3 (synchronized with helper death): refuse candidate acceptance if helper died.
+            helper_fault_post = self._check_helper_faulted()
+            if helper_fault_post is not None:
+                scratch.close_handles()
+                self._latch(helper_fault_post, scratch=scratch, disposition="verified_dead_helper_fault")
+                scratch_disposed = True
+                raise ScanOCRContainmentUnavailableError("Scan containment fault", reason=helper_fault_post)
+
+            # Validate status & typed result schema inside finish BEFORE cleanup/permit release and deadline check.
+            status_obj, raw_res, decoded, over_cap, malformed, w_peak, peak_exceeded = self._read_and_validate_outputs(
+                scratch, envelope, kind, payload, waitid_st, stop_reason, eff_mem,
             )
+
             ok_clean, clean_reason = _validate_and_cleanup_flat_scratch(pf.root_fd, pf.root_dev, scratch, ops)
             if not ok_clean:
                 self._latch(clean_reason or "cleanup_failed", scratch=scratch, disposition="cleanup_fault")
-                charge_held, release_slot = False, True
+                scratch_disposed = True
                 raise ScanOCRContainmentUnavailableError("Scratch cleanup failed", reason=clean_reason)
 
-            with self._gate_lock:
-                self.reserved_bytes -= scratch.reserved_bytes
-                self.reserved_inodes -= scratch.reserved_inodes
-                charge_held = False
+            scratch_disposed = True
+            release_charge = True
+
+            # Final synchronized health check before publishing candidate.
+            helper_fault_final = self._check_helper_faulted()
+            if helper_fault_final is not None:
+                raise ScanOCRContainmentUnavailableError("Scan containment fault", reason=helper_fault_final)
 
             if stop_reason == "cancelled":
                 raise ScanOCRCancelledError("Scan operation cancelled")
             if stop_reason == "timeout":
                 raise WorkerTimeoutError("Scan operation timed out")
-            if stop_reason == "memory_limit" or waitid_st == ("exited", EXIT_MEMORY_LIMIT):
+            if stop_reason == "memory_limit" or waitid_st == ("exited", EXIT_MEMORY_LIMIT) or peak_exceeded:
                 raise PDFResourceLimitError("Scan operation exceeded memory limit")
             if waitid_st == ("exited", EXIT_ARTIFACT_TOO_LARGE) or over_cap:
                 raise ScanOCRArtifactTooLargeError("Scan artifact exceeds size limit")
@@ -853,30 +1345,87 @@ class ScanContainmentManager:
                 raise WorkerTimeoutError("Scan operation expired before delivery")
             if malformed or raw_res is None:
                 raise WorkerCrashedError("Scan worker produced empty or malformed result")
-            return ScanRunResult(
-                kind, decoded, raw_res, max(run_st["max_group_rss"], w_peak or 0) or None,
-                run_st["api_rss"], max(0.0, ops.monotonic() - t_start),
+            return ScanJobOutcome(
+                kind, decoded, max(run_st["max_group_rss"], w_peak or 0) or None,
+                run_st["api_rss"], max(0.0, ops.monotonic() - t_start), raw_res,
             )
         finally:
             token.detach_wake_fd()
-            _close_fds(*temp_fds, boot_r, boot_w, ready_r, ready_w, wake_r, wake_w)
+            with self._gate_lock:
+                self._active_wake_w = None
+            for fd in tuple(owned_fds):
+                _close_owned(fd)
+
+            # Ultimate ownership safety net: never abandon a spawned child even on unexpected BaseException.
+            if spawned_pid is not None and not stop_verified:
+                try:
+                    v_dead, v_fault, v_keep, _, _ = self._stop_and_verify(
+                        spawned_pid, token, run_st["waitid_status"], run_st["wait_lost"],
+                        run_st["stop_reason"], run_st["fault"] or "owner_aborted", run_st["keep_slot"],
+                        ops, run_st["known_members"],
+                    )
+                    release_slot = bool(v_dead and not v_keep)
+                    self._latch(
+                        v_fault or "owner_aborted",
+                        scratch=scratch if (scratch is not None and not scratch_disposed) else None,
+                        disposition="owner_abort_verified_dead" if v_dead else "owner_abort_unverified",
+                    )
+                    if scratch is not None:
+                        scratch_disposed = True
+                except BaseException:
+                    release_slot = False
+                    self._latch(
+                        "owner_abort_stop_failed",
+                        scratch=scratch if (scratch is not None and not scratch_disposed) else None,
+                        disposition="owner_abort_unverified",
+                    )
+                    if scratch is not None:
+                        scratch_disposed = True
+
             if scratch is not None:
                 scratch.close_handles()
+                if not scratch_disposed:
+                    self._latch("owner_exception_scratch_uncleaned", scratch=scratch, disposition="owner_exception_quarantined")
+                    scratch_disposed = True
+                    release_charge = False
+
+            if not dispatch_attempted:
+                release_slot = True
+            if charge_held and scratch is None:
+                release_charge = True
+
+            deferred_cleanup: tuple[_SpawnHelper | None, int | None, HostPreflightResult | None] | None = None
             with self._gate_lock:
-                if charge_held:
+                if charge_held and release_charge:
                     self.reserved_bytes -= envelope.scratch_reservation_bytes
                     self.reserved_inodes -= envelope.scratch_reservation_inodes
                 self._scan_active = False
                 self._active_cancel = None
-                self._owner_done.set()
+                if self._shutdown_pending:
+                    deferred_cleanup = (self._helper, self._lock_fd, self._preflight)
+                    self._helper = None
+                    self._lock_fd = None
+                    self._preflight = None
+                    self._shutdown_pending = False
+                    if self.state != "LATCHED":
+                        self.state = "SHUTDOWN"
+                else:
+                    self._owner_done.set()
             if release_slot:
                 _worker_mod.worker_slots.release()
+            if deferred_cleanup is not None:
+                try:
+                    _release_lifecycle_resources(*deferred_cleanup)
+                finally:
+                    self._owner_done.set()
 
-    def _poll_waitid_once(self, pid: int, cur_status: tuple[str, int] | None, wait_lost: bool) -> tuple[tuple[str, int] | None, bool, str | None]:
+    def _poll_waitid_once(
+        self, pid: int, cur_status: tuple[str, int] | None, wait_lost: bool, ops: OsOps,
+    ) -> tuple[tuple[str, int] | None, bool, str | None]:
         if cur_status is not None or wait_lost:
             return cur_status, wait_lost, None
         try:
-            info = self._ops.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+            info = ops.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
         except ChildProcessError:
             return None, True, "wait_ownership_lost"
         except OSError:
@@ -885,20 +1434,18 @@ class ScanContainmentManager:
 
     def _run_handshake_and_poll(
         self, pid: int, boot_r: int, ready_w: int, wake_r: int, token: ScanCancelToken,
-        deadline: float, eff_mem: int, on_poll: Callable[[int, GroupCensus], None] | None,
-        *, initial_fault: str | None,
+        deadline: float, eff_mem: int, ops: OsOps, scratch: FlatJobScratch,
+        on_poll: Callable[[int, GroupCensus], None] | None,
+        probe_observer: Callable[[int, GroupCensus, FlatJobScratch, set[int]], None] | None,
+        st: dict[str, Any],
+        *,
+        close_ready_fd: Callable[[], None],
     ) -> dict[str, Any]:
-        ops = self._ops
-        st = {
-            "ready_w": ready_w, "waitid_status": None, "wait_lost": False,
-            "stop_reason": None, "fault": initial_fault, "keep_slot": bool(initial_fault),
-            "max_group_rss": 0, "api_rss": None,
-        }
         if st["fault"] is not None:
             return st
 
         def _poll() -> bool:
-            ws, wl, ferr = self._poll_waitid_once(pid, st["waitid_status"], st["wait_lost"])
+            ws, wl, ferr = self._poll_waitid_once(pid, st["waitid_status"], st["wait_lost"], ops)
             st["waitid_status"], st["wait_lost"] = ws, wl
             if ferr:
                 st["fault"] = st["fault"] or ferr
@@ -906,6 +1453,10 @@ class ScanContainmentManager:
             return ws is not None or wl
 
         def _check_stop(dl: float) -> bool:
+            hf = self._check_helper_faulted()
+            if hf is not None:
+                st["fault"] = st["fault"] or hf
+                return True
             if token.is_cancelled():
                 st["stop_reason"] = "cancelled"
                 return True
@@ -920,25 +1471,27 @@ class ScanContainmentManager:
             if _check_stop(hs_deadline) or _poll():
                 return st
             rem = hs_deadline - ops.monotonic()
-            rlist, _, _ = select.select([boot_r, wake_r], [], [], min(RSS_POLL_INTERVAL_SECONDS, max(0.0, rem)))
-            if wake_r in rlist:
-                try:
-                    os.read(wake_r, 64)
-                except OSError:
-                    pass
-                if _check_stop(hs_deadline):
+            events = _poll_fds((boot_r, wake_r), min(RSS_POLL_INTERVAL_SECONDS, max(0.0, rem)))
+            for fd, ev in events:
+                if ev & select.POLLNVAL:
+                    st["fault"] = "boot_poll_invalid_fd"
                     return st
-            if boot_r in rlist:
-                chunk = os.read(boot_r, len(_BOOT_ACK_BYTES) + 1 - len(boot_buf))
-                if not chunk:
-                    _poll()
-                    return st
-                boot_buf.extend(chunk)
-                if bytes(boot_buf) == _BOOT_ACK_BYTES:
-                    boot_acked = True
-                elif len(boot_buf) > len(_BOOT_ACK_BYTES):
-                    st["fault"] = "malformed_boot_ack"
-                    return st
+                if fd == wake_r:
+                    if ev & select.POLLIN:
+                        _drain_fd_nonblock(wake_r)
+                    if _check_stop(hs_deadline):
+                        return st
+                elif fd == boot_r:
+                    chunk = os.read(boot_r, len(_BOOT_ACK_BYTES) + 1 - len(boot_buf))
+                    if not chunk:
+                        _poll()
+                        return st
+                    boot_buf.extend(chunk)
+                    if bytes(boot_buf) == _BOOT_ACK_BYTES:
+                        boot_acked = True
+                    elif len(boot_buf) > len(_BOOT_ACK_BYTES):
+                        st["fault"] = "malformed_boot_ack"
+                        return st
 
         try:
             if parse_proc_stat(ops.read_proc_stat(pid))[1] != pid:
@@ -951,7 +1504,7 @@ class ScanContainmentManager:
 
         init_rss = ops.read_rss(pid)
         if init_rss == 0 and not _poll():
-            init_rss = self._retry_zero_rss(pid, hs_deadline, token, _poll)
+            init_rss = self._retry_zero_rss(pid, hs_deadline, wake_r, token, ops, _poll)
         if st["waitid_status"] is not None or st["wait_lost"] or _check_stop(hs_deadline):
             return st
         if init_rss is None or init_rss <= 0:
@@ -961,27 +1514,47 @@ class ScanContainmentManager:
         if init_rss > eff_mem:
             st["stop_reason"] = "memory_limit"
             return st
-        if self.state == "LATCHED":
-            st["fault"] = "latched_before_ready"
-            return st
         st["max_group_rss"] = init_rss
 
+        # Checkpoint 2: synchronize helper health / latch check with document-bearing READY release.
+        ready_sent = False
         try:
-            os.write(ready_w, _READY_BYTE)
-        except OSError:
+            with self._gate_lock:
+                hf = self._is_helper_faulted_locked()
+                if hf is not None:
+                    st["fault"] = hf
+                    return st
+                if token.is_cancelled():
+                    st["stop_reason"] = "cancelled"
+                    return st
+                if ops.monotonic() >= hs_deadline:
+                    st["stop_reason"] = "timeout"
+                    return st
+                try:
+                    ready_sent = os.write(ready_w, _READY_BYTE) == 1
+                except OSError:
+                    ready_sent = False
+        finally:
+            if st["ready_w"] >= 0:
+                close_ready_fd()
+                st["ready_w"] = -1
+        if not ready_sent:
             _poll()
             return st
-        finally:
-            os.close(ready_w)
-            st["ready_w"] = -1
 
+        known_members: set[int] = st["known_members"]
         while True:
             if _poll() or _check_stop(deadline):
                 return st
-            census = self._run_census(pid, pid, leader_terminal=False)
+            census = self._run_census(pid, pid, leader_terminal=False, ops=ops, known_members=known_members)
             if not census.ok:
                 st["fault"], st["keep_slot"] = census.error or "census_failed", True
                 return st
+            known_members.update(census.all_members)
+            if probe_observer is not None:
+                probe_observer(pid, census, scratch, known_members)
+                if _check_stop(deadline):
+                    return st
             if on_poll is not None:
                 on_poll(pid, census)
                 if _check_stop(deadline):
@@ -998,9 +1571,11 @@ class ScanContainmentManager:
                     if mpid == pid:
                         if _poll():
                             return st
-                        mrss = self._retry_zero_rss(mpid, deadline, token, _poll)
-                    elif not self._confirm_gone_or_dead(mpid):
-                        mrss = self._retry_zero_rss(mpid, deadline, token, lambda m=mpid: self._confirm_gone_or_dead(m))
+                        mrss = self._retry_zero_rss(mpid, deadline, wake_r, token, ops, _poll)
+                    elif not self._confirm_gone_or_dead(mpid, ops):
+                        mrss = self._retry_zero_rss(
+                            mpid, deadline, wake_r, token, ops, lambda m=mpid: self._confirm_gone_or_dead(m, ops),
+                        )
                 if _check_stop(deadline) or st["waitid_status"] is not None or st["wait_lost"]:
                     return st
                 if mrss is None or mrss <= 0:
@@ -1008,11 +1583,12 @@ class ScanContainmentManager:
                         if not _poll():
                             st["fault"] = "unverified_worker_rss"
                         return st
-                    if self._confirm_gone_or_dead(mpid):
-                        refreshed = self._run_census(pid, pid, leader_terminal=False)
+                    if self._confirm_gone_or_dead(mpid, ops):
+                        refreshed = self._run_census(pid, pid, leader_terminal=False, ops=ops, known_members=known_members)
                         if not refreshed.ok:
                             st["fault"], st["keep_slot"] = refreshed.error or "census_refresh_failed", True
                             return st
+                        known_members.update(refreshed.all_members)
                         for nm in refreshed.live_members:
                             if nm not in sampled and nm not in queue_pids:
                                 queue_pids.append(nm)
@@ -1029,22 +1605,20 @@ class ScanContainmentManager:
                 return st
             if _check_stop(deadline):
                 return st
-            if token.wait(min(RSS_POLL_INTERVAL_SECONDS, max(0.0, deadline - ops.monotonic()))):
-                st["stop_reason"] = "cancelled"
-                return st
+            self._wait_wake_or_timeout(wake_r, min(RSS_POLL_INTERVAL_SECONDS, max(0.0, deadline - ops.monotonic())))
 
     def _stop_and_verify(
         self, pid: int, token: ScanCancelToken, waitid_st: tuple[str, int] | None,
         wait_lost: bool, stop_reason: str | None, fault: str | None, keep_slot: bool,
+        ops: OsOps, known_members: set[int],
     ) -> tuple[bool, str | None, bool, tuple[str, int] | None, str | None]:
-        ops = self._ops
         stop_deadline = ops.monotonic() + STOP_VERIFY_TIMEOUT_SECONDS
         real_clock = ops.monotonic is time.monotonic
         kills_issued = False
 
         def _poll() -> None:
             nonlocal waitid_st, wait_lost, fault, keep_slot
-            ws, wl, ferr = self._poll_waitid_once(pid, waitid_st, wait_lost)
+            ws, wl, ferr = self._poll_waitid_once(pid, waitid_st, wait_lost, ops)
             waitid_st, wait_lost = ws, wl
             if ferr:
                 fault, keep_slot = fault or ferr, True
@@ -1067,19 +1641,26 @@ class ScanContainmentManager:
                 fault, keep_slot = fault or err, True
 
         _poll()
+        if ops.monotonic() >= stop_deadline:
+            fault, keep_slot = fault or "stop_leader_timeout", True
         if token.is_cancelled() and stop_reason is None:
             stop_reason = "cancelled"
         is_clean_0 = stop_reason is None and fault is None and waitid_st == ("exited", EXIT_OK)
         if not is_clean_0:
             _kill_both()
+            if ops.monotonic() >= stop_deadline:
+                fault, keep_slot = fault or "stop_signal_timeout", True
 
         while waitid_st is None and not wait_lost:
             if ops.monotonic() >= stop_deadline:
                 fault, keep_slot = fault or "stop_leader_timeout", True
                 break
             _poll()
+            if ops.monotonic() >= stop_deadline:
+                fault, keep_slot = fault or "stop_leader_timeout", True
+                break
             if waitid_st is None and not wait_lost and real_clock:
-                select.select([], [], [], min(0.005, max(0.0, stop_deadline - ops.monotonic())))
+                _sleep_poll(min(0.005, max(0.0, stop_deadline - ops.monotonic())))
 
         if waitid_st is not None and waitid_st[0] == "exited" and waitid_st[1] in _RESERVED_EXITS:
             if waitid_st[1] == EXIT_F13_NATIVE_REAP_FAULT:
@@ -1090,17 +1671,28 @@ class ScanContainmentManager:
                 fault = fault or "worker_peak_telemetry_fault"
             if not kills_issued:
                 _kill_both()
+                if ops.monotonic() >= stop_deadline:
+                    fault, keep_slot = fault or "stop_signal_timeout", True
 
         group_empty = False
         if waitid_st is not None and not wait_lost:
             first = True
             while True:
-                census = self._run_census(pid, pid, leader_terminal=True)
+                if ops.monotonic() >= stop_deadline:
+                    fault, keep_slot = fault or "stop_census_timeout", True
+                    break
+                census = self._run_census(pid, pid, leader_terminal=True, ops=ops, known_members=known_members)
+                if ops.monotonic() >= stop_deadline:
+                    fault, keep_slot = fault or "stop_census_timeout", True
+                    if not kills_issued and (not census.ok or census.live_members):
+                        _kill_both()
+                    break
                 if not census.ok:
                     fault, keep_slot = fault or census.error or "stop_census_failed", True
                     if not kills_issued:
                         _kill_both()
                     break
+                known_members.update(census.all_members)
                 if not census.live_members:
                     group_empty = True
                     break
@@ -1112,16 +1704,18 @@ class ScanContainmentManager:
                     fault, keep_slot = fault or "stop_census_timeout", True
                     break
                 if real_clock:
-                    select.select([], [], [], min(0.005, max(0.0, stop_deadline - ops.monotonic())))
+                    _sleep_poll(min(0.005, max(0.0, stop_deadline - ops.monotonic())))
 
         verified_dead = False
-        if waitid_st is not None and group_empty and not wait_lost and ops.monotonic() <= stop_deadline:
+        if waitid_st is not None and group_empty and not wait_lost and ops.monotonic() < stop_deadline:
             try:
                 rpid, wstatus = ops.waitpid(pid, os.WNOHANG)
             except OSError:
                 fault, keep_slot = fault or "waitpid_failed", True
             else:
-                if rpid != pid or _decode_waitpid(wstatus) != waitid_st:
+                if ops.monotonic() >= stop_deadline:
+                    fault, keep_slot = fault or "stop_reap_timeout", True
+                elif rpid != pid or _decode_waitpid(wstatus) != waitid_st:
                     fault, keep_slot = fault or "waitpid_status_mismatch", True
                 else:
                     verified_dead = True
@@ -1130,28 +1724,42 @@ class ScanContainmentManager:
         return verified_dead, fault, keep_slot, waitid_st, stop_reason
 
     @staticmethod
-    def _read_outputs_if_eligible(
-        scratch: FlatJobScratch, envelope: ScanJobEnvelope,
-        waitid_st: tuple[str, int] | None, stop_reason: str | None,
-    ) -> tuple[dict[str, Any] | None, bytes | None, Any, bool, bool, int | None]:
+    def _read_and_validate_outputs(
+        scratch: FlatJobScratch, envelope: ScanJobEnvelope, kind: str, request_payload: Mapping[str, Any],
+        waitid_st: tuple[str, int] | None, stop_reason: str | None, eff_mem: int,
+    ) -> tuple[dict[str, Any] | None, bytes | None, Any, bool, bool, int | None, bool]:
         status_obj: dict[str, Any] | None = None
         raw_res: bytes | None = None
         decoded: Any = None
-        over_cap = malformed = False
+        over_cap = malformed = peak_exceeded = False
         w_peak: int | None = None
         if stop_reason is not None:
-            return status_obj, raw_res, decoded, over_cap, malformed, w_peak
+            return status_obj, raw_res, decoded, over_cap, malformed, w_peak, peak_exceeded
+
         st_bytes, st_err = _read_pinned_bounded(scratch, "status.json", envelope.status_cap_bytes)
         if st_err is None and st_bytes and len(st_bytes) <= envelope.status_cap_bytes:
             try:
-                parsed = json.loads(st_bytes.decode("utf-8"))
+                parsed = json.loads(st_bytes.decode("utf-8"), parse_constant=_reject_json_constant)
                 if isinstance(parsed, dict):
                     status_obj = parsed
-                    if isinstance(parsed.get("peak_rss_bytes"), int):
-                        w_peak = parsed["peak_rss_bytes"]
+                    peak_val = parsed.get("peak_rss_bytes")
+                    if type(peak_val) is int and peak_val > 0:
+                        w_peak = peak_val
             except (UnicodeDecodeError, ValueError):
                 pass
+
         if waitid_st == ("exited", EXIT_OK):
+            # Strict status consistency on exit 0: require non-empty valid status with ok=True and no error_code.
+            if (status_obj is None or status_obj.get("ok") is not True
+                    or status_obj.get("error_code") not in (None, "")):
+                malformed = True
+            elif "peak_rss_bytes" in status_obj:
+                peak_raw = status_obj["peak_rss_bytes"]
+                if type(peak_raw) is not int or peak_raw <= 0:
+                    malformed = True
+                elif peak_raw > eff_mem:
+                    peak_exceeded = True
+
             res_bytes, res_err = _read_pinned_bounded(scratch, envelope.result_filename, envelope.result_cap_bytes)
             if res_err is None and res_bytes is not None:
                 if len(res_bytes) > envelope.result_cap_bytes:
@@ -1160,16 +1768,21 @@ class ScanContainmentManager:
                     malformed = True
                 else:
                     raw_res = res_bytes
-                    if envelope.result_format == "json":
-                        try:
-                            decoded = json.loads(res_bytes.decode("utf-8"), parse_constant=_reject_json_constant)
-                        except (UnicodeDecodeError, ValueError):
-                            malformed = True
-                    elif res_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
-                        decoded = res_bytes
-                    else:
-                        malformed = True
-        return status_obj, raw_res, decoded, over_cap, malformed, w_peak
+                    if not malformed and not peak_exceeded:
+                        if envelope.result_format == "json":
+                            try:
+                                parsed_res = json.loads(res_bytes.decode("utf-8"), parse_constant=_reject_json_constant)
+                                decoded = validate_scan_result_payload(kind, request_payload, parsed_res)
+                            except (UnicodeDecodeError, ValueError):
+                                malformed = True
+                        else:
+                            try:
+                                decoded = validate_scan_result_payload(kind, request_payload, res_bytes)
+                            except ValueError:
+                                malformed = True
+            else:
+                malformed = True
+        return status_obj, raw_res, decoded, over_cap, malformed, w_peak, peak_exceeded
 
     @staticmethod
     def _map_typed_job_error(status_obj: dict[str, Any] | None) -> Exception:
@@ -1214,8 +1827,31 @@ def _write_worker_file(path: str, data: bytes) -> None:
 
 def _write_worker_status(job_dir: str, payload: dict[str, Any]) -> None:
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    if len(raw) <= 4096:
+    if len(raw) <= SCAN_STATUS_MAX_BYTES:
         _write_worker_file(os.path.join(job_dir, "status.json"), raw)
+
+
+def _is_allocator_limit_error(exc: BaseException) -> bool:
+    if _has_memory_error(exc):
+        return True
+    stack: list[BaseException] = [exc]
+    seen: set[int] = set()
+    while stack:
+        cur = stack.pop()
+        obj_id = id(cur)
+        if obj_id in seen:
+            continue
+        seen.add(obj_id)
+        if isinstance(cur, OSError) and cur.errno == errno.ENOMEM:
+            return True
+        if cur.__cause__ is not None:
+            stack.append(cur.__cause__)
+        if cur.__context__ is not None:
+            stack.append(cur.__context__)
+        for arg in getattr(cur, "args", ()):
+            if isinstance(arg, BaseException):
+                stack.append(arg)
+    return False
 
 
 def _apply_worker_rlimits(envelope: ScanJobEnvelope) -> bool:
@@ -1255,8 +1891,8 @@ def _worker_entry_main(argv: list[str]) -> int:
     except OSError:
         os._exit(EXIT_F09_SETUP_FAULT)
     try:
-        rlist, _, _ = select.select([_READY_FD], [], [], READY_HANDSHAKE_TIMEOUT_SECONDS)
-        if not rlist or os.read(_READY_FD, 1) != _READY_BYTE:
+        events = _poll_fds((_READY_FD,), READY_HANDSHAKE_TIMEOUT_SECONDS)
+        if not events or os.read(_READY_FD, 1) != _READY_BYTE:
             os._exit(EXIT_JOB_ERROR)
     except OSError:
         os._exit(EXIT_JOB_ERROR)
@@ -1290,21 +1926,33 @@ def _worker_entry_main(argv: list[str]) -> int:
             )
             try:
                 assert child.stdout is not None
-                _write_worker_status(job_dir, {"ok": True, "child_pid": int(child.stdout.readline().decode("ascii").strip())})
+                reported = int(child.stdout.readline().decode("ascii").strip())
+                if reported != child.pid:
+                    os._exit(EXIT_F09_SETUP_FAULT)
+                _write_worker_status(job_dir, {"ok": True, "child_pid": reported})
                 child.wait()
             finally:
                 sandbox.kill_and_reap(child, wait_s=1.0)
             os._exit(EXIT_F13_NATIVE_REAP_FAULT if sandbox.get_native_reap_fault() else EXIT_OK)
 
+        worker_deadline = float(manifest["deadline_monotonic"])
+        recog_deadline = float(manifest["recognition_deadline_monotonic"])
+        if time.monotonic() >= worker_deadline:
+            raise PDFExtractionTimeoutError("Worker deadline already expired")
+
         from app.core.scan_ocr_jobs import execute_scan_worker_job
 
         out_bytes = execute_scan_worker_job(
             kind, manifest["payload"],
-            worker_deadline=time.monotonic() + float(manifest.get("remaining_s", COMPARISON_TIMEOUT_SECONDS)),
+            worker_deadline=worker_deadline,
+            recognition_deadline=recog_deadline,
             result_cap_bytes=envelope.result_cap_bytes,
+            tesseract_binary=manifest.get("tesseract_binary"),
         )
         if sandbox is not None and sandbox.get_native_reap_fault():
             os._exit(EXIT_F13_NATIVE_REAP_FAULT)
+        if time.monotonic() >= worker_deadline:
+            raise PDFExtractionTimeoutError("Worker deadline expired before output commit")
         peak_rss = _read_posix_peak_rss_bytes("self", require_hwm=True)
         if peak_rss is None or peak_rss <= 0:
             os._exit(EXIT_F09_TELEMETRY_FAULT)
@@ -1319,6 +1967,8 @@ def _worker_entry_main(argv: list[str]) -> int:
     except OSError as exc:
         if sandbox is not None and sandbox.get_native_reap_fault():
             os._exit(EXIT_F13_NATIVE_REAP_FAULT)
+        if exc.errno == errno.ENOMEM or _is_allocator_limit_error(exc):
+            os._exit(EXIT_MEMORY_LIMIT)
         if exc.errno == errno.EFBIG:
             try:
                 _write_worker_status(job_dir, {"ok": False, "error_code": "OCR_ARTIFACT_TOO_LARGE"})
@@ -1335,6 +1985,8 @@ def _worker_entry_main(argv: list[str]) -> int:
     except BaseException as exc:
         if sandbox is not None and sandbox.get_native_reap_fault():
             os._exit(EXIT_F13_NATIVE_REAP_FAULT)
+        if isinstance(exc, MemoryError) or _is_allocator_limit_error(exc):
+            os._exit(EXIT_MEMORY_LIMIT)
         code = _classify_worker_exception(exc)
         try:
             _write_worker_status(job_dir, {"ok": False, "error_code": code, "detail": str(exc)[:240]})
@@ -1349,7 +2001,7 @@ def _classify_worker_exception(exc: BaseException) -> str:
         return "OCR_ARTIFACT_TOO_LARGE"
     if isinstance(exc, PDFPageLimitError):
         return "PDF_TOO_MANY_PAGES"
-    if isinstance(exc, PDFResourceLimitError):
+    if isinstance(exc, PDFResourceLimitError) or _is_allocator_limit_error(exc):
         return "PDF_RESOURCE_LIMIT_EXCEEDED"
     if isinstance(exc, PDFExtractionTimeoutError):
         return "PROCESSING_TIMEOUT"
