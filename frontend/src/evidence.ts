@@ -1,4 +1,4 @@
-import type { AlignmentRow, CompactNode, NodeRelation, Span } from './types'
+import type { AlignmentRow, CompactNode, NodeRelation, SourceSegment, Span } from './types'
 
 export type EvidenceSegmentKind =
   | 'equal'
@@ -40,7 +40,7 @@ export function utf16ToCodePointOffset(offsets: readonly number[], index: number
   return offsets[start] === index ? start : null
 }
 
-function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
+export function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
   return Boolean(
     span
     && Number.isInteger(span.start)
@@ -49,6 +49,14 @@ function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span i
     && span.end > span.start
     && span.end <= maxCp,
   )
+}
+
+export function exactRawSpan(segment: SourceSegment, ownSpan: Span): Span | null {
+  const { own_start, own_end, raw_start, raw_end } = segment
+  if (!segment.raw_exact || !Number.isSafeInteger(raw_start) || !Number.isSafeInteger(raw_end)
+    || raw_start < 0 || raw_end - raw_start !== own_end - own_start
+    || ownSpan.start < own_start || ownSpan.end > own_end) return null
+  return { start: raw_start + (ownSpan.start - own_start), end: raw_start + (ownSpan.end - own_start) }
 }
 
 function validAnchor(offset: number | null | undefined, maxCp: number): offset is number {

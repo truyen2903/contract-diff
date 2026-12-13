@@ -8,7 +8,7 @@ import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
 import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl'
 import { StructuralTree } from './components/StructuralTree'
-import { TableDiffView } from './components/TableDiffView'
+import { TableDiffView, UnresolvedTableRegions } from './components/TableDiffView'
 import { TopBar } from './components/TopBar'
 import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
@@ -422,7 +422,7 @@ function Results({
               </div>
             ) : (
               <>
-                {row.table_diffs?.length ? (
+                {row.table_diffs?.length || result.scan_ocr ? (
                   <TableDiffView
                     key={`tbl-${effectiveSelected}`}
                     tables={row.table_diffs}
@@ -468,9 +468,12 @@ function Results({
           </section>
         </div>
       ) : (
-        <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
-          Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
-        </EmptyState>
+        <>
+          {result.scan_ocr && <UnresolvedTableRegions scan={result.scan_ocr} />}
+          <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
+            Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
+          </EmptyState>
+        </>
       )}
     </div>
   )

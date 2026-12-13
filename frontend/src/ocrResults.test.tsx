@@ -95,6 +95,12 @@ function transport(oldKind: OcrDocumentKind, newKind: OcrDocumentKind, outcome =
         old.revision = payload.scan_ocr.old.revision = 'updated-revision'
         return Response.json({ error_code: 'OCR_STALE_REVISION', side: 'old' }, { status: 409 })
       }
+      if (outcome === 'unresolved') {
+        payload.scan_ocr.new.pages[0].tables = [{
+          table_id: 'missing-grid', assessment: 'UNASSESSED', row_count: null, column_count: null,
+          warning_codes: ['TABLE_REQUIRES_MANUAL_REVIEW'], transcript_spans: [], node_id: null, table_index: null,
+        }]
+      }
       if (outcome === 'cancel' || outcome === 'terminal') {
         const { operation_id } = JSON.parse(String(init.body))
         old.active = newer.active = { operation_id, stage: 'COMPARE', page: null }
@@ -183,6 +189,16 @@ it('marks OCR from overlapping runs and keeps page caution distinct from PDF_TEX
   expect(indexOcrSources(payload).rowUsesOcr(row)).toBe(false)
   payload.scan_ocr.old.pages[0].provenance_runs[1].span = [13, 20]
   expect(indexOcrSources(payload).rowUsesOcr(row)).toBe(true)
+})
+
+it('keeps a nodeless table region in all text modes of the comparison result', async () => {
+  transport('DIGITAL', 'SCAN', 'unresolved')
+  fireEvent.click(await openPair('DIGITAL', 'SCAN'))
+  await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+  for (const mode of ['Toàn văn', 'Song song', 'Gộp']) {
+    fireEvent.click(screen.getByRole('button', { name: mode }))
+    expect(screen.getByRole('region', { name: 'Vùng bảng cần kiểm tra thủ công' })).toHaveTextContent(/Bản mới.*Trang 2/u)
+  }
 })
 
 it.each([
