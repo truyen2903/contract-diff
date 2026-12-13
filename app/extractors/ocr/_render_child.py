@@ -5,9 +5,11 @@ Started by ``render._RenderWorkerClient`` for ONE request at a time under the co
 the ``app`` package (no OpenCV, no pdfminer), which keeps its address space small enough to fit the per-child cap.
 
 Frame protocol (same as ``render._worker_main``):
-  request : >I len, JSON {page_index, target_dpi, max_pixels, expected_width_pt, expected_height_pt},
+  request : >I len, JSON {page_index, target_dpi, max_pixels, expected_width_pt, expected_height_pt,
+                          optional scan_frame and preview},
             >I len, PDF bytes
-  response: >I len, JSON {ok, h, w, effective_dpi, dpi_clamped, pdf_width, pdf_height, rotation}, h*w gray bytes
+  response: >I len, JSON {ok, h, w, effective_dpi, dpi_clamped, pdf_width, pdf_height, rotation},
+            h*w gray bytes or h*w*3 RGB bytes for preview
             or >I len, JSON {ok: false, err_type, msg}
 """
 
@@ -61,6 +63,31 @@ def _to_gray(arr):
     return ((b * 1868 + g * 9617 + r * 4899 + 8192) >> 14).astype(np.uint8)
 
 
+def _scan_scale(page, req, rotation, width, height):
+    frame = req["scan_frame"]
+    crop = frame["crop"]
+    canvas_w, canvas_h = crop[2] - crop[0], crop[3] - crop[1]
+    unit = frame["user_unit"]
+    if rotation != frame["rotation"] or any(
+        not math.isclose(actual, expected, rel_tol=0, abs_tol=.001)
+        for actual, expected in zip((*page.get_bbox(), width, height), (*crop, canvas_w, canvas_h))
+    ):
+        raise ValueError("PDF renderer disagrees with the preflighted crop frame")
+    dpi = req["target_dpi"]
+    cap = req["max_pixels"]
+    if req.get("preview"):
+        # Fit the full page, including extreme aspect ratios, before allocating a bitmap.
+        scale = min(dpi * unit / 72, math.sqrt(cap / (width * height)), cap / max(width, height))
+        while math.ceil(width * scale) * math.ceil(height * scale) > cap:
+            scale *= .95
+        return scale, dpi, scale < dpi * unit / 72
+    effective, clamped = clamp_dpi_for_pixel_cap(width * unit, height * unit, dpi, cap)
+    scale = effective * unit / 72
+    if math.ceil(width * scale) * math.ceil(height * scale) > cap:
+        raise OCRResourceLimitError("PDF renderer would exceed the pixel limit")
+    return scale, effective, clamped
+
+
 def render(pdf_bytes, req):
     doc = pdfium.PdfDocument(pdf_bytes)
     page = bitmap = None
@@ -75,15 +102,23 @@ def render(pdf_bytes, req):
         exp_w, exp_h = req.get("expected_width_pt"), req.get("expected_height_pt")
         width_pt = float(exp_w if exp_w is not None else unrot_w)
         height_pt = float(exp_h if exp_h is not None else unrot_h)
-        eff_dpi, clamped = clamp_dpi_for_pixel_cap(width_pt, height_pt, int(req["target_dpi"]), int(req["max_pixels"]))
-        bitmap = page.render(scale=eff_dpi / 72.0, rotation=0, grayscale=True, fill_color=(255, 255, 255, 255))
-        gray = _to_gray(bitmap.to_numpy())
-        if raw_rot:
+        preview = req.get("preview", False)
+        if "scan_frame" in req:
+            if min(unrot_w, unrot_h) <= 0 or not all(map(math.isfinite, (unrot_w, unrot_h))):
+                raise ValueError("Invalid PDFium page size")
+            scale, eff_dpi, clamped = _scan_scale(page, req, raw_rot, unrot_w, unrot_h)
+        else:
+            eff_dpi, clamped = clamp_dpi_for_pixel_cap(width_pt, height_pt, int(req["target_dpi"]), int(req["max_pixels"]))
+            scale = eff_dpi / 72.0
+        bitmap = page.render(scale=scale, rotation=0, grayscale=not preview, rev_byteorder=preview,
+                             fill_color=(255, 255, 255, 255))
+        pixels = np.array(bitmap.to_numpy()[:, :, :3], copy=True, order="C") if preview else _to_gray(bitmap.to_numpy())
+        if raw_rot and not preview:
             # back to the unrotated page: rotate clockwise by (360 - raw_rot) == np.rot90 with k = raw_rot / 90
-            gray = np.ascontiguousarray(np.rot90(gray, k=raw_rot // 90))
-        meta = {"ok": True, "h": int(gray.shape[0]), "w": int(gray.shape[1]), "effective_dpi": int(eff_dpi),
+            pixels = np.ascontiguousarray(np.rot90(pixels, k=raw_rot // 90))
+        meta = {"ok": True, "h": int(pixels.shape[0]), "w": int(pixels.shape[1]), "effective_dpi": int(eff_dpi),
                 "dpi_clamped": bool(clamped), "pdf_width": width_pt, "pdf_height": height_pt, "rotation": raw_rot}
-        return meta, gray
+        return meta, pixels
     finally:
         for handle in (bitmap, page, doc):
             if handle is not None and hasattr(handle, "close"):

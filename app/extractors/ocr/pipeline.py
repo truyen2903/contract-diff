@@ -37,6 +37,7 @@ from app.extractors.ocr.render import (
     PDFBytesDocument,
     count_pdfminer_page_image_pixels,
     render_pdfium_page_gray,
+    preflight_scan_raster,
 )
 from app.extractors.ocr.tesseract import is_tesseract_available, run_tesseract_tsv
 
@@ -184,21 +185,18 @@ def recognize_forced_page(
 ) -> OCRPageResult:
     """Preflight and recognize the raster of an already counted physical page."""
     deadline.start_page()
-    with pdf_extractor.open_preflighted_pdf_page(
-        BytesIO(pdf_bytes), page, deadline=deadline.effective_deadline(),
-    ) as selected:
-        width, height, rotation, _, _ = get_unrotated_cropbox_info(selected)
-        if count_pdfminer_page_image_pixels(selected) > limits.max_image_pixels:
-            raise OCRResourceLimitError("Embedded image pixels exceed the OCR limit")
+    document = preflight_scan_raster(pdf_bytes, page, deadline.effective_deadline(), limits.max_image_pixels)
+    frame = document.scan_frame
+    assert frame is not None
 
     deadline.check("forced page preflight")
     return ocr_full_page(
-        PDFBytesDocument(pdf_bytes=pdf_bytes),
+        document,
         page - 1,
         page_number=page,
-        width_pt=width,
-        height_pt=height,
-        rotation=rotation,
+        width_pt=frame.width_pt,
+        height_pt=frame.height_pt,
+        rotation=frame.rotation,
         limits=limits,
         deadline=deadline,
         lang=lang,

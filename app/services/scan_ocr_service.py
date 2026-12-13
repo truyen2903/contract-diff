@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import hashlib
@@ -14,6 +15,7 @@ from threading import Lock
 import time
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
+import zlib
 
 from pydantic import ValidationError
 
@@ -30,7 +32,7 @@ from app.core.scan_ocr_config import (
 )
 from app.core.worker import PDFResourceLimitError, WorkerBusyError, WorkerTimeoutError
 from app.schemas.scan_ocr import (
-    Attempt, CreatedSession, Line, Operation, PageRange, PageState, Recognition,
+    Attempt, CreatedSession, Line, Operation, PageRange, PageState, Preview, Recognition,
     RecognitionStatus, ScanSelection, Session, SessionKind, Warning, Word,
 )
 from app.services.scan_ocr_storage import Artifact, ScanStorage, StorageSession
@@ -56,6 +58,10 @@ _TOKEN = re.compile(rb"[A-Za-z0-9_-]{43}")
 _OPERATION = re.compile(r"[0-9a-f-]{36}")
 _DUMMY_DIGEST = bytes(32)
 _CANCELLED = (409, "OCR_OPERATION_CANCELLED")
+_DISPATCH_REFUSALS = (
+    WorkerBusyError, ScanOCRStorageQuotaError,
+    ScanOCRDisabledError, ScanOCRContainmentUnavailableError,
+)
 _logger = logging.getLogger(__name__)
 
 
@@ -96,7 +102,24 @@ class _Record:
 
 
 @dataclass(slots=True)
+class _PreviewRecord:
+    metadata: Preview
+    artifact: Artifact
+    readers: int = 0
+    retired: bool = False
+
+
+@dataclass(slots=True)
+class _PreviewState:
+    attempts: int = 0
+    latest: str | None = None
+    attempt: Attempt = field(default_factory=Attempt)
+    retained: _PreviewRecord | None = None
+
+
+@dataclass(slots=True)
 class _Page:
+    preview: _PreviewState = field(default_factory=_PreviewState)
     attempts: int = 0
     latest: str | None = None
     attempt: Attempt = field(default_factory=Attempt)
@@ -117,6 +140,7 @@ class _Terminal:
     view: Operation
     error: tuple[int, str] | None
     refused_until: float | None = None
+    preview_id: str | None = None
 
 
 @dataclass(slots=True)
@@ -381,11 +405,19 @@ class ScanRegistry:
         active = session.active
         attempt = state.attempt
         count = state.attempts
+        preview_attempt = state.preview.attempt
+        preview_count = state.preview.attempts
         if active is not None and active.revision is not None and active.view.page == page:
-            attempt = Attempt(status="RUNNING")
-            count += 1
+            if active.view.stage == "PREVIEW":
+                preview_attempt = Attempt(status="RUNNING")
+                preview_count += 1
+            elif active.view.stage == "RECOGNIZE":
+                attempt = Attempt(status="RUNNING")
+                count += 1
         retained = state.retained
         return PageState(
+            preview_ready=state.preview.retained is not None,
+            preview_attempts=preview_count, last_preview_attempt=preview_attempt,
             page=page, recognition_attempts=count, last_recognition_attempt=attempt,
             recognition_status=retained.status if retained else None,
             recognition_revision=retained.revision if retained else None,
@@ -401,6 +433,7 @@ class ScanRegistry:
             return self._view(session)
 
     def select(self, ident: str, token: bytes, data: Any) -> Session:
+        retired = []
         with self._lock:
             now = self._clock()
             session = self._authorized(ident, token, now)
@@ -426,10 +459,27 @@ class ScanRegistry:
                 raise LifecycleError(409, "OCR_SELECTION_LOCKED")
             if isinstance(selection, ScanSelection) and selection.policy != "FORCE_OCR":
                 raise LifecycleError(503, "OCR_ENGINE_UNAVAILABLE")
+            if isinstance(selection, ScanSelection):
+                for page, state in session.pages.items():
+                    if selection.first_page <= page <= selection.last_page:
+                        continue
+                    record = state.preview.retained
+                    state.preview.latest = None
+                    if record is not None:
+                        state.preview.retained = None
+                        self._hold_record(session, record)
+                        record.retired = True
+                        retired.append(record)
             session.selection = selection
             session.revision = _revision()
             session.activity = now
-            return self._view(session)
+            view = self._view(session)
+        with ExitStack() as cleanup:
+            for record in retired:
+                cleanup.callback(self._release_record, session, record)
+        if not self.storage.available:
+            raise ScanOCRContainmentUnavailableError()
+        return view
 
     def cancel(self, ident: str, token: bytes, op_id: str) -> str:
         with self._lock:
@@ -474,23 +524,31 @@ class ScanRegistry:
 
     def _begin(
         self, ident: str, token: bytes, page: int, op_id: str, cancel: ScanCancelToken,
-    ) -> tuple[_Session, _Page, ScanSelection, _Operation | _Record]:
+        *, stage: str = "RECOGNIZE",
+    ) -> tuple[_Session, _Page, ScanSelection | None, _Operation | _Record | Preview]:
         with self._lock:
             now = self._clock()
             session = self._authorized(ident, token, now)
             self._rate(session, now)
             state = session.pages.get(page) or _Page()
+            attempt = state.preview if stage == "PREVIEW" else state
             prior = self._terminal(session, op_id, now)
             if prior is not None:
-                if prior.view.page != page:
+                if prior.view.page != page or prior.view.stage != stage:
                     raise LifecycleError(422, "OCR_INVALID_REQUEST")
                 if prior.refused_until is not None:
                     raise ScanOCRCancelledError()
                 active = session.active
-                if state.latest != op_id or (active and active.revision is not None and active.view.page == page):
+                current = prior.preview_id or op_id
+                if attempt.latest != current or (
+                    active and active.revision is not None and active.view.page == page and active.view.stage == stage
+                ):
                     raise LifecycleError(409, "OCR_ATTEMPT_SUPERSEDED")
                 if prior.error:
                     raise LifecycleError(*prior.error)
+                if stage == "PREVIEW":
+                    assert state.preview.retained is not None
+                    return session, state, None, state.preview.retained.metadata
                 assert state.retained is not None and isinstance(session.selection, ScanSelection)
                 self._hold_record(session, state.retained)
                 return session, state, session.selection, state.retained
@@ -501,7 +559,9 @@ class ScanRegistry:
             if session.mutation:
                 active = session.active
                 collision = active is not None and active.view.page == page
-                if active is not None and active.view.operation_id == op_id and not collision:
+                if active is not None and active.view.operation_id == op_id and (
+                    not collision or active.view.stage != stage
+                ):
                     raise LifecycleError(422, "OCR_INVALID_REQUEST")
                 raise LifecycleError(409, "OCR_PAGE_BUSY" if collision else "OCR_SESSION_BUSY")
             if len(session.operations) >= OPERATION_LIMIT:
@@ -509,11 +569,17 @@ class ScanRegistry:
                     self._terminal(session, known, now)
                 if len(session.operations) >= OPERATION_LIMIT:
                     raise LifecycleError(429, "OCR_OPERATION_QUOTA")
-            if state.retained and state.retained.status == "COMPLETE":
+            if stage == "PREVIEW" and state.preview.retained is not None:
+                assert state.preview.latest is not None
+                view = Operation(operation_id=op_id, stage="PREVIEW", page=page)
+                session.operations[op_id] = _Terminal(view, None, preview_id=state.preview.latest)
+                session.activity = now
+                return session, state, None, state.preview.retained.metadata
+            if stage == "RECOGNIZE" and state.retained and state.retained.status == "COMPLETE":
                 raise LifecycleError(409, "OCR_PAGE_ALREADY_COMPLETE")
-            if state.attempts >= ATTEMPT_LIMIT:
+            if attempt.attempts >= ATTEMPT_LIMIT:
                 raise LifecycleError(422, "OCR_ATTEMPT_LIMIT")
-            active = _Operation(Operation(operation_id=op_id, stage="RECOGNIZE", page=page), cancel)
+            active = _Operation(Operation(operation_id=op_id, stage=stage, page=page), cancel)
             session.active = active
             session.mutation = True
             return session, state, selection, active
@@ -596,6 +662,91 @@ class ScanRegistry:
             session.active = None
             return error, replaced
 
+    def preview(
+        self, ident: str, token: bytes, page: int, op_id: str, cancel: ScanCancelToken,
+    ) -> Preview:
+        from app.core import scan_ocr_jobs
+
+        deadline = time.monotonic() + scan_ocr_jobs.PREVIEW_SECONDS
+        session, state, _, work = self._begin(ident, token, page, op_id, cancel, stage="PREVIEW")
+        if isinstance(work, Preview):
+            return work
+        assert isinstance(work, _Operation)
+
+        candidate = None
+        published = False
+        metadata = None
+        error = None
+        try:
+            candidate = session.storage.stage(scan_ocr_jobs.PREVIEW_BYTES)
+            envelope = SCAN_JOB_ENVELOPES["page_preview"]
+            with (
+                session.source.lease() as source,
+                session.storage.reserve_scratch(envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes),
+            ):
+                descriptor = scan_ocr_jobs.PagePreviewDescriptor(str(source.path), page, source_identity=source.identity)
+                _, remaining = self._dispatch(session, work, deadline)
+                try:
+                    outcome = scan_ocr_jobs.run_scan_job(
+                        descriptor, manager=self.manager, cancel_token=cancel, lease_ref=source,
+                        candidate_reservation_ref=candidate, timeout_s=remaining,
+                    )
+                except _DISPATCH_REFUSALS:
+                    self._refused_dispatch(session, work)
+                    raise
+                except Exception as exc:
+                    error = _recognition_error(exc)
+                finally:
+                    scan_ocr_jobs.verify_scan_job_custody(session.storage, self.manager)
+            if error is None:
+                with self._lock:
+                    self._check_live(session, self._clock())
+                try:
+                    if type(outcome.payload) is bytes and len(outcome.payload) > scan_ocr_jobs.PREVIEW_BYTES:
+                        raise ScanOCRArtifactTooLargeError()
+                    metadata = scan_ocr_jobs.preview_metadata(outcome.payload, page)
+                    candidate.write(outcome.payload)
+                    candidate.promote()
+                except ScanOCRArtifactTooLargeError:
+                    error = (422, "OCR_ARTIFACT_TOO_LARGE")
+                except (AttributeError, ValueError, zlib.error):
+                    error = (500, "OCR_RENDER_FAILED")
+            self.check_health()
+            with self._lock:
+                now = self._clock()
+                self._check_live(session, now)
+                if cancel.is_cancelled():
+                    error = _CANCELLED
+                elif time.monotonic() >= deadline:
+                    error = (504, "PROCESSING_TIMEOUT")
+                preview = state.preview
+                if error is None:
+                    assert metadata is not None
+                    preview.retained = _PreviewRecord(metadata, candidate)
+                    preview.attempt = Attempt(status="COMPLETE")
+                    published = True
+                else:
+                    status = "CANCELLED" if error == _CANCELLED else "FAILED"
+                    preview.attempt = Attempt(status=status, error_code=error[1])
+                preview.latest = op_id
+                preview.attempts += 1
+                session.pages[page] = state
+                session.operations[op_id] = _Terminal(work.view, error)
+                session.activity = now
+                session.revision = _revision()
+                session.active = None
+            if error is not None:
+                raise LifecycleError(*error)
+            return metadata
+        finally:
+            try:
+                if candidate is not None and not published:
+                    candidate.close()
+                if not self.storage.available:
+                    raise ScanOCRContainmentUnavailableError()
+            finally:
+                self._release_mutation(session)
+
     def recognize(
         self, ident: str, token: bytes, page: int, op_id: str, cancel: ScanCancelToken,
     ) -> bytes:
@@ -605,6 +756,7 @@ class ScanRegistry:
         session, state, selection, work = self._begin(ident, token, page, op_id, cancel)
         if isinstance(work, _Record):
             return self._read_held(session, work)
+        assert isinstance(work, _Operation) and selection is not None
 
         candidate = None
         replaced = None
@@ -627,10 +779,7 @@ class ScanRegistry:
                         descriptor, manager=self.manager, cancel_token=cancel, lease_ref=source,
                         candidate_reservation_ref=candidate, timeout_s=remaining,
                     )
-                except (
-                    WorkerBusyError, ScanOCRStorageQuotaError,
-                    ScanOCRDisabledError, ScanOCRContainmentUnavailableError,
-                ):
+                except _DISPATCH_REFUSALS:
                     self._refused_dispatch(session, work)
                     raise
                 except Exception as exc:
@@ -674,16 +823,69 @@ class ScanRegistry:
                 if not self.storage.available:
                     raise ScanOCRContainmentUnavailableError()
             finally:
-                with self._lock:
-                    session.active = None
-                    session.mutation = False
-                    clean = self._claim_cleanup(session)
-                if clean:
-                    self._dispose(session)
+                self._release_mutation(session)
 
-    def _hold_record(self, session: _Session, record: _Record) -> None:
+    def _release_mutation(self, session: _Session) -> None:
+        with self._lock:
+            session.active = None
+            session.mutation = False
+            clean = self._claim_cleanup(session)
+        if clean:
+            self._dispose(session)
+
+    def _hold_record(self, session: _Session, record: _Record | _PreviewRecord) -> None:
         record.readers += 1
         session.readers += 1
+
+    def _release_record(self, session: _Session, record: _Record | _PreviewRecord) -> None:
+        with self._lock:
+            record.readers -= 1
+            retire = record.retired and record.readers == 0
+        try:
+            if retire:
+                record.artifact.close()
+        finally:
+            with self._lock:
+                session.readers -= 1
+                clean = self._claim_cleanup(session)
+            if clean:
+                self._dispose(session)
+
+    @contextmanager
+    def image(self, ident: str, token: bytes, page: int):
+        from app.core.scan_ocr_jobs import PREVIEW_BYTES, _open_immutable_source
+
+        with self._lock:
+            now = self._clock()
+            session = self._authorized(ident, token, now)
+            self._rate(session, now)
+            self._selected(session, page)
+            stored = session.pages.get(page)
+            record = stored.preview.retained if stored else None
+            if record is None:
+                raise LifecycleError(404, "OCR_PREVIEW_NOT_READY")
+            self._hold_record(session, record)
+        try:
+            with record.artifact.lease() as pin, _open_immutable_source(pin.path, pin.identity) as stream:
+                if not 0 < pin.identity.size <= PREVIEW_BYTES:
+                    raise ScanOCRContainmentUnavailableError()
+
+                def read(size: int) -> bytes:
+                    try:
+                        data = stream.read(size)
+                        if len(data) != size:
+                            raise ScanOCRContainmentUnavailableError()
+                        return data
+                    except (OSError, ScanOCRContainmentUnavailableError):
+                        session.storage.quarantine()
+                        raise ScanOCRContainmentUnavailableError() from None
+
+                yield read, pin.identity.size
+        except (OSError, ScanOCRContainmentUnavailableError):
+            session.storage.quarantine()
+            raise ScanOCRContainmentUnavailableError() from None
+        finally:
+            self._release_record(session, record)
 
     def _read_held(self, session: _Session, record: _Record) -> bytes:
         from app.core.scan_ocr_jobs import _open_immutable_source
@@ -699,18 +901,7 @@ class ScanRegistry:
             session.storage.quarantine()
             raise ScanOCRContainmentUnavailableError() from None
         finally:
-            with self._lock:
-                record.readers -= 1
-                retire = record.retired and record.readers == 0
-            try:
-                if retire:
-                    record.artifact.close()
-            finally:
-                with self._lock:
-                    session.readers -= 1
-                    clean = self._claim_cleanup(session)
-                if clean:
-                    self._dispose(session)
+            self._release_record(session, record)
 
     def page(self, ident: str, token: bytes, page: int) -> dict:
         with self._lock:
@@ -720,6 +911,7 @@ class ScanRegistry:
             selection = self._selected(session, page)
             state = self._page_view(session, page)
             stored = session.pages.get(page)
+            preview = stored.preview.retained.metadata if stored and stored.preview.retained else None
             record = stored.retained if stored else None
             if record and record.artifact:
                 self._hold_record(session, record)
@@ -734,7 +926,7 @@ class ScanRegistry:
                     text="", lines=[], tables=[], warnings=list(record.warning_details),
                     blank_suggested=False, wall_ms=0,
                 )
-        return {"state": state, "preview": None, "recognition": recognition, "review": None}
+        return {"state": state, "preview": preview, "recognition": recognition, "review": None}
 
 
 _WARNING_DETAILS = {
@@ -786,15 +978,14 @@ def _adapt_recognition(
     outcome: Any, page: int, selection: ScanSelection, revision: str,
 ) -> tuple[Recognition | None, tuple[str, ...], tuple[Warning, ...]]:
     # P2a's bounded FORCE payload uses unrotated CropBox-local coordinates.
-    from app.extractors.ocr_bridge import _to_displayed
+    from app.extractors.ocr.geometry import scan_displayed_box
 
     data = validate_ocr_page_payload(outcome.payload, expected_page=page, require_ocr_source=True)
     width, height = data["width"], data["height"]
     rotation = data["rotation"]
 
     def display(box):
-        clipped = [min(value, bound) for value, bound in zip(box, (width, height, width, height))]
-        return tuple(_to_displayed(clipped, width, height, rotation, 0, 0))
+        return scan_displayed_box(box, width, height, rotation)
 
     codes = {entry.partition(" ")[0] for entry in data["warnings"]} & _WARNING_DETAILS.keys()
     regions = []

@@ -37,6 +37,15 @@ class RecognizeRequest(ScanModel):
     operation_id: str = Field(max_length=36)
 
 
+class Preview(ScanModel):
+    page: int
+    width_px: int = Field(gt=0)
+    height_px: int = Field(gt=0)
+    width_pt: float = Field(gt=0)
+    height_pt: float = Field(gt=0)
+    displayed_pt_to_px: tuple[float, float, float, float, float, float]
+
+
 class Operation(ScanModel):
     operation_id: str
     stage: Literal["PREVIEW", "RECOGNIZE", "COMPARE"]

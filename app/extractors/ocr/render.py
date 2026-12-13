@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import atexit
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 import os
 import select
@@ -21,7 +21,7 @@ from pdfminer.psparser import PSEOF, PSKeyword, PSLiteral, keyword_name, literal
 import pypdfium2 as pdfium
 
 from app.extractors.ocr import sandbox
-from app.extractors.ocr.geometry import rotate_image_cw
+from app.extractors.ocr.geometry import ScanCropFrame, rotate_image_cw, scan_crop_frame
 from app.extractors.ocr.limits import (
     DEFAULT_MAX_PAGE_PIXELS,
     OCRInvalidPDFError,
@@ -47,6 +47,7 @@ class PDFBytesDocument:
     """In-memory PDF byte snapshot — holds zero file-path references or cross-document state."""
 
     pdf_bytes: bytes
+    scan_frame: ScanCropFrame | None = None
 
     def close(self) -> None:
         return None
@@ -336,7 +337,9 @@ class _RenderWorkerClient:
         expected_width_pt: float | None,
         expected_height_pt: float | None,
         timeout_s: float,
-    ) -> RenderedPage:
+        *,
+        preview: bool = False,
+    ) -> RenderedPage | np.ndarray:
         deadline = time.monotonic() + float(timeout_s)
         if time.monotonic() >= deadline:
             raise OCRTimeoutError("PDFium render budget exhausted")
@@ -351,10 +354,14 @@ class _RenderWorkerClient:
             except OSError as exc:
                 raise OCRRenderError(f"Unable to read PDF for rendering: {exc}") from exc
 
-        req_bytes = json.dumps({
+        request = {
             "page_index": int(page_index), "target_dpi": int(target_dpi), "max_pixels": int(max_pixels),
             "expected_width_pt": expected_width_pt, "expected_height_pt": expected_height_pt,
-        }).encode("utf-8")
+        }
+        if isinstance(pdf_source, PDFBytesDocument) and pdf_source.scan_frame is not None:
+            request["scan_frame"] = asdict(pdf_source.scan_frame)
+            request["preview"] = preview
+        req_bytes = json.dumps(request).encode("utf-8")
         frame = struct.pack(">I", len(req_bytes)) + req_bytes + struct.pack(">I", len(pdf_bytes)) + pdf_bytes
 
         rem_lock = deadline - time.monotonic()
@@ -365,15 +372,18 @@ class _RenderWorkerClient:
                 raise OCRTimeoutError("PDFium render deadline expired after lock")
             with sandbox.child_slot(deadline - time.monotonic()):
                 try:
-                    return self._render_in_child(frame, deadline, int(max_pixels), float(timeout_s))
+                    return self._render_in_child(frame, deadline, int(max_pixels), float(timeout_s), preview=preview)
                 finally:
                     self.kill()  # one child at a time: never leave an idle render process behind
         finally:
             self._lock.release()
 
-    def _render_in_child(self, frame: bytes, deadline: float, max_pixels: int, timeout_s: float) -> RenderedPage:
+    def _render_in_child(
+        self, frame: bytes, deadline: float, max_pixels: int, timeout_s: float, *, preview: bool = False,
+    ) -> RenderedPage | np.ndarray:
         # Response buffers held by this process while the child is alive: read buffer, bytes copy, array copy.
-        reserve = 3 * max(0, max_pixels) + (16 << 20)
+        channels = 3 if preview else 1
+        reserve = 3 * channels * max(0, max_pixels) + (16 << 20)
         try:
             as_bytes, rss = sandbox.child_as_limit(reserve)
         except sandbox.OCRChildBudgetError as exc:
@@ -394,6 +404,8 @@ class _RenderWorkerClient:
 
         out_fd = proc.stdout.fileno()
         hdr_len = struct.unpack(">I", self._read_exact(out_fd, 4, deadline))[0]
+        if not 0 < hdr_len <= 4096:
+            raise OCRRenderError("Invalid PDFium response header")
         meta = json.loads(self._read_exact(out_fd, hdr_len, deadline).decode("utf-8"))
         if not meta.get("ok"):
             if meta.get("err_type") == "OCRResourceLimitError":
@@ -402,7 +414,11 @@ class _RenderWorkerClient:
         h, w = int(meta["h"]), int(meta["w"])
         if h <= 0 or w <= 0 or h * w > max(1, max_pixels):
             raise OCRRenderError(f"PDFium render child returned an out-of-cap bitmap {w}x{h}")
-        gray = np.frombuffer(self._read_exact(out_fd, h * w, deadline), dtype=np.uint8).reshape((h, w)).copy()
+        shape = (h, w, channels) if preview else (h, w)
+        pixels = np.frombuffer(self._read_exact(out_fd, h * w * channels, deadline), dtype=np.uint8)
+        if preview:
+            return pixels.reshape(shape)
+        gray = pixels.reshape(shape).copy()
         return RenderedPage(
             gray=gray, effective_dpi=int(meta["effective_dpi"]), dpi_clamped=bool(meta["dpi_clamped"]),
             pdf_width=float(meta["pdf_width"]), pdf_height=float(meta["pdf_height"]), rotation=int(meta["rotation"]),
@@ -411,6 +427,25 @@ class _RenderWorkerClient:
 
 _RENDER_WORKER = _RenderWorkerClient()
 atexit.register(_RENDER_WORKER.kill)
+
+
+def render_scan_preview(pdf_doc: PDFBytesDocument, page_index: int, max_pixels: int, timeout_s: float) -> np.ndarray:
+    if pdf_doc.scan_frame is None:
+        raise OCRRenderError("Missing scan page frame")
+    pixels = _RENDER_WORKER.render(pdf_doc, page_index, 144, max_pixels, None, None, timeout_s, preview=True)
+    assert isinstance(pixels, np.ndarray)
+    return pixels
+
+
+def preflight_scan_raster(pdf_bytes: bytes, page: int, deadline: float, max_image_pixels: int) -> PDFBytesDocument:
+    from io import BytesIO
+    from app.extractors.pdf_extractor import open_preflighted_pdf_page
+
+    with open_preflighted_pdf_page(BytesIO(pdf_bytes), page, deadline=deadline) as selected:
+        frame = scan_crop_frame(selected)
+        if count_pdfminer_page_image_pixels(selected) > max_image_pixels:
+            raise OCRResourceLimitError("Embedded image pixels exceed the OCR limit")
+    return PDFBytesDocument(pdf_bytes, frame)
 
 
 def render_pdfium_page_gray(
@@ -426,8 +461,13 @@ def render_pdfium_page_gray(
     if timeout_s is not None and float(timeout_s) <= 0.0:
         raise OCRTimeoutError("PDFium render deadline expired before render")
     if isinstance(pdf_doc, (bytes, bytearray, PDFBytesDocument)):
-        if sys.platform != "win32":
-            return _RENDER_WORKER.render(pdf_doc, page_index, target_dpi, max_pixels, expected_width_pt, expected_height_pt, 30.0 if timeout_s is None else float(timeout_s))
+        if sys.platform != "win32" or (isinstance(pdf_doc, PDFBytesDocument) and pdf_doc.scan_frame is not None):
+            rendered = _RENDER_WORKER.render(
+                pdf_doc, page_index, target_dpi, max_pixels, expected_width_pt,
+                expected_height_pt, 30.0 if timeout_s is None else float(timeout_s),
+            )
+            assert isinstance(rendered, RenderedPage)
+            return rendered
         tmp_doc = pdfium.PdfDocument(pdf_doc.pdf_bytes if isinstance(pdf_doc, PDFBytesDocument) else bytes(pdf_doc))
         try:
             return _render_pdfium_in_process(tmp_doc, page_index, target_dpi, max_pixels, expected_width_pt, expected_height_pt)

@@ -2,6 +2,7 @@
 
 from collections import deque
 from collections.abc import AsyncIterator, Callable
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 import functools
 import logging
@@ -11,7 +12,7 @@ from urllib.parse import unquote_to_bytes
 
 import anyio
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import ValidationError
 from python_multipart import MultipartParser
 from python_multipart.exceptions import FormParserError
@@ -70,11 +71,12 @@ _ERROR_DETAILS = {
     "OCR_SESSION_BUSY": "Phiên OCR đang được xử lý",
     "OCR_PAGE_ALREADY_COMPLETE": "Trang OCR đã nhận dạng xong",
     "OCR_ATTEMPT_SUPERSEDED": "Lượt OCR này đã được thay thế",
-    "OCR_ATTEMPT_LIMIT": "Đã đạt giới hạn lượt nhận dạng trang",
+    "OCR_ATTEMPT_LIMIT": "Đã đạt giới hạn lượt xử lý trang",
     "OCR_INVALID_PAGE_RANGE": "Phạm vi trang không hợp lệ",
     "OCR_PAGE_LIMIT_EXCEEDED": "Phạm vi OCR vượt quá 20 trang",
     "OCR_UNRECOGNIZED_INK": "Không nhận dạng được chữ trên trang",
     "OCR_SESSION_NOT_FOUND": "Không tìm thấy phiên OCR",
+    "OCR_PREVIEW_NOT_READY": "Ảnh xem trước của trang chưa sẵn sàng",
     "OCR_OPERATION_CANCELLED": "Thao tác OCR đã bị hủy",
     "OCR_INVALID_REQUEST": "Yêu cầu OCR không hợp lệ",
     "PAYLOAD_TOO_LARGE": "Kích thước hoặc khung dữ liệu yêu cầu không hợp lệ",
@@ -786,7 +788,7 @@ async def _get_page(request: Request):
     )
 
 
-async def _recognize_page(request: Request) -> Response:
+async def _run_page_stage(request: Request, *, preview: bool = False) -> Response:
     from app.core.scan_ocr_worker import ScanCancelToken
     from app.core.worker import WorkerBusyError
 
@@ -801,13 +803,64 @@ async def _recognize_page(request: Request) -> Response:
     token = ScanCancelToken()
     if await request.is_disconnected():
         raise ClientDisconnect()
+    stage = registry.preview if preview else registry.recognize
     try:
-        raw = await _disconnect_aware(
-            request, token, registry, functools.partial(registry.recognize, ident, bearer, page, op_id, token),
+        result = await _disconnect_aware(
+            request, token, registry, functools.partial(stage, ident, bearer, page, op_id, token),
         )
     except WorkerBusyError:
         return scan_error(503, "SERVER_BUSY")
-    return Response(raw, media_type="application/json")
+    return Response(result.model_dump_json() if preview else result, media_type="application/json")
+
+
+async def _recognize_page(request: Request) -> Response:
+    return await _run_page_stage(request)
+
+
+async def _preview_page(request: Request) -> Response:
+    return await _run_page_stage(request, preview=True)
+
+
+class _ImageResponse(Response):
+    """Own the immutable read lease through ASGI delivery, including backpressure."""
+
+    def __init__(self, registry: ScanRegistry, ident: str, bearer: bytes, page: int) -> None:
+        super().__init__(media_type="image/png")
+        self._lease = registry.image(ident, bearer, page)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        stack = ExitStack()
+        try:
+            with anyio.CancelScope(shield=True):
+                read, length = await run_scan_facade(stack.enter_context, self._lease)
+
+            async def chunks():
+                remaining = length
+                while remaining:
+                    size = min(remaining, SCAN_STREAM_CHUNK_BYTES)
+                    yield await run_scan_facade(read, size)
+                    remaining -= size
+
+            with anyio.fail_after(SCAN_BODY_TIMEOUT_SECONDS):
+                response = StreamingResponse(chunks(), media_type="image/png", headers={"Content-Length": str(length)})
+                # Always watch for disconnect, including while a server send is pending.
+                async with anyio.create_task_group() as tasks:
+                    async def disconnected():
+                        await response.listen_for_disconnect(receive)
+                        tasks.cancel_scope.cancel()
+
+                    tasks.start_soon(disconnected)
+                    try:
+                        await response.stream_response(send)
+                    finally:
+                        tasks.cancel_scope.cancel()
+        finally:
+            with anyio.CancelScope(shield=True):
+                await run_scan_facade(stack.close)
+
+
+async def _get_image(request: Request) -> Response:
+    return _ImageResponse(_registry(request), request.path_params["id"], _bearer(request.scope), _page_number(request))
 
 
 async def _unavailable(request: Request) -> JSONResponse:
@@ -822,8 +875,8 @@ for method, path, endpoint in (
     ("POST", "/ocr/sessions", _create_session),
     ("GET", _SESSION, _status_session),
     ("PUT", _SESSION + "/selection", _select_session),
-    ("POST", _PAGE + "/preview", _unavailable),
-    ("GET", _PAGE + "/image", _unavailable),
+    ("POST", _PAGE + "/preview", _preview_page),
+    ("GET", _PAGE + "/image", _get_image),
     ("POST", _PAGE + "/recognize", _recognize_page),
     ("GET", _PAGE, _get_page),
     ("PUT", _PAGE + "/review", _unavailable),

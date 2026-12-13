@@ -7,16 +7,20 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from io import BytesIO
 import json
+import math
 import os
 from pathlib import Path
 import stat
+import struct
 from tempfile import TemporaryDirectory
 import time
 from typing import TYPE_CHECKING, Any
+import zlib
 
 from app.core import config
 from app.core.scan_ocr_config import (
     SCAN_JOB_ENVELOPES,
+    MAX_OCR_GEOMETRY_EXTENT,
     ScanJobOutcome,
     ScanOCRArtifactTooLargeError,
     ScanOCRContainmentUnavailableError,
@@ -25,10 +29,18 @@ from app.core.scan_ocr_config import (
 from app.core.scan_ocr_worker import ScanCancelToken, ScanContainmentManager, get_default_manager
 from app.core.worker import PDFExtractionTimeoutError, PDFResourceLimitError
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError, count_pdf_pages
+from app.schemas.scan_ocr import Preview
 from app.services.scan_ocr_storage import FileIdentity, PinnedArtifact, StorageSession
 
 if TYPE_CHECKING:
     from app.extractors.ocr.models import OCRPageResult
+
+PREVIEW_BYTES = SCAN_JOB_ENVELOPES["page_preview"].result_cap_bytes
+PREVIEW_SECONDS = 10
+_PREVIEW_PIXELS = 2_000_000
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# Private ancillary chunk keeps the receipt inside P2a's existing bounded PNG envelope.
+_PREVIEW_FRAME = struct.Struct(">HddH")
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +64,7 @@ class PagePreviewDescriptor:
     source_path: str
     page: int
     kind: str = "page_preview"
+    source_identity: FileIdentity | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +179,95 @@ def _serialize_compact_json(obj: Any, cap_bytes: int) -> bytes:
     return raw
 
 
+def _png_chunk(kind: bytes, body: bytes) -> bytes:
+    chunk = kind + body
+    return struct.pack(">I", len(body)) + chunk + struct.pack(">I", zlib.crc32(chunk))
+
+
+def _encode_preview_png(
+    rgb: bytes, width: int, height: int, frame: tuple[float, float, int], page: int,
+) -> bytes:
+    import numpy as np
+
+    stride = width * 3
+    rows = np.zeros((height, stride + 1), dtype=np.uint8)
+    rows[:, 1:] = np.frombuffer(rgb, dtype=np.uint8).reshape(height, stride)
+    return b"".join((
+        _PNG_SIGNATURE,
+        _png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)),
+        _png_chunk(b"scAN", _PREVIEW_FRAME.pack(page, *frame)),
+        _png_chunk(b"IDAT", zlib.compress(rows, level=3)),
+        _png_chunk(b"IEND", b""),
+    ))
+
+
+def preview_metadata(png: bytes, page: int) -> Preview:
+    """Verify the exact bounded worker format before any artifact is published."""
+    if type(png) is not bytes or not png.startswith(_PNG_SIGNATURE) or len(png) > PREVIEW_BYTES:
+        raise ValueError("Invalid preview PNG")
+    offset = len(_PNG_SIGNATURE)
+    bodies = []
+    for kind in (b"IHDR", b"scAN", b"IDAT", b"IEND"):
+        if offset + 12 > len(png):
+            raise ValueError("Truncated preview PNG")
+        size = struct.unpack_from(">I", png, offset)[0]
+        end = offset + 8 + size
+        if (end + 4 > len(png) or png[offset + 4:offset + 8] != kind
+                or zlib.crc32(png[offset + 4:end]) != struct.unpack_from(">I", png, end)[0]):
+            raise ValueError("Invalid preview PNG chunk")
+        bodies.append(png[offset + 8:end])
+        offset = end + 4
+    ihdr, frame, idat, iend = bodies
+    if offset != len(png) or iend or len(ihdr) != 13 or len(frame) != _PREVIEW_FRAME.size:
+        raise ValueError("Invalid preview PNG structure")
+    width, height, depth, color, compression, filters, interlace = struct.unpack(">IIBBBBB", ihdr)
+    if not 0 < width * height <= _PREVIEW_PIXELS or (depth, color, compression, filters, interlace) != (8, 2, 0, 0, 0):
+        raise ValueError("Invalid preview PNG dimensions or encoding")
+    physical_page, w, h, rotation = _PREVIEW_FRAME.unpack(frame)
+    if (physical_page != page or rotation not in (0, 90, 180, 270)
+            or not 0 < w <= MAX_OCR_GEOMETRY_EXTENT or not 0 < h <= MAX_OCR_GEOMETRY_EXTENT):
+        raise ValueError("Invalid preview crop frame")
+    if rotation in (90, 270):
+        w, h = h, w
+    sx, sy = width / w, height / h
+    if not all(map(math.isfinite, (sx, sy))) or abs(width * h - height * w) > max(w, h) + 1e-6:
+        raise ValueError("Preview aspect disagrees with the crop frame")
+    stride = width * 3 + 1
+    expected_bytes = stride * height
+    inflate = zlib.decompressobj()
+    rows = inflate.decompress(idat, expected_bytes + 1)
+    if len(rows) != expected_bytes or not inflate.eof or inflate.unused_data or any(rows[::stride]):
+        raise ValueError("Invalid preview PNG raster")
+    return Preview(page=page, width_px=width, height_px=height, width_pt=w, height_pt=h,
+                   displayed_pt_to_px=(sx, 0, 0, sy, 0, 0))
+
+
+def _render_preview(payload: dict[str, Any], worker_deadline: float, cap: int) -> bytes:
+    from app.extractors.ocr.limits import DEFAULT_MAX_IMAGE_PIXELS
+    from app.extractors.ocr.render import preflight_scan_raster, render_scan_preview
+
+    deadline = min(worker_deadline, time.monotonic() + PREVIEW_SECONDS)
+    page = payload["page"]
+    if type(page) is not int or not 1 <= page <= config.MAX_PDF_PAGES:
+        raise ValueError("Invalid physical page")
+    if "source_identity" not in payload:
+        raise ScanOCRContainmentUnavailableError()
+    snapshot = _read_fixture(Path(payload["source_path"]), FileIdentity(**payload["source_identity"]))
+    document = preflight_scan_raster(snapshot, page, deadline, DEFAULT_MAX_IMAGE_PIXELS)
+    frame = document.scan_frame
+    assert frame is not None
+    # Retry once at a pixel budget that fits even when RGB compresses poorly.
+    for pixels in (_PREVIEW_PIXELS, max(1, (cap - 4096) // 4)):
+        image = render_scan_preview(document, page - 1, pixels, deadline - time.monotonic())
+        height, width, _ = image.shape
+        png = _encode_preview_png(image.tobytes(), width, height, (frame.width_pt, frame.height_pt, frame.rotation), page)
+        if time.monotonic() >= deadline:
+            raise PDFExtractionTimeoutError("Preview deadline exceeded")
+        if len(png) <= cap:
+            return png
+    raise ScanOCRArtifactTooLargeError()
+
+
 def execute_scan_worker_job(
     kind: str,
     payload: dict[str, Any],
@@ -190,6 +292,8 @@ def execute_scan_worker_job(
         if time.monotonic() >= worker_deadline:
             raise PDFExtractionTimeoutError("Scan worker deadline expired")
         return _serialize_compact_json({"page_count": count}, result_cap_bytes)
+    if kind == "page_preview":
+        return _render_preview(payload, worker_deadline, result_cap_bytes)
     if kind == "page_recognize_force":
         from app.extractors.ocr.limits import (
             DeadlineTracker,
@@ -263,7 +367,7 @@ def _descriptor_to_payload(descriptor: Any) -> dict[str, Any]:
             "lang": descriptor.lang,
         }
     if isinstance(descriptor, PagePreviewDescriptor):
-        return {"source_path": os.fspath(descriptor.source_path), "page": descriptor.page}
+        return {**_source_fields("source", descriptor.source_path, descriptor.source_identity), "page": descriptor.page}
     if isinstance(descriptor, PackProbeDescriptor):
         return {"languages": list(descriptor.languages)}
     if isinstance(descriptor, StructuredCompareDescriptor):
