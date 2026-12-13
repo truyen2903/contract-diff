@@ -209,7 +209,8 @@ class FdSlot:
     bad_fd_violation: bool = False
     ambiguous: bool = False
 
-    def custody_fault(self) -> str | None:
+    def unresolved_custody_fault(self) -> str | None:
+        """Return the fault that prevents proving physical retirement."""
         if self.acquire_pending and self.fd < 0:
             return "fd_acquire_ambiguous"
         if self.bad_fd_violation:
@@ -218,7 +219,11 @@ class FdSlot:
             return "fd_close_ambiguous"
         return None
 
-    def late_close_fault(self) -> str | None:
+    def custody_fault(self) -> str | None:
+        """Return any sticky fault, including a verified Linux late close."""
+        unresolved = self.unresolved_custody_fault()
+        if unresolved is not None:
+            return unresolved
         if self.close_errno is None or self.close_errno in (0, errno.EINTR):
             return None
         try:
@@ -236,15 +241,10 @@ class FdSlot:
         self.close_errno = None
 
     def transfer_to(self, dest: "FdSlot") -> None:
-        if dest.fd >= 0 or dest.custody_fault() is not None:
-            raise RuntimeError("Destination FD slot is occupied or faulted")
+        if self.fd < 0 or self.custody_fault() is not None:
+            raise RuntimeError("Source FD slot lacks verified custody")
+        dest.reset_for_reuse()
         dest.fd = self.fd
-        dest.acquire_pending = False
-        dest.close_invoked = False
-        dest.retired = False
-        dest.close_errno = None
-        dest.bad_fd_violation = False
-        dest.ambiguous = False
         self.fd = -1
         self.acquire_pending = False
         self.close_invoked = False
@@ -284,8 +284,7 @@ def retire_fd_slot(
     if fault is not None:
         return False, fault
     if slot.fd < 0:
-        fault = slot.late_close_fault()
-        return fault is None, fault
+        return True, None
     if pre_close_hook is not None:
         pre_close_hook(slot)
     fd = slot.fd
@@ -307,7 +306,7 @@ def retire_fd_slot(
             return False, "fd_close_ebadf"
         slot.close_errno = err if err is not None else -1
         slot.retired = True
-        return False, slot.late_close_fault()
+        return False, slot.custody_fault()
     except Exception:
         slot.fd = -1
         slot.ambiguous = True
@@ -334,23 +333,37 @@ class QualificationFdSlots:
     root_fd: FdSlot
     lock_fd: FdSlot
     proc_read_fd: FdSlot
+    proc_read_recovery_fd: FdSlot
     preceding_pins: tuple[FdSlot, ...] = field(init=False)
     all_pins: tuple[FdSlot, ...] = field(init=False)
 
     def __post_init__(self) -> None:
-        self.preceding_pins = self.trav_a, self.trav_b, self.text_fd, self.proc_read_fd, self.root_fd, self.proc_fd
+        self.preceding_pins = (
+            self.trav_a, self.trav_b, self.text_fd, self.proc_read_fd, self.proc_read_recovery_fd,
+            self.root_fd, self.proc_fd,
+        )
         self.all_pins = (*self.preceding_pins, self.lock_fd)
 
     def custody_fault(self) -> str | None:
+        unresolved = self.unresolved_custody_fault()
+        if unresolved is not None:
+            return unresolved
         for slot in self.all_pins:
             reason = slot.custody_fault()
             if reason is not None:
                 return reason
         return None
 
+    def unresolved_custody_fault(self) -> str | None:
+        for slot in self.all_pins:
+            reason = slot.unresolved_custody_fault()
+            if reason is not None:
+                return reason
+        return None
+
     @classmethod
     def create(cls) -> "QualificationFdSlots":
-        return cls(FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot())
+        return cls(FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot(), FdSlot())
 
     def close_transients(
         self,
@@ -361,7 +374,7 @@ class QualificationFdSlots:
         first_err: str | None = None
         for name, slot in (
             ("trav_a", self.trav_a), ("trav_b", self.trav_b), ("text_fd", self.text_fd),
-            ("proc_read_fd", self.proc_read_fd),
+            ("proc_read_fd", self.proc_read_fd), ("proc_read_recovery_fd", self.proc_read_recovery_fd),
         ):
             hook = (lambda s, n=name: pre_close_hook(n, s)) if pre_close_hook is not None else None
             ok, err = retire_fd_slot(slot, close_fn=close_fn, pre_close_hook=hook)

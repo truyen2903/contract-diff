@@ -242,6 +242,11 @@ def _sleep_poll(timeout_s: float) -> None:
     if timeout_s > 0.0:
         try:
             select.poll().poll(float(timeout_s) * 1000.0)
+        except MemoryError:
+            try:
+                time.sleep(timeout_s)
+            except MemoryError:
+                pass
         except OSError as exc:
             if exc.errno != errno.EINTR:
                 raise
@@ -265,7 +270,7 @@ def _read_pinned_proc(
     *, single_read: bool = False,
 ) -> bytes:
     if slot.custody_fault() is not None:
-        raise OSError(errno.EIO, "proc read pin custody is unresolved")
+        raise OSError(errno.EIO, "proc read pin is faulted")
     open_fd_into_slot(slot, path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=proc_fd)
     try:
         if proc_dev is not None and os.fstat(slot.fd).st_dev != proc_dev:
@@ -973,7 +978,6 @@ class _GenerationRecord:
     sigchld_qualified: bool = False
     flock_acquired: bool = False
     retirement_claiming: bool = False
-    physical_retired: bool = False
     unresolved_custody: bool = False
     active_job: "_JobRecord | None" = None
     retained_job: "_JobRecord | None" = None
@@ -1038,13 +1042,14 @@ class _JobRecord:
     ready_ambiguous: bool = False
     waitid_result: Any = None
     waitid_status: tuple[str, int] | None = None
+    clean_exit_observed: bool = False
     terminal_census_verified: bool = False
     wait_lost: bool = False
     waitpid_attempted: bool = False
     waitpid_result: tuple[int, int] | None = None
     waitpid_ambiguous: bool = False
+    exact_reap_verified: bool = False
     verified_dead: bool = False
-    physical_process_settled: bool = False
     stop_finished: bool = False
     stop_signals_required: bool = False
     group_signal_attempted: bool = False
@@ -1598,7 +1603,6 @@ class ScanContainmentManager:
                 prior_ticket.joined = True
                 if reconcile_denied and prior_ticket.generation.phase == "START_FAILED":
                     prior_ticket.generation.phase = "CLOSED"
-                    prior_ticket.generation.physical_retired = True
                 if not prior_ticket.anchor_dropped:
                     prior_ticket.anchor_dropped = True
                     drop_key = prior_ticket.anchor_key
@@ -1783,7 +1787,6 @@ class ScanContainmentManager:
             if not ticket.launch_invoked or (native_refusal and not ticket.entry_acked):
                 ticket.no_launch_certified = True
                 gen.phase = "CLOSED"
-                gen.physical_retired = True
                 request.error = request.prebuilt_no_launch
                 if not ticket.anchor_dropped:
                     ticket.anchor_dropped = True
@@ -2271,6 +2274,9 @@ class ScanContainmentManager:
                     return False
 
             self._fire_site("startup_before_open_commit")
+            fd_fault = gen.fd_slots.custody_fault()
+            if fd_fault is not None:
+                self._record_first_fault_owner(fd_fault)
 
             # Commit Open atomically under M only if healthy and all intent/revocation flags are clear.
             now_open = ops.monotonic()
@@ -2278,7 +2284,7 @@ class ScanContainmentManager:
             self._lock.acquire()
             try:
                 if self._first_fault is not None:
-                    startup_err = ScanOCRContainmentUnavailableError("Containment latched", reason=self._first_fault)
+                    startup_err = self._fault_error(self._first_fault, gen.startup_req.prebuilt_oom)
                     gen.phase = "CLOSING"
                 elif gen.shutdown_intent:
                     startup_err = gen.startup_req.prebuilt_shutdown
@@ -2306,13 +2312,16 @@ class ScanContainmentManager:
             self._owner_retire_generation(gen, ticket, startup_error=gen.startup_req.prebuilt_oom)
             return False
         except Exception as exc:
+            startup_err = gen.startup_req.prebuilt_oom
+            reason = "startup_exception"
+            try:
+                reason = f"startup_exception:{type(exc).__name__}"
+                startup_err = self._fault_error(reason, startup_err)
+            except MemoryError:
+                pass
             if gen.sigchld_qualified and gen.flock_acquired:
-                self._record_first_fault_owner(f"startup_exception:{type(exc).__name__}")
-            self._owner_retire_generation(
-                gen,
-                ticket,
-                startup_error=ScanOCRContainmentUnavailableError("Startup failed", reason=f"startup_exception:{type(exc).__name__}"),
-            )
+                self._record_first_fault_owner(reason)
+            self._owner_retire_generation(gen, ticket, startup_error=startup_err)
             return False
 
     def _owner_acquire_root_lock(self, gen: _GenerationRecord) -> None:
@@ -2345,7 +2354,7 @@ class ScanContainmentManager:
             raise ScanOCRContainmentUnavailableError("Root lock replaced", reason="root_lock_replaced")
 
     def _owner_run_startup_probe(self, gen: _GenerationRecord, ticket: _OwnerTicket) -> BaseException | None:
-        seen: dict[str, Any] = {"both": False, "child_pid": None, "invalid_witness": False}
+        seen: dict[str, Any] = {"both": False, "child_pid": None}
         probe_job = _JobRecord(
             generation=gen,
             kind="startup_probe",
@@ -2369,7 +2378,7 @@ class ScanContainmentManager:
                         known_members.setdefault(cpid, None)
                     except (UnicodeDecodeError, UnicodeEncodeError, ValueError):
                         # Incomplete snapshot remains pending within probe budget; final invalid evidence fails startup.
-                        seen["invalid_witness"] = True
+                        pass
             target_cpid = seen["child_pid"]
             if target_cpid is not None and wpid in census.live_members and target_cpid in census.live_members:
                 # Verify child is in the leader's expected session when session evidence is available.
@@ -2411,8 +2420,12 @@ class ScanContainmentManager:
 
     def _owner_serve_loop(self, gen: _GenerationRecord, ticket: _OwnerTicket) -> None:
         while True:
-            pre_ts = self._ops.monotonic()
-            revoked = gen.grant is not None and gen.revocation_tracker.observe(gen.grant.revoked, pre_ts, pre_ts)
+            try:
+                pre_ts = self._ops.monotonic()
+                if gen.grant is not None:
+                    gen.revocation_tracker.observe(gen.grant.revoked, pre_ts, pre_ts)
+            except MemoryError:
+                pass
             job_to_run: _JobRecord | None = None
             need_sleep = False
 
@@ -2422,7 +2435,7 @@ class ScanContainmentManager:
                     self._first_fault is not None
                     or gen.phase != "OPEN"
                     or gen.shutdown_intent
-                    or revoked
+                    or (gen.grant is not None and gen.grant.revoked)
                 )
                 if closing:
                     if gen.phase == "OPEN":
@@ -2479,7 +2492,15 @@ class ScanContainmentManager:
         if pfd < 0:
             return base
         close_fn = base.close
-        pin = gen.fd_slots.proc_read_fd
+
+        def proc_read_pin() -> FdSlot:
+            pin = gen.fd_slots.proc_read_fd
+            # A late Linux errno retires the original FD. Preserve its receipt
+            # while using a separate slot to obtain any remaining process proof.
+            if pin.custody_fault() is not None and pin.unresolved_custody_fault() is None:
+                return gen.fd_slots.proc_read_recovery_fd
+            return pin
+
         return OsOps(
             monotonic=base.monotonic,
             posix_spawn=base.posix_spawn,
@@ -2489,7 +2510,7 @@ class ScanContainmentManager:
             waitpid=base.waitpid,
             list_proc=(lambda fd=pfd: os.listdir(fd)) if base.list_proc is _default_list_proc else base.list_proc,
             read_proc_stat=(
-                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_proc_stat_via_fd(fd, dv, pid, pin, cf))
+                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_proc_stat_via_fd(fd, dv, pid, proc_read_pin(), cf))
                 if base.read_proc_stat is _default_read_proc_stat
                 else base.read_proc_stat
             ),
@@ -2499,7 +2520,7 @@ class ScanContainmentManager:
                 else base.stat_proc_pid
             ),
             read_rss=(
-                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_rss_via_fd(fd, dv, pid, pin, cf))
+                (lambda pid, fd=pfd, dv=pdev, cf=close_fn: _read_rss_via_fd(fd, dv, pid, proc_read_pin(), cf))
                 if base.read_rss is _read_posix_rss_bytes
                 else base.read_rss
             ),
@@ -3121,6 +3142,10 @@ class ScanContainmentManager:
                 group_rss += mrss
 
             job.api_rss = ops.read_rss(os.getpid())
+            fd_fault = gen.fd_slots.custody_fault()
+            if fd_fault is not None:
+                job.fault = job.fault or fd_fault
+                return
             job.max_group_rss = max(job.max_group_rss, group_rss)
             if group_rss > job.eff_mem:
                 job.stop_reason = "memory_limit"
@@ -3185,13 +3210,14 @@ class ScanContainmentManager:
                 job.fault, job.keep_slot = job.fault or job.leader_signal_result, True
 
     def _promote_waitpid_receipt(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> None:
-        if job.waitpid_result is None or not job.terminal_census_verified or job.waitid_status is None:
-            return
-        pid, status = job.waitpid_result
-        if pid != job.pid or _decode_waitpid(status) != job.waitid_status:
-            job.fault, job.keep_slot = job.fault or "waitpid_status_mismatch", True
-            return
-        job.physical_process_settled = True
+        if not job.exact_reap_verified:
+            if job.waitpid_result is None or not job.terminal_census_verified or job.waitid_status is None:
+                return
+            pid, status = job.waitpid_result
+            if pid != job.pid or _decode_waitpid(status) != job.waitid_status:
+                job.fault, job.keep_slot = job.fault or "waitpid_status_mismatch", True
+                return
+            job.exact_reap_verified = True
         self._stop_budget(gen, job, ops, "stop_reap_timeout")
         job.verified_dead = not job.f13_latched
 
@@ -3211,11 +3237,13 @@ class ScanContainmentManager:
         self._owner_poll_waitid_once(job, ops)
         if self._stop_budget(gen, job, ops, "stop_leader_timeout") is None:
             return
-        clean_exit = (
-            job.stop_reason is None and job.fault is None and job.waitid_status == ("exited", EXIT_OK)
-        )
-        if not clean_exit:
-            job.stop_signals_required = True
+        # Sample stop intents before classifying the exit. Once the owner
+        # starts clean-exit proof, retries must still census before signalling.
+        if not job.clean_exit_observed and not job.stop_signals_required:
+            job.clean_exit_observed = (
+                job.waitid_status == ("exited", EXIT_OK) and job.stop_reason is None and job.fault is None
+            )
+            job.stop_signals_required = not job.clean_exit_observed
         if job.stop_signals_required:
             self._signal_owned_group(gen, job, ops)
 
@@ -3267,15 +3295,15 @@ class ScanContainmentManager:
             if census.ok and not census.live_members:
                 job.terminal_census_verified = True
                 break
-            budget = self._stop_budget(gen, job, ops, "stop_census_timeout")
             if not census.ok:
                 job.fault, job.keep_slot = job.fault or census.error or "stop_census_failed", True
-            elif clean_exit:
+            elif job.clean_exit_observed:
                 job.fault = job.fault or "live_member_after_clean_exit"
                 job.f13_latched = job.keep_slot = True
+            job.stop_signals_required = True
+            budget = self._stop_budget(gen, job, ops, "stop_census_timeout")
             if budget is None:
                 return
-            job.stop_signals_required = True
             self._signal_owned_group(gen, job, ops)
             if not census.ok:
                 return
@@ -3407,7 +3435,7 @@ class ScanContainmentManager:
                     if attempt == 1:
                         job.settlement_fault = job.settlement_fault or "fd_close_unverified"
                         gen.unresolved_custody = True
-            if slot.custody_fault() is not None or slot.fd >= 0:
+            if slot.unresolved_custody_fault() is not None or slot.fd >= 0:
                 gen.unresolved_custody = True
 
     def _settle_process(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps) -> bool:
@@ -3416,9 +3444,6 @@ class ScanContainmentManager:
         if job.pid is not None and not job.stop_finished and not job.wait_lost and not job.waitpid_ambiguous:
             for _ in range(2):
                 try:
-                    # When unwind precedes normal stop, EOF and both signals terminate the worker.
-                    if job.waitpid_result is None and not job.terminal_census_verified:
-                        job.stop_signals_required = True
                     self._owner_stop_and_verify(gen, job, ops)
                     job.stop_finished = True
                     break
@@ -3427,7 +3452,12 @@ class ScanContainmentManager:
                 except Exception:
                     job.fault = job.fault or "unwind_stop_error"
                     break
-        return job.physical_process_settled and not job.spawn_ambiguous
+            if not job.stop_finished:
+                # Retry exhaustion cannot certify timeliness. A matched reap
+                # permits physical retirement even though F13 forbids disposal.
+                job.f13_latched = job.keep_slot = True
+                job.fault = job.fault or ("stop_reap_timeout" if job.exact_reap_verified else "unverified_process_death")
+        return job.exact_reap_verified and (job.stop_finished or job.f13_latched) and not job.spawn_ambiguous
 
     def _settle_scratch(self, gen: _GenerationRecord, job: _JobRecord, ops: OsOps, can_dispose: bool) -> None:
         scratch = job.scratch
@@ -3511,20 +3541,20 @@ class ScanContainmentManager:
         job.phase = "FINISHING"
         job.settlement_fault = (latch_reason or "containment_fault") if latch_this_job else None
 
-        # Capture an already ambiguous acquisition before stop can report its consequences.
+        # Capture FD receipts before stop can report their consequences.
         fd_fault = gen.fd_slots.custody_fault()
         for pin in job.ipc_slots:
             fd_fault = fd_fault or pin.custody_fault()
         if job.scratch is not None:
             for pin in job.scratch.pin_slots:
                 fd_fault = fd_fault or pin.custody_fault()
-        job.settlement_fault = job.settlement_fault or job.fault or fd_fault
+        job.settlement_fault = job.settlement_fault or fd_fault or job.fault
 
         # Finish the work from receipts even when its provisional result has already failed.
         self._settle_job_pins(gen, job, job.ipc_slots, ops)
         no_child_or_dead = self._settle_process(gen, job, ops)
         fd_fault = fd_fault or gen.fd_slots.custody_fault()
-        job.settlement_fault = job.settlement_fault or job.fault or fd_fault
+        job.settlement_fault = job.settlement_fault or fd_fault or job.fault
         if not no_child_or_dead:
             gen.unresolved_custody = True
             job.keep_slot = True
@@ -3538,12 +3568,13 @@ class ScanContainmentManager:
         except Exception:
             job.settlement_fault = job.settlement_fault or "cleanup_exception"
         self._settle_scratch(
-            gen, job, ops, no_child_or_dead and not job.f13_latched
-            and job.settlement_fault is None and fd_fault is None,
+            gen, job, ops, no_child_or_dead and (job.pid is None or job.verified_dead)
+            and not job.f13_latched and job.settlement_fault is None,
         )
         fd_fault = fd_fault or gen.fd_slots.custody_fault()
-        if fd_fault is not None:
+        if gen.fd_slots.unresolved_custody_fault() is not None:
             gen.unresolved_custody = True
+        if fd_fault is not None:
             job.settlement_fault = job.settlement_fault or fd_fault
         if not job.scratch_disposed or gen.unresolved_custody:
             job.settlement_fault = job.settlement_fault or "scratch_quarantined"
@@ -3656,10 +3687,11 @@ class ScanContainmentManager:
 
         fd_fault = gen.fd_slots.custody_fault()
         if fd_fault is not None:
-            gen.unresolved_custody = True
             self._record_first_fault_owner(fd_fault)
             if startup_error is not None and fd_fault == "fd_acquire_ambiguous":
                 startup_error = gen.startup_req.prebuilt_fd_ambiguous
+        if gen.fd_slots.unresolved_custody_fault() is not None:
+            gen.unresolved_custody = True
 
         if not gen.unresolved_custody:
             gen.retirement_claiming = True
@@ -3669,7 +3701,7 @@ class ScanContainmentManager:
                     break
                 except Exception:
                     # Retired slots carry their original receipts. Retry only untouched closes.
-                    fault = gen.fd_slots.custody_fault()
+                    fault = gen.fd_slots.unresolved_custody_fault()
                     if fault is not None or attempt == 2:
                         gen.unresolved_custody = True
                         self._record_first_fault_owner(fault or "retire_pre_call_failed")
@@ -3688,7 +3720,6 @@ class ScanContainmentManager:
             gen.active_job = None
             ticket.expected_exit = True
             gen.phase = "CLOSED"
-            gen.physical_retired = True
             if startup_error is not None and not gen.startup_req.done:
                 gen.startup_req.ok = False
                 gen.startup_req.error = startup_error
@@ -3708,12 +3739,13 @@ class ScanContainmentManager:
         slots = gen.fd_slots
         for slot, site in (
             (slots.trav_a, None), (slots.trav_b, None), (slots.text_fd, None), (slots.proc_read_fd, None),
+            (slots.proc_read_recovery_fd, None),
             (slots.root_fd, "retire_before_root_close"), (slots.proc_fd, "retire_before_proc_close"),
             (slots.lock_fd, "retire_before_lock_close"),
         ):
             if slot is slots.lock_fd and (
                 gen.unresolved_custody
-                or any(pin.fd >= 0 or pin.custody_fault() is not None for pin in slots.preceding_pins)
+                or any(pin.fd >= 0 or pin.unresolved_custody_fault() is not None for pin in slots.preceding_pins)
             ):
                 gen.unresolved_custody = True
                 return
@@ -3722,7 +3754,7 @@ class ScanContainmentManager:
             _, reason = retire_fd_slot(slot, close_fn=ops.close)
             if reason is not None:
                 self._record_first_fault_owner(reason)
-            if slot.custody_fault() is not None:
+            if slot.unresolved_custody_fault() is not None:
                 gen.unresolved_custody = True
                 return
 

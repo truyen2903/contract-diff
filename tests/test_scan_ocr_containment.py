@@ -5754,7 +5754,10 @@ def test_r3_f4_expiry_precedes_late_shutdown(tmpfs_root, settlement_worker):
     assert not worker.worker_slots.acquire(blocking=False)
 
 
-def test_r3_f5_live_native_after_clean_exit(tmpfs_root, tmp_path):
+@pytest.mark.parametrize("fault_at", [None, "revalidate", "after_census"])
+def test_r3_f5_live_native_after_clean_exit(tmpfs_root, tmp_path, monkeypatch, fault_at):
+    from app.core import scan_ocr_worker as scan
+
     entry = tmp_path / "live_native.py"
     native_path = tmp_path / "native"
     entry.write_text(
@@ -5770,8 +5773,36 @@ def test_r3_f5_live_native_after_clean_exit(tmpfs_root, tmp_path):
     )
     leaders = []
     ready = False
+    fail_clock = False
+    injected = False
+    revalidate = scan.revalidate_pinned_procfs
+    census = scan.census_process_group
+
+    def revalidate_with_fault(*args, **kwargs):
+        nonlocal injected
+        if fault_at == "revalidate" and ready and not injected:
+            injected = True
+            raise MemoryError("before terminal census")
+        return revalidate(*args, **kwargs)
+
+    def census_with_fault(*args, **kwargs):
+        nonlocal fail_clock
+        result = census(*args, **kwargs)
+        if fault_at == "after_census" and ready and result.live_members and not injected:
+            fail_clock = True
+        return result
+
+    def monotonic():
+        nonlocal fail_clock, injected
+        if fail_clock and threading.get_ident() == owner:
+            fail_clock = False
+            injected = True
+            raise MemoryError("after live terminal census")
+        return time.monotonic()
 
     def spawn(*args, **kwargs):
+        nonlocal owner
+        owner = threading.get_ident()
         pid = os.posix_spawn(*args, **kwargs)
         leaders.append(pid)
         return pid
@@ -5786,11 +5817,18 @@ def test_r3_f5_live_native_after_clean_exit(tmpfs_root, tmp_path):
         # post-READY poll, with no race against the runtime census.
         return os.waitid(idtype, pid, flags & ~os.WNOHANG if ready else flags)
 
-    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(posix_spawn=spawn, waitid=waitid, fault_hook=hook))
+    owner = None
+    monkeypatch.setattr(scan, "revalidate_pinned_procfs", revalidate_with_fault)
+    monkeypatch.setattr(scan, "census_process_group", census_with_fault)
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(
+        posix_spawn=spawn, waitid=waitid, fault_hook=hook,
+        monotonic=monotonic if fault_at == "after_census" else time.monotonic,
+    ))
     manager._startup_for_test(run_probe=False)
     try:
         with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
             manager._run_job_for_test("intake_count", {}, worker_entry=str(entry))
+        assert injected is (fault_at is not None)
         assert ready and failed.value.reason == "live_member_after_clean_exit"
         assert manager.shutdown(timeout_s=0.25)
         assert not Path(f"/proc/{leaders[0]}").exists()
@@ -5962,3 +6000,241 @@ def test_r3_f7_resume_scratch_verification_after_real_mutation(tmpfs_root, monke
         _assert_all_shared_slots_free()
     finally:
         assert manager.shutdown()
+
+
+@pytest.mark.parametrize("site", ["api_rss", "vanishing_pid"])
+def test_r4_f1_late_proc_close_is_sticky(tmpfs_root, tmp_path, monkeypatch, settlement_worker, site):
+    gate_fd = None
+    other = None
+    terminal = ready = False
+    closed = []
+    path = f"/proc/{os.getpid()}/statm"
+    read = os.read
+    entry = Path(settlement_worker)
+
+    if site == "api_rss":
+        gate = tmp_path / "exit"
+        os.mkfifo(gate)
+        gate_fd = os.open(gate, os.O_RDWR | os.O_CLOEXEC)
+        with entry.open("a") as f:
+            f.write(f"with open({str(gate)!r}, 'rb') as gate: assert gate.read(1) == b'X'\n")
+    else:
+        other = subprocess.Popen(["/bin/cat"], stdin=subprocess.PIPE)
+        path = f"/proc/{other.pid}/stat"
+
+    def hook(point):
+        nonlocal ready
+        if point == "job_after_ready_write":
+            ready = True
+
+    def waitid(idtype, pid, flags):
+        nonlocal terminal
+        receipt = os.waitid(idtype, pid, flags & ~os.WNOHANG if ready and other else flags)
+        terminal = receipt is not None
+        return receipt
+
+    def read_proc(fd, size):
+        if other and terminal and not closed and os.readlink(f"/proc/self/fd/{fd}") == path:
+            other.stdin.close()
+            assert other.wait(timeout=5) == 0
+            assert not Path(path).exists()
+            # Model procfs reporting a vanished entry on its outstanding read.
+            raise FileNotFoundError(errno.ENOENT, "process disappeared", path)
+        return read(fd, size)
+
+    def close(fd):
+        target = os.readlink(f"/proc/self/fd/{fd}")
+        os.close(fd)
+        if target == path and (site == "api_rss" and ready or site == "vanishing_pid" and terminal) and not closed:
+            closed.append(fd)
+            if gate_fd is not None:
+                os.write(gate_fd, b"X")
+            raise OSError(errno.EIO, "late close error")
+
+    monkeypatch.setattr(os, "read", read_proc)
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(close=close, waitid=waitid, fault_hook=hook))
+    try:
+        manager._startup_for_test(run_probe=False)
+        gen = manager.raw._current_ticket.generation
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+        assert closed and failed.value.reason == "fd_close_error:5"
+        slot = gen.fd_slots.proc_read_fd
+        assert slot.retired and slot.fd == -1 and slot.close_errno == errno.EIO
+        assert slot.custody_fault() == manager.latch_reason == "fd_close_error:5"
+        with pytest.raises(RuntimeError):
+            slot.reset_for_reuse()
+        assert not gen.unresolved_custody
+        assert not manager.is_open
+        assert manager.shutdown()
+        _assert_settlement_flock(tmpfs_root, held=False)
+        assert manager.quarantined_bytes == SCAN_JOB_ENVELOPES["intake_count"].scratch_reservation_bytes
+        _assert_all_shared_slots_free()
+    finally:
+        if gate_fd is not None:
+            os.close(gate_fd)
+        if other is not None and other.poll() is None:
+            other.communicate(timeout=5)
+        manager.shutdown(timeout_s=0.25)
+
+
+@pytest.mark.parametrize("overdue", [False, True])
+def test_r4_f2_reap_clock_retry_exhaustion(tmpfs_root, settlement_worker, overdue):
+    clock = _FakeClock()
+    ready = False
+    owner = None
+    receipts = []
+    failures = []
+
+    def hook(site):
+        nonlocal ready
+        if site == "job_after_ready_write":
+            ready = True
+
+    def waitid(idtype, pid, flags):
+        assert not receipts, "wait after consuming reap"
+        return os.waitid(idtype, pid, flags & ~os.WNOHANG if ready else flags)
+
+    def waitpid(pid, flags):
+        nonlocal owner
+        assert not receipts, "second consuming wait"
+        receipt = os.waitpid(pid, flags)
+        assert receipt == (pid, 0)
+        if overdue:
+            clock.advance(STOP_VERIFY_TIMEOUT_SECONDS + 0.5)
+        owner = threading.get_ident()
+        receipts.append(receipt)
+        return receipt
+
+    def monotonic():
+        if threading.get_ident() == owner and len(failures) < 3:
+            failures.append(clock.monotonic())
+            raise MemoryError("reap budget clock")
+        return clock.monotonic()
+
+    def unexpected_signal(*args):
+        pytest.fail("signalled clean or already-reaped process")
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(
+        monotonic=monotonic, waitid=waitid, waitpid=waitpid, fault_hook=hook,
+        kill=unexpected_signal, killpg=unexpected_signal,
+    ))
+    manager._startup_for_test(run_probe=False)
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker)
+        assert len(failures) == 3 and len(receipts) == 1
+        assert not Path(f"/proc/{receipts[0][0]}").exists()
+        assert failed.value.reason == manager.latch_reason == "stop_reap_timeout"
+        assert not manager.is_open
+        assert manager.shutdown()
+        _assert_settlement_flock(tmpfs_root, held=False)
+        envelope = SCAN_JOB_ENVELOPES["intake_count"]
+        assert manager.reserved_bytes == manager.quarantined_bytes == envelope.scratch_reservation_bytes
+        assert manager.reserved_inodes == manager.quarantined_inodes == envelope.scratch_reservation_inodes
+        assert any(tmpfs_root.glob("job-*"))
+        assert worker.worker_slots.acquire(blocking=False)
+        assert not worker.worker_slots.acquire(blocking=False)
+    finally:
+        manager.shutdown(timeout_s=0.25)
+
+
+@pytest.mark.parametrize("site", ["clock", "fallback_poll"])
+def test_r4_f4_idle_owner_survives_memory_error(tmpfs_root, monkeypatch, settlement_worker, site):
+    owner = None
+    armed = threading.Event()
+    injected = threading.Event()
+    poll = select.poll
+
+    def monotonic():
+        if site == "clock" and armed.is_set() and not injected.is_set():
+            if threading.get_ident() == owner and sys._getframe(1).f_code.co_name == "_owner_serve_loop":
+                injected.set()
+                raise MemoryError("idle clock")
+        return time.monotonic()
+
+    def poll_with_fault():
+        if site == "fallback_poll" and armed.is_set() and not injected.is_set():
+            if threading.get_ident() == owner and sys._getframe(1).f_code.co_name == "_sleep_poll":
+                injected.set()
+                raise MemoryError("fallback poll allocation")
+        return poll()
+
+    def hook(point):
+        nonlocal owner
+        if point == "startup_before_open_commit":
+            owner = threading.get_ident()
+
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(monotonic=monotonic, fault_hook=hook))
+    condition = manager.raw._cond
+    wait = condition.wait
+
+    def wait_with_fault(*args, **kwargs):
+        if site == "fallback_poll" and armed.is_set() and not injected.is_set() and threading.get_ident() == owner:
+            raise MemoryError("idle condition waiter allocation")
+        return wait(*args, **kwargs)
+
+    monkeypatch.setattr(condition, "wait", wait_with_fault)
+    monkeypatch.setattr(select, "poll", poll_with_fault)
+    manager._startup_for_test(run_probe=False)
+    try:
+        assert manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker).payload == {"page_count": 1}
+        armed.set()
+        with condition:
+            condition.notify_all()
+        assert injected.wait(5)
+        assert manager._run_job_for_test("intake_count", {}, worker_entry=settlement_worker).payload == {"page_count": 1}
+        assert manager.is_open and not manager.host_diagnostics["owner_dead"]
+        _assert_settlement_flock(tmpfs_root, held=True)
+        assert manager.shutdown(timeout_s=0.25)
+        _assert_settlement_flock(tmpfs_root, held=False)
+    finally:
+        manager.shutdown(timeout_s=0.25)
+
+
+@pytest.mark.parametrize("site", ["format", "constructor"])
+def test_r4_f5_startup_error_falls_back_then_retires(tmpfs_root, monkeypatch, site):
+    class FaultType(type):
+        def __getattribute__(cls, name):
+            if name == "__name__" and site == "format":
+                raise MemoryError("startup error reason formatting")
+            return super().__getattribute__(name)
+
+    class StartupFault(Exception, metaclass=FaultType):
+        pass
+
+    init = ScanOCRContainmentUnavailableError.__init__
+    injected = []
+    receipts = []
+
+    def error_init(self, *args, **kwargs):
+        if site == "constructor" and kwargs.get("reason") == "startup_exception:StartupFault":
+            injected.append(True)
+            raise MemoryError("startup error construction")
+        init(self, *args, **kwargs)
+
+    def hook(point):
+        if point == "startup_before_open_commit":
+            _assert_settlement_flock(tmpfs_root, held=True)
+            raise StartupFault()
+
+    def waitpid(pid, flags):
+        receipt = os.waitpid(pid, flags)
+        receipts.append(receipt)
+        return receipt
+
+    monkeypatch.setattr(ScanOCRContainmentUnavailableError, "__init__", error_init)
+    manager = _new_mgr(environ=_make_env(tmpfs_root), ops=OsOps(fault_hook=hook, waitpid=waitpid))
+    try:
+        with pytest.raises(ScanOCRContainmentUnavailableError) as failed:
+            manager.startup()
+        assert len(receipts) == 1 and receipts[0][0] > 0, "real startup probe must have been reaped"
+        assert not Path(f"/proc/{receipts[0][0]}").exists()
+        assert len(injected) == (site == "constructor")
+        assert failed.value.reason == "startup_memory_error"
+        assert manager.is_latched and not manager.host_diagnostics["owner_dead"]
+        assert manager.shutdown()
+        _assert_settlement_flock(tmpfs_root, held=False)
+        _assert_all_shared_slots_free()
+    finally:
+        manager.shutdown(timeout_s=0.25)
