@@ -59,7 +59,10 @@ export function AnalysisPanel({
     ...scanEntityEvidence('new', scan.new, delta.new_entity, newNodes),
   ]) : undefined
   const criticalPages = scoped.filter((entry) => entry.critical.length)
-  const scopedWarnings = scoped.flatMap((page) => page.warnings.map((code) => ({ page, code })))
+  const scopedWarnings = scoped.flatMap((page) => [
+    ...page.warnings.map((code) => ({ page, code, failed: false })),
+    ...page.failedWarnings.map((code) => ({ page, code, failed: true })),
+  ])
     .sort((a, b) => scanWarningOrder(a.code) - scanWarningOrder(b.code))
 
   const detailsId = useId()
@@ -136,11 +139,11 @@ export function AnalysisPanel({
           <div className="review-callout">
             <ShieldAlert size={17} aria-hidden="true" />
             <ul className="review-reasons-list">
-              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) < 2).map(({ page, code }) =>
-                <li key={`${page.side}-${page.page}-${code}`}>{scopedWarningLabel(page, code)}</li>)}
+              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) < 2).map(({ page, code, failed }) =>
+                <li key={`${page.side}-${page.page}-${code}-${failed}`}>{scopedWarningLabel(page, code, failed)}</li>)}
               {criticalPages.map((page) => <li key={`${page.side}-${page.page}`}>{scopedCriticalLabel(page)}</li>)}
-              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) >= 2).map(({ page, code }) =>
-                <li key={`${page.side}-${page.page}-${code}`}>{scopedWarningLabel(page, code)}</li>)}
+              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) >= 2).map(({ page, code, failed }) =>
+                <li key={`${page.side}-${page.page}-${code}-${failed}`}>{scopedWarningLabel(page, code, failed)}</li>)}
               {reviewItems.filter((reason) => !scopedWarnings.some(({ code }) => code === reason))
                 .map((reason) => <li key={reason}>{reasonLabel(reason)}</li>)}
               {!reviewItems.length && !criticalPages.length && !scopedWarnings.length && <li>Cần kiểm tra thủ công.</li>}
@@ -165,8 +168,8 @@ export function DeltaBadge({ delta }: { delta: EntityDelta }) {
   return null
 }
 
-function scopedWarningLabel({ side, page, context }: ScopedEvidence, code: string) {
-  const attempt = context.failed_attempt_warning_codes.includes(code) ? ' · Lần thử không thành công' : ''
+function scopedWarningLabel({ side, page }: ScopedEvidence, code: string, failed: boolean) {
+  const attempt = failed ? ' · Lần thử không thành công' : ''
   return `${SOURCE_SIDE_LABELS[side]} · Trang ${page}${attempt} · ${reasonLabel(code)}`
 }
 
@@ -198,13 +201,19 @@ function DeltaCard({ delta, usesOcr, scoped }: { delta: EntityDelta; usesOcr: bo
       {showSummaryNote && delta.summary && (
         <p className="delta-summary-note">{formatDeltaSummary(delta.summary)}</p>
       )}
-      {scoped?.map(({ side, page, excerpts, critical, fallback, warnings }) => {
+      {scoped?.map(({ side, page, excerpts, critical, fallback, warnings, failedWarnings }) => {
         const sources = [...new Set(excerpts.map(({ kind }) => OCR_SOURCE_LABELS[kind]))]
         const labels = [...sources, ...critical.map((kind) => `${OCR_CRITICAL_LABELS[kind]} cần đối chiếu`)]
         if (fallback || !sources.length) labels.push('Tham chiếu theo trang')
-        for (const warning of [...warnings].sort((a, b) => scanWarningOrder(a) - scanWarningOrder(b))) {
+        const pageWarnings = [
+          ...warnings.map((code) => ({ code, failed: false })),
+          ...failedWarnings.map((code) => ({ code, failed: true })),
+        ].sort((a, b) => scanWarningOrder(a.code) - scanWarningOrder(b.code))
+        for (const { code, failed } of pageWarnings) {
           // The page-wide critical warning does not describe the entity's value.
-          if (warning !== 'OCR_CRITICAL_TOKEN_UNVERIFIED' || critical.length) labels.push(reasonLabel(warning))
+          if (code !== 'OCR_CRITICAL_TOKEN_UNVERIFIED' || critical.length) {
+            labels.push(failed ? `Lần thử không thành công · ${reasonLabel(code)}` : reasonLabel(code))
+          }
         }
         return <p className="delta-summary-note" key={`${side}-${page}`}>{SOURCE_SIDE_LABELS[side]} · Trang {page} · {labels.join(' · ')}</p>
       })}

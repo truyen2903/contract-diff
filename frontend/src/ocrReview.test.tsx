@@ -1,8 +1,13 @@
+import { OcrPageCanvas } from './components/OcrPageCanvas'
+import { downloadOcrExport } from './ocrExport'
+import { ocrDetailMatches } from './ocrWorkspace'
+import { scanEvidenceFixture, scanPageDetail } from './test/scanEvidence'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import { makeResult } from './test/fixtures'
-import type { OcrPageState, OcrReview } from './types'
+import { expectCspAllowedPageImage, pagePngBytes } from './test/ocrImage'
+import type { OcrPageState, OcrPreview, OcrReview } from './types'
 
 const root = '/api/v1/ocr/sessions'
 const oldID = 'p7_mock_session_old'
@@ -27,7 +32,7 @@ const recognition = {
 }
 
 function transport({ stale = false, failSave = false, loseSave = false, expireOnSave = false, source = 'PDF_TEXT',
-  schedule = false } = {}) {
+  schedule = false, savedEdit = false } = {}) {
   const page: OcrPageState = {
     page: 1, preview_ready: true, preview_attempts: 1, recognition_attempts: 1, recognition_status: 'COMPLETE',
     last_preview_attempt: terminal, last_recognition_attempt: terminal, recognition_revision: 'r1',
@@ -39,7 +44,18 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
     expires_at: '2030-01-01T00:00:00Z', pages: schedule ? [] : [page] }
   const newer = { ...old, session_id: newID, filename: 'new.pdf', kind: 'DIGITAL', pages: [], revision: 'n1', selection: null }
   const recognized = { ...recognition, source, lines: recognition.lines.map((line) => ({ ...line, source })) }
-  let review: OcrReview | null = null
+  let review: OcrReview | null = savedEdit ? {
+    recognition_revision: 'r1', review_revision: 'v1', disposition: 'CHECKED_AGAINST_IMAGE',
+    text: 'Thay đổi\nÔ\t10', excluded_line_ids: [],
+    provenance_runs: [{ span: [0, 8], kind: 'USER_EDITED' }, { span: [9, 13], kind: 'PDF_TEXT', recognition_span: [4, 8] }],
+    critical_spans: [], warning_codes: ['OCR_USER_EDITED'], failed_attempt_warning_codes: ['OCR_FAILED'],
+  } : null
+  if (review) {
+    page.review_revision = review.review_revision
+    page.review_status = review.disposition
+    page.warning_codes = review.warning_codes
+    page.failed_attempt_warning_codes = review.failed_attempt_warning_codes
+  }
   let expired = false
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     if (init.method === 'DELETE') return new Response(null, { status: 204 })
@@ -78,7 +94,8 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
       ? { ...preview, displayed_pt_to_px: [0, 2, -2, 0, 200, 0] } : preview, recognition: recognized, review })
     if (url === `${path}/pages/1/image`) {
       expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${token}`)
-      return new Response(new Uint8Array([1]), { headers: { 'Content-Type': 'image/png' } })
+      expect(init).toMatchObject({ method: 'GET', mode: 'same-origin', credentials: 'omit', cache: 'no-store', redirect: 'error' })
+      return new Response(pagePngBytes(), { headers: { 'Content-Type': 'image/png' } })
     }
     if (url === `${path}/pages/1/review`) {
       if (failSave) return Response.json({ error_code: 'OCR_STALE_REVISION', detail: 'fixture' }, { status: 409 })
@@ -87,11 +104,11 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
         return Response.json({ error_code: 'OCR_SESSION_EXPIRED', detail: 'fixture' }, { status: 410 })
       }
       const write = JSON.parse(String(init.body))
-      page.review_revision = 'v1'
+      page.review_revision = savedEdit ? 'v2' : 'v1'
       page.review_status = write.disposition
       old.revision = 's2'
       review = {
-        ...write, review_revision: 'v1', provenance_runs: recognition.lines.map((line, index) =>
+        ...write, review_revision: page.review_revision, provenance_runs: recognition.lines.map((line, index) =>
           index === 0 && write.text !== recognized.text ? { span: line.span, kind: 'USER_EDITED' }
             : { span: line.span, kind: source, recognition_span: line.span }),
         critical_spans: [], warning_codes: [], failed_attempt_warning_codes: [],
@@ -145,7 +162,7 @@ function drop(name: string, index = 0) {
 
 async function openReview() {
   render(<App />)
-  fireEvent.click(await screen.findByRole('tab', { name: /Quét \/ OCR/ }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'PDF Scan / OCR' }))
   drop('gốc.pdf')
   fireEvent.click(await screen.findByRole('button', { name: /Xem và hiệu đính/ }))
   await screen.findByRole('textbox', { name: 'Dòng 1' })
@@ -171,22 +188,26 @@ afterEach(() => {
 })
 
 it('projects displayed landscape coordinates once and refuses a wrapped row crop', async () => {
-  transport()
+  const fetch = transport()
   await openReview()
-  await screen.findByRole('img', { name: 'Ảnh gốc trang 1' })
+  const image = screen.getByRole('img', { name: 'Ảnh gốc trang 1' })
+  const src = expectCspAllowedPageImage(image)
   loadImage()
   const region = screen.getByRole('button', { name: 'Vị trí dòng 1 trên ảnh' })
   expect(region).toHaveStyle({ left: '5%', top: '10%', width: '85%', height: '26%' })
   fireEvent.click(region)
   expect(screen.getByRole('textbox', { name: 'Dòng 1' })).toHaveFocus()
+  expect(screen.getByRole('img', { name: 'Vùng ảnh gốc dòng 1' }).style.backgroundImage).toContain(src)
   expect(screen.queryByRole('button', { name: 'Vị trí dòng 2 trên ảnh' })).not.toBeInTheDocument()
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Dòng 1' }), { key: 'ArrowDown', altKey: true })
   expect(screen.getByRole('textbox', { name: 'Dòng 2' })).toHaveFocus()
   fireEvent.focus(screen.getByRole('textbox', { name: 'Dòng 2' }))
   expect(screen.getByText(/không có vùng ảnh một dòng/i)).toBeVisible()
-  expect(screen.getByText('OCR_FAILED')).toBeVisible()
+  expect(screen.getByText(/Cảnh báo từ lần thử lỗi: .*thất bại trên một số trang scan/)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Đóng hiệu đính' }))
-  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-review')
+  expect(image).not.toBeInTheDocument()
+  expect(fetch.mock.calls.find(([url]) => url === `${path}/pages/1/image`)?.[1].signal?.aborted).toBe(true)
+  expect(URL.createObjectURL).not.toHaveBeenCalled()
 })
 
 it('keeps the image but refuses stale transforms', async () => {
@@ -234,7 +255,7 @@ it('protects IME and surrogate pairs, splits with code-point offsets, and recove
   })
   await screen.findByText(/phiên bản.*đã thay đổi/i)
   fireEvent.click(screen.getByRole('tab', { name: 'Văn bản' }))
-  fireEvent.click(screen.getByRole('tab', { name: /Quét \/ OCR/ }))
+  fireEvent.click(screen.getByRole('tab', { name: 'PDF Scan / OCR' }))
   expect(await screen.findByRole('textbox', { name: 'Dòng 2' })).toHaveValue('B')
 })
 
@@ -326,7 +347,7 @@ it('retains editable local text and exports the draft with a cached-page notice 
   expect(payload).toContain('Trang có dữ liệu lưu trong bộ nhớ: 1')
   expect(payload).toContain('Bản nháp 😀\nÔ\t10')
   expect(payload).toContain('Dòng 1: Đã chỉnh sửa thủ công')
-  expect(payload).toContain('OCR_FAILED')
+  expect(payload).toContain('thất bại trên một số trang scan')
   expect(fetch.mock.calls.filter(([url]) => url.endsWith('/review'))).toHaveLength(1)
 })
 
@@ -335,7 +356,7 @@ it('exports every retained scheduler transcript without opening each page', asyn
   const writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
   render(<App />)
-  fireEvent.click(await screen.findByRole('tab', { name: /Quét \/ OCR/ }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'PDF Scan / OCR' }))
   drop('gốc.pdf')
   fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu nhận dạng OCR' }))
   await screen.findByText('Đã nhận dạng văn bản OCR (2/2 trang)')
@@ -346,4 +367,63 @@ it('exports every retained scheduler transcript without opening each page', asyn
   expect(writeText.mock.calls[0][0]).toContain('--- Trang 2 ---')
   expect(writeText.mock.calls[0][0]).toContain('Trang thứ hai')
   expect(fetch.mock.calls.some(([url]) => url === `${path}/pages/2`)).toBe(false)
+})
+
+it('loads fresh image data after a preview refresh following a fetch failure', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ error_code: 'SERVER_BUSY' }, { status: 503 }))
+    .mockImplementation(async () => new Response(pagePngBytes(), { headers: { 'Content-Type': 'image/png' } }))
+  vi.stubGlobal('fetch', fetch)
+  const props = {
+    page: 1, preview: { ...preview, displayed_pt_to_px: [2, 0, 0, 2, 0, 0] } as OcrPreview,
+    capability: { sessionId: oldID, token }, lines: [], active: null,
+    onSelect: vi.fn(), onImageReady: vi.fn(), onError: vi.fn(),
+  }
+  const { rerender } = render(<OcrPageCanvas {...props} />)
+  await screen.findByRole('alert')
+  rerender(<OcrPageCanvas {...props} preview={{ ...props.preview }} />)
+  await screen.findByRole('img', { name: 'Ảnh gốc trang 1' })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('recognizes cached page detail from before a failed recognition retry as stale', () => {
+  const detail = scanPageDetail(scanEvidenceFixture())
+  expect(ocrDetailMatches(detail, { ...detail.state, recognition_attempts: 2 })).toBe(false)
+})
+
+it.each([
+  ['.pdf', 'ocr.txt'],
+  ['..a:b*c?d"e<f>g|h/i\\j\u0001.pdf', 'abcdefghij-ocr.txt'],
+])('sanitizes the OCR export filename %s', (filename, expected) => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    expect(this.download).toBe(expected)
+  })
+  vi.useFakeTimers()
+  try {
+    downloadOcrExport('content', filename)
+    expect(click).toHaveBeenCalledOnce()
+  } finally {
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+  }
+})
+
+it('replaces review warnings in the banner and export after restoring the original OCR', async () => {
+  transport({ savedEdit: true })
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+  await openReview()
+  loadImage()
+  const warning = /Có văn bản đã chỉnh sửa thủ công/
+  expect(screen.getByText(warning)).toBeVisible()
+  expect(screen.getByText(/Cảnh báo từ lần thử lỗi/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Hoàn tác về OCR gốc' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đã đối chiếu ảnh gốc' }))
+  await screen.findByText('Đã lưu bản đối chiếu.')
+  expect(screen.queryByText(warning)).toBeNull()
+  expect(screen.queryByText(/Cảnh báo từ lần thử lỗi/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Sao chép văn bản' }))
+  await waitFor(() => expect(writeText).toHaveBeenCalledOnce())
+  expect(writeText.mock.calls[0][0]).not.toMatch(warning)
+  expect(writeText.mock.calls[0][0]).not.toContain('Cảnh báo từ lần thử lỗi')
 })

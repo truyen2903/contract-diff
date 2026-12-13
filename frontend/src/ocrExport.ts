@@ -1,3 +1,4 @@
+import { reasonLabel } from './semanticStage'
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from './ocr'
 import { initialReviewDraft, ocrDetailMatches, ocrDraftMatches, OCR_SOURCE_LABELS, reviewLines, type OcrDocument } from './ocrWorkspace'
 import type { OcrDisposition } from './types'
@@ -67,8 +68,8 @@ export function buildOcrExport(document: OcrDocument) {
         ? [`Số dòng gốc đã loại trừ: ${(draft?.excludedLineIds ?? display?.review?.excluded_line_ids ?? []).length}`] : []),
       ...(!current && display ? ['Dữ liệu đã lưu trong bộ nhớ từ lần xem trước.'] : []),
       ...(state.recognition_status === 'PARTIAL' ? ['Nhận dạng OCR chưa hoàn tất.'] : []),
-      ...(warnings.length ? [`Cảnh báo: ${warnings.join(', ')}`] : []),
-      ...(failed.length ? [`Cảnh báo từ lần thử lỗi: ${failed.join(', ')}`] : []),
+      ...(warnings.length ? [`Cảnh báo: ${warnings.map(reasonLabel).join(', ')}`] : []),
+      ...(failed.length ? [`Cảnh báo từ lần thử lỗi: ${failed.map(reasonLabel).join(', ')}`] : []),
       ...legend,
       ...(text.length ? ['', text] : excluded || state.review_status === 'CONFIRMED_BLANK' && !draft
         ? [] : ['Chưa có văn bản để xuất cho trang này.']),
@@ -81,7 +82,11 @@ export function downloadOcrExport(text: string, filename: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = `${filename.replace(/\.pdf$/iu, '').replace(/[\\/\r\n]/g, '_')}-ocr.txt`
+  const stem = [...filename.replace(/\.pdf$/iu, '')].filter((character) => {
+    const code = character.codePointAt(0)!
+    return code >= 32 && (code < 127 || code > 159) && !'\\/:*?"<>|'.includes(character)
+  }).join('').trim().replace(/^\.+/u, '').trim()
+  link.download = stem ? `${stem}-ocr.txt` : 'ocr.txt'
   try {
     document.body.append(link)
     link.click()

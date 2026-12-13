@@ -127,7 +127,8 @@ function ScopedDrawer({ pages, deltaSources = [], imageContext, truncated }: {
         onClick={() => setActive(active === key ? null : key)}>
         {action}
       </button>
-      {active === key && <OriginalImage key={key} context={context} capability={connection.capability}
+      {active === key && <OriginalImage key={`${key}:${connection.capability.sessionId}:${connection.expiresAt}`}
+        context={context} capability={connection.capability}
         label={label} expiresAt={connection.expiresAt} />}
     </div>
   }
@@ -187,30 +188,23 @@ function OriginalImage({ context, capability, label, expiresAt }: {
 
   useEffect(() => {
     const request = new AbortController()
-    let objectUrl = ''
-    const release = () => {
-      request.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-      objectUrl = ''
-    }
     const expire = () => {
-      release()
+      request.abort()
       setUrl('')
+      setSize(undefined)
       setError('Phiên OCR đã hết hạn. Chỉ còn bằng chứng văn bản.')
     }
     const remaining = Date.parse(expiresAt) - Date.now()
     if (!(remaining > 0)) return expire()
     const timer = window.setTimeout(expire, Math.min(remaining, 2 ** 31 - 1))
-    void ocrApi.image(capability, page, request.signal).then((blob) => {
-      if (request.signal.aborted) return
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
+    void ocrApi.imageDataUrl(capability, page, request.signal).then((src) => {
+      if (!request.signal.aborted) setUrl(src)
     }).catch((failure: unknown) => {
       if (!request.signal.aborted) setError(formatOcrError(failure, { page }))
     })
     return () => {
       window.clearTimeout(timer)
-      release()
+      request.abort()
     }
   }, [capability, expiresAt, page])
 
@@ -220,7 +214,7 @@ function OriginalImage({ context, capability, label, expiresAt }: {
     {error ? <p role="status">{error}</p> : !url ? <p role="status">Đang tải ảnh gốc…</p> : <>
       <img src={url} alt={`Ảnh gốc · ${label}`} hidden={Boolean(region)} style={{ maxWidth: '100%' }}
         onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-        onError={() => setError('Không đọc được ảnh gốc.')} />
+        onError={() => { setUrl(''); setSize(undefined); setError('Không đọc được ảnh gốc.') }} />
       {size && !region && <p role="status">Tọa độ vùng chữ không khớp ảnh gốc. Đã tắt đánh dấu trên ảnh.</p>}
       {region && size && <>
         <figcaption>{caption}</figcaption>

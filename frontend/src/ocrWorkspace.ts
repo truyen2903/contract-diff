@@ -90,6 +90,14 @@ export function isOcrSelectionLocked(session: OcrSession | null) {
     || session?.active?.stage === 'RECOGNIZE'
 }
 
+async function deleteOcrSession(capability: OcrCapability) {
+  try {
+    await ocrApi.delete(capability)
+  } catch (error) {
+    if (!(error instanceof ApiError && SESSION_GONE.has(error.code))) throw error
+  }
+}
+
 export function ocrPageUsable(page: OcrPageState) {
   return page.recognition_status === 'COMPLETE' || page.recognition_status === 'PARTIAL'
 }
@@ -97,6 +105,7 @@ export function ocrPageUsable(page: OcrPageState) {
 export function ocrDetailMatches(detail: OcrPageDetail, page: OcrPageState) {
   return detail.state.page === page.page && detail.state.preview_ready === page.preview_ready
     && detail.state.preview_attempts === page.preview_attempts
+    && detail.state.recognition_attempts === page.recognition_attempts
     && detail.state.recognition_revision === page.recognition_revision && detail.state.review_revision === page.review_revision
     && detail.state.review_status === page.review_status
 }
@@ -185,17 +194,21 @@ export function reviewLines(detail: OcrPageDetail, draft?: OcrReviewDraft) {
   })
 }
 
+function parsePageRange(value: string): OcrPageRange | null {
+  const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(value.trim())
+  return match ? { first_page: Number(match[1]), last_page: Number(match[2] ?? match[1]) } : null
+}
+
 export function compareScope(document: OcrDocument): OcrPageRange | null {
   const { session, compareRange } = document
   if (!session || (session.kind === 'SCAN' && !session.selection)) return null
   const selection = session.selection ?? { first_page: 1, last_page: session.page_count }
   if (!compareRange.trim()) return selection
-  const match = /^(\d+)\s*-\s*(\d+)$/.exec(compareRange.trim())
-  if (!match) return null
-  const first_page = Number(match[1])
-  const last_page = Number(match[2])
+  const range = parsePageRange(compareRange)
+  if (!range) return null
+  const { first_page, last_page } = range
   return first_page >= selection.first_page && last_page <= selection.last_page && first_page <= last_page
-    ? { first_page, last_page } : null
+    ? range : null
 }
 
 function inScope(page: number, range: OcrPageRange) {
@@ -285,14 +298,12 @@ export function resolveOcrSelection(document: OcrDocument, label: string):
   const { session, draft, kind } = document
   if (!session) return { error: `Chọn tệp PDF cho ${label.toLowerCase()}.` }
   const max = session.page_count
-  const match = draft.rangeMode === 'range' && /^(\d+)\s*-\s*(\d+)$/.exec(draft.range.trim())
-  const first_page = match ? Number(match[1]) : 1
-  const last_page = match ? Number(match[2]) : max
-  if ((draft.rangeMode === 'range' && !match) || first_page < 1 || last_page < first_page) {
+  const range = draft.rangeMode === 'range' ? parsePageRange(draft.range) : { first_page: 1, last_page: max }
+  if (!range || range.first_page < 1 || range.last_page < range.first_page) {
     return { error: `Khoảng trang không hợp lệ ở ${label}. Nhập theo dạng 1-5.` }
   }
+  const { first_page, last_page } = range
   if (last_page > max) return { error: `${label} chỉ có ${max} trang; không thể chọn trang ${last_page}.` }
-  const range = { first_page, last_page }
   const count = last_page - first_page + 1
   if (kind === 'DIGITAL') return { selection: draft.rangeMode === 'all' ? null : range, count: 0 }
   return { selection: { ...range, language: draft.language, policy: draft.forced ? 'FORCE_OCR' : 'AUTO_MIXED' }, count }
@@ -415,7 +426,7 @@ class OcrWorkspace {
       && !window.confirm('Thay tệp sẽ xóa bản nháp và dữ liệu đã hiệu đính của phiên này. Bạn có muốn tiếp tục?')) return
     const signal = this.begin(slot, 'upload')
     try {
-      if (document.capability) await ocrApi.delete(document.capability)
+      if (document.capability) await deleteOcrSession(document.capability)
       signal.throwIfAborted()
       if (this.state.review?.slot === slot) this.update({ review: null })
       this.update({ compareNotice: null })
@@ -444,7 +455,7 @@ class OcrWorkspace {
       && !window.confirm('Bản nháp và dữ liệu đã hiệu đính của phiên này sẽ bị xóa. Bạn có muốn tiếp tục?')) return
     const signal = this.begin(slot, 'close')
     try {
-      if (document.capability) await ocrApi.delete(document.capability)
+      if (document.capability) await deleteOcrSession(document.capability)
       signal.throwIfAborted()
       this.patch(slot, emptyDocument(document.kind))
       if (this.state.review?.slot === slot) this.update({ review: null })
@@ -540,7 +551,10 @@ class OcrWorkspace {
       if (!revision || !reviewMatchesWrite(review, write)) {
         throw new ApiError('', 502, 'INVALID_RESPONSE')
       }
-      const state = { ...current, review_revision: review.review_revision, review_status: review.disposition }
+      const state = {
+        ...current, review_revision: review.review_revision, review_status: review.disposition,
+        warning_codes: review.warning_codes, failed_attempt_warning_codes: review.failed_attempt_warning_codes,
+      }
       this.acceptReview(slot, { ...session, revision, pages: session.pages.map((entry) => entry.page === page ? state : entry) },
         { ...detail, review, state })
       return true
@@ -623,28 +637,20 @@ class OcrWorkspace {
       const lost = !(error instanceof ApiError)
       if (lost || (error instanceof ApiError && (SESSION_GONE.has(error.code)
         || ['OCR_STALE_REVISION', 'OCR_SESSION_BUSY', 'OCR_CONFIRMATION_REQUIRED', 'OCR_OPERATION_CANCELLED'].includes(error.code)))) {
-        await this.reconcileCompare(signal, lost ? id : null, lost)
+        await this.reconcileCompare(signal, lost ? id : null)
       }
     } finally {
       if (!signal.aborted) this.finish(signal)
     }
   }
 
-  private async reconcileCompare(signal: AbortSignal, fence: string | null, observeFirst = false) {
+  private async reconcileCompare(signal: AbortSignal, fence: string | null) {
     this.patch('old', { needsSync: true, undecidedOperation: fence })
     this.patch('new', { needsSync: true })
     const [old, next] = await Promise.all((['old', 'new'] as const).map(async (slot) => {
       const { capability } = this.state.documents[slot]
       if (!capability) return { settled: false }
       try {
-        if (observeFirst && slot === 'old') {
-          // The result is response-only. Observe this ID, then fence possible late admission before retry.
-          const current = await this.refresh(slot, capability, AbortSignal.any([signal, AbortSignal.timeout(MAX_SETTLE_MS)]))
-            .catch(() => null)
-          if (current?.active?.operation_id === fence) {
-            this.patch(slot, { undecidedOperation: null })
-          }
-        }
         const status = await this.settle(slot, capability, signal)
         return { settled: true, status }
       } catch (error) {
@@ -789,7 +795,8 @@ class OcrWorkspace {
     const otherSlot = slot === 'old' ? 'new' : 'old'
     const other = documents[otherSlot]
     let total = selection.count
-    if (paired && other.session && !other.unavailable) {
+    const rangeUnset = !other.session?.selection && other.draft.rangeMode === 'range' && !other.draft.range.trim()
+    if (paired && other.session && !other.unavailable && !rangeUnset) {
       const otherSelection = resolveOcrSelection(other, ocrDocumentLabel(otherSlot, true))
       if ('error' in otherSelection) return otherSelection
       const projection = other.compareRange.trim() && other.kind === 'SCAN' && compareScope(other)
@@ -850,7 +857,6 @@ class OcrWorkspace {
       throw failure
     }
     this.patch(slot, { needsSync: false, undecidedOperation: null })
-    this.patchWork({ operation: null })
     if (!failure || (uncertain && (outcome.status === 'COMPLETE' || outcome.status === 'PARTIAL'))) {
       // Retain the delivered artifacts only after the session confirms what committed.
       const { pageDetails } = this.state.documents[slot]
@@ -863,9 +869,18 @@ class OcrWorkspace {
         review: cached?.review?.review_revision === current.review_revision ? cached?.review ?? null : null,
       }
       if (coherentDetail(detail, current)) this.patch(slot, { pageDetails: { ...pageDetails, [page.page]: detail } })
+      this.patchWork({ operation: null })
       return { current, failed: false }
     }
     if (admitted && INDEPENDENT_FAILURES.has(outcome.error_code ?? (failure instanceof ApiError ? failure.code : ''))) {
+      const { pageDetails } = this.state.documents[slot]
+      const cached = pageDetails[page.page]
+      // Keep the retained transcript exportable when only the recognition attempt changed.
+      if (cached && ocrDetailMatches(cached, { ...current, recognition_attempts: page.recognition_attempts })) {
+        const detail = { ...cached, state: current }
+        if (coherentDetail(detail, current)) this.patch(slot, { pageDetails: { ...pageDetails, [page.page]: detail } })
+      }
+      this.patchWork({ operation: null })
       return { current, failed: true }
     }
     throw failure

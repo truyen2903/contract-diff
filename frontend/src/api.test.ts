@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, comparePdf, compareText } from './api'
+import { ApiError, OcrApiError, comparePdf, compareText, ocrApi } from './api'
 import { makeResult } from './test/fixtures'
+import { pagePngBytes } from './test/ocrImage'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -36,4 +37,51 @@ describe('structured API client', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...makeResult(), alignments }), { status: 200 })))
     await expect(compareText('x', 'y')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
+})
+
+describe('OCR page image limits', () => {
+  const capability = { sessionId: 'p7_mock_session_old', token: 'a'.repeat(43) }
+  const pngHeaders = { 'Content-Type': 'image/png' }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('cancels the body once streamed PNG bytes exceed 1 MiB', async () => {
+    const cancel = vi.fn()
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(1024 * 1024))
+        controller.enqueue(new Uint8Array(1))
+      },
+      cancel,
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { headers: pngHeaders })))
+    await expect(ocrApi.imageDataUrl(capability, 1, new AbortController().signal))
+      .rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it('rejects an oversized raster before creating a data URL', async () => {
+    const bytes = pagePngBytes()
+    new DataView(bytes.buffer).setUint32(16, 20_001)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(bytes, { headers: pngHeaders })))
+    const encode = vi.spyOn(FileReader.prototype, 'readAsDataURL')
+    await expect(ocrApi.imageDataUrl(capability, 1, new AbortController().signal))
+      .rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect(encode).not.toHaveBeenCalled()
+  })
+})
+
+it.each([
+  ['Wed, 01 Jan 2020 00:00:00 GMT', 5000],
+  ['9999999999', 60000],
+  ['0', 0],
+] as const)('bounds Retry-After %s', (value, delay) => {
+  const response = new Response(null, { status: 503, headers: { 'Retry-After': value } })
+  expect(new OcrApiError(response, { error_code: 'SERVER_BUSY' }).retryAfterMs).toBe(delay)
+})
+
+it.each([Response.json({ status: 'BAD' }), new Response(null, { status: 204 })])('rejects malformed OCR cancel success', async (response) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+  await expect(ocrApi.cancel({ sessionId: 'mock_session_00001', token: 'a'.repeat(43) },
+    crypto.randomUUID(), new AbortController().signal)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
 })

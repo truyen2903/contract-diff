@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { ocrApi } from './api'
+import { ResultSummary } from './components/ResultSummary'
 import { OCR_RELIABILITY_WARNING } from './ocr'
-import { indexOcrSources, shouldShowRowReview } from './semanticStage'
+import { indexOcrSources, reasonLabel, scanWarningOrder, shouldShowRowReview } from './semanticStage'
 import { makeResult } from './test/fixtures'
 import type { OcrComparisonResult, OcrDocumentKind, OcrPageState, OcrSession } from './types'
 
@@ -90,7 +92,10 @@ function transport(oldKind: OcrDocumentKind, newKind: OcrDocumentKind, outcome =
       if (outcome === 'busy' && requests === 1) {
         return Response.json({ error_code: 'SERVER_BUSY' }, { status: 503, headers: { 'Retry-After': '0' } })
       }
-      if (outcome === 'lost' && requests === 1) throw new TypeError('Dropped response')
+      if (outcome === 'lost' && requests === 1) {
+        old.active = { operation_id: JSON.parse(String(init.body)).operation_id, stage: 'COMPARE', page: null }
+        throw new TypeError('Dropped response')
+      }
       if (outcome === 'stale' && requests === 1) {
         old.revision = payload.scan_ocr.old.revision = 'updated-revision'
         return Response.json({ error_code: 'OCR_STALE_REVISION', side: 'old' }, { status: 409 })
@@ -122,7 +127,7 @@ function transport(oldKind: OcrDocumentKind, newKind: OcrDocumentKind, outcome =
 
 async function openPair(oldKind: OcrDocumentKind, newKind: OcrDocumentKind) {
   render(<App />)
-  fireEvent.click(await screen.findByRole('tab', { name: /Quét \/ OCR/ }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'PDF Scan / OCR' }))
   fireEvent.click(screen.getByRole('radio', { name: /So sánh 2 tài liệu/ }))
   for (const [index, side] of sides.entries()) {
     const label = side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'
@@ -255,6 +260,12 @@ it.each(['lost', 'stale'])('reconciles a %s response before a fresh compare', as
   const fetch = transport('SCAN', 'DIGITAL', outcome)
   const button = await openPair('SCAN', 'DIGITAL')
   fireEvent.click(button)
+  if (outcome === 'lost') {
+    const requested = fetch.mock.calls.find(([url]) => url === compare)![1]
+    const { operation_id } = JSON.parse(String(requested.body))
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      `${sessions}/${ids.old}/operations/${operation_id}/cancel`, expect.objectContaining({ method: 'POST' })))
+  }
   await waitFor(() => expect(button).toBeEnabled())
   for (const side of sides) {
     expect(fetch.mock.calls.some(([url, init]) => url === sessions + '/' + ids[side] && init.method === 'GET')).toBe(true)
@@ -265,4 +276,43 @@ it.each(['lost', 'stale'])('reconciles a %s response before a fresh compare', as
   await screen.findByRole('heading', { name: 'Kết quả phân tích' })
   expect(bodies()[1].operation_id).not.toBe(bodies()[0].operation_id)
   if (outcome === 'stale') expect(bodies()[1].old.revision).toBe('updated-revision')
+})
+
+it('limits document page warnings to the compared physical scope', () => {
+  const { payload } = fixture('SCAN', 'DIGITAL')
+  payload.old_document.page_warnings = [
+    { page_number: 3, warnings: ['OUTSIDE_SCOPE'] },
+    { page_number: 4, warnings: ['INSIDE_SCOPE'] },
+  ]
+  render(<ResultSummary result={payload} counts={{ changed: 0, semantic: 0, review: 0 }} />)
+  fireEvent.click(screen.getByRole('button', { name: /cảnh báo/ }))
+  const warnings = within(screen.getByRole('list', { name: 'Danh sách cảnh báo' }))
+  expect(warnings.getByText(/INSIDE_SCOPE.*Cũ trang 4/)).toBeVisible()
+  expect(warnings.queryByText(/OUTSIDE_SCOPE/)).toBeNull()
+})
+
+it.each([
+  ['OCR_TABLE_PAGE_BOUNDARY', 'ranh giới trang'],
+  ['OCR_ORIENTATION_UNAVAILABLE', 'hướng của trang scan'],
+])('localizes %s', (code, expected) => {
+  expect(reasonLabel(code)).toContain(expected)
+})
+
+it.each(['OCR_ENGINE_UNAVAILABLE', 'VERIFICATION_TIMEOUT_DEGRADED', 'VERIFICATION_PASS_DEGRADED'])('prioritizes %s as a failure', (code) => {
+  expect(scanWarningOrder(code)).toBe(0)
+})
+
+it.each([
+  { tables: [{}] }, { edits: {} }, { critical_spans: {} },
+  { edits: [null] }, { critical_spans: [null] },
+])('rejects malformed nested OCR compare metadata (%j)', async (invalid) => {
+  const { payload } = fixture('SCAN', 'DIGITAL')
+  Object.assign(payload.scan_ocr.old.pages[0], invalid)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(payload)))
+  const { old, new: next } = payload.scan_ocr
+  await expect(ocrApi.compare(
+    { session_id: ids.old, revision: old.revision, range: old.range },
+    { session_id: ids.new, revision: next.revision, range: next.range },
+    { sessionId: ids.old, token: tokens.old }, { sessionId: ids.new, token: tokens.new }, crypto.randomUUID(), new AbortController().signal,
+  )).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
 })

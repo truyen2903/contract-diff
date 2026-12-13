@@ -87,7 +87,7 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
               </select>
             </label>
             {draft.rangeMode === 'range' && <div className="ocr-field grid min-w-0 gap-1">
-              <label htmlFor={`${id}-range`}>Khoảng trang</label>
+              <label htmlFor={`${id}-range`}>Khoảng trang — {label}</label>
               <input id={`${id}-range`} type="text" value={draft.range} placeholder="Ví dụ: 1-5" maxLength={20}
                 onChange={(event) => controller.setDraft(slot, { range: event.target.value })} />
             </div>}

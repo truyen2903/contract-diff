@@ -139,6 +139,11 @@ it('scopes table provenance to its grid and resolves the moved destination node'
     { ...node, source_segments: [{ ...node.source_segments[0], page: 3 }] },
     { ...node, node_id: 'destination', table_grids: [grid, grid] },
   ]
+  result.scan_ocr.old.pages[0].tables = [{
+    table_id: 'boundary', assessment: 'STRUCTURED', row_count: 1, column_count: 2,
+    warning_codes: ['OCR_TABLE_PAGE_BOUNDARY'], transcript_spans: [],
+    node_id: result.old_document.nodes[0].node_id, table_index: 0,
+  }]
   const { container } = render(tables(result, [{ ...table, new_table_index: 1, new_node_id: 'destination' }]))
   const old = container.querySelector('[data-provenance-side="old"]')!
   const newer = container.querySelector('[data-provenance-side="new"]')!
@@ -146,6 +151,7 @@ it('scopes table provenance to its grid and resolves the moved destination node'
   expect(old).not.toHaveTextContent('OCR thử nghiệm')
   expect(newer).toHaveTextContent(/Bản mới.*Trang 2.*Trích xuất trực tiếp/u)
   expect(newer).not.toHaveTextContent('Trang 3')
+  expect(container.querySelector('.source-provenance details')?.textContent).toContain('ranh giới trang')
 })
 
 it('keeps page evidence for a refused table whose region has a page link but no grid', () => {

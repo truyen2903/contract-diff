@@ -4,9 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const pdfModule = vi.hoisted(() => vi.fn())
-vi.mock('pdfjs-dist', () => {
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => {
   pdfModule()
   throw new Error('OCR intake must not load pdf.js')
+})
+
+vi.mock('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url', () => {
+  pdfModule()
+  throw new Error('OCR intake must not load the pdf.js worker')
 })
 
 const root = '/api/v1/ocr/sessions'
@@ -38,9 +43,10 @@ function deferred() {
 }
 
 function transport({
-  count = 3, probeCode = 'OCR_SESSION_NOT_FOUND',
+  count = 3, deletion, probeCode = 'OCR_SESSION_NOT_FOUND',
   recognize, preview, cancel,
 }: {
+  deletion?: Response
   count?: number
   probeCode?: string
   recognize?: (state: ReturnType<typeof page>, init: RequestInit) => Response | Promise<Response>
@@ -73,6 +79,7 @@ function transport({
     expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${target === id ? token : 'b'.repeat(43)}`)
     if (url === path && method === 'DELETE') {
       sessions.delete(target)
+      if (deletion) return deletion
       return new Response(null, { status: 204 })
     }
     if (url === path && method === 'GET') return Response.json(session)
@@ -123,7 +130,7 @@ function recognition(state: ReturnType<typeof page>, status: 'COMPLETE' | 'PARTI
 
 async function openOcr() {
   render(<App />)
-  const tab = await screen.findByRole('tab', { name: /Quét \/ OCR/i })
+  const tab = await screen.findByRole('tab', { name: 'PDF Scan / OCR' })
   const digital = screen.getByRole('tab', { name: /PDF kỹ thuật số/ })
   const textTab = screen.getByRole('tab', { name: 'Văn bản' })
   textTab.focus()
@@ -167,7 +174,7 @@ describe('first-class OCR intake', () => {
     expect(url).toMatch(/^\/api\/v1\/ocr\/sessions\/[A-Za-z0-9_-]{16,64}$/)
     expect(init.method).toBe('GET')
     expect(init.body).toBeUndefined()
-    expect(screen.queryByRole('tab', { name: /Quét \/ OCR/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'PDF Scan / OCR' })).not.toBeInTheDocument()
   })
 
   it('counts once at intake, sends the selected settings and deletes the session on pagehide', async () => {
@@ -181,7 +188,7 @@ describe('first-class OCR intake', () => {
     expect([...data.keys()]).toEqual(['file', 'kind'])
     expect(data.get('kind')).toBe('SCAN')
 
-    await userEvent.type(screen.getByLabelText('Khoảng trang'), '3-4')
+    await userEvent.type(screen.getByLabelText(/^Khoảng trang — /), '3-4')
     await userEvent.selectOptions(screen.getByLabelText('Ngôn ngữ nhận dạng (OCR)'), 'eng')
     const force = screen.getByRole('checkbox', { name: /Ép chạy OCR/ })
     expect(force).toBeChecked()
@@ -198,6 +205,75 @@ describe('first-class OCR intake', () => {
     const deletion = fetch.mock.calls.find(([url, init]) => url === path && init.method === 'DELETE')?.[1]
     expect(deletion?.keepalive).toBe(true)
     expect(new Headers(deletion?.headers).get('Authorization')).toBe(`Bearer ${token}`)
+  })
+
+  it.each([
+    ['OCR_SESSION_EXPIRED', 410, false],
+    ['OCR_SESSION_NOT_FOUND', 404, true],
+  ] as const)('clears a removed session on the first action (%s)', async (code, status, replace) => {
+    const { fetch } = transport({ deletion: error(code, status) })
+    await openOcr()
+    dropPdf()
+    await screen.findByText(/^3 trang ·/)
+    if (replace) {
+      fireEvent.drop(screen.getByText('scan.pdf').closest('label')!, {
+        dataTransfer: { files: [new File(['replacement'], 'other.pdf', { type: 'application/pdf' })] },
+      })
+      await screen.findByText('other.pdf')
+      expect(fetch.mock.calls.filter(([url]) => url === root)).toHaveLength(2)
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: 'Xóa phiên & chọn lại tệp' }))
+      await waitFor(() => expect(screen.queryByText('scan.pdf')).toBeNull())
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+  })
+
+  it('reports the physical page for an unadmitted stage timeout', async () => {
+    transport({ preview: () => error('PROCESSING_TIMEOUT', 504) })
+    await openOcr()
+    dropPdf()
+    await screen.findByText(/^3 trang ·/)
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu nhận dạng OCR' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trang 1 vượt quá thời gian xử lý')
+  })
+
+  it('runs a configured side while the other side has an unset range', async () => {
+    transport({ count: 25 })
+    await openOcr()
+    fireEvent.click(screen.getByRole('radio', { name: 'So sánh 2 tài liệu (Scan / Hỗn hợp)' }))
+    const old = within(screen.getByRole('region', { name: 'Phiên bản cũ' }))
+    const next = screen.getByRole('region', { name: 'Phiên bản mới' })
+    dropPdf(screen.getByRole('region', { name: 'Phiên bản cũ' }))
+    await old.findByText(/^25 trang ·/)
+    dropPdf(next, 'other.pdf')
+    await within(next).findByText(/^25 trang ·/)
+    fireEvent.change(within(next).getByLabelText(/Khoảng trang/), { target: { value: '4-5' } })
+    fireEvent.click(within(next).getByRole('button', { name: 'Chạy OCR bản mới' }))
+    await within(next).findByText('Đã nhận dạng văn bản OCR (2/2 trang)')
+  })
+
+  it('accepts a single physical page in the intake range', async () => {
+    const { fetch } = transport({ count: 25 })
+    await openOcr()
+    dropPdf()
+    await screen.findByText(/^25 trang ·/)
+    fireEvent.change(screen.getByLabelText(/Khoảng trang/), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu nhận dạng OCR' }))
+    await screen.findByText('Đã nhận dạng văn bản OCR (1/1 trang)')
+    expect(body(fetch.mock.calls.find(([url]) => url.endsWith('/selection'))![1]))
+      .toMatchObject({ first_page: 3, last_page: 3 })
+  })
+
+  it('labels the OCR tab and both physical range fields by their accessible names', async () => {
+    transport({ count: 25 })
+    await openOcr()
+    expect(screen.getByRole('tab', { name: 'PDF Scan / OCR' })).toBeVisible()
+    fireEvent.click(screen.getByRole('radio', { name: 'So sánh 2 tài liệu (Scan / Hỗn hợp)' }))
+    for (const [label, name] of [['Phiên bản cũ', 'scan.pdf'], ['Phiên bản mới', 'other.pdf']]) {
+      const card = screen.getByRole('region', { name: label })
+      dropPdf(card, name)
+      expect(await within(card).findByRole('textbox', { name: `Khoảng trang — ${label}` })).toBeVisible()
+    }
   })
 
   it('backs off once with the same operation ID and separates a failed retry from a retained partial', async () => {
@@ -285,7 +361,7 @@ describe('first-class OCR intake', () => {
     dropPdf(next, 'other.pdf')
     await within(next).findByText(/^11 trang ·/)
     await userEvent.selectOptions(within(next).getByLabelText('Phạm vi trang — Phiên bản mới'), 'range')
-    await userEvent.type(within(next).getByLabelText('Khoảng trang'), '4-5')
+    await userEvent.type(within(next).getByLabelText(/^Khoảng trang — /), '4-5')
     await userEvent.click(within(next).getByRole('button', { name: 'Lưu phạm vi so sánh' }))
     const digital = fetch.mock.calls.find(([url]) => url.endsWith('_02/selection'))
     expect(body(digital![1])).toEqual({ first_page: 4, last_page: 5 })

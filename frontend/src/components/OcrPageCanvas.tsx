@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useState } from 'react'
 import { formatOcrError, ocrApi, type OcrCapability } from '../api'
 import { projectOcrBox, validOcrTransform } from '../evidence'
 import type { OcrBox, OcrPreview } from '../types'
@@ -14,33 +14,32 @@ export function OcrPageCanvas({ page, preview, capability, lines, active, onSele
   onError: (error: unknown) => void
 }) {
   const id = useId()
-  const [url, setUrl] = useState<string | null>(null)
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
-  const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [zoom, setZoom] = useState('fit')
+  const request = useMemo(() => ({ attempt, capability, page, preview }), [attempt, capability, page, preview])
+  const [image, setImage] = useState<{
+    request: typeof request
+    url?: string
+    size?: { width: number; height: number }
+    error?: string
+  }>()
+  const { url, size, error } = image?.request === request ? image : {}
 
-  useLayoutEffect(() => { onImageReady(false) }, [attempt, capability, onImageReady, preview])
-
-  useEffect(() => {
+  useLayoutEffect(() => {
+    onImageReady(false)
+    const { capability, page, preview } = request
     if (!preview || !capability) return
-    const request = new AbortController()
-    let objectUrl: string | undefined
-    void ocrApi.image(capability, page, request.signal).then((blob) => {
-      if (request.signal.aborted) return
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
+    const controller = new AbortController()
+    void ocrApi.imageDataUrl(capability, page, controller.signal).then((url) => {
+      if (!controller.signal.aborted) setImage({ request, url })
     }).catch((failure: unknown) => {
-      if (!request.signal.aborted) {
-        setError(formatOcrError(failure, { page }))
+      if (!controller.signal.aborted) {
+        setImage({ request, error: formatOcrError(failure, { page }) })
         onError(failure)
       }
     })
-    return () => {
-      request.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [attempt, capability, onError, page, preview])
+    return () => controller.abort()
+  }, [onError, onImageReady, request])
 
   const shown = Boolean(capability && url && !error)
   const valid = preview && shown && size && validOcrTransform(preview, size.width, size.height)
@@ -59,23 +58,20 @@ export function OcrPageCanvas({ page, preview, capability, lines, active, onSele
     {!preview || !capability ? <p>Ảnh gốc của trang này hiện không khả dụng.</p>
       : error ? <div role="alert">
         <p>{error}</p>
-        <button type="button" className="ocr-small-button" onClick={() => {
-          setUrl(null)
-          setSize(null)
-          setError('')
-          onImageReady(false)
-          setAttempt(attempt + 1)
-        }}>Thử tải lại ảnh</button>
+        <button type="button" className="ocr-small-button" onClick={() => setAttempt((previous) => previous + 1)}>Thử tải lại ảnh</button>
       </div> : !url ? <p role="status">Đang tải ảnh gốc…</p> : null}
     {shown && url && preview && <div className="ocr-image-scroll">
       <div className="ocr-image-frame" style={zoom === 'fit' ? undefined : { width: `${Number(zoom) / 100 * (size?.width ?? preview.width_px)}px` }}>
         <img src={url} alt={`Ảnh gốc trang ${page}`} draggable={false}
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget
-            setSize({ width: naturalWidth, height: naturalHeight })
+            setImage({ request, url, size: { width: naturalWidth, height: naturalHeight } })
             onImageReady(naturalWidth > 0 && naturalHeight > 0)
           }}
-          onError={() => { setError('Không đọc được ảnh gốc. Hãy thử tải lại.'); onImageReady(false) }} />
+          onError={() => {
+            setImage({ request, error: 'Không đọc được ảnh gốc. Hãy thử tải lại.' })
+            onImageReady(false)
+          }} />
         {valid && lines.map(({ index, box }) => {
           const projected = projectOcrBox(box, preview)
           return projected && <button key={index} type="button" className="ocr-image-region"

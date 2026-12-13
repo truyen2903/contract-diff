@@ -278,6 +278,8 @@ function formatReasonLabel(reason: string): string {
     case 'OCR_INCOMPLETE': return 'Nhận dạng OCR chưa hoàn tất do giới hạn thời gian xử lý'
     case 'OCR_FAILED': return 'Nhận dạng OCR thất bại trên một số trang scan'
     case 'OCR_ENGINE_UNAVAILABLE': return 'Công cụ nhận dạng OCR hiện không khả dụng'
+    case 'OCR_TABLE_PAGE_BOUNDARY': return 'Bảng tiếp giáp ranh giới trang, cần kiểm tra với bản gốc'
+    case 'OCR_ORIENTATION_UNAVAILABLE': return 'Chưa xác định được hướng của trang scan'
     case 'OCR_USER_EDITED': return 'Có văn bản đã chỉnh sửa thủ công'
     case 'OCR_LINES_EXCLUDED': return 'Có dòng đã loại trừ khỏi văn bản so sánh'
     case 'OCR_PAGES_EXCLUDED': return 'Có trang đã loại trừ khỏi phạm vi so sánh'
@@ -545,7 +547,8 @@ export function effectiveRowReviewItems(row: AlignmentRow, result: StructuredRes
 
 export function scanWarningOrder(code: string): number {
   if (/^OCR_(?:FAILED|INCOMPLETE|.*DEGRADED|VERIFICATION_INCOMPLETE|WARNING_DETAILS_TRUNCATED)$/.test(code)
-    || code === 'VERIFICATION_BUDGET_REACHED') return 0
+    || ['VERIFICATION_BUDGET_REACHED', 'VERIFICATION_TIMEOUT_DEGRADED', 'VERIFICATION_PASS_DEGRADED',
+      'OCR_ENGINE_UNAVAILABLE'].includes(code)) return 0
   if (['OCR_UNRECOGNIZED_INK', 'EMPTY_RESULT', 'EMPTY_TEXT', 'EMPTY_OR_SCANNED_PAGE',
     'OCR_LINES_EXCLUDED', 'OCR_PAGES_EXCLUDED', 'OCR_SCOPE_PARTIAL', 'OCR_SCOPE_GAP_CONTINUATION',
     'OCR_SCOPE_PARENT_UNAVAILABLE'].includes(code)) return 1
@@ -578,8 +581,12 @@ export function documentPageWarnings(result: StructuredResult): DocumentPageWarn
   const items: DocumentPageWarning[] = []
   for (const [side, doc] of [['old', result.old_document], ['new', result.new_document]] as const) {
     const pages = new Map<number, string[]>()
+    const scoped = result.scan_ocr?.[side].pages
+    const included = scoped && new Set(scoped.map(({ page }) => page))
     for (const entry of doc.page_warnings ?? []) {
-      if (entry.warnings.length) pages.set(entry.page_number, entry.warnings)
+      if (entry.warnings.length && (!included || included.has(entry.page_number))) {
+        pages.set(entry.page_number, entry.warnings)
+      }
     }
     for (const page of result.scan_ocr?.[side].pages ?? []) {
       const warnings = [...new Set([

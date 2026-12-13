@@ -34,6 +34,7 @@ export interface SourcePageEvidence {
   excerpts: SourceExcerpt[]
   fallback: boolean
   warnings: string[]
+  failedWarnings: string[]
 }
 
 type ComparedPage = OcrSideScope['pages'][number]
@@ -41,7 +42,8 @@ type ComparedPage = OcrSideScope['pages'][number]
 function sourcePageEvidence(page: ComparedPage): SourcePageEvidence {
   return {
     page: page.page, excerpts: [], fallback: false,
-    warnings: [...new Set([...page.warning_codes, ...page.failed_attempt_warning_codes])],
+    warnings: [...new Set(page.warning_codes)],
+    failedWarnings: [...new Set(page.failed_attempt_warning_codes)],
   }
 }
 
@@ -115,9 +117,9 @@ export function scanTableSourceEvidence(scope: OcrSideScope, node: CompactNode |
   for (const page of scope.pages) {
     if (page.review_status === 'EXCLUDED') continue
     const linked = page.tables?.filter((table) => table.node_id === node.node_id && table.table_index === tableIndex) ?? []
-    if (!linked.length || (pages.has(page.page) && linked.every((table) => table.assessment === 'STRUCTURED'))) continue
-    const evidence = sourcePageEvidence(page)
-    evidence.fallback = true
+    if (!linked.length) continue
+    const exact = linked.every((table) => table.assessment === 'STRUCTURED') ? pages.get(page.page) : undefined
+    const evidence = exact ?? { ...sourcePageEvidence(page), fallback: true }
     evidence.warnings = [...new Set([...evidence.warnings, ...linked.flatMap((table) => table.warning_codes)])]
     pages.set(page.page, evidence)
   }
@@ -239,6 +241,7 @@ export function scanRowEvidence(
         page: entry.page, excerpts: [...existing.excerpts, ...entry.excerpts],
         fallback: existing.fallback || entry.fallback,
         warnings: [...new Set([...existing.warnings, ...entry.warnings])],
+        failedWarnings: [...new Set([...existing.failedWarnings, ...entry.failedWarnings])],
       } : entry)
     }
   }

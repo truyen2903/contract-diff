@@ -264,6 +264,9 @@ export async function comparePdf(oldFile: File, newFile: File, signal?: AbortSig
 
 const OCR_SESSIONS = '/api/v1/ocr/sessions'
 const OCR_BUSY_DELAY_MS = 5000
+const OCR_PREVIEW_MAX_BYTES = 1024 * 1024
+const OCR_PREVIEW_MAX_PIXELS = 2_000_000
+const PNG_IHDR_PREFIX = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]
 const SESSION_ID = /^[A-Za-z0-9_-]{16,64}$/
 const SESSION_TOKEN = /^[A-Za-z0-9_-]{43}$/
 
@@ -283,9 +286,9 @@ export class OcrApiError extends ApiError {
       typeof envelope.error_code === 'string' ? envelope.error_code : 'REQUEST_FAILED',
       isErrorSide(envelope.side) ? envelope.side : undefined)
     const retryAfter = response.headers.get('Retry-After')?.trim()
-    const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : NaN
-    const delay = Number.isFinite(seconds) ? seconds : Date.parse(retryAfter ?? '') - Date.now()
-    this.retryAfterMs = Number.isFinite(delay) ? Math.max(0, delay) : OCR_BUSY_DELAY_MS
+    const isSeconds = retryAfter !== undefined && /^\d+$/.test(retryAfter)
+    const delay = isSeconds ? Number(retryAfter) * 1000 : Date.parse(retryAfter ?? '') - Date.now()
+    this.retryAfterMs = isSeconds || delay > 0 ? Math.min(delay, 60_000) : OCR_BUSY_DELAY_MS
     this.missingLanguages = Array.isArray(envelope.missing_languages)
       ? envelope.missing_languages.filter((pack) => pack === 'vie' || pack === 'eng') : []
     this.missingPages = Array.isArray(envelope.missing_pages) && envelope.missing_pages.length <= 20
@@ -355,6 +358,59 @@ async function fetchOcr(url: string, init: RequestInit, capability?: OcrCapabili
   return response
 }
 
+async function readOcrPreview(response: Response, signal: AbortSignal): Promise<Blob> {
+  const invalidImage = () => new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE')
+  if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'image/png'
+    || Number(response.headers.get('Content-Length')) > OCR_PREVIEW_MAX_BYTES) {
+    void response.body?.cancel().catch(() => undefined)
+    throw invalidImage()
+  }
+  if (!response.body) throw invalidImage()
+  const reader = response.body.getReader()
+  const bytes = new Uint8Array(OCR_PREVIEW_MAX_BYTES)
+  let length = 0
+  try {
+    for (;;) {
+      signal.throwIfAborted()
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > bytes.length - length) throw invalidImage()
+      bytes.set(value, length)
+      length += value.byteLength
+    }
+  } catch (error) {
+    void reader.cancel().catch(() => undefined)
+    throw error
+  } finally {
+    reader.releaseLock()
+  }
+  if (length < 33 || !PNG_IHDR_PREFIX.every((byte, index) => bytes[index] === byte)) throw invalidImage()
+  const header = new DataView(bytes.buffer)
+  const width = header.getUint32(16)
+  const height = header.getUint32(20)
+  if (!width || !height || width * height > OCR_PREVIEW_MAX_PIXELS) throw invalidImage()
+  return new Blob([bytes.subarray(0, length)], { type: 'image/png' })
+}
+
+async function previewDataUrl(png: Blob, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted()
+  const reader = new FileReader()
+  const abort = () => reader.abort()
+  signal.addEventListener('abort', abort, { once: true })
+  try {
+    return await new Promise<string>((resolve, reject) => {
+      reader.onloadend = () => {
+        if (signal.aborted) reject(signal.reason)
+        else if (typeof reader.result === 'string') resolve(reader.result)
+        else reject(new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE'))
+      }
+      reader.readAsDataURL(png)
+    })
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 async function requestOcr<T>(url: string, init: RequestInit, capability?: OcrCapability): Promise<T> {
   const response = await fetchOcr(url, init, capability)
   if (response.status === 204) return undefined as T
@@ -395,10 +451,39 @@ function isPageRange(value: unknown): value is OcrPageRange {
     && value.last_page >= value.first_page && value.last_page <= 100
 }
 
+function isOcrSpan(span: unknown, allowEmpty = false) {
+  return Array.isArray(span) && span.length === 2 && span.every(Number.isSafeInteger)
+    && span[0] >= 0 && (allowEmpty ? span[1] >= span[0] : span[1] > span[0])
+}
+
 function isOcrRun(value: unknown) {
-  if (!isPlainObject(value) || (value.kind !== 'OCR' && value.kind !== 'PDF_TEXT' && value.kind !== 'USER_EDITED')) return false
-  const span = value.span
-  return Array.isArray(span) && span.length === 2 && span.every(Number.isSafeInteger) && span[0] >= 0 && span[1] > span[0]
+  return isPlainObject(value) && (value.kind === 'OCR' || value.kind === 'PDF_TEXT' || value.kind === 'USER_EDITED')
+    && isOcrSpan(value.span)
+    && (value.recognition_span === undefined || isOcrSpan(value.recognition_span))
+}
+
+function isNullableNonNegativeInteger(value: unknown) {
+  return value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
+}
+
+function validComparedTable(table: unknown) {
+  return isPlainObject(table) && isNonEmptyString(table.table_id)
+    && (table.assessment === 'STRUCTURED' || table.assessment === 'UNASSESSED')
+    && isNullableNonNegativeInteger(table.row_count) && isNullableNonNegativeInteger(table.column_count)
+    && isStringArray(table.warning_codes)
+    && Array.isArray(table.transcript_spans) && table.transcript_spans.every((span) => isOcrSpan(span))
+    && (table.node_id === null || typeof table.node_id === 'string') && isNullableNonNegativeInteger(table.table_index)
+}
+
+function validComparedEdit(edit: unknown) {
+  return isPlainObject(edit) && typeof edit.before === 'string' && typeof edit.after === 'string'
+    && (edit.transcript_span === null || isOcrSpan(edit.transcript_span, true))
+    && (edit.recognition_span === null || isOcrSpan(edit.recognition_span, true))
+}
+
+function validComparedCriticalSpan(value: unknown) {
+  return isPlainObject(value) && isOcrSpan(value.span)
+    && ['money', 'date', 'number', 'percent', 'negation'].some((kind) => kind === value.kind)
 }
 
 function validComparedScope(scope: unknown, ref: OcrSessionRef) {
@@ -421,7 +506,10 @@ function validComparedScope(scope: unknown, ref: OcrSessionRef) {
         : (page.review_status === 'CHECKED_AGAINST_IMAGE' || page.review_status === 'CONFIRMED_BLANK' || page.review_status === 'EXCLUDED'))
       && typeof page.edited_line_count === 'number' && Number.isSafeInteger(page.edited_line_count) && page.edited_line_count >= 0
       && isStringArray(page.warning_codes) && isStringArray(page.failed_attempt_warning_codes)
-      && Array.isArray(page.provenance_runs) && page.provenance_runs.every(isOcrRun))
+      && Array.isArray(page.provenance_runs) && page.provenance_runs.every(isOcrRun)
+      && Array.isArray(page.tables) && page.tables.every(validComparedTable)
+      && Array.isArray(page.edits) && page.edits.every(validComparedEdit)
+      && Array.isArray(page.critical_spans) && page.critical_spans.every(validComparedCriticalSpan))
 }
 
 export const ocrApi = {
@@ -488,14 +576,10 @@ export const ocrApi = {
     return detail
   },
 
-  async image(capability: OcrCapability, page: number, signal: AbortSignal) {
+  async imageDataUrl(capability: OcrCapability, page: number, signal: AbortSignal) {
     const response = await fetchOcr(`${ocrSessionPath(capability)}/pages/${page}/image`, { method: 'GET', signal }, capability)
-    if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'image/png') {
-      throw new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE')
-    }
-    const image = await response.blob()
-    if (!image.size || image.size > 1024 * 1024) throw new ApiError('Ảnh gốc không hợp lệ.', 502, 'INVALID_RESPONSE')
-    return image
+    // The UI CSP permits data: for images. Encode only the validated PNG body.
+    return previewDataUrl(await readOcrPreview(response, signal), signal)
   },
 
   async review(capability: OcrCapability, page: number, write: OcrReviewWrite, signal: AbortSignal) {
@@ -540,9 +624,13 @@ export const ocrApi = {
     return { ...normalizeStructuredResult(result), scan_ocr: scope }
   },
 
-  cancel(capability: OcrCapability, operationId: string, signal: AbortSignal) {
-    return requestOcr<OcrCancelResult>(`${ocrSessionPath(capability)}/operations/${operationId}/cancel`,
+  async cancel(capability: OcrCapability, operationId: string, signal: AbortSignal) {
+    const result = await requestOcr<OcrCancelResult>(`${ocrSessionPath(capability)}/operations/${operationId}/cancel`,
       { method: 'POST', signal }, capability)
+    if (result?.status !== 'CANCEL_REQUESTED' && result?.status !== 'TERMINAL') {
+      throw new ApiError('Phản hồi hủy OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    return result
   },
 
   delete(capability: OcrCapability, keepalive = false) {

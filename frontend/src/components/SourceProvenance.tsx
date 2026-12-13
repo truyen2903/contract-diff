@@ -24,14 +24,14 @@ export function SourceProvenance({ side, pages, compact = false }: {
 
   const label = <span className={compact ? 'tree-subtitle' : undefined} data-provenance-side={side}>{sideLabel}{summary}</span>
   if (compact) return label
-  const hasDetails = pages.some(({ excerpts, warnings }) => excerpts.length || warnings.length)
+  const details = pages.filter(({ excerpts, warnings, failedWarnings }) => excerpts.length || warnings.length || failedWarnings.length)
   return (
     <div className="source-provenance">
       {label}
-      {hasDetails && (
+      {details.length > 0 && (
         <details>
           <summary aria-label={`Bằng chứng nguồn · ${sideLabel}`}>Bằng chứng nguồn</summary>
-          {pages.map(({ page, excerpts, warnings }) => (excerpts.length > 0 || warnings.length > 0) && (
+          {details.map(({ page, excerpts, warnings, failedWarnings }) => (
             <div key={page}>
               <strong>Trang {page}</strong>
               {excerpts.length > 0 && (
@@ -44,6 +44,11 @@ export function SourceProvenance({ side, pages, compact = false }: {
               {warnings.length > 0 && (
                 <ul aria-label="Cảnh báo theo trang">
                   {warnings.map((warning) => <li key={warning}>{reasonLabel(warning)}</li>)}
+                </ul>
+              )}
+              {failedWarnings.length > 0 && (
+                <ul aria-label="Cảnh báo từ lần thử không thành công">
+                  {failedWarnings.map((warning) => <li key={warning}>Lần thử không thành công · {reasonLabel(warning)}</li>)}
                 </ul>
               )}
             </div>

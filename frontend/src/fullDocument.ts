@@ -849,7 +849,7 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       new: newNode ? scanSourceEvidence(scan.new, newNode) : undefined,
     } : undefined
     const hasScanReview = provenance && [...(provenance.old ?? []), ...(provenance.new ?? [])].some(
-      ({ fallback, excerpts, warnings }) => fallback || warnings.length || excerpts.some(({ kind }) => kind !== 'PDF_TEXT'),
+      ({ fallback, excerpts, warnings, failedWarnings }) => fallback || warnings.length || failedWarnings.length || excerpts.some(({ kind }) => kind !== 'PDF_TEXT'),
     )
     const collapsible =
       !missingAlignment

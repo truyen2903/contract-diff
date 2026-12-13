@@ -1,3 +1,4 @@
+import { reasonLabel } from '../semanticStage'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from '../ocr'
 import { buildOcrExport, downloadOcrExport, OCR_REVIEW_LABELS } from '../ocrExport'
@@ -179,9 +180,8 @@ function OcrReviewPage({ slot, page, document, controller, busy, pageState, curr
     </Alert>}
     {detail.recognition?.blank_suggested && !excluded && <p>OCR gợi ý trang trống. Hãy kiểm tra ảnh trước khi xác nhận.</p>}
     {(warningCodes.length > 0 || failedWarnings.length > 0) && <div className="ocr-review-warnings">
-      {warningCodes.length > 0 && <p>Cảnh báo trang: {warningCodes.join(', ')}</p>}
-      {failedWarnings.length > 0 && <p>Cảnh báo từ lần thử lỗi: {failedWarnings.map((code, index) =>
-        <span key={code}>{index > 0 && ', '}<span>{code}</span></span>)}</p>}
+      {warningCodes.length > 0 && <p>Cảnh báo trang: {warningCodes.map(reasonLabel).join(', ')}</p>}
+      {failedWarnings.length > 0 && <p>Cảnh báo từ lần thử lỗi: {failedWarnings.map(reasonLabel).join(', ')}</p>}
       {Boolean(detail.recognition?.warnings.length) && <details><summary>Chi tiết cảnh báo nhận dạng</summary>
         <ul>{detail.recognition?.warnings.map((warning, index) => <li key={index}>{warning.detail}</li>)}</ul>
       </details>}
@@ -205,7 +205,7 @@ function OcrReviewPage({ slot, page, document, controller, busy, pageState, curr
       </div>
     </div>}
     <div className="ocr-review-split">
-      <OcrPageCanvas key={`${Boolean(document.capability && current)}:${Boolean(detail.preview)}`}
+      <OcrPageCanvas key={`${Boolean(document.capability && current)}:${detail.preview ? detail.state.preview_attempts : 'no-preview'}`}
         page={page} preview={detail.preview} capability={current ? document.capability : null}
         lines={projected} active={active} onImageReady={setImageReady} onError={onImageError}
         onSelect={(index) => {

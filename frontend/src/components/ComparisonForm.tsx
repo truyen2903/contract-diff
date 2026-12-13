@@ -48,7 +48,7 @@ const OCR_OPTIONS: readonly SegmentedOption<Mode>[] = [
   ...MODE_OPTIONS,
   {
     value: 'ocr', id: 'ocr-tab', controlsId: 'ocr-panel',
-    label: <><ScanLine size={16} aria-hidden="true" /> Quét / OCR</>,
+    label: <><ScanLine size={16} aria-hidden="true" /> PDF Scan / OCR</>,
   },
 ]
 
