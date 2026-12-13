@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import secrets
 import stat
-from threading import RLock
+from threading import Condition, RLock
 
 from app.core.scan_ocr_config import (
     SCAN_INSTANCE_MAX_BYTES,
@@ -85,6 +85,7 @@ class ScanStorage:
         self._root_info = os.fstat(root_fd)
         self._mount_id = mount_id
         self._lock = RLock()
+        self._drained = Condition(self._lock)
         self._sessions: set[StorageSession] = set()
         self._bytes = self._inodes = 0
         self._pending_bytes = self._pending_inodes = 0
@@ -188,26 +189,41 @@ class ScanStorage:
                 raise
             return session
 
-    def close(self) -> bool:
-        with self._lock:
+    def close(self, *, timeout_s: float = 0.0) -> bool:
+        with self._drained:
             self._closing = True
             if self._root_fd < 0:
-                return not self._sessions and not self._fault
+                return not self._fault
             for session in tuple(self._sessions):
                 try:
                     session.close()
                 except ScanOCRContainmentUnavailableError:
                     self._fault = True
-            if self._sessions:
-                # Close only directory pins for quarantined sessions. Preserve names and ledger charges.
-                for session in self._sessions:
-                    if session._quarantined:
-                        session._close_quarantined_pins()
-                if any(not session._quarantined for session in self._sessions):
-                    return False
-            fd, self._root_fd = self._root_fd, -1
+            self._finish_close()
+            if timeout_s > 0:
+                self._drained.wait_for(lambda: self._root_fd < 0, timeout_s)
+            return self._root_fd < 0 and not self._fault
+
+    def _finish_close(self) -> None:
+        # A late lease or reservation release can finish shutdown after a timed-out caller.
+        if not self._closing or self._root_fd < 0 or any(
+            not session._quarantined or any(artifact._readers for artifact in session._artifacts)
+            for session in self._sessions
+        ):
+            return
+        for session in self._sessions:
+            # Preserve quarantined names and charges after their readers have exited.
+            try:
+                session._close_quarantined_pins()
+            except OSError:
+                self._fault = True
+        fd, self._root_fd = self._root_fd, -1
+        try:
             os.close(fd)
-            return not self._fault
+        except OSError:
+            self._fault = True
+        finally:
+            self._drained.notify_all()
 
 
 class Reservation:
@@ -226,16 +242,21 @@ class Reservation:
 
     def materialize(self, measured_bytes: int) -> None:
         storage = self._session._storage
-        if measured_bytes > self.bytes:
-            self._session.quarantine()
-            raise ScanOCRContainmentUnavailableError()
-        storage._pending_bytes -= self.bytes
-        storage._pending_inodes -= self.inodes
-        difference = self.bytes - measured_bytes
-        storage._bytes -= difference
-        self._session._bytes -= difference
-        self.bytes = measured_bytes
-        self._pending = False
+        with storage._lock:
+            if type(measured_bytes) is not int or measured_bytes < 0:
+                raise ValueError("Invalid measured reservation size")
+            if not self._pending or self._released or self._session._quarantined:
+                raise ScanOCRContainmentUnavailableError()
+            if measured_bytes > self.bytes:
+                self._session.quarantine()
+                raise ScanOCRContainmentUnavailableError()
+            storage._pending_bytes -= self.bytes
+            storage._pending_inodes -= self.inodes
+            difference = self.bytes - measured_bytes
+            storage._bytes -= difference
+            self._session._bytes -= difference
+            self.bytes = measured_bytes
+            self._pending = False
 
     def close(self) -> None:
         session = self._session
@@ -336,6 +357,7 @@ class StorageSession:
     def quarantine(self) -> None:
         with self._storage._lock:
             self._quarantined = self._storage._fault = True
+            self._storage._finish_close()
 
     def close(self) -> None:
         with self._storage._lock:
@@ -363,6 +385,7 @@ class StorageSession:
             raise ScanOCRContainmentUnavailableError() from exc
         self._directory_charge.close()
         self._storage._sessions.remove(self)
+        self._storage._finish_close()
 
     def _close_quarantined_pins(self) -> None:
         for artifact in self._artifacts:
@@ -465,10 +488,12 @@ class Artifact:
         try:
             yield pin
         finally:
-            with self._session._storage._lock:
+            storage = self._session._storage
+            with storage._lock:
                 self._readers -= 1
                 if self._retired:
                     self.close()
+                storage._finish_close()
 
     def promote(self) -> PinnedArtifact:
         with self._session._storage._lock:

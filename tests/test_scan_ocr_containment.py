@@ -6238,3 +6238,101 @@ def test_r4_f5_startup_error_falls_back_then_retires(tmpfs_root, monkeypatch, si
         _assert_all_shared_slots_free()
     finally:
         manager.shutdown(timeout_s=0.25)
+
+
+@pytest.mark.parametrize("delay_lease_exit", [False, True], ids=["settlement", "lease-drain"])
+def test_p2b_lifespan_shutdown_during_real_count(tmpfs_root, monkeypatch, make_pdf, delay_lease_exit):
+    import asyncio
+    from app import main
+    from app.core import scan_ocr_worker as sow
+    from app.core.scan_ocr_jobs import count_staged_scan
+    from app.services.scan_ocr_storage import ScanStorage, StorageUsage
+
+    worker_spawned = threading.Event()
+    watch_worker = threading.Event()
+    resume_worker = threading.Event()
+    release_lease = threading.Event()
+    worker_shutdowns = []
+
+    def pause_spawned_worker(site):
+        if watch_worker.is_set() and site == "job_before_ready_decision":
+            worker_spawned.set()
+            assert resume_worker.wait(10)
+
+    env = _make_env(tmpfs_root)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("OCR_FIRST_CLASS_ORIGIN", "http://localhost:5173")
+    manager = ScanContainmentManager(environ=env, ops=OsOps(fault_hook=pause_spawned_worker))
+    monkeypatch.setattr(sow, "get_default_manager", lambda: manager)
+    # The P2a fixture qualifies a tmpfs subdirectory. Dedicated-mount checks have separate tests.
+    storage = ScanStorage(tmpfs_root, os.open(tmpfs_root, os.O_RDONLY | os.O_DIRECTORY))
+    monkeypatch.setattr(main, "_prepare_scan_storage", lambda root: storage)
+    real_shutdown = main._lifespan_sync_shutdown
+    source_pdf = make_pdf(["Example"])
+
+    def count():
+        with storage.session() as session, session.stage(len(source_pdf)) as artifact:
+            artifact.write(source_pdf)
+            with artifact.lease() as source:
+                try:
+                    return count_staged_scan(source, session, manager=manager, cancel_token=ScanCancelToken())
+                finally:
+                    assert release_lease.wait(10)
+
+    def shutdown(grant):
+        assert grant.revoked
+        resume_worker.set()
+        clean = real_shutdown(grant)
+        worker_shutdowns.append(clean)
+        if not delay_lease_exit:
+            release_lease.set()
+            # Finish the request first to isolate the custody decision from the drain race.
+            job.exception(timeout=10)
+        return clean
+
+    monkeypatch.setattr(main, "_lifespan_sync_shutdown", shutdown)
+
+    async def run():
+        nonlocal job
+        async with main._lifespan(main.app):
+            assert main.app.state.scan_intake is not None
+            watch_worker.set()
+            job = submit_off_main(count)
+            assert worker_spawned.wait(10)
+            if delay_lease_exit and hasattr(storage, "_drained"):
+                wait = storage._drained.wait
+
+                def release_on_wait(timeout):
+                    assert worker_shutdowns == [True]
+                    assert storage._root_fd >= 0
+                    release_lease.set()
+                    return wait(timeout)
+
+                monkeypatch.setattr(storage._drained, "wait", release_on_wait)
+
+    job = None
+    try:
+        asyncio.run(run())
+        assert worker_shutdowns == [True]
+        with pytest.raises(ScanOCRCancelledError):
+            job.result(timeout=10)
+        assert not off_main(lambda: manager.is_latched)
+        assert off_main(lambda: (manager.quarantined_bytes, manager.quarantined_inodes)) == (0, 0)
+        assert storage.snapshot() == StorageUsage(0, 0, 0)
+        assert storage._root_fd == -1
+        assert sorted(path.name for path in tmpfs_root.iterdir()) == [".scan_ocr_root.lock"]
+
+        restarted = ScanContainmentManager(environ=env)
+        try:
+            off_main(restarted.startup)
+            assert off_main(lambda: restarted.is_open)
+        finally:
+            assert off_main(restarted.shutdown)
+    finally:
+        resume_worker.set()
+        release_lease.set()
+        if job is not None:
+            job.exception(timeout=10)
+        off_main(manager.shutdown)
+        storage.close()

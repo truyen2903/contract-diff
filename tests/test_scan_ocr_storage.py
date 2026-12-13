@@ -16,6 +16,7 @@ MIB = 1024 * 1024
 ORIGIN = "http://localhost:5173"
 UPLOAD = "/api/v1/ocr/sessions"
 COMPARE = "/api/v1/comparisons/structured/ocr"
+_CLEAN_CUSTODY = {"is_latched": False, "quarantined_bytes": 0, "quarantined_inodes": 0}
 
 
 def upload(pdf=b"%PDF-1.7\n", *, filename=b"example.pdf", kind=b"SCAN", extra=b""):
@@ -66,7 +67,9 @@ def live(ledger, monkeypatch):
 
     monkeypatch.setenv("OCR_FIRST_CLASS_ENABLED", "1")
     monkeypatch.setattr(
-        app.state, "scan_intake", ScanIntake(ledger, ORIGIN, SimpleNamespace(is_open=True)),
+        app.state, "scan_intake", ScanIntake(
+            ledger, ORIGIN, SimpleNamespace(is_open=True, host_diagnostics=_CLEAN_CUSTODY),
+        ),
         raising=False,
     )
     return ledger
@@ -569,14 +572,20 @@ def test_sealed_artifact_identity_cannot_change_before_promotion(ledger):
         assert not ledger.available
 
 
-def test_unverifiable_worker_settlement_retains_scratch_charge(ledger, monkeypatch):
+@pytest.mark.parametrize("fault", [
+    None, {"is_latched": True}, {"quarantined_bytes": 4096},
+    {"quarantined_inodes": 1}, {"quarantined_bytes": None, "quarantined_inodes": None},
+], ids=["read-failed", "latched", "bytes", "inodes", "stale"])
+def test_unverifiable_worker_settlement_retains_scratch_charge(ledger, monkeypatch, fault):
     from app.core import scan_ocr_jobs
     from app.core.scan_ocr_config import ScanOCRContainmentUnavailableError
 
     class Manager:
         @property
-        def is_open(self):
-            raise ScanOCRContainmentUnavailableError()
+        def host_diagnostics(self):
+            if fault is None:
+                raise ScanOCRContainmentUnavailableError()
+            return _CLEAN_CUSTODY | fault
 
     def run(*args, **kwargs):
         raise ScanOCRContainmentUnavailableError()
@@ -654,3 +663,178 @@ def test_upload_limit_denies_third_live_stream_before_receive(live):
 
     asyncio.run(run())
     assert live.snapshot().reserved_bytes == 0
+
+
+_JSON_WRITES = [
+    ("POST", COMPARE),
+    ("PUT", UPLOAD + "/id/selection"),
+    ("POST", UPLOAD + "/id/pages/1/preview"),
+    ("POST", UPLOAD + "/id/pages/1/recognize"),
+    ("PUT", UPLOAD + "/id/pages/1/review"),
+]
+_EXTENDED_NAME = b"UTF-8'vi'H%E1%BB%A3p%20%C4%91%E1%BB%93ng.pdf"
+
+
+@pytest.mark.parametrize(("method", "path"), _JSON_WRITES)
+def test_json_write_accepts_utf8_charset(live, method, path):
+    expect(request(method, path, headers={
+        "Origin": ORIGIN, "Content-Type": 'Application/JSON ; Charset="UTF-8"',
+    }, content=b"{}"), 503, "OCR_CONTAINMENT_UNAVAILABLE")
+
+
+@pytest.mark.parametrize("media", [
+    "application/json; charset=iso-8859-1",
+    "application/json; charset=utf-8; CHARSET=utf-8",
+    "application/json; charset=utf-8, text/plain",
+    "application/json; unknown=utf-8",
+])
+def test_json_write_rejects_invalid_parameters(live, media):
+    expect(request("POST", COMPARE, headers={
+        "Origin": ORIGIN, "Content-Type": media,
+    }, content=b"{}"), 422, "OCR_INVALID_REQUEST")
+
+
+def extended_upload(extended, *, kind_media=b"text/plain; charset=UTF-8", fallback=True):
+    name = b'name="file"'
+    disposition = name + (b'; filename="example.pdf"' if fallback else b"") + b"; filename*=" + extended
+    return (
+        upload().replace(name + b'; filename="example.pdf"', disposition)
+        .replace(b'name="kind"\r\n', b'name="kind"\r\nContent-Type: ' + kind_media + b"\r\n")
+    )
+
+
+@pytest.mark.parametrize(("extended", "fallback", "expected"), [
+    (_EXTENDED_NAME, True, "Hợp đồng.pdf"),
+    (_EXTENDED_NAME, False, "Hợp đồng.pdf"),
+    (b"ISO-8859-1''caf%E9.pdf", True, "café.pdf"),
+])
+def test_multipart_accepts_extended_filename_and_kind_charset(ledger, extended, fallback, expected):
+    from app.api.routes.scan_ocr import ScanMultipart
+
+    with ledger.session() as session, session.stage(4096) as artifact:
+        parser = ScanMultipart(b"test", artifact)
+        parser.feed(extended_upload(extended, kind_media=b"text/plain", fallback=fallback))
+        assert parser.finish() == ("SCAN", expected)
+
+
+def test_multipart_accepts_kind_charset(ledger):
+    from app.api.routes.scan_ocr import ScanMultipart
+
+    with ledger.session() as session, session.stage(4096) as artifact:
+        parser = ScanMultipart(b"test", artifact)
+        parser.feed(upload().replace(b'name="kind"\r\n', b'name="kind"\r\nContent-Type: text/plain; charset=utf-8\r\n'))
+        assert parser.finish() == ("SCAN", "example.pdf")
+
+
+@pytest.mark.parametrize(("extended", "kind_media"), [
+    (b"UTF-8''bad%ZZ.pdf", b"text/plain"),
+    (b"UTF-8''bad%FF.pdf", b"text/plain"),
+    (b"UTF-8''bad%0D%0A.pdf", b"text/plain"),
+    (b"UTF-8''bad.pdf; FILENAME*=UTF-8''other.pdf", b"text/plain"),
+    (b'"UTF-8\'\'quoted.pdf"', b"text/plain"),
+    (b"UTF-8''not-a-pdf.exe", b"text/plain"),
+    (_EXTENDED_NAME, b"text/plain; charset=utf-8; CHARSET=utf-8"),
+    (_EXTENDED_NAME, b"text/plain; charset=iso-8859-1"),
+])
+def test_multipart_rejects_invalid_extended_headers(live, extended, kind_media):
+    expect(request("POST", UPLOAD, headers={
+        "Origin": ORIGIN, "Content-Type": "multipart/form-data; boundary=test",
+    }, content=extended_upload(extended, kind_media=kind_media)), 422, "OCR_INVALID_REQUEST")
+    assert live.snapshot().sessions == 0
+
+
+def test_starlette_client_scan_standard_parameters(live, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.core import scan_ocr_jobs
+
+    observed = []
+
+    def count(source, *args, **kwargs):
+        observed.append(source.path.read_bytes())
+        return 1
+
+    monkeypatch.setattr(scan_ocr_jobs, "count_staged_scan", count)
+    client = TestClient(app, base_url=ORIGIN)
+    for method, path in _JSON_WRITES:
+        expect(client.request(method, path, headers={
+            "Origin": ORIGIN, "Content-Type": "application/json; charset=utf-8",
+        }, content=b"{}"), 503, "OCR_CONTAINMENT_UNAVAILABLE")
+    expect(client.post(UPLOAD, headers={
+        "Origin": ORIGIN, "Content-Type": "multipart/form-data; boundary=test",
+    }, content=extended_upload(_EXTENDED_NAME)), 503, "OCR_CONTAINMENT_UNAVAILABLE")
+    assert observed == [b"%PDF-1.7\n"]
+    assert live.snapshot().sessions == 0
+
+
+def test_guard_maps_artifact_size_error(live):
+    from app.api.routes.scan_ocr import ScanRequestGuard
+    from app.core.scan_ocr_config import ScanOCRArtifactTooLargeError
+
+    async def downstream(scope, receive, send):
+        raise ScanOCRArtifactTooLargeError("PRIVATE-large artifact")
+
+    async def scoped(scope, receive, send):
+        scope["app"] = app
+        await ScanRequestGuard(downstream)(scope, receive, send)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=scoped), base_url=ORIGIN) as client:
+            return await client.post(COMPARE, headers={"Origin": ORIGIN}, json={})
+
+    expect(asyncio.run(run()), 422, "OCR_ARTIFACT_TOO_LARGE")
+
+
+@pytest.mark.parametrize("operation", ["duplicate", "released", "negative"])
+def test_materialize_rejects_invalid_transitions(ledger, operation):
+    from app.core.scan_ocr_config import ScanOCRContainmentUnavailableError
+
+    with ledger.session() as session:
+        charge = session.reserve_scratch(4096, 1)
+        if operation == "duplicate":
+            charge.materialize(4096)
+        elif operation == "released":
+            charge.close()
+        before = ledger.snapshot(), ledger._pending_bytes, ledger._pending_inodes
+        with pytest.raises((ValueError, ScanOCRContainmentUnavailableError)):
+            charge.materialize(-1 if operation == "negative" else 4096)
+        assert (ledger.snapshot(), ledger._pending_bytes, ledger._pending_inodes) == before
+        charge.close()
+
+
+def test_noncanonical_loopback_authority(live):
+    from app.core.scan_ocr_config import configured_scan_origin, is_scan_loopback_authority
+
+    expect(request("GET", UPLOAD + "/id", headers={"Host": "localhost:08000"}),
+           403, "OCR_ORIGIN_NOT_ALLOWED")
+    assert not is_scan_loopback_authority("[::1]:08000")
+    for origin in ("http://LOCALHOST:8000", "http://localhost:08000"):
+        assert configured_scan_origin({"OCR_FIRST_CLASS_ORIGIN": origin}) is None
+    assert configured_scan_origin({"OCR_FIRST_CLASS_ORIGIN": ORIGIN}) == ORIGIN
+
+
+@pytest.mark.parametrize("path", [UPLOAD, COMPARE])
+def test_multiple_trailing_slashes_are_scoped_404(live, path, monkeypatch):
+    from app.core import scan_ocr_jobs
+
+    monkeypatch.setattr(scan_ocr_jobs, "count_staged_scan", lambda *args, **kwargs: 1)
+    media, body = ("multipart/form-data; boundary=test", upload()) if path == UPLOAD else ("application/json", b"{}")
+    expect(request("POST", path + "///", headers={"Origin": ORIGIN, "Content-Type": media}, content=body),
+           404, "OCR_SESSION_NOT_FOUND")
+
+
+@pytest.mark.parametrize("quarantined", [False, True])
+def test_shutdown_closes_pins_after_late_reader(ledger, quarantined):
+    session = ledger.session()
+    artifact = session.stage(4)
+    artifact.write(b"data")
+    with artifact.lease() as source:
+        if quarantined:
+            session.quarantine()
+        assert not ledger.close(timeout_s=0.01)
+        assert ledger._root_fd >= 0
+        assert artifact._fd >= 0
+        assert source.path.read_bytes() == b"data"
+    assert ledger._root_fd == artifact._fd == session._fd == -1
+    assert source.path.exists() is quarantined
+    assert ledger.snapshot().sessions == int(quarantined)
+    assert ledger.close() is not quarantined

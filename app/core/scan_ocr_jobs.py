@@ -369,9 +369,14 @@ def run_reserved_scan_job(
         try:
             return run_scan_job(descriptor, manager=manager, cancel_token=cancel_token, lease_ref=lease_ref)
         finally:
-            # A containment fault can leave a worker and its scratch in custody.
+            # Use a single P2a snapshot of terminal fault and custody accounting.
             try:
-                settled = manager.is_open
+                custody = manager.host_diagnostics
+                settled = (
+                    not custody["is_latched"]
+                    and custody["quarantined_bytes"] == 0
+                    and custody["quarantined_inodes"] == 0
+                )
             except BaseException:
                 primary.quarantine()
                 raise

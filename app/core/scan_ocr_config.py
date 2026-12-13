@@ -1569,7 +1569,7 @@ def is_scan_loopback_authority(value: str) -> bool:
     import re
 
     match = re.fullmatch(
-        r"(localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?", value, flags=re.ASCII | re.IGNORECASE,
+        r"(localhost|127\.0\.0\.1|\[::1\])(?::([1-9][0-9]{0,4}))?", value, flags=re.ASCII | re.IGNORECASE,
     )
     return match is not None and (match[2] is None or 1 <= int(match[2]) <= 65535)
 
@@ -1577,6 +1577,6 @@ def is_scan_loopback_authority(value: str) -> bool:
 def configured_scan_origin(environ: Mapping[str, str] | None = None) -> str | None:
     value = (os.environ if environ is None else environ).get(OCR_ORIGIN_ENV, "")
     scheme, _, authority = value.partition("://")
-    if scheme in ("http", "https") and is_scan_loopback_authority(authority):
+    if scheme in ("http", "https") and authority == authority.lower() and is_scan_loopback_authority(authority):
         return value
     return None

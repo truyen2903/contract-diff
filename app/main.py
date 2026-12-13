@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from functools import partial
 import logging
 import os
 
@@ -36,6 +37,7 @@ from app.core.worker import (
 )
 
 _logger = logging.getLogger(__name__)
+_SCAN_STORAGE_DRAIN_SECONDS = 5.0
 
 
 def _lifespan_sync_start(grant: StartupGrant) -> None:
@@ -125,15 +127,19 @@ async def _lifespan(_app: FastAPI):
                         storage_clean = await anyio.to_thread.run_sync(storage.close, limiter=limiter)
                     except Exception:
                         storage_clean = False
-                shutdown_ok = await anyio.to_thread.run_sync(
-                    _lifespan_sync_shutdown, grant, limiter=limiter, abandon_on_cancel=False,
-                )
-                if storage is not None and not storage_clean:
-                    # The owner may have settled the last worker lease during shutdown.
-                    try:
-                        storage_clean = await anyio.to_thread.run_sync(storage.close, limiter=limiter)
-                    except Exception:
-                        storage_clean = False
+                try:
+                    shutdown_ok = await anyio.to_thread.run_sync(
+                        _lifespan_sync_shutdown, grant, limiter=limiter, abandon_on_cancel=False,
+                    )
+                finally:
+                    if storage is not None and not storage_clean:
+                        # Request threads can still be unwinding their leases after worker shutdown.
+                        try:
+                            storage_clean = await anyio.to_thread.run_sync(
+                                partial(storage.close, timeout_s=_SCAN_STORAGE_DRAIN_SECONDS), limiter=limiter,
+                            )
+                        except Exception:
+                            storage_clean = False
                 if not storage_clean:
                     shutdown_ok = False
         except BaseException as exc:

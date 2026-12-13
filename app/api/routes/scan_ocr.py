@@ -8,6 +8,7 @@ import functools
 import logging
 import re
 from typing import TYPE_CHECKING, Any, TypeVar
+from urllib.parse import unquote_to_bytes
 
 import anyio
 from fastapi import APIRouter, Request
@@ -106,6 +107,7 @@ def _route_path(scope: Scope) -> str:
 
 
 def _scan_path(path: str) -> bool:
+    # Keep malformed trailing slash variants inside the scoped error boundary.
     return path == _NAMESPACE or path.startswith(_NAMESPACE + "/") or path.rstrip("/") == _COMPARE
 
 
@@ -261,13 +263,16 @@ class ScanRequestGuard:
             if intake is None:
                 raise ScanRequestError(503, "OCR_CONTAINMENT_UNAVAILABLE")
             _check_access(scope, intake.origin)
-            canonical = path.rstrip("/")
+            canonical = path.removesuffix("/")
             method = scope["method"]
             uploading = method == "POST" and canonical == _UPLOAD
             cancelling = method == "POST" and canonical.endswith("/cancel")
             bodyless = method not in ("POST", "PUT") or cancelling
             limit = 0 if bodyless else SCAN_UPLOAD_MAX_BYTES if uploading else SCAN_JSON_MAX_BYTES
-            bounded = BoundedScanReceive(receive, limit, _declared_size(scope, limit))
+            declared = _declared_size(scope, limit)
+            if path.endswith("//"):
+                raise ScanRequestError(404, "OCR_SESSION_NOT_FOUND")
+            bounded = BoundedScanReceive(receive, limit, declared)
             streaming = uploading or (method == "GET" and _IMAGE.fullmatch(canonical))
             limiter = self._streams if streaming else self._controls
             try:
@@ -281,16 +286,14 @@ class ScanRequestGuard:
                 scoped[_SCOPE_KEY] = intake
                 scoped[_BODY_DEADLINE] = bounded.deadline
                 if canonical != path:
-                    scoped["path"] = scope["path"].rstrip("/")
+                    scoped["path"] = scope["path"].removesuffix("/")
                 if bodyless:
                     await self._bodyless(scoped, bounded, receive, send_scan)
                 else:
                     if uploading:
                         intake.admit_upload()
                     else:
-                        media = _one_header(scope, b"content-type")
-                        if media is None or media.strip().lower() != b"application/json":
-                            raise ScanRequestError(422, "OCR_INVALID_REQUEST")
+                        _require_utf8_media(_one_header(scope, b"content-type") or b"", b"application/json")
                     await self.app(scoped, bounded, send_scan)
             finally:
                 limiter.release()
@@ -301,7 +304,7 @@ class ScanRequestGuard:
             if started:
                 raise RuntimeError("First-class OCR response interrupted") from None
             await scan_http_error(exc)(scope, receive, send)
-        except ScanOCRError as exc:
+        except (ScanOCRError, ScanOCRArtifactTooLargeError) as exc:
             if started:
                 raise RuntimeError("First-class OCR response interrupted") from None
             code = type(exc).error_code
@@ -336,6 +339,10 @@ class ScanRequestGuard:
 
 _TOKEN = rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
 _PARAMETER = re.compile(rb'[ \t]*;[ \t]*(' + _TOKEN + rb')=(?:(' + _TOKEN + rb')|"([^"\r\n]*)")')
+_EXTENDED_FILENAME = re.compile(
+    rb"(UTF-8|ISO-8859-1)'(?:[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*)?'"
+    rb"((?:[A-Za-z0-9!#$&+.^_`|~-]|%[0-9A-Fa-f]{2})+)", re.IGNORECASE,
+)
 _BOUNDARY = re.compile(rb"[0-9A-Za-z'()+_,./:=?-]{1,70}")
 _BIDI = frozenset("\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 _MAX_HEADER_BYTES = 4096
@@ -349,7 +356,7 @@ def _invalid_multipart() -> ScanRequestError:
 def _parameters(value: bytes, expected: bytes) -> dict[bytes, bytes]:
     if len(value) > _MAX_HEADER_BYTES or any(c < 32 and c != 9 or c == 127 for c in value):
         raise _invalid_multipart()
-    head, sep, tail = value.partition(b";")
+    head, sep, tail = value.strip(b" \t").partition(b";")
     if head.strip().lower() != expected:
         raise _invalid_multipart()
     params = {}
@@ -359,13 +366,35 @@ def _parameters(value: bytes, expected: bytes) -> dict[bytes, bytes]:
         match = _PARAMETER.match(rest, pos)
         if match is None or match[1].lower() in params:
             raise _invalid_multipart()
-        params[match[1].lower()] = match[2] if match[2] is not None else match[3]
+        name = match[1].lower()
+        if name.endswith(b"*") and match[2] is None:
+            raise _invalid_multipart()
+        params[name] = match[2] if match[2] is not None else match[3]
         pos = match.end()
     return params
 
 
-def _filename(raw: bytes) -> str:
-    value = raw.decode("utf-8", errors="replace").replace("\\", "/").rsplit("/", 1)[-1]
+def _require_utf8_media(value: bytes, expected: bytes) -> None:
+    params = _parameters(value, expected)
+    if params and (params.keys() != {b"charset"} or params[b"charset"].lower() != b"utf-8"):
+        raise _invalid_multipart()
+
+
+def _extended_filename(raw: bytes) -> str:
+    match = _EXTENDED_FILENAME.fullmatch(raw)
+    if match is None:
+        raise _invalid_multipart()
+    try:
+        value = unquote_to_bytes(match[2]).decode(match[1].decode("ascii"))
+    except UnicodeDecodeError:
+        raise _invalid_multipart() from None
+    if any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value):
+        raise _invalid_multipart()
+    return _filename(value)
+
+
+def _filename(value: str) -> str:
+    value = value.replace("\\", "/").rsplit("/", 1)[-1]
     clean = "".join(c for c in value if ord(c) >= 32 and not 127 <= ord(c) <= 159 and c not in _BIDI).strip()
     if not clean.lower().endswith(".pdf"):
         raise _invalid_multipart()
@@ -436,15 +465,22 @@ class ScanMultipart:
             raise _invalid_multipart()
         self._part = name
         self._seen.add(name)
-        media = self._headers.get(b"content-type", b"").lower()
+        media = self._headers.get(b"content-type")
         if name == b"file":
-            if disposition.keys() != {b"name", b"filename"} or media not in (
-                b"", b"application/pdf", b"application/octet-stream",
-            ):
+            if media is not None and media.lower() not in (b"application/pdf", b"application/octet-stream"):
                 raise _invalid_multipart()
-            self.filename = _filename(disposition[b"filename"])
-        elif disposition.keys() != {b"name"} or media not in (b"", b"text/plain"):
-            raise _invalid_multipart()
+            names = disposition.keys() - {b"name"}
+            if not names or names - {b"filename", b"filename*"}:
+                raise _invalid_multipart()
+            if b"filename" in names:
+                self.filename = _filename(disposition[b"filename"].decode("utf-8", errors="replace"))
+            if b"filename*" in names:
+                self.filename = _extended_filename(disposition[b"filename*"])
+        else:
+            if disposition.keys() != {b"name"}:
+                raise _invalid_multipart()
+            if media is not None:
+                _require_utf8_media(media, b"text/plain")
 
     def _data(self, data: bytes, start: int, end: int) -> None:
         if self._part == b"file":
@@ -607,7 +643,7 @@ async def _create_session(request: Request) -> JSONResponse:
     except PDFPageLimitError:
         return scan_error(422, "PDF_TOO_MANY_PAGES")
     except ScanOCRArtifactTooLargeError:
-        return scan_error(422, "OCR_ARTIFACT_TOO_LARGE")
+        raise  # The scoped guard maps this before generic PDF resource failures.
     except PDFResourceLimitError:
         return scan_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED")
 
