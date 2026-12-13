@@ -1,5 +1,8 @@
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from './ocr'
-import type { StructuredResult } from './types'
+import type {
+  OcrCancelResult, OcrDocumentKind, OcrPageStage, OcrPreview, OcrRecognition, OcrSelection,
+  OcrSession, OcrSessionCreated, StructuredResult,
+} from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 const SUPPORTED_SCHEMA_VERSIONS = new Set(['b3-v1', 'b3-v2'])
@@ -256,4 +259,168 @@ export async function comparePdf(oldFile: File, newFile: File, signal?: AbortSig
   body.append('new_file', newFile, newFile.name)
   const response = await fetch(`${API_BASE}/api/v1/comparisons/structured/pdf`, { method: 'POST', body, signal })
   return parseResponse(response)
+}
+
+const OCR_SESSIONS = '/api/v1/ocr/sessions'
+const OCR_BUSY_DELAY_MS = 5000
+const SESSION_ID = /^[A-Za-z0-9_-]{16,64}$/
+const SESSION_TOKEN = /^[A-Za-z0-9_-]{43}$/
+
+export interface OcrCapability {
+  sessionId: string
+  token: string
+}
+
+export class OcrApiError extends ApiError {
+  readonly retryAfterMs: number
+  readonly missingLanguages: string[]
+
+  constructor(response: Response, data: unknown) {
+    const envelope = isPlainObject(data) ? data : {}
+    super('Không thể xử lý yêu cầu OCR.', response.status,
+      typeof envelope.error_code === 'string' ? envelope.error_code : 'REQUEST_FAILED')
+    const retryAfter = response.headers.get('Retry-After')?.trim()
+    const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : NaN
+    const delay = Number.isFinite(seconds) ? seconds : Date.parse(retryAfter ?? '') - Date.now()
+    this.retryAfterMs = Number.isFinite(delay) ? Math.max(0, delay) : OCR_BUSY_DELAY_MS
+    this.missingLanguages = Array.isArray(envelope.missing_languages)
+      ? envelope.missing_languages.filter((pack) => pack === 'vie' || pack === 'eng') : []
+  }
+}
+
+export function isOcrServerBusy(error: unknown): error is OcrApiError {
+  return error instanceof OcrApiError && error.status === 503 && error.code === 'SERVER_BUSY'
+}
+
+export function isOcrDisabled(error: unknown) {
+  return error instanceof ApiError && error.status === 404 && error.code === 'OCR_DISABLED'
+}
+
+const OCR_ERRORS: Record<string, string> = {
+  OCR_DISABLED: 'OCR thử nghiệm chưa được bật. Hãy dùng chế độ Văn bản hoặc PDF kỹ thuật số.',
+  OCR_CONTAINMENT_UNAVAILABLE: 'Môi trường xử lý OCR cục bộ chưa đáp ứng yêu cầu lưu tệp tạm. Hãy kiểm tra cấu hình máy chủ cục bộ.',
+  OCR_ENGINE_UNAVAILABLE: 'Công cụ OCR (Tesseract) chưa sẵn sàng. Hãy kiểm tra cài đặt cục bộ rồi thử lại.',
+  OCR_ORIGIN_NOT_ALLOWED: 'Máy chủ từ chối địa chỉ mở ứng dụng. Hãy kiểm tra cấu hình máy chủ cục bộ.',
+  OCR_SESSION_NOT_FOUND: 'Phiên OCR không còn trên máy chủ. Hãy chọn lại tệp để bắt đầu phiên mới.',
+  OCR_SESSION_EXPIRED: 'Phiên tệp tạm trên máy chủ đã hết hạn. Hãy chọn lại tệp để bắt đầu phiên mới.',
+  OCR_SELECTION_LOCKED: 'Phạm vi và cài đặt đã khóa khi nhận dạng bắt đầu. Hãy tạo phiên mới để đổi cài đặt.',
+  OCR_PAGE_BUSY: 'Trang đang được xử lý. Hãy cập nhật trạng thái trước khi tiếp tục.',
+  OCR_SESSION_BUSY: 'Phiên đang được xử lý. Hãy cập nhật trạng thái trước khi tiếp tục.',
+  OCR_ATTEMPT_LIMIT: 'Trang đã hết số lần thử trong phiên này.',
+  OCR_OPERATION_CANCELLED: 'Đã hủy thao tác nhận dạng.',
+  OCR_SESSION_QUOTA: 'Đã đạt giới hạn phiên OCR. Hãy đóng phiên khác hoặc chờ phiên hết hạn.',
+  OCR_STORAGE_QUOTA: 'Đã đạt giới hạn dữ liệu tạm. Hãy đóng phiên khác hoặc chờ phiên hết hạn.',
+  OCR_OPERATION_QUOTA: 'Đã đạt giới hạn thao tác OCR. Hãy chờ rồi thử lại.',
+  OCR_UNRECOGNIZED_INK: 'Không đọc được chữ trên trang. Có thể thử lại riêng trang này.',
+  SERVER_BUSY: 'Máy chủ đang bận. Vui lòng thử lại sau ít giây.',
+}
+
+export function formatOcrError(error: unknown, context?: { page?: number; language?: string }): string {
+  if (!(error instanceof ApiError)) {
+    return 'Không thể kết nối máy chủ cục bộ. Kiểm tra API đang chạy rồi nhấn “Thử lại”.'
+  }
+  if (error.code === 'OCR_LANGUAGE_UNAVAILABLE') {
+    const packs = error instanceof OcrApiError ? error.missingLanguages.join(', ') : ''
+    return `Thiếu gói ngôn ngữ ${packs || context?.language || 'đã chọn'} trên máy chủ.`
+  }
+  if (error.code === 'PROCESSING_TIMEOUT' && context?.page) {
+    return `Trang ${context.page} vượt quá thời gian xử lý. Có thể thử lại riêng trang này.`
+  }
+  return OCR_ERRORS[error.code] ?? KNOWN_ERROR_MESSAGES[error.code]
+    ?? 'Không thể xử lý yêu cầu OCR. Kiểm tra tệp và cài đặt rồi thử lại.'
+}
+
+async function requestOcr<T>(url: string, init: RequestInit, capability?: OcrCapability): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (capability) headers.set('Authorization', `Bearer ${capability.token}`)
+  // OCR capabilities must stay on the UI origin, including in a Vite proxy deployment.
+  const response = await fetch(url, {
+    ...init, headers, mode: 'same-origin', credentials: 'omit', cache: 'no-store', redirect: 'error',
+  })
+  if (response.status === 204) return undefined as T
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new OcrApiError(response, data)
+  if (!isPlainObject(data)) throw new ApiError('Phản hồi OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+  return data as T
+}
+
+function ocrSessionPath({ sessionId }: OcrCapability) {
+  if (!SESSION_ID.test(sessionId)) throw new ApiError('Phiên OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+  return `${OCR_SESSIONS}/${sessionId}`
+}
+
+function checkedOcrSession(session: OcrSession, id: string, kind?: OcrDocumentKind): OcrSession {
+  if (!session || session.session_id !== id || !SESSION_ID.test(id)
+    || !Number.isInteger(session.page_count) || session.page_count < 1 || session.page_count > 100
+    || !Array.isArray(session.pages) || (session.kind !== 'SCAN' && session.kind !== 'DIGITAL')
+    || (kind && session.kind !== kind)) {
+    throw new ApiError('Phản hồi phiên OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+  }
+  return session
+}
+
+function ocrJson(method: 'POST' | 'PUT', payload: unknown, signal?: AbortSignal): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal }
+}
+
+export const ocrApi = {
+  async probe(signal: AbortSignal): Promise<{ enabled: boolean; notice?: string }> {
+    if (import.meta.env.VITE_OCR_FIRST_CLASS_ENABLED !== '1' || signal.aborted) return { enabled: false }
+    // SPEC v2 has no discovery route. A well-formed nonexistent ID with a dummy
+    // Bearer checks that the enabled router reaches its uniform lookup error.
+    const capability = { sessionId: crypto.randomUUID(), token: '0'.repeat(43) }
+    try {
+      await this.session(capability, signal)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404 && error.code === 'OCR_SESSION_NOT_FOUND') {
+        return { enabled: true }
+      }
+      if (error instanceof ApiError && ['OCR_CONTAINMENT_UNAVAILABLE', 'OCR_ENGINE_UNAVAILABLE'].includes(error.code)) {
+        return { enabled: false, notice: formatOcrError(error) }
+      }
+    }
+    return { enabled: false }
+  },
+
+  async create(file: File, kind: OcrDocumentKind, signal?: AbortSignal): Promise<OcrSessionCreated> {
+    const body = new FormData()
+    body.append('file', file, file.name)
+    body.append('kind', kind)
+    const created = await requestOcr<OcrSessionCreated>(OCR_SESSIONS, { method: 'POST', body, signal })
+    if (typeof created.session_token !== 'string' || !SESSION_TOKEN.test(created.session_token)) {
+      throw new ApiError('Phản hồi phiên OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
+    }
+    checkedOcrSession(created.session, created.session?.session_id, kind)
+    return created
+  },
+
+  async session(capability: OcrCapability, signal?: AbortSignal) {
+    const session = await requestOcr<OcrSession>(ocrSessionPath(capability), { method: 'GET', signal }, capability)
+    return checkedOcrSession(session, capability.sessionId)
+  },
+
+  async selection(capability: OcrCapability, selection: OcrSelection, signal?: AbortSignal) {
+    const session = await requestOcr<OcrSession>(
+      `${ocrSessionPath(capability)}/selection`, ocrJson('PUT', selection, signal), capability,
+    )
+    return checkedOcrSession(session, capability.sessionId)
+  },
+
+  stage<S extends OcrPageStage>(
+    capability: OcrCapability, page: number, stage: S, operationId: string, signal: AbortSignal,
+  ) {
+    return requestOcr<S extends 'PREVIEW' ? OcrPreview : OcrRecognition>(
+      `${ocrSessionPath(capability)}/pages/${page}/${stage === 'PREVIEW' ? 'preview' : 'recognize'}`,
+      ocrJson('POST', { operation_id: operationId }, signal), capability,
+    )
+  },
+
+  cancel(capability: OcrCapability, operationId: string, signal: AbortSignal) {
+    return requestOcr<OcrCancelResult>(`${ocrSessionPath(capability)}/operations/${operationId}/cancel`,
+      { method: 'POST', signal }, capability)
+  },
+
+  delete(capability: OcrCapability, keepalive = false) {
+    return requestOcr<void>(ocrSessionPath(capability), { method: 'DELETE', keepalive }, capability)
+  },
 }

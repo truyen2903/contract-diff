@@ -13,6 +13,7 @@ interface SegmentedControlProps<T extends string> {
   onChange: (next: T) => void
   ariaLabel: string
   variant?: 'group' | 'tablist'
+  rovingFocus?: boolean
   className?: string
   containerRef?: RefObject<HTMLDivElement | null>
 }
@@ -23,6 +24,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   ariaLabel,
   variant = 'group',
+  rovingFocus = false,
   className = '',
   containerRef,
 }: SegmentedControlProps<T>) {
@@ -30,10 +32,14 @@ export function SegmentedControl<T extends string>({
   const activeIndex = Math.max(0, options.findIndex((opt) => opt.value === value))
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    let nextIndex: number
+    if (rovingFocus && event.key === 'Home') nextIndex = 0
+    else if (rovingFocus && event.key === 'End') nextIndex = options.length - 1
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const delta = event.key === 'ArrowRight' ? 1 : -1
+      nextIndex = (activeIndex + delta + options.length) % options.length
+    } else return
     event.preventDefault()
-    const delta = event.key === 'ArrowRight' ? 1 : -1
-    const nextIndex = (activeIndex + delta + options.length) % options.length
     const nextOption = options[nextIndex]
     if (!nextOption) return
     onChange(nextOption.value)
@@ -69,6 +75,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={variant === 'tablist' ? active : undefined}
             aria-pressed={variant === 'group' ? active : undefined}
             aria-controls={option.controlsId}
+            tabIndex={rovingFocus ? (active ? 0 : -1) : undefined}
             className={`segmented-btn${active ? ' active' : ''}`}
             onClick={() => onChange(option.value)}
           >

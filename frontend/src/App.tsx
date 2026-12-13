@@ -15,6 +15,7 @@ import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes } from './fullDocument'
 import type { DiffViewMode } from './inlineDiff'
 import { smoothScrollBehavior } from './motion'
+import { useOcrWorkspace, type OcrWorkspaceView } from './ocrWorkspace'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
@@ -39,6 +40,7 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
 ]
 
 export default function App() {
+  const ocr = useOcrWorkspace()
   const [view, setView] = useState<View>('new')
   const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
@@ -66,7 +68,7 @@ export default function App() {
         onResults={() => result && setView('results')}
       />
       <main className="main-content">
-        {view === 'new' && <NewComparison onComplete={onComplete} />}
+        {view === 'new' && <NewComparison onComplete={onComplete} ocr={ocr} />}
         {view === 'results' && comparison && (
           <Results
             {...comparison}
@@ -80,13 +82,16 @@ export default function App() {
   )
 }
 
-function NewComparison({ onComplete }: { onComplete: (result: StructuredResult, files: OverlayFiles | null) => void }) {
+function NewComparison({ onComplete, ocr }: {
+  onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
+  ocr: OcrWorkspaceView
+}) {
   return (
     <div className="page-wrap form-page">
       <div className="form-page-header">
         <h1>So sánh hợp đồng</h1>
       </div>
-      <ComparisonForm onComplete={onComplete} />
+      <ComparisonForm onComplete={onComplete} ocr={ocr} />
     </div>
   )
 }

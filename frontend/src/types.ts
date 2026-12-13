@@ -368,3 +368,118 @@ export interface StructuredResult {
   ocr?: OCRSummary | null
   scope_notice?: string | null
 }
+
+export type OcrDocumentKind = 'SCAN' | 'DIGITAL'
+export type OcrLanguage = 'vie' | 'eng' | 'vie+eng'
+export type OcrPolicy = 'FORCE_OCR' | 'AUTO_MIXED'
+
+export interface OcrPageRange {
+  first_page: number
+  last_page: number
+}
+
+export interface OcrScanSelection extends OcrPageRange {
+  language: OcrLanguage
+  policy: OcrPolicy
+}
+
+export type OcrSelection = OcrScanSelection | OcrPageRange | null
+export type OcrPageStage = 'PREVIEW' | 'RECOGNIZE'
+export type OcrTerminalStatus = 'COMPLETE' | 'PARTIAL' | 'FAILED' | 'CANCELLED'
+export type OcrAttemptStatus = 'PENDING' | 'RUNNING' | OcrTerminalStatus
+export type OcrDisposition = 'UNREVIEWED' | 'CHECKED_AGAINST_IMAGE' | 'CONFIRMED_BLANK' | 'EXCLUDED'
+
+export interface OcrOperation {
+  operation_id: string
+  stage: OcrPageStage | 'COMPARE'
+  page: number | null
+}
+
+export interface OcrAttempt {
+  status: OcrAttemptStatus
+  error_code: string | null
+  warning_codes: string[]
+}
+
+export interface OcrPageState {
+  page: number
+  preview_ready: boolean
+  preview_attempts: number
+  recognition_attempts: number
+  last_preview_attempt: OcrAttempt
+  last_recognition_attempt: OcrAttempt
+  recognition_status: OcrTerminalStatus | null
+  recognition_revision: string | null
+  review_revision: string | null
+  review_status: OcrDisposition
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+}
+
+export interface OcrSession {
+  session_id: string
+  kind: OcrDocumentKind
+  filename: string
+  page_count: number
+  revision: string
+  selection: OcrSelection
+  expires_at: string
+  active: OcrOperation | null
+  pages: OcrPageState[]
+}
+
+export interface OcrSessionCreated {
+  session_token: string
+  session: OcrSession
+}
+
+export interface OcrPreview {
+  page: number
+  width_px: number
+  height_px: number
+  width_pt: number
+  height_pt: number
+  displayed_pt_to_px: [number, number, number, number, number, number]
+}
+
+type OcrSpan = [number, number]
+type OcrBox = [number, number, number, number]
+type OcrSource = 'PDF_TEXT' | 'OCR'
+
+export interface OcrRecognition {
+  page: number
+  recognition_revision: string
+  status: OcrTerminalStatus
+  requested_language: OcrLanguage
+  effective_language: OcrLanguage | null
+  source: OcrSource | null
+  text: string
+  lines: {
+    line_id: string
+    span: OcrSpan
+    source: OcrSource
+    box: OcrBox | null
+    words: {
+      word_id: string
+      span: OcrSpan
+      box: OcrBox | null
+      confidence: number | null
+      critical: 'money' | 'date' | 'number' | 'percent' | 'negation' | null
+      readings: string[]
+    }[]
+  }[]
+  tables: {
+    table_id: string
+    box: OcrBox | null
+    line_ids: string[]
+    rows: { spans: OcrSpan[]; box: OcrBox | null }[][]
+    assessment: 'CANDIDATE' | 'UNRESOLVED'
+  }[]
+  warnings: { code: string; detail: string; line_id?: string; word_id?: string; span?: OcrSpan; box?: OcrBox }[]
+  blank_suggested: boolean
+  wall_ms: number
+}
+
+export interface OcrCancelResult {
+  status: 'CANCEL_REQUESTED' | 'TERMINAL'
+}

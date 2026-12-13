@@ -1,8 +1,11 @@
-import { useId, useRef, useState, type RefObject } from 'react'
-import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw, ScanLine } from 'lucide-react'
 import { comparePdf, compareText, formatApiError, type ErrorSide, type UserFacingError } from '../api'
 import type { OverlayFiles } from '../overlay'
 import type { StructuredResult } from '../types'
+import type { OcrWorkspaceView } from '../ocrWorkspace'
+import { FileDrop } from './FileDrop'
+import { OcrModeTab } from './OcrModeTab'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 import { Alert, Button, Card } from './ui'
 
@@ -10,16 +13,13 @@ const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_TEXT_CHARS = 500_000
 
 interface ComparisonFormProps {
+  ocr?: OcrWorkspaceView
   onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
-}
+type Mode = 'text' | 'pdf' | 'ocr'
 
-const MODE_OPTIONS: readonly SegmentedOption<'text' | 'pdf'>[] = [
+const MODE_OPTIONS: readonly SegmentedOption<Mode>[] = [
   {
     value: 'text',
     id: 'text-tab',
@@ -42,8 +42,18 @@ const MODE_OPTIONS: readonly SegmentedOption<'text' | 'pdf'>[] = [
   },
 ]
 
-export function ComparisonForm({ onComplete }: ComparisonFormProps) {
-  const [mode, setMode] = useState<'text' | 'pdf'>('text')
+const OCR_OPTIONS: readonly SegmentedOption<Mode>[] = [
+  ...MODE_OPTIONS,
+  {
+    value: 'ocr', id: 'ocr-tab', controlsId: 'ocr-panel',
+    label: <><ScanLine size={16} aria-hidden="true" /> Quét / OCR</>,
+  },
+]
+
+export function ComparisonForm({ onComplete, ocr }: ComparisonFormProps) {
+  const [chosenMode, setMode] = useState<Mode>('text')
+  const ocrEnabled = ocr?.state.enabled === true
+  const mode = chosenMode === 'ocr' && !ocrEnabled ? 'text' : chosenMode
   const [oldText, setOldText] = useState('')
   const [newText, setNewText] = useState('')
   const [oldFile, setOldFile] = useState<File | null>(null)
@@ -53,6 +63,12 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
   const oldInput = useRef<HTMLInputElement>(null)
   const newInput = useRef<HTMLInputElement>(null)
   const errorId = useId()
+  const modeControl = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (chosenMode === 'ocr' && !ocrEnabled && document.activeElement === document.body) {
+      modeControl.current?.querySelector<HTMLButtonElement>('#text-tab')?.focus()
+    }
+  }, [chosenMode, ocrEnabled])
 
   const validateFile = (file: File | null, label: string): string => {
     if (!file) return `Chọn ${label.toLowerCase()}.`
@@ -129,7 +145,9 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
     <Card className="comparison-form">
       <div className="form-controls-bar">
         <SegmentedControl
-          options={MODE_OPTIONS}
+          options={ocrEnabled ? OCR_OPTIONS : MODE_OPTIONS}
+          rovingFocus={ocrEnabled}
+          containerRef={modeControl}
           value={mode}
           onChange={(next) => {
             setMode(next)
@@ -137,8 +155,9 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
           }}
           ariaLabel="Loại tài liệu"
           variant="tablist"
+          className={ocrEnabled ? 'ocr-mode-options' : undefined}
         />
-        {hasInput && (
+        {mode !== 'ocr' && hasInput && (
           <div className="form-quick-actions">
             <Button type="button" variant="ghost" onClick={swapSides} disabled={loading}>
               <ArrowLeftRight size={16} aria-hidden="true" /> Đổi chiều
@@ -150,7 +169,8 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
         )}
       </div>
 
-      {error && (
+      {ocr?.state.notice && <Alert tone="warning">{ocr.state.notice}</Alert>}
+      {mode !== 'ocr' && error && (
         <Alert id={errorId} tone="danger">
           {error.codeDetail ? (
             <>
@@ -161,7 +181,9 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
         </Alert>
       )}
 
-      <div
+      {mode === 'ocr' && <div id="comparison-panel" hidden />}
+      {ocrEnabled && mode !== 'ocr' && <div id="ocr-panel" hidden />}
+      {mode === 'ocr' && ocr ? <OcrModeTab {...ocr} /> : <div
         id="comparison-panel"
         role="tabpanel"
         aria-labelledby={mode === 'text' ? 'text-tab' : 'pdf-tab'}
@@ -234,9 +256,9 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
             />
           </div>
         )}
-      </div>
+      </div>}
 
-      <div className="form-footer">
+      {mode !== 'ocr' && <div className="form-footer">
         <Button type="button" onClick={submit} disabled={loading}>
           {loading ? (
             <>
@@ -248,89 +270,7 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
             </>
           )}
         </Button>
-      </div>
+      </div>}
     </Card>
-  )
-}
-
-function FileDrop({
-  side,
-  label,
-  invalid,
-  disabled,
-  errorId,
-  file,
-  inputRef,
-  onChange,
-  onClear,
-}: {
-  side: ErrorSide
-  label: string
-  invalid: boolean
-  disabled: boolean
-  errorId: string
-  file: File | null
-  inputRef: RefObject<HTMLInputElement | null>
-  onChange: (file: File | null) => void
-  onClear: () => void
-}) {
-  const [dragging, setDragging] = useState(false)
-  const classes = [
-    'file-drop',
-    invalid ? 'file-drop-error' : '',
-    file && !invalid ? 'file-drop-has-file' : '',
-    dragging ? 'file-drop-dragging' : '',
-  ].filter(Boolean).join(' ')
-
-  return (
-    <div className={classes} data-side={side} data-invalid={invalid ? 'true' : undefined}>
-      <input
-        ref={inputRef}
-        id={label}
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-      />
-      <label
-        htmlFor={label}
-        className="file-drop-inner"
-        onDragEnter={() => setDragging(true)}
-        onDragLeave={() => setDragging(false)}
-        onDragOver={(event) => {
-          event.preventDefault()
-          setDragging(true)
-        }}
-        onDrop={(event) => {
-          event.preventDefault()
-          setDragging(false)
-          if (!disabled) onChange(event.dataTransfer.files[0] ?? null)
-        }}
-      >
-        <FileUp size={24} aria-hidden="true" />
-        <strong>{label}</strong>
-        {file ? (
-          <>
-            <span className="file-name">{file.name}</span>
-            <span className="file-meta">{formatBytes(file.size)}</span>
-          </>
-        ) : (
-          <span>Kéo thả hoặc chọn PDF</span>
-        )}
-      </label>
-      {file && (
-        <button
-          type="button"
-          className="clear-file"
-          aria-label={`Xóa ${label}`}
-          disabled={disabled}
-          onClick={onClear}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-      )}
-    </div>
   )
 }
