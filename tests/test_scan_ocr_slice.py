@@ -21,6 +21,7 @@ from app.core.scan_ocr_worker import ScanContainmentManager
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError, read_page_texts
 from app.main import app
 from test_ocr_api import _build_pdf_ex
+from test_scan_ocr_containment import off_main
 
 
 SESSION = "/api/v1/ocr/sessions"
@@ -103,11 +104,11 @@ def local_scan_manager():
         "OCR_FIRST_CLASS_SWAP_ATTESTED": "1",
         "OCR_FIRST_CLASS_COREDUMP_ATTESTED": "1",
     })
-    mgr.startup()
+    off_main(mgr.startup)
     try:
         yield mgr
     finally:
-        mgr.shutdown()
+        off_main(mgr.shutdown)
         shutil.rmtree(root, ignore_errors=True)
 
 
@@ -119,7 +120,7 @@ def test_fixture_storage_and_count(tmp_path, disagreement_pdf, local_scan_manage
         if os.name == "posix":
             assert stat.S_IMODE(source.parent.stat().st_mode) == 0o700
             assert stat.S_IMODE(source.stat().st_mode) == 0o600
-        assert count_scan_ocr_fixture(source, manager=local_scan_manager) == 2
+        assert off_main(count_scan_ocr_fixture, source, manager=local_scan_manager) == 2
     assert not list(tmp_path.iterdir())
 
     with pytest.raises(ValueError):
@@ -134,7 +135,7 @@ def test_count_enforces_full_document_page_limit(tmp_path, local_scan_manager):
     oversized = _build_pdf_ex([{}] * (MAX_PDF_PAGES + 1))
     with stage_scan_ocr_fixture(tmp_path, oversized) as source:
         with pytest.raises(PDFPageLimitError):
-            count_scan_ocr_fixture(source, manager=local_scan_manager)
+            off_main(count_scan_ocr_fixture, source, manager=local_scan_manager)
 
 
 def test_count_rejects_encrypted_pdf_even_with_empty_user_password(tmp_path, make_pdf, local_scan_manager):
@@ -142,7 +143,7 @@ def test_count_rejects_encrypted_pdf_even_with_empty_user_password(tmp_path, mak
 
     with stage_scan_ocr_fixture(tmp_path, make_pdf(["Synthetic"], encryption="owner_only")) as source:
         with pytest.raises(InvalidPDFError):
-            count_scan_ocr_fixture(source, manager=local_scan_manager)
+            off_main(count_scan_ocr_fixture, source, manager=local_scan_manager)
 
 
 def test_forced_page_rejects_invalid_and_missing_physical_pages(tmp_path, disagreement_pdf, local_scan_manager):
@@ -151,7 +152,7 @@ def test_forced_page_rejects_invalid_and_missing_physical_pages(tmp_path, disagr
     with stage_scan_ocr_fixture(tmp_path, disagreement_pdf) as source:
         for page in (0, True, 2.0, 3):
             with pytest.raises(ValueError):
-                recognize_scan_ocr_fixture(source, page, manager=local_scan_manager)
+                off_main(recognize_scan_ocr_fixture, source, page, manager=local_scan_manager)
 
 
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="local Tesseract required")
@@ -160,7 +161,7 @@ def test_forced_worker_reads_page_two_raster_instead_of_hidden_text(tmp_path, di
 
     assert read_page_texts(BytesIO(disagreement_pdf)) == ["FIRST PAGE 1138", "HIDDEN AMOUNT 9999"]
     with stage_scan_ocr_fixture(tmp_path, disagreement_pdf) as source:
-        result = recognize_scan_ocr_fixture(source, 2, manager=local_scan_manager)
+        result = off_main(recognize_scan_ocr_fixture, source, 2, manager=local_scan_manager)
     assert result.page == 2
     assert result.source == "OCR"
     assert "2471" in result.text
@@ -181,6 +182,6 @@ def test_fixture_workers_fail_closed_when_disabled_or_uninitialized(tmp_path, di
     monkeypatch.delenv("OCR_FIRST_CLASS_ENABLED", raising=False)
     with stage_scan_ocr_fixture(tmp_path, disagreement_pdf) as source:
         with pytest.raises(ScanOCRDisabledError):
-            count_scan_ocr_fixture(source, manager=ScanContainmentManager(environ={}))
+            off_main(count_scan_ocr_fixture, source, manager=ScanContainmentManager(environ={}))
         with pytest.raises(ScanOCRContainmentUnavailableError):
-            count_scan_ocr_fixture(source, manager=ScanContainmentManager(environ={"OCR_FIRST_CLASS_ENABLED": "1"}))
+            off_main(count_scan_ocr_fixture, source, manager=ScanContainmentManager(environ={"OCR_FIRST_CLASS_ENABLED": "1"}))

@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -10,6 +11,12 @@ from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from app.api.router import api_router
 from app.core.config import MAX_REQUEST_BODY_BYTES
+from app.core.scan_ocr_config import (
+    ScanOCRContainmentUnavailableError,
+    ScanOCRDisabledError,
+    StartupGrant,
+    scan_ocr_opt_in_requested,
+)
 from app.core.worker import (
     WorkerBusyError,
     WorkerCrashedError,
@@ -17,11 +24,80 @@ from app.core.worker import (
     sweep_stale_worker_temp_dirs,
 )
 
+_logger = logging.getLogger(__name__)
+
+
+def _lifespan_sync_start(grant: StartupGrant) -> None:
+    from app.core.scan_ocr_worker import get_default_manager
+
+    try:
+        mgr = get_default_manager()
+        mgr.startup(_grant=grant)
+    except (ScanOCRContainmentUnavailableError, WorkerBusyError, ScanOCRDisabledError) as exc:
+        try:
+            reason = getattr(exc, "reason", None) or type(exc).__name__
+            _logger.warning("First-class OCR startup unavailable: %s", reason)
+        except BaseException:
+            pass
+
+
+def _lifespan_sync_shutdown(grant: StartupGrant) -> bool:
+    from app.core.scan_ocr_worker import get_default_manager
+
+    mgr = get_default_manager()
+    return mgr.shutdown(_grant=grant)
+
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
     sweep_stale_worker_temp_dirs()
-    yield
+    if not scan_ocr_opt_in_requested():
+        yield
+        return
+
+    import anyio
+
+    grant = StartupGrant()
+    limiter = anyio.CapacityLimiter(2)
+    primary_exc: BaseException | None = None
+    try:
+        try:
+            with anyio.CancelScope(shield=True):
+                await anyio.to_thread.run_sync(
+                    _lifespan_sync_start, grant, limiter=limiter, abandon_on_cancel=False,
+                )
+            yield
+        except BaseException as exc:
+            primary_exc = exc
+            raise
+    finally:
+        grant.revoked = True
+        cleanup_exc: BaseException | None = None
+        shutdown_ok: bool | None = None
+        try:
+            with anyio.CancelScope(shield=True):
+                shutdown_ok = await anyio.to_thread.run_sync(
+                    _lifespan_sync_shutdown, grant, limiter=limiter, abandon_on_cancel=False,
+                )
+        except BaseException as exc:
+            cleanup_exc = exc
+        if cleanup_exc is not None:
+            try:
+                _logger.warning("First-class OCR shutdown failed: %s", type(cleanup_exc).__name__)
+            except BaseException:
+                pass
+            if primary_exc is None:
+                raise cleanup_exc
+        elif shutdown_ok is False:
+            try:
+                _logger.warning("First-class OCR shutdown could not be verified")
+            except BaseException:
+                pass
+            if primary_exc is None:
+                raise ScanOCRContainmentUnavailableError(
+                    "First-class OCR shutdown could not be verified",
+                    reason="shutdown_unverified",
+                )
 
 
 app = FastAPI(title="ContractDiff", lifespan=_lifespan)

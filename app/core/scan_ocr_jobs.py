@@ -246,11 +246,20 @@ def run_scan_job(
     manager: ScanContainmentManager | None = None,
     cancel_token: ScanCancelToken | None = None,
     timeout_s: float | None = None,
+    lease_ref: Any = None,
+    candidate_reservation_ref: Any = None,
 ) -> ScanJobOutcome:
     if descriptor.kind not in SCAN_JOB_ENVELOPES:
         raise ValueError(f"Unknown scan job kind: {descriptor.kind!r}")
     mgr = get_default_manager() if manager is None else manager
-    return mgr.run_job(descriptor.kind, _descriptor_to_payload(descriptor), cancel_token=cancel_token, timeout_s=timeout_s)
+    return mgr.run_job(
+        descriptor.kind,
+        _descriptor_to_payload(descriptor),
+        cancel_token=cancel_token,
+        timeout_s=timeout_s,
+        lease_ref=lease_ref,
+        candidate_reservation_ref=candidate_reservation_ref,
+    )
 
 
 def count_scan_ocr_fixture(

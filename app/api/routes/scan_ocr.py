@@ -1,13 +1,27 @@
 """Register first-class OCR routes while live containment is pending."""
 
+from collections.abc import Callable
+import functools
+from typing import Any, TypeVar
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.core.scan_ocr_config import scan_ocr_opt_in_requested
 from app.schemas.scan_ocr import ScanOCRUnavailable
 
+_T = TypeVar("_T")
 
 router = APIRouter(tags=["Experimental OCR"])
+
+
+async def run_scan_facade(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
+    """Production async-to-sync offload seam for ScanContainmentManager facade calls."""
+    import anyio
+
+    if kwargs:
+        return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
+    return await anyio.to_thread.run_sync(fn, *args)
 
 
 async def _unavailable() -> JSONResponse:
