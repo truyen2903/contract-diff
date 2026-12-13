@@ -561,6 +561,40 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
       return { metrics, warningsVisible: true };
     });
 
+    await step(`${caseName} — original line image in result evidence`, async () => {
+      const { length: consoleStart } = monitor.consoleErrors;
+      const { length: pageErrorStart } = monitor.pageErrors;
+      await button('Song song').click();
+      const analysis = page.getByRole('region', { name: 'Phân tích điều khoản', exact: true });
+      const details = analysis.getByRole('button', { name: 'Chi tiết', exact: true });
+      await details.click();
+      const audit = analysis.getByRole('heading', { name: 'OCR gốc → Đã sửa', exact: true });
+      await audit.waitFor();
+      const edit = audit.locator('xpath=following-sibling::ul[1]').getByRole('listitem')
+        .filter({ has: page.getByText(edited, { exact: true }) });
+      await edit.waitFor();
+      assert.equal(await edit.locator('q').nth(1).textContent(), edited, 'Audit must show the committed correction');
+      const showContext = edit.getByRole('button', { name: /^Xem ngữ cảnh ảnh gốc · Bản cũ · Trang 2 · Dòng 1 · Trước khi hiệu đính$/ });
+      await showContext.click();
+      // The source img remains attached but is hidden once its cropped view is ready.
+      const image = edit.getByAltText('Ảnh gốc · Bản cũ · Trang 2', { exact: true });
+      await image.waitFor({ state: 'attached' });
+      const naturalWidth = await until(() => image.evaluate((element) => element.naturalWidth), 'Original image did not decode');
+      const crop = edit.getByRole('img', { name: 'Vùng dòng gốc · Bản cũ · Trang 2 · Trước khi hiệu đính', exact: true });
+      await crop.waitFor({ state: 'visible' });
+      const src = await image.getAttribute('src');
+      assert.ok(await crop.evaluate((element, imageSrc) => getComputedStyle(element).backgroundImage.includes(imageSrc), src),
+        'Original line crop must use the decoded image');
+
+      await edit.getByRole('button', { name: /^Ẩn ngữ cảnh ảnh gốc/ }).press('Escape');
+      await audit.waitFor({ state: 'hidden' });
+      assert.equal(await details.getAttribute('aria-expanded'), 'false');
+      assert.ok(await details.evaluate((element) => document.activeElement === element), 'Escape must restore focus to Chi tiết');
+      assert.deepEqual(monitor.consoleErrors.slice(consoleStart), [], 'Result evidence console errors');
+      assert.deepEqual(monitor.pageErrors.slice(pageErrorStart), [], 'Result evidence page errors');
+      return { naturalWidth, cropVisible: true, closedWithEscape: true };
+    });
+
     await step(`${caseName} — offline HTML report`, async () => {
       let confirmation;
       page.once('dialog', async (dialog) => {
@@ -574,16 +608,23 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
       assert.match(report.text, /OCR gốc → Đã sửa/);
       assert.ok(report.text.includes(edited), 'Audit must include the committed correction');
       assert.match(report.text, /default-src 'none'; style-src 'unsafe-inline'/);
-      assert.doesNotMatch(report.text, /<script\b|<(?:link|iframe|img)\b|\s(?:src|href)=/i);
+      const reportWithoutJumpLinks = report.text.replace(/\s[hH][rR][eE][fF]\s*=\s*(?:(["'])#alignment-\d+\1|#alignment-\d+)(?=[\s>])/g, '');
+      assert.doesNotMatch(reportWithoutJumpLinks, /<script\b|<(?:link|iframe|img)\b|\s(?:src|href)\s*=/i);
       const offline = await browser.newContext({ offline: true, serviceWorkers: 'block' });
       try {
         const reportPage = await offline.newPage();
         const requests = [];
+        const consoleErrors = [];
+        const pageErrors = [];
+        reportPage.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+        reportPage.on('pageerror', (error) => pageErrors.push(error.message));
         offline.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
         await reportPage.goto(pathToFileURL(report.destination).href);
         await reportPage.getByRole('heading', { name: 'ContractDiff · Báo cáo so sánh' }).waitFor();
         await reportPage.getByRole('heading', { name: 'Phạm vi so sánh OCR' }).waitFor();
         assert.deepEqual(requests, []);
+        assert.deepEqual(consoleErrors, [], 'Offline report console errors');
+        assert.deepEqual(pageErrors, [], 'Offline report page errors');
       } finally {
         await offline.close();
       }
@@ -596,18 +637,22 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
       if (mock) {
         await until(() => capabilities.every(({ id }) => mock.events.some(({ method, session, status }) =>
           method === 'DELETE' && session === id && status === 204)), 'Mock did not receive authenticated DELETE for both sessions');
-      } else {
-        await until(() => capabilities.every(({ id }) => monitor.responses.some(({ method, path, status }) =>
-          method === 'DELETE' && path === `${sessionsPath}/${id}` && status === 204)), 'Live DELETE did not return 204 for both sessions');
-        for (const { id, token } of capabilities) {
-          const response = await fetch(new URL(`${sessionsPath}/${id}`, backend), {
-            headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(3000),
-          });
-          assert.equal(response.status, 404, 'Deleted live session must be revoked');
-          assert.equal((await response.json()).error_code, 'OCR_SESSION_NOT_FOUND');
-        }
+        return { confirmedDeletes: 2, statuses: [204, 204] };
       }
-      return { confirmedDeletes: 2, statuses: [204, 204], liveLookupRevocation: !mock };
+      await Promise.all(capabilities.map(({ id, token }, index) => until(async () => {
+        const response = await fetch(new URL(`${sessionsPath}/${id}`, backend), {
+          headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(3000),
+          redirect: 'error',
+        });
+        if (response.status === 200) {
+          await response.body?.cancel();
+          return false;
+        }
+        assert.equal(response.status, 404, 'Unexpected live session lookup status');
+        assert.equal((await response.json()).error_code, 'OCR_SESSION_NOT_FOUND');
+        return true;
+      }, `Live ${index === 0 ? 'old' : 'new'} session was not revoked after pagehide`)));
+      return { revokedSessions: 2, lookupStatus: 404, lookupErrorCode: 'OCR_SESSION_NOT_FOUND' };
     });
   });
 }

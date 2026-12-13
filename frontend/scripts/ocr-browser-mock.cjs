@@ -89,7 +89,7 @@ function scopedSide(record, ref, side) {
         recognition_span: baseline?.lines[index]?.span ?? null, transcript_span: run.span,
         before: original[index] ?? '', after: [...own_text].slice(...run.span).join(''),
       }] : []);
-    const warnings = scan ? [...new Set([...state.warning_codes, ...review.warning_codes])].sort() : [];
+    const warnings = scan ? state.warning_codes : [];
     pages.push({
       page, review_status: review?.disposition ?? null, recognition_status: state?.recognition_status ?? null,
       recognition_revision: state?.recognition_revision ?? null, review_revision: state?.review_revision ?? null,
@@ -297,7 +297,7 @@ async function createMock({ fault } = {}) {
     event.page = page;
     if (method === 'GET' && !action) return reply(res, 200, detail);
     if (method === 'GET' && action === 'image') {
-      if (!detail.preview) return error(res, 409, 'OCR_PREVIEW_NOT_READY');
+      if (!detail.preview) return error(res, 404, 'OCR_PREVIEW_NOT_READY');
       return reply(res, 200, await fs.readFile(path.join(fixtureDir, sourcePage.image)), { 'Content-Type': 'image/png' });
     }
     if (method === 'PUT' && action === 'review') {
@@ -324,6 +324,7 @@ async function createMock({ fault } = {}) {
       detail.review = review;
       state.review_status = review.disposition;
       state.review_revision = review.review_revision;
+      state.warning_codes = review.warning_codes;
       revise(record);
       return reply(res, 200, { review, revision: session.revision });
     }

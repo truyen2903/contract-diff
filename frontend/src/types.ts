@@ -490,7 +490,7 @@ export interface OcrCancelResult {
 export interface OcrProvenanceRun {
   span: OcrSpan
   kind: OcrProvenance
-  recognition_span?: OcrSpan
+  recognition_span?: OcrSpan | null
 }
 
 export interface OcrCriticalSpan { span: OcrSpan; kind: OcrCriticalKind }

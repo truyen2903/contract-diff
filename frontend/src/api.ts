@@ -459,7 +459,7 @@ function isOcrSpan(span: unknown, allowEmpty = false) {
 function isOcrRun(value: unknown) {
   return isPlainObject(value) && (value.kind === 'OCR' || value.kind === 'PDF_TEXT' || value.kind === 'USER_EDITED')
     && isOcrSpan(value.span)
-    && (value.recognition_span === undefined || isOcrSpan(value.recognition_span))
+    && (value.recognition_span == null || isOcrSpan(value.recognition_span))
 }
 
 function isNullableNonNegativeInteger(value: unknown) {

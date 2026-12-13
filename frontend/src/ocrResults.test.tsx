@@ -302,6 +302,18 @@ it.each(['OCR_ENGINE_UNAVAILABLE', 'VERIFICATION_TIMEOUT_DEGRADED', 'VERIFICATIO
   expect(scanWarningOrder(code)).toBe(0)
 })
 
+it('accepts omitted and null recognition spans in OCR compare provenance', async () => {
+  const { payload } = fixture('SCAN', 'DIGITAL')
+  const { old, new: next } = payload.scan_ocr
+  old.pages[0].provenance_runs = [{ span: [0, 14], kind: 'USER_EDITED', recognition_span: null }]
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(payload)))
+  await expect(ocrApi.compare(
+    { session_id: ids.old, revision: old.revision, range: old.range },
+    { session_id: ids.new, revision: next.revision, range: next.range },
+    { sessionId: ids.old, token: tokens.old }, { sessionId: ids.new, token: tokens.new }, crypto.randomUUID(), new AbortController().signal,
+  )).resolves.toHaveProperty('scan_ocr', payload.scan_ocr)
+})
+
 it.each([
   { tables: [{}] }, { edits: {} }, { critical_spans: {} },
   { edits: [null] }, { critical_spans: [null] },
