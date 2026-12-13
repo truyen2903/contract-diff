@@ -28,6 +28,7 @@ from app.core.scan_ocr_config import (
     configured_scan_origin,
     scan_ocr_opt_in_requested,
 )
+from app.services.scan_ocr_service import SWEEP_SECONDS, ScanRegistry
 from app.services.scan_ocr_storage import ScanStorage
 from app.core.worker import (
     WorkerBusyError,
@@ -76,7 +77,7 @@ def _open_scan_intake(origin: str, root: str, storage: ScanStorage) -> ScanIntak
         if not manager.is_open or root != os.environ.get(OCR_TMP_ROOT_ENV) or origin != configured_scan_origin():
             return None
         storage.verify_root()
-        return ScanIntake(storage, origin, manager)
+        return ScanIntake(storage, origin, manager, ScanRegistry(storage, manager))
     except (ScanOCRContainmentUnavailableError, OSError):
         _logger.warning("First-class OCR storage unavailable")
         return None
@@ -98,6 +99,15 @@ async def _lifespan(_app: FastAPI):
     grant = StartupGrant()
     limiter = anyio.CapacityLimiter(2)
     primary_exc: BaseException | None = None
+
+    async def sweep_registry(registry: ScanRegistry) -> None:
+        while True:
+            await anyio.sleep(SWEEP_SECONDS)
+            try:
+                await anyio.to_thread.run_sync(registry.sweep, limiter=limiter)
+            except ScanOCRContainmentUnavailableError:
+                return
+
     try:
         try:
             with anyio.CancelScope(shield=True):
@@ -109,7 +119,20 @@ async def _lifespan(_app: FastAPI):
                 if origin is not None and storage is not None:
                     intake = await anyio.to_thread.run_sync(_open_scan_intake, origin, root, storage, limiter=limiter)
                     _app.state.scan_intake = intake
-            yield
+            registry = intake.registry if intake is not None else None
+            if registry is None:
+                yield
+            else:
+                async with anyio.create_task_group() as tasks:
+                    tasks.start_soon(sweep_registry, registry)
+                    try:
+                        yield
+                    except BaseException as exc:
+                        primary_exc = exc
+                    finally:
+                        tasks.cancel_scope.cancel()
+                if primary_exc is not None:
+                    raise primary_exc
         except BaseException as exc:
             primary_exc = exc
             raise
@@ -121,26 +144,39 @@ async def _lifespan(_app: FastAPI):
         shutdown_ok: bool | None = None
         try:
             with anyio.CancelScope(shield=True):
-                storage_clean = True
-                if storage is not None:
+                registry = intake.registry if intake is not None else None
+                registry_clean = True
+                if registry is not None:
                     try:
-                        storage_clean = await anyio.to_thread.run_sync(storage.close, limiter=limiter)
+                        await anyio.to_thread.run_sync(
+                            partial(registry.sweep, shutdown=True), limiter=limiter,
+                        )
                     except Exception:
-                        storage_clean = False
+                        registry_clean = False
+                storage_clean = True
                 try:
                     shutdown_ok = await anyio.to_thread.run_sync(
                         _lifespan_sync_shutdown, grant, limiter=limiter, abandon_on_cancel=False,
                     )
                 finally:
-                    if storage is not None and not storage_clean:
-                        # Request threads can still be unwinding their leases after worker shutdown.
+                    deadline = anyio.current_time() + _SCAN_STORAGE_DRAIN_SECONDS
+                    close_deferred = False
+                    if registry is not None:
+                        # A request can still own staged files after its P2a job has settled.
+                        with anyio.move_on_after(_SCAN_STORAGE_DRAIN_SECONDS):
+                            while not registry.drained():
+                                await anyio.sleep(0.05)
+                        close_deferred = registry.defer_storage_close()
+                        registry_clean &= not close_deferred
+                    if storage is not None and not close_deferred:
                         try:
                             storage_clean = await anyio.to_thread.run_sync(
-                                partial(storage.close, timeout_s=_SCAN_STORAGE_DRAIN_SECONDS), limiter=limiter,
+                                partial(storage.close, timeout_s=max(0.0, deadline - anyio.current_time())),
+                                limiter=limiter,
                             )
                         except Exception:
                             storage_clean = False
-                if not storage_clean:
+                if not registry_clean or not storage_clean:
                     shutdown_ok = False
         except BaseException as exc:
             cleanup_exc = exc

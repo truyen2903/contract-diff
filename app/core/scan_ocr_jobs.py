@@ -369,17 +369,21 @@ def run_reserved_scan_job(
         try:
             return run_scan_job(descriptor, manager=manager, cancel_token=cancel_token, lease_ref=lease_ref)
         finally:
-            # Use a single P2a snapshot of terminal fault and custody accounting.
-            try:
-                custody = manager.host_diagnostics
-                settled = (
-                    not custody["is_latched"]
-                    and custody["quarantined_bytes"] == 0
-                    and custody["quarantined_inodes"] == 0
-                )
-            except BaseException:
-                primary.quarantine()
-                raise
-            if not settled:
-                primary.quarantine()
-                raise ScanOCRContainmentUnavailableError()
+            verify_scan_job_custody(primary, manager)
+
+
+def verify_scan_job_custody(primary: StorageSession, manager: ScanContainmentManager) -> None:
+    """Fence storage before releasing scratch if P2a cannot verify terminal custody."""
+    try:
+        custody = manager.host_diagnostics
+        settled = (
+            not custody["is_latched"]
+            and custody["quarantined_bytes"] == 0
+            and custody["quarantined_inodes"] == 0
+        )
+    except BaseException:
+        primary.quarantine()
+        raise
+    if not settled:
+        primary.quarantine()
+        raise ScanOCRContainmentUnavailableError()

@@ -2,7 +2,6 @@
 
 from collections import deque
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 import functools
 import logging
@@ -12,7 +11,8 @@ from urllib.parse import unquote_to_bytes
 
 import anyio
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from pydantic import ValidationError
 from python_multipart import MultipartParser
 from python_multipart.exceptions import FormParserError
 from starlette.datastructures import MutableHeaders
@@ -30,20 +30,31 @@ from app.core.scan_ocr_config import (
     ScanOCRContainmentUnavailableError,
     ScanOCRError,
     is_scan_loopback_authority,
+    parse_strict_json_bytes,
     scan_ocr_opt_in_requested,
 )
-from app.services.scan_ocr_storage import Artifact, PinnedArtifact, ScanStorage, StorageSession
+from app.schemas.scan_ocr import RecognizeRequest
+from app.services.scan_ocr_service import ScanRegistry, operation_id
+from app.services.scan_ocr_storage import Artifact, ScanStorage
 
 if TYPE_CHECKING:
-    from app.core.scan_ocr_worker import ScanContainmentManager
+    from app.core.scan_ocr_worker import ScanCancelToken, ScanContainmentManager
 
 _T = TypeVar("_T")
+_MAX_STREAMS = 2
+_MAX_CONTROLS = 8
+# Separate OCR offloads from the legacy AnyIO limiter, including a thread per
+# bounded bookkeeping handler when the ordinary control lanes are all occupied.
+_SCAN_FACADE_LIMITER = anyio.CapacityLimiter(_MAX_STREAMS + 2 * _MAX_CONTROLS)
 
 router = APIRouter(tags=["Experimental OCR"])
 _NAMESPACE = "/api/v1/ocr"
 _UPLOAD = _NAMESPACE + "/sessions"
 _COMPARE = "/api/v1/comparisons/structured/ocr"
 _IMAGE = re.compile(_NAMESPACE + r"/sessions/[^/]+/pages/[^/]+/image")
+_DELETE = re.compile(_UPLOAD + r"/([^/]+)")
+_CANCEL = re.compile(_UPLOAD + r"/([^/]+)/operations/([^/]+)/cancel")
+_PAGE_NUMBER = re.compile(r"[1-9][0-9]{0,2}")
 _RESPONSE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 _SCOPE_KEY = "scan_ocr.request"
 _BODY_DEADLINE = "scan_ocr.body_deadline"
@@ -51,6 +62,17 @@ _ERROR_DETAILS = {
     "INVALID_OR_ENCRYPTED_PDF": "Tệp PDF không hợp lệ hoặc được mã hóa",
     "OCR_ORIGIN_NOT_ALLOWED": "Nguồn yêu cầu không được phép",
     "OCR_DISABLED": "Tính năng OCR chưa được bật",
+    "OCR_SESSION_EXPIRED": "Phiên OCR đã hết hạn",
+    "OCR_SELECTION_REQUIRED": "Hãy chọn phạm vi trang OCR",
+    "OCR_SELECTION_LOCKED": "Phạm vi và cấu hình OCR đã được khóa",
+    "OCR_PAGE_BUSY": "Trang OCR đang được xử lý",
+    "OCR_SESSION_BUSY": "Phiên OCR đang được xử lý",
+    "OCR_PAGE_ALREADY_COMPLETE": "Trang OCR đã nhận dạng xong",
+    "OCR_ATTEMPT_SUPERSEDED": "Lượt OCR này đã được thay thế",
+    "OCR_ATTEMPT_LIMIT": "Đã đạt giới hạn lượt nhận dạng trang",
+    "OCR_INVALID_PAGE_RANGE": "Phạm vi trang không hợp lệ",
+    "OCR_PAGE_LIMIT_EXCEEDED": "Phạm vi OCR vượt quá 20 trang",
+    "OCR_UNRECOGNIZED_INK": "Không nhận dạng được chữ trên trang",
     "OCR_SESSION_NOT_FOUND": "Không tìm thấy phiên OCR",
     "OCR_OPERATION_CANCELLED": "Thao tác OCR đã bị hủy",
     "OCR_INVALID_REQUEST": "Yêu cầu OCR không hợp lệ",
@@ -94,8 +116,8 @@ def scan_http_error(exc: HTTPException) -> JSONResponse:
 async def run_scan_facade(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
     """Keep synchronous containment and filesystem calls off the ASGI loop."""
     if kwargs:
-        return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
-    return await anyio.to_thread.run_sync(fn, *args)
+        return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs), limiter=_SCAN_FACADE_LIMITER)
+    return await anyio.to_thread.run_sync(fn, *args, limiter=_SCAN_FACADE_LIMITER)
 
 
 def _route_path(scope: Scope) -> str:
@@ -221,6 +243,7 @@ class ScanIntake:
     storage: ScanStorage
     origin: str
     manager: ScanContainmentManager
+    registry: ScanRegistry | None = None
     _attempts: deque[float] = field(default_factory=deque)
 
     def admit_upload(self) -> None:
@@ -238,8 +261,8 @@ class ScanIntake:
 class ScanRequestGuard:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self._streams = anyio.CapacityLimiter(2)
-        self._controls = anyio.CapacityLimiter(8)
+        self._streams = anyio.CapacityLimiter(_MAX_STREAMS)
+        self._controls = anyio.CapacityLimiter(_MAX_CONTROLS)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not _scan_path(path := _route_path(scope)):
@@ -266,7 +289,9 @@ class ScanRequestGuard:
             canonical = path.removesuffix("/")
             method = scope["method"]
             uploading = method == "POST" and canonical == _UPLOAD
-            cancelling = method == "POST" and canonical.endswith("/cancel")
+            cancellation = _CANCEL.fullmatch(canonical) if method == "POST" else None
+            deletion = _DELETE.fullmatch(canonical) if method == "DELETE" else None
+            cancelling = cancellation is not None
             bodyless = method not in ("POST", "PUT") or cancelling
             limit = 0 if bodyless else SCAN_UPLOAD_MAX_BYTES if uploading else SCAN_JSON_MAX_BYTES
             declared = _declared_size(scope, limit)
@@ -275,11 +300,21 @@ class ScanRequestGuard:
             bounded = BoundedScanReceive(receive, limit, declared)
             streaming = uploading or (method == "GET" and _IMAGE.fullmatch(canonical))
             limiter = self._streams if streaming else self._controls
+            registry = intake.registry
+            bookkeeping = None
+            if registry is not None and (match := cancellation or deletion):
+                ident, *op = match.groups()
+                if op:
+                    operation_id(op[0])
+                bookkeeping = registry.claim_bookkeeping(ident, _bearer(scope), op[0] if op else None)
+            if bookkeeping is None:
+                try:
+                    limiter.acquire_nowait()
+                except anyio.WouldBlock:
+                    raise ScanRequestError(429, "OCR_OPERATION_QUOTA") from None
             try:
-                limiter.acquire_nowait()
-            except anyio.WouldBlock:
-                raise ScanRequestError(429, "OCR_OPERATION_QUOTA") from None
-            try:
+                if registry is not None:
+                    await run_scan_facade(registry.sweep)
                 if not await run_scan_facade(intake.ready):
                     raise ScanRequestError(503, "OCR_CONTAINMENT_UNAVAILABLE")
                 scoped = dict(scope)
@@ -296,7 +331,10 @@ class ScanRequestGuard:
                         _require_utf8_media(_one_header(scope, b"content-type") or b"", b"application/json")
                     await self.app(scoped, bounded, send_scan)
             finally:
-                limiter.release()
+                if bookkeeping is None:
+                    limiter.release()
+                else:
+                    registry.release_bookkeeping(bookkeeping)
         except ClientDisconnect:
             if not started:
                 await scan_error(409, "OCR_OPERATION_CANCELLED")(scope, receive, send)
@@ -307,7 +345,7 @@ class ScanRequestGuard:
         except (ScanOCRError, ScanOCRArtifactTooLargeError) as exc:
             if started:
                 raise RuntimeError("First-class OCR response interrupted") from None
-            code = type(exc).error_code
+            code = exc.error_code
             if code not in _ERROR_DETAILS:
                 await scan_error(500, "PROCESSING_FAILED")(scope, receive, send)
             else:
@@ -555,21 +593,86 @@ class ScanMultipart:
         return self.kind, self.filename
 
 
-@dataclass(frozen=True, slots=True)
-class ValidatedUpload:
-    session: StorageSession
-    artifact: Artifact
-    source: PinnedArtifact
-    kind: str
-    filename: str
-    page_count: int
+def _bearer(scope: Scope) -> bytes:
+    value = _one_header(scope, b"authorization", status=404, code="OCR_SESSION_NOT_FOUND")
+    if value is None or len(value) != 50 or value[:7].lower() != b"bearer ":
+        return b""
+    return value[7:]
 
 
-@asynccontextmanager
-async def staged_scan_upload(request: Request) -> AsyncIterator[ValidatedUpload]:
-    """Yield a validated source to the future registry publication point."""
+def _registry(request: Request) -> ScanRegistry:
+    registry = request.scope[_SCOPE_KEY].registry
+    if registry is None:
+        raise ScanOCRContainmentUnavailableError()
+    return registry
+
+
+def _page_number(request: Request) -> int:
+    page = request.path_params["page"]
+    if not _PAGE_NUMBER.fullmatch(page):
+        raise ScanRequestError(422, "OCR_INVALID_PAGE_RANGE")
+    return int(page)
+
+
+async def _read_json(request: Request) -> Any:
+    try:
+        return parse_strict_json_bytes(await request.body())
+    except ValueError:
+        raise ScanRequestError(422, "OCR_INVALID_REQUEST") from None
+
+
+async def _disconnect_aware(
+    request: Request, token: ScanCancelToken, registry: ScanRegistry | None, action: Callable[[], _T],
+) -> _T:
+    done = anyio.Event()
+    failure = None
+
+    def interrupt() -> None:
+        if registry is None:
+            token.cancel()
+        else:
+            registry.interrupt(token)
+
+    async def watch() -> None:
+        try:
+            while (await request.receive())["type"] != "http.disconnect":
+                pass
+        except Exception:
+            interrupt()
+            return
+        interrupt()
+
+    async def execute() -> None:
+        nonlocal result, failure
+        try:
+            result = await run_scan_facade(action)
+        except Exception as exc:
+            failure = exc
+        finally:
+            done.set()
+
+    # The child task keeps custody when delivery is cancelled while the facade is running.
+    result: _T
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(watch)
+        tasks.start_soon(execute)
+        try:
+            await done.wait()
+        except BaseException:
+            interrupt()
+            raise
+        finally:
+            tasks.cancel_scope.cancel()
+    if failure is not None:
+        raise failure
+    return result
+
+
+async def _create_session(request: Request) -> JSONResponse:
     from app.core.scan_ocr_jobs import count_staged_scan
     from app.core.scan_ocr_worker import ScanCancelToken
+    from app.core.worker import PDFResourceLimitError, WorkerBusyError, WorkerTimeoutError
+    from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
 
     intake = request.scope[_SCOPE_KEY]
     media = _one_header(request.scope, b"content-type")
@@ -578,18 +681,25 @@ async def staged_scan_upload(request: Request) -> AsyncIterator[ValidatedUpload]
     if params.keys() != {b"boundary"} or not _BOUNDARY.fullmatch(boundary):
         raise _invalid_multipart()
     session = None
+    transferred = False
     token = ScanCancelToken()
+    registry = intake.registry
 
-    def count(artifact: Artifact) -> int:
+    def validate_and_publish():
+        nonlocal transferred
         with artifact.lease() as source:
-            return count_staged_scan(source, session, manager=intake.manager, cancel_token=token)
+            pages = count_staged_scan(source, session, manager=intake.manager, cancel_token=token)
+        if token.is_cancelled():
+            raise ScanRequestError(409, "OCR_OPERATION_CANCELLED")
+        artifact.promote()
+        if registry is None:
+            raise ScanOCRContainmentUnavailableError()
+        result = registry.publish_upload(session, artifact, kind, filename, pages, token)
+        transferred = True
+        return result
 
-    async def watch_disconnect() -> None:
-        while True:
-            if (await request.receive())["type"] == "http.disconnect":
-                token.cancel()
-                return
-
+    if registry is not None:
+        registry.begin_upload(token)
     try:
         try:
             with anyio.fail_after(max(0, request.scope[_BODY_DEADLINE] - anyio.current_time())):
@@ -604,40 +714,10 @@ async def staged_scan_upload(request: Request) -> AsyncIterator[ValidatedUpload]
                 await anyio.lowlevel.checkpoint()
         except TimeoutError:
             raise ScanRequestError(504, "PROCESSING_TIMEOUT") from None
-        async with anyio.create_task_group() as tasks:
-            tasks.start_soon(watch_disconnect)
-            try:
-                pages = await run_scan_facade(count, artifact)
-            except Exception as exc:
-                # Raise outside the task group so the scoped mapper sees the original type.
-                failure = exc
-            else:
-                failure = None
-            finally:
-                tasks.cancel_scope.cancel()
-        if token.is_cancelled():
-            raise ClientDisconnect()
-        if failure is not None:
-            raise failure
-        source = await run_scan_facade(artifact.promote)
         if await request.is_disconnected():
             raise ClientDisconnect()
-        yield ValidatedUpload(session, artifact, source, kind, filename, pages)
-    finally:
-        token.cancel()
-        # P2b has no session registry. Dispose even a successfully promoted source.
-        if session is not None:
-            with anyio.CancelScope(shield=True):
-                await run_scan_facade(session.close)
-
-
-async def _create_session(request: Request) -> JSONResponse:
-    from app.core.worker import PDFResourceLimitError
-    from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
-
-    try:
-        async with staged_scan_upload(request):
-            return scan_error(503, "OCR_CONTAINMENT_UNAVAILABLE")
+        result = await _disconnect_aware(request, token, registry, validate_and_publish)
+        return JSONResponse(result.model_dump(mode="json"), status_code=201)
     except InvalidPDFError:
         return scan_error(400, "INVALID_OR_ENCRYPTED_PDF")
     except PDFPageLimitError:
@@ -646,6 +726,79 @@ async def _create_session(request: Request) -> JSONResponse:
         raise  # The scoped guard maps this before generic PDF resource failures.
     except PDFResourceLimitError:
         return scan_error(422, "PDF_RESOURCE_LIMIT_EXCEEDED")
+    except WorkerBusyError:
+        return scan_error(503, "SERVER_BUSY")
+    except WorkerTimeoutError:
+        return scan_error(504, "PROCESSING_TIMEOUT")
+    finally:
+        try:
+            token.cancel()
+            if session is not None and not transferred:
+                with anyio.CancelScope(shield=True):
+                    await run_scan_facade(session.close)
+                    if not intake.storage.available:
+                        raise ScanOCRContainmentUnavailableError()
+        finally:
+            if registry is not None:
+                with anyio.CancelScope(shield=True):
+                    await run_scan_facade(registry.end_upload, token)
+
+
+async def _status_session(request: Request):
+    registry = _registry(request)
+    return await run_scan_facade(registry.status, request.path_params["id"], _bearer(request.scope))
+
+
+async def _select_session(request: Request):
+    registry = _registry(request)
+    data = await _read_json(request)
+    return await run_scan_facade(registry.select, request.path_params["id"], _bearer(request.scope), data)
+
+
+async def _delete_session(request: Request) -> Response:
+    registry = _registry(request)
+    await run_scan_facade(registry.delete, request.path_params["id"], _bearer(request.scope))
+    return Response(status_code=204)
+
+
+async def _cancel_operation(request: Request):
+    registry = _registry(request)
+    op_id = operation_id(request.path_params["operation_id"])
+    status = await run_scan_facade(
+        registry.cancel, request.path_params["id"], _bearer(request.scope), op_id,
+    )
+    return {"status": status}
+
+
+async def _get_page(request: Request):
+    registry = _registry(request)
+    return await run_scan_facade(
+        registry.page, request.path_params["id"], _bearer(request.scope), _page_number(request),
+    )
+
+
+async def _recognize_page(request: Request) -> Response:
+    from app.core.scan_ocr_worker import ScanCancelToken
+    from app.core.worker import WorkerBusyError
+
+    registry = _registry(request)
+    data = await _read_json(request)
+    try:
+        payload = RecognizeRequest.model_validate(data)
+    except ValidationError:
+        raise ScanRequestError(422, "OCR_INVALID_REQUEST") from None
+    ident, bearer = request.path_params["id"], _bearer(request.scope)
+    page, op_id = _page_number(request), operation_id(payload.operation_id)
+    token = ScanCancelToken()
+    if await request.is_disconnected():
+        raise ClientDisconnect()
+    try:
+        raw = await _disconnect_aware(
+            request, token, registry, functools.partial(registry.recognize, ident, bearer, page, op_id, token),
+        )
+    except WorkerBusyError:
+        return scan_error(503, "SERVER_BUSY")
+    return Response(raw, media_type="application/json")
 
 
 async def _unavailable(request: Request) -> JSONResponse:
@@ -656,17 +809,17 @@ async def _unavailable(request: Request) -> JSONResponse:
 
 _SESSION = "/ocr/sessions/{id}"
 _PAGE = _SESSION + "/pages/{page}"
-for method, path in (
-    ("POST", "/ocr/sessions"),
-    ("GET", _SESSION),
-    ("PUT", _SESSION + "/selection"),
-    ("POST", _PAGE + "/preview"),
-    ("GET", _PAGE + "/image"),
-    ("POST", _PAGE + "/recognize"),
-    ("GET", _PAGE),
-    ("PUT", _PAGE + "/review"),
-    ("POST", _SESSION + "/operations/{operation_id}/cancel"),
-    ("POST", "/comparisons/structured/ocr"),
-    ("DELETE", _SESSION),
+for method, path, endpoint in (
+    ("POST", "/ocr/sessions", _create_session),
+    ("GET", _SESSION, _status_session),
+    ("PUT", _SESSION + "/selection", _select_session),
+    ("POST", _PAGE + "/preview", _unavailable),
+    ("GET", _PAGE + "/image", _unavailable),
+    ("POST", _PAGE + "/recognize", _recognize_page),
+    ("GET", _PAGE, _get_page),
+    ("PUT", _PAGE + "/review", _unavailable),
+    ("POST", _SESSION + "/operations/{operation_id}/cancel", _cancel_operation),
+    ("POST", "/comparisons/structured/ocr", _unavailable),
+    ("DELETE", _SESSION, _delete_session),
 ):
-    router.add_api_route(path, _create_session if path == "/ocr/sessions" else _unavailable, methods=[method])
+    router.add_api_route(path, endpoint, methods=[method])
