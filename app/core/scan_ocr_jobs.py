@@ -1,28 +1,70 @@
-"""Spawned count and recognition jobs for trusted, synthetic P1 fixtures."""
+"""Bounded descriptors, outcomes, and contained job adapters for Local Experimental scan OCR."""
+
+from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from io import BytesIO
 import json
 import os
 from pathlib import Path
-import pickle
 import stat
 from tempfile import TemporaryDirectory
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from app.core import config
-from app.core.worker import PDFResourceLimitError, run_in_worker
+from app.core.scan_ocr_config import SCAN_JOB_ENVELOPES, ScanOCRArtifactTooLargeError
+from app.core.scan_ocr_worker import ScanCancelToken, ScanContainmentManager, get_default_manager
+from app.core.worker import PDFResourceLimitError
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError, count_pdf_pages
 
 if TYPE_CHECKING:
     from app.extractors.ocr.models import OCRPageResult
 
 
-_PDF_ERRORS = (InvalidPDFError, PDFPageLimitError, PDFResourceLimitError)
-_RECOGNITION_JSON_BYTES = 1024 * 1024
-_RECOGNITION_PICKLE_BYTES = 8 * 1024 * 1024
+@dataclass(frozen=True, slots=True)
+class IntakeCountDescriptor:
+    source_path: str
+    kind: str = "intake_count"
+
+
+@dataclass(frozen=True, slots=True)
+class ForcedPageRecognizeDescriptor:
+    source_path: str
+    page: int
+    lang: str = "eng"
+    kind: str = "page_recognize_force"
+
+
+@dataclass(frozen=True, slots=True)
+class PagePreviewDescriptor:
+    source_path: str
+    page: int
+    kind: str = "page_preview"
+
+
+@dataclass(frozen=True, slots=True)
+class PackProbeDescriptor:
+    languages: tuple[str, ...]
+    kind: str = "pack_probe"
+
+
+@dataclass(frozen=True, slots=True)
+class StructuredCompareDescriptor:
+    old_path: str
+    new_path: str
+    kind: str = "structured_compare"
+
+
+@dataclass(frozen=True, slots=True)
+class ScanJobOutcome:
+    kind: str
+    payload: Any
+    peak_rss_bytes: int | None
+    api_rss_bytes: int | None
+    duration_s: float
 
 
 @contextmanager
@@ -68,58 +110,95 @@ def _count_snapshot(snapshot: bytes) -> int:
     return count
 
 
-def _count_fixture_job(source: Path) -> int:
-    return _count_snapshot(_read_fixture(source))
+def _serialize_compact_json(obj: Any, cap_bytes: int) -> bytes:
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if len(raw) > cap_bytes:
+        raise ScanOCRArtifactTooLargeError("Scan worker JSON exceeds result cap")
+    return raw
 
 
-def count_scan_ocr_fixture(source: Path) -> int:
-    """Count the staged fixture using the shared worker admission and limits."""
-    return run_in_worker(_count_fixture_job, source, expected_errors=_PDF_ERRORS)
+def execute_scan_worker_job(kind: str, payload: dict[str, Any], *, worker_deadline: float, result_cap_bytes: int) -> bytes:
+    """Execute one allowlisted job inside the contained scan worker and return bounded bytes."""
+    if kind == "intake_count":
+        return _serialize_compact_json({"page_count": _count_snapshot(_read_fixture(Path(str(payload["source_path"]))))}, result_cap_bytes)
+    if kind == "page_recognize_force":
+        from app.extractors.ocr.limits import DeadlineTracker, OCRLimits
+        from app.extractors.ocr.pipeline import recognize_forced_page
+
+        page = payload["page"]
+        if type(page) is not int or not 1 <= page <= config.MAX_PDF_PAGES:
+            raise ValueError("Physical page must be a positive integer within the PDF page limit")
+        limits = OCRLimits(
+            max_file_bytes=config.MAX_UPLOAD_FILE_BYTES,
+            total_timeout_s=min(config.OCR_TOTAL_BUDGET_SECONDS, worker_deadline - config.OCR_RESERVE_SECONDS - time.monotonic()),
+            max_workers=1,
+        )
+        deadline = DeadlineTracker(limits.total_timeout_s)
+        deadline.check("fixture read")
+        snapshot = _read_fixture(Path(str(payload["source_path"])))
+        if page > _count_snapshot(snapshot):
+            raise ValueError("Physical page is outside the PDF")
+        result = recognize_forced_page(snapshot, page, limits=limits, deadline=deadline, lang=str(payload.get("lang", "eng")))
+        if len(result.text) > 20_000 or len(result.lines) > 1024 or sum(len(ln.words) for ln in result.lines) > 4096 or len(result.warnings) > 256:
+            raise ScanOCRArtifactTooLargeError("OCR result exceeds bounded page limits")
+        return _serialize_compact_json(result.to_dict(), result_cap_bytes)
+    raise ValueError(f"Scan worker job kind not implemented in P2a: {kind!r}")
 
 
-def _recognize_fixture_job(source: Path, page: int, worker_deadline: float) -> "OCRPageResult":
-    os.environ.update(config.OCR_THREAD_ENV)
-    for key in ("TMPDIR", "TEMP", "TMP"):
-        os.environ[key] = os.fspath(source.parent)
-
-    from app.extractors.ocr.limits import DeadlineTracker, OCRLimits
-    from app.extractors.ocr.pipeline import recognize_forced_page
-
-    limits = OCRLimits(
-        max_file_bytes=config.MAX_UPLOAD_FILE_BYTES,
-        total_timeout_s=min(
-            config.OCR_TOTAL_BUDGET_SECONDS,
-            worker_deadline - config.OCR_RESERVE_SECONDS - time.monotonic(),
-        ),
-        max_workers=1,
-    )
-    deadline = DeadlineTracker(limits.total_timeout_s)
-    deadline.check("fixture read")
-    snapshot = _read_fixture(source)
-    if page > _count_snapshot(snapshot):
-        raise ValueError("Physical page is outside the PDF")
-
-    result = recognize_forced_page(snapshot, page, limits=limits, deadline=deadline, lang="eng")
-    if len(result.text) > 20_000 or len(result.lines) > 1024:
-        raise PDFResourceLimitError("OCR fixture result exceeds the text or line limit")
-    if sum(len(line.words) for line in result.lines) > 4096 or len(result.warnings) > 256:
-        raise PDFResourceLimitError("OCR fixture result exceeds the word or warning limit")
-    compact_json = json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    if len(compact_json.encode("utf-8")) > _RECOGNITION_JSON_BYTES:
-        raise PDFResourceLimitError("OCR fixture result exceeds the JSON limit")
-    if len(pickle.dumps(result)) > _RECOGNITION_PICKLE_BYTES:
-        raise PDFResourceLimitError("OCR fixture result exceeds the worker transfer limit")
-    return result
+def _descriptor_to_payload(descriptor: Any) -> dict[str, Any]:
+    if isinstance(descriptor, IntakeCountDescriptor):
+        return {"source_path": os.fspath(descriptor.source_path)}
+    if isinstance(descriptor, ForcedPageRecognizeDescriptor):
+        if type(descriptor.page) is not int or not 1 <= descriptor.page <= config.MAX_PDF_PAGES:
+            raise ValueError("Physical page must be a positive integer within the PDF page limit")
+        return {"source_path": os.fspath(descriptor.source_path), "page": descriptor.page, "lang": descriptor.lang}
+    if isinstance(descriptor, PagePreviewDescriptor):
+        return {"source_path": os.fspath(descriptor.source_path), "page": descriptor.page}
+    if isinstance(descriptor, PackProbeDescriptor):
+        return {"languages": list(descriptor.languages)}
+    if isinstance(descriptor, StructuredCompareDescriptor):
+        return {"old_path": os.fspath(descriptor.old_path), "new_path": os.fspath(descriptor.new_path)}
+    raise TypeError(f"Unsupported scan job descriptor: {type(descriptor).__name__}")
 
 
-def recognize_scan_ocr_fixture(source: Path, page: int) -> "OCRPageResult":
-    """Run forced raster OCR for one physical page of a staged English fixture."""
+def _ocr_page_result_from_dict(data: Any) -> "OCRPageResult":
+    from app.extractors.ocr.models import OCRLine, OCRPageResult, OCRReading, OCRWord
+
+    if not isinstance(data, dict) or not isinstance(data.get("lines"), list) or len(data["lines"]) > 1024:
+        raise ValueError("Malformed OCR page payload")
+    lines, word_count = [], 0
+    for ln in data["lines"]:
+        words = []
+        for w in ln["words"]:
+            word_count += 1
+            if word_count > 4096:
+                raise ValueError("OCR word limit exceeded")
+            readings = [OCRReading(str(r["text"]), r["conf"], str(r["config"])) for r in w.get("readings", ())[:3]]
+            words.append(OCRWord(str(w["text"]), [float(v) for v in w["bbox"][:4]], w["conf"], w["source"], w.get("critical"), False, readings))
+        lines.append(OCRLine(str(ln["text"]), [float(v) for v in ln["bbox"][:4]], words))
+    warnings = [str(x) for x in data.get("warnings", ())]
+    if len(str(data["text"])) > 20_000 or len(warnings) > 256:
+        raise ValueError("OCR text or warnings limit exceeded")
+    return OCRPageResult(int(data["page"]), float(data["width"]), float(data["height"]), int(data["rotation"]), data["source"], str(data["text"]), lines, warnings)
+
+
+def run_scan_job(descriptor: Any, *, manager: ScanContainmentManager | None = None, cancel_token: ScanCancelToken | None = None, timeout_s: float | None = None) -> ScanJobOutcome:
+    if descriptor.kind not in SCAN_JOB_ENVELOPES:
+        raise ValueError(f"Unknown scan job kind: {descriptor.kind!r}")
+    mgr = get_default_manager() if manager is None else manager
+    res = mgr.run_job(descriptor.kind, _descriptor_to_payload(descriptor), cancel_token=cancel_token, timeout_s=timeout_s)
+    return ScanJobOutcome(res.kind, res.payload, res.peak_rss_bytes, res.api_rss_bytes, res.duration_s)
+
+
+def count_scan_ocr_fixture(source: Path, *, manager: ScanContainmentManager | None = None, cancel_token: ScanCancelToken | None = None) -> int:
+    outcome = run_scan_job(IntakeCountDescriptor(os.fspath(source)), manager=manager, cancel_token=cancel_token)
+    if not isinstance(outcome.payload, dict) or type(outcome.payload.get("page_count")) is not int:
+        raise ValueError("Malformed intake count payload")
+    return outcome.payload["page_count"]
+
+
+def recognize_scan_ocr_fixture(source: Path, page: int, *, manager: ScanContainmentManager | None = None, cancel_token: ScanCancelToken | None = None) -> "OCRPageResult":
     if type(page) is not int or not 1 <= page <= config.MAX_PDF_PAGES:
         raise ValueError("Physical page must be a positive integer within the PDF page limit")
-    return run_in_worker(
-        _recognize_fixture_job,
-        source,
-        page,
-        time.monotonic() + config.COMPARISON_TIMEOUT_SECONDS,
-        expected_errors=(*_PDF_ERRORS, ValueError),
-    )
+    outcome = run_scan_job(ForcedPageRecognizeDescriptor(os.fspath(source), page, "eng"), manager=manager, cancel_token=cancel_token)
+    return _ocr_page_result_from_dict(outcome.payload)
