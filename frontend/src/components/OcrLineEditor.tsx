@@ -1,17 +1,14 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { codePointToUtf16Offsets, utf16ToCodePointOffset } from '../evidence'
+import { OCR_CRITICAL_LABELS } from '../ocr'
 import { reviewLines } from '../ocrWorkspace'
-import type { OcrCriticalKind, OcrProvenance, OcrRecognition } from '../types'
+import type { OcrProvenance, OcrRecognition } from '../types'
 import { OcrProvenancePill } from './OcrProvenancePill'
 import { Button } from './ui'
 
 type Line = ReturnType<typeof reviewLines>[number]
 type RecognitionLine = NonNullable<Line['sourceLine']>
 type Filter = 'all' | 'critical' | 'low' | 'edited' | 'pdf'
-
-const CRITICAL_LABELS: Record<OcrCriticalKind, string> = {
-  money: 'Tiền tệ', date: 'Ngày tháng', number: 'Số liệu', percent: 'Phần trăm', negation: 'Phủ định',
-}
 
 function ocrLineFlags(line: Line, recognition: OcrRecognition | null) {
   const warnings = recognition?.warnings.filter((warning) => warning.line_id === line.sourceLine?.line_id && warning.line_id) ?? []
@@ -161,7 +158,7 @@ export function OcrLineEditor({ lines, recognition, disabled, active, setActive,
             </label>
             <div className="ocr-line-meta">
               {line.text.length > 0 && pills(line.kinds)}
-              {critical.map((kind) => <strong key={kind}>{CRITICAL_LABELS[kind]}</strong>)}
+              {critical.map((kind) => <strong key={kind}>{OCR_CRITICAL_LABELS[kind]}</strong>)}
               {low && <strong>Tin cậy thấp</strong>}
               {table && <span>Vùng bảng{table.assessment === 'UNRESOLVED' ? ' · Cần kiểm tra bố cục' : ''}</span>}
             </div>

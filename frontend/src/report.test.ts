@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { buildHtmlReport, downloadHtmlReport, escapeHtml, MAX_B3_HTML_BYTES } from './report'
 import { makeResult } from './test/fixtures'
+import { scanEvidenceFixture } from './test/scanEvidence'
 
 describe('HTML report', () => {
   it('shows how many table grids exceeded the parse budget on each side', () => {
@@ -422,5 +424,61 @@ describe('HTML report', () => {
       clickSpy.mockRestore()
       vi.useRealTimers()
     }
+  })
+})
+
+describe('scoped OCR HTML', () => {
+  it('matches the UTF-8 bytes generated at P8b for a non-OCR report', () => {
+    const html = buildHtmlReport(makeResult(), '2026-12-14T00:00:00Z')
+    expect(createHash('sha256').update(html, 'utf8').digest('hex')).toBe('1fa1955ae061596a23591c0d2fd6fe573aca36d786c2a12e30f4926550fb8558')
+  })
+
+  it('includes both physical scopes, retained failures, scoped critical evidence and escaped audit', () => {
+    const result = scanEvidenceFixture()
+    const page = result.scan_ocr.old.pages[0]
+    page.edits[0].before = '<img src="https://illegal.test/x" onerror="x">'
+    page.tables = [{ table_id: 'hidden-id', assessment: 'UNASSESSED', row_count: null, column_count: null,
+      node_id: null, table_index: null, transcript_spans: [], warning_codes: ['TABLE_REQUIRES_MANUAL_REVIEW'] }]
+    const html = buildHtmlReport(result)
+    const parsed = new DOMParser().parseFromString(html, 'text/html')
+    expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'))
+      .toBe("default-src 'none'; style-src 'unsafe-inline'")
+    expect(parsed.querySelector('script, img, link, iframe, object, embed')).toBeNull()
+    expect(parsed.body.textContent).toContain('OCR thử nghiệm (Experimental)')
+    expect(parsed.body.textContent).toContain('Đã chọn trang 3–6')
+    expect(parsed.body.textContent).toContain('So sánh trang 4–5')
+    expect(parsed.body.textContent).toContain('Đã loại trừ trang 5')
+    expect(parsed.body.textContent).toContain('Lần thử không thành công')
+    expect(parsed.body.textContent).toContain('Vùng bảng chưa đối chiếu')
+    expect(html).toContain('&lt;img src=&quot;https://illegal.test/x&quot; onerror=&quot;x&quot;&gt;')
+    expect(html).not.toContain('hidden-id')
+    expect(parsed.querySelector('article')?.textContent).toMatch(/Bản cũ.*Trang 4.*Số liệu/u)
+    expect(parsed.querySelector('article')?.textContent).toContain('Đã chỉnh sửa thủ công')
+    expect(parsed.querySelector('article')?.textContent).toContain('Trích xuất trực tiếp')
+  })
+
+  it('keeps scoped warnings in priority order and omits off-scope page metadata', () => {
+    const result = scanEvidenceFixture()
+    result.old_document.page_warnings = [{ page_number: 3, warnings: ['OUTSIDE_SCOPE'] }]
+    const html = buildHtmlReport(result)
+    const warnings = new DOMParser().parseFromString(html, 'text/html').querySelector('section.warnings')!.textContent!
+    expect(warnings).not.toContain('OUTSIDE_SCOPE')
+    expect(warnings.indexOf('Lần thử không thành công')).toBeLessThan(warnings.indexOf('Có văn bản đã chỉnh sửa thủ công'))
+  })
+
+  it('retains scope and warnings when audit excerpts exceed the cap or were omitted by the server', () => {
+    const result = scanEvidenceFixture()
+    result.scan_ocr.new.edits_truncated = true
+    result.scan_ocr.old.pages[0].edits.push({
+      ...result.scan_ocr.old.pages[0].edits[0], before: '<'.repeat(MAX_B3_HTML_BYTES / 2),
+    })
+    const html = buildHtmlReport(result)
+    expect(new TextEncoder().encode(html).length).toBeLessThanOrEqual(MAX_B3_HTML_BYTES)
+    expect(html).toContain('So sánh trang 4–5')
+    expect(html).toContain('Lần thử không thành công')
+    expect(html).toContain('Đoạn hiệu đính đã bị lược bớt trong dữ liệu so sánh')
+    expect(html).toMatch(/1 đoạn hiệu đính.*giới hạn 4 MiB/u)
+    expect(html).toContain('😀 1O')
+    expect(html.indexOf('Cảnh báo tài liệu và trang')).toBeLessThan(html.indexOf('OCR gốc → Đã sửa'))
   })
 })

@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { ComparisonForm } from './components/ComparisonForm'
 import { DiffPane } from './components/DiffPane'
+import type { EvidenceImageContext } from './components/EvidenceDrawer'
 import { FullDocumentView } from './components/FullDocumentView'
 import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
@@ -44,7 +45,7 @@ export default function App() {
   const ocr = useOcrWorkspace()
   const [ocrModeActive, setOcrModeActive] = useState(false)
   const [view, setView] = useState<View>('new')
-  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
+  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null; sessions?: Record<'old' | 'new', string | undefined> } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
   const result = comparison?.result
 
@@ -54,10 +55,24 @@ export default function App() {
   )
 
   function onComplete(next: StructuredResult, files: OverlayFiles | null) {
-    setComparison({ result: next, files })
+    const { old, new: newer } = ocr.state.documents
+    const sessions = next.scan_ocr ? { old: old.session?.session_id, new: newer.session?.session_id } : undefined
+    setComparison({ result: next, files, sessions })
     setDiffMode('full-document')
     setView('results')
     window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
+  }
+
+  const imageContext: EvidenceImageContext = {}
+  if (result?.scan_ocr && comparison?.sessions) {
+    for (const side of ['old', 'new'] as const) {
+      const { capability, session, pageDetails, needsSync, unavailable } = ocr.state.documents[side]
+      if (capability && session?.kind === 'SCAN' && session.session_id === comparison.sessions[side]
+        && capability.sessionId === session.session_id && session.revision === result.scan_ocr[side].revision
+        && !needsSync && !unavailable && !session.active) {
+        imageContext[side] = { capability, pages: pageDetails, expiresAt: session.expires_at }
+      }
+    }
   }
 
   return (
@@ -74,7 +89,9 @@ export default function App() {
           restoreOcrMode={ocrModeActive} onOcrModeChange={setOcrModeActive} />}
         {view === 'results' && comparison && (
           <Results
-            {...comparison}
+            result={comparison.result}
+            files={comparison.files}
+            imageContext={result?.scan_ocr ? imageContext : undefined}
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
             onNew={() => setView('new')}
@@ -121,6 +138,7 @@ function initialMobileSide(result: StructuredResult, index: number): MobileSide 
 function Results({
   result,
   files,
+  imageContext,
   diffMode,
   onDiffModeChange,
   onNew,
@@ -128,6 +146,7 @@ function Results({
 }: {
   result: StructuredResult
   files: OverlayFiles | null
+  imageContext?: EvidenceImageContext
   diffMode: DiffViewMode
   onDiffModeChange: (mode: DiffViewMode) => void
   onNew: () => void
@@ -418,7 +437,7 @@ function Results({
                   onJumpToRow={jumpToRow}
                   onSwitchToSideBySide={handleSwitchFromInlineFallback}
                 />
-                <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} hideMovedTextLinks />
+                <AnalysisPanel result={result} row={row} imageContext={imageContext} onJumpToRow={jumpToRow} hideMovedTextLinks />
               </div>
             ) : (
               <>
@@ -461,7 +480,7 @@ function Results({
                     />
                   </div>
 
-                  <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} />
+                  <AnalysisPanel result={result} row={row} imageContext={imageContext} onJumpToRow={jumpToRow} />
                 </div>
               </>
             )}

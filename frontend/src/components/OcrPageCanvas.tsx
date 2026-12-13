@@ -1,31 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useState } from 'react'
 import { formatOcrError, ocrApi, type OcrCapability } from '../api'
+import { projectOcrBox, validOcrTransform } from '../evidence'
 import type { OcrBox, OcrPreview } from '../types'
-
-function validTransform(preview: OcrPreview, width: number, height: number) {
-  const { width_px, height_px, width_pt, height_pt, displayed_pt_to_px } = preview
-  if (!Array.isArray(displayed_pt_to_px) || displayed_pt_to_px.length !== 6) return false
-  const [x, b, c, y, e, f] = displayed_pt_to_px
-  return width > 0 && height > 0 && width === width_px && height === height_px
-    && Number.isFinite(width_pt) && Number.isFinite(height_pt) && width_pt > 0 && height_pt > 0
-    && Number.isFinite(x) && Number.isFinite(y) && x > 0 && y > 0 && b === 0 && c === 0 && e === 0 && f === 0
-    && Math.abs(x * width_pt - width) < 0.01 && Math.abs(y * height_pt - height) < 0.01
-    && Math.abs(width / Math.max(width_pt, height_pt) * height_pt
-      - height / Math.max(width_pt, height_pt) * width_pt) <= 1
-}
-
-function project(box: OcrBox | null, preview: OcrPreview) {
-  if (!box || box.length !== 4 || !box.every(Number.isFinite)) return null
-  const [left, top, right, bottom] = box
-  if (left < 0 || top < 0 || right > preview.width_pt || bottom > preview.height_pt || right <= left || bottom <= top) return null
-  const [sx, , , sy] = preview.displayed_pt_to_px
-  return {
-    left: 100 * left * sx / preview.width_px,
-    top: 100 * top * sy / preview.height_px,
-    width: 100 * (right - left) * sx / preview.width_px,
-    height: 100 * (bottom - top) * sy / preview.height_px,
-  }
-}
 
 export function OcrPageCanvas({ page, preview, capability, lines, active, onSelect, onImageReady, onError }: {
   page: number
@@ -67,9 +43,9 @@ export function OcrPageCanvas({ page, preview, capability, lines, active, onSele
   }, [attempt, capability, onError, page, preview])
 
   const shown = Boolean(capability && url && !error)
-  const valid = preview && shown && size && validTransform(preview, size.width, size.height)
+  const valid = preview && shown && size && validOcrTransform(preview, size.width, size.height)
   const activeLine = lines.find((line) => line.index === active)
-  const region = valid && activeLine ? project(activeLine.box, preview) : null
+  const region = valid && activeLine ? projectOcrBox(activeLine.box, preview) : null
   const cropRatio = region && size ? region.width * size.width / (region.height * size.height) : 0
 
   return <section className="ocr-image-pane" aria-labelledby={id}>
@@ -101,7 +77,7 @@ export function OcrPageCanvas({ page, preview, capability, lines, active, onSele
           }}
           onError={() => { setError('Không đọc được ảnh gốc. Hãy thử tải lại.'); onImageReady(false) }} />
         {valid && lines.map(({ index, box }) => {
-          const projected = project(box, preview)
+          const projected = projectOcrBox(box, preview)
           return projected && <button key={index} type="button" className="ocr-image-region"
             style={{ left: `${projected.left}%`, top: `${projected.top}%`, width: `${projected.width}%`, height: `${projected.height}%` }}
             aria-label={`Vị trí dòng ${index + 1} trên ảnh`} aria-pressed={index === active}

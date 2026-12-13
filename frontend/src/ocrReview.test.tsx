@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import { makeResult } from './test/fixtures'
-import type { OcrPageState } from './types'
+import type { OcrPageState, OcrReview } from './types'
 
 const root = '/api/v1/ocr/sessions'
 const oldID = 'p7_mock_session_old'
@@ -39,7 +39,7 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
     expires_at: '2030-01-01T00:00:00Z', pages: schedule ? [] : [page] }
   const newer = { ...old, session_id: newID, filename: 'new.pdf', kind: 'DIGITAL', pages: [], revision: 'n1', selection: null }
   const recognized = { ...recognition, source, lines: recognition.lines.map((line) => ({ ...line, source })) }
-  let review: object | null = null
+  let review: OcrReview | null = null
   let expired = false
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     if (init.method === 'DELETE') return new Response(null, { status: 204 })
@@ -111,7 +111,12 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
       const base = makeResult()
       return Response.json({
         ...base,
-        old_document: { ...base.old_document, page_count: 1, warnings: ['OCR_CONTENT_UNVERIFIED'] },
+        old_document: { ...base.old_document, page_count: 1, warnings: ['OCR_CONTENT_UNVERIFIED'], nodes: [{
+          ...base.old_document.nodes[0], own_text: recognized.text,
+          source_segments: [{
+            page: 1, own_start: 0, own_end: 8, raw_start: 0, raw_end: 8, clean_start: 0, clean_end: 8, raw_exact: true,
+          }],
+        }] },
         new_document: { ...base.new_document, page_count: 1, source_type: 'PDF_DIGITAL' },
         warnings: ['OCR_CONTENT_UNVERIFIED'],
         scope_notice: 'Kết quả chỉ phản ánh các trang được đưa vào so sánh.',
@@ -119,7 +124,7 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
           old: { kind: 'SCAN', physical_page_count: 1, revision: old.revision, selection: old.selection, range,
             pages: [{ ...pageResult, review_status: page.review_status, recognition_status: page.recognition_status,
               recognition_revision: page.recognition_revision, review_revision: page.review_revision,
-              recognition_source: source }],
+              recognition_source: source, provenance_runs: review?.provenance_runs ?? [] }],
             warning_codes: [], edits_truncated: false },
           new: { kind: 'DIGITAL', physical_page_count: 1, revision: newer.revision, selection: range, range,
             pages: [pageResult], warning_codes: [], edits_truncated: false },
@@ -262,6 +267,16 @@ it('copies the warning-bearing UTF-8 view and hands off only committed reference
   fireEvent.change(screen.getByLabelText('Khoảng gửi đi — Phiên bản cũ'), { target: { value: '1-1' } })
   fireEvent.click(compare)
   await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+  fireEvent.click(screen.getByRole('button', { name: 'Song song' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chi tiết' }))
+  fireEvent.click(screen.getByRole('button', { name: /Xem ngữ cảnh ảnh gốc/ }))
+  const image = await screen.findByRole('img', { name: 'Ảnh gốc · Bản cũ · Trang 1' })
+  Object.defineProperties(image, { naturalWidth: { value: 200 }, naturalHeight: { value: 100 } })
+  fireEvent.load(image)
+  expect(screen.getByRole('img', { name: 'Vùng dòng gốc · Bản cũ · Trang 1' })).toBeVisible()
+  fireEvent.keyDown(screen.getByRole('button', { name: /Ẩn ngữ cảnh ảnh gốc/ }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'Chi tiết' })).toHaveFocus()
+  expect(screen.queryByRole('img', { name: 'Vùng dòng gốc · Bản cũ · Trang 1' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Quay lại không gian OCR' }))
   expect(await screen.findByRole('textbox', { name: 'Dòng 1' })).toHaveValue('A😀B')
   expect(fetch.mock.calls.filter(([url]) => url === path + '/pages/1')).toHaveLength(1)

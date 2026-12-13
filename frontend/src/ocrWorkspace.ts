@@ -8,9 +8,7 @@ import type {
 } from './types'
 
 export const OCR_PAGE_LIMIT = 20
-export const OCR_SOURCE_LABELS: Record<OcrProvenance, string> = {
-  PDF_TEXT: 'Trích xuất trực tiếp', OCR: 'OCR thử nghiệm', USER_EDITED: 'Đã chỉnh sửa thủ công',
-}
+export { OCR_SOURCE_LABELS } from './ocr'
 const PAGE_ATTEMPT_LIMIT = 3
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_SETTLE_MS = 32_000
