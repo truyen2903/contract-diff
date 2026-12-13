@@ -1,20 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from '../ocr'
 import { compareBlock, compareScope, ocrDocumentLabel, type OcrSlot, type OcrWorkspaceView } from '../ocrWorkspace'
+import type { OcrComparisonResult } from '../types'
 import { OcrDocumentCard } from './OcrDocumentCard'
 import { OcrReviewWorkspace } from './OcrReviewWorkspace'
 import { Alert, Button } from './ui'
 
-export function OcrModeTab({ state, controller }: OcrWorkspaceView) {
+export function OcrModeTab({ state, controller, onComplete }: OcrWorkspaceView & {
+  onComplete: (result: OcrComparisonResult) => void
+}) {
   const { documents, paired, work, review } = state
+  const panel = useRef<HTMLElement>(null)
   const entryPoints = useRef<Partial<Record<OcrSlot, HTMLButtonElement>>>({})
   const handoffHeading = useRef<HTMLHeadingElement>(null)
   const reason = paired ? compareBlock(documents) : null
   useEffect(() => {
     if (state.handoff && paired) handoffHeading.current?.focus()
+    else if (document.activeElement === document.body) panel.current?.focus()
   }, [state.handoff, paired])
   return (
-    <section id="ocr-panel" role="tabpanel" aria-labelledby="ocr-tab" tabIndex={0} className="ocr-panel grid gap-4">
+    <section ref={panel} id="ocr-panel" role="tabpanel" aria-labelledby="ocr-tab" tabIndex={0} className="ocr-panel grid gap-4">
       <header className="grid gap-3">
         <h2>PDF Scan / OCR</h2>
         <p><strong>{OCR_LABEL}.</strong> {OCR_RELIABILITY_WARNING}</p>
@@ -51,6 +56,7 @@ export function OcrModeTab({ state, controller }: OcrWorkspaceView) {
         }} />}
       {paired && <section className="ocr-review-workspace" aria-label="Phạm vi gửi sang AEDD">
         <h3 ref={handoffHeading} tabIndex={-1}>Phạm vi gửi sang AEDD</h3>
+        <p>Hãy chọn các trang tương ứng của hai phiên bản.</p>
         {(['old', 'new'] as const).map((slot) => {
           const document = documents[slot]
           const range = compareScope(document)
@@ -67,10 +73,19 @@ export function OcrModeTab({ state, controller }: OcrWorkspaceView) {
           </div>
         })}
         {reason && <p>{reason}</p>}
-        <Button type="button" disabled={Boolean(reason || work)} onClick={() => void controller.compare()}>So sánh hai phiên bản →</Button>
-        {work?.kind === 'compare' && <p role="status">Đang gửi dữ liệu đã hiệu đính để AEDD phân tích cấu trúc và đối chiếu…</p>}
-        {state.compareNotice && (state.compareNotice === 'AEDD đã trả về kết quả so sánh.'
-          ? <p role="status">{state.compareNotice}</p> : <Alert tone="danger">{state.compareNotice}</Alert>)}
+        <Button type="button" disabled={Boolean(reason || work)} onClick={async () => {
+          const result = await controller.compare()
+          if (result) onComplete(result)
+        }}>So sánh hai phiên bản →</Button>
+        {work?.kind === 'compare' && <>
+          <p role="status">{work.stopping ? 'Đang hủy và cập nhật trạng thái hai phiên…' : work.backingOff
+            ? 'Máy chủ đang bận. Đang chờ để gửi lại yêu cầu so sánh…'
+            : 'Đang gửi dữ liệu đã hiệu đính để AEDD phân tích cấu trúc và đối chiếu…'}</p>
+          <Button type="button" variant="secondary" disabled={work.stopping}
+            onClick={() => void controller.stopCompare()}>Hủy so sánh</Button>
+        </>}
+        {state.compareNotice && (state.compareNotice.error
+          ? <Alert tone="danger">{state.compareNotice.text}</Alert> : <p role="status">{state.compareNotice.text}</p>)}
       </section>}
       <p className="ocr-privacy">Tệp chỉ xử lý cục bộ. Dữ liệu tạm trên máy chủ tự động xóa khi đóng phiên hoặc sau 5 phút
         không hoạt động (15 phút sau khi đã xác nhận một trang). Phiên kéo dài tối đa 30 phút.</p>

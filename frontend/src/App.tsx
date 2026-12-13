@@ -10,11 +10,12 @@ import { SegmentedControl, type SegmentedOption } from './components/SegmentedCo
 import { StructuralTree } from './components/StructuralTree'
 import { TableDiffView } from './components/TableDiffView'
 import { TopBar } from './components/TopBar'
-import { Button, EmptyState } from './components/ui'
+import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes } from './fullDocument'
 import type { DiffViewMode } from './inlineDiff'
 import { smoothScrollBehavior } from './motion'
+import { OCR_OVERLAY_REFUSAL } from './ocr'
 import { useOcrWorkspace, type OcrWorkspaceView } from './ocrWorkspace'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
@@ -77,6 +78,11 @@ export default function App() {
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
             onNew={() => setView('new')}
+            onReturnToOcr={() => {
+              setOcrModeActive(true)
+              setView('new')
+              window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
+            }}
           />
         )}
       </main>
@@ -118,13 +124,19 @@ function Results({
   diffMode,
   onDiffModeChange,
   onNew,
+  onReturnToOcr,
 }: {
   result: StructuredResult
   files: OverlayFiles | null
   diffMode: DiffViewMode
   onDiffModeChange: (mode: DiffViewMode) => void
   onNew: () => void
+  onReturnToOcr: () => void
 }) {
+  const resultHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (result.scan_ocr) resultHeading.current?.focus()
+  }, [result])
   const [selected, setSelected] = useState(() => firstChangedIndex(result))
   const [filterMode, setFilterMode] = useState<TreeFilterMode>('all')
   const [mobileSide, setMobileSide] = useState<MobileSide>(() =>
@@ -343,8 +355,11 @@ function Results({
   return (
     <div className="results-page">
       <div className="results-toolbar">
-        <h1>Kết quả phân tích</h1>
+        <h1 ref={resultHeading} tabIndex={result.scan_ocr ? -1 : undefined}>Kết quả phân tích</h1>
         <div className="toolbar-actions">
+          {result.scan_ocr && <Button type="button" variant="secondary" onClick={onReturnToOcr}>
+            Quay lại không gian OCR
+          </Button>}
           <SegmentedControl
             containerRef={diffSwitchRef}
             options={DIFF_MODE_OPTIONS}
@@ -380,12 +395,12 @@ function Results({
             followSelectionScroll={diffMode === 'full-document' || diffMode === 'overlay'}
           />
           <section className="workspace-card">
-            {diffMode === 'overlay' ? (
+            {diffMode === 'overlay' ? (result.scan_ocr ? <Alert>{OCR_OVERLAY_REFUSAL}</Alert> : (
               <Suspense fallback={<p role="status" className="overlay-status">Đang mở Overlay…</p>}>
                 <OverlayView result={result} files={files} selected={effectiveSelected}
                   onSelect={(index) => jumpToRow(index, false)} />
               </Suspense>
-            ) : diffMode === 'full-document' ? (
+            )) : diffMode === 'full-document' ? (
               <FullDocumentView
                 result={result}
                 selected={effectiveSelected}

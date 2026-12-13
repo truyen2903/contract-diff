@@ -367,6 +367,7 @@ export interface StructuredResult {
   routing_metadata?: RoutingMetadata | null
   ocr?: OCRSummary | null
   scope_notice?: string | null
+  scan_ocr?: OcrScanResult
 }
 
 export type OcrDocumentKind = 'SCAN' | 'DIGITAL'
@@ -554,7 +555,7 @@ interface OcrComparedPage {
   }[]
 }
 
-interface OcrSideScope {
+export interface OcrSideScope {
   kind: OcrDocumentKind
   physical_page_count: number
   revision: string
@@ -565,12 +566,14 @@ interface OcrSideScope {
   edits_truncated: boolean
 }
 
+export interface OcrScanResult {
+  review_required: true
+  processing_status: 'COMPLETE' | 'PARTIAL' | 'INCOMPLETE'
+  transcript_coverage: 'ALL_INCLUDED_PAGES_REVIEWED'
+  old: OcrSideScope
+  new: OcrSideScope
+}
+
 export interface OcrComparisonResult extends StructuredResult {
-  scan_ocr: {
-    review_required: true
-    processing_status: 'COMPLETE' | 'PARTIAL' | 'INCOMPLETE'
-    transcript_coverage: 'ALL_INCLUDED_PAGES_REVIEWED'
-    old: OcrSideScope
-    new: OcrSideScope
-  }
+  scan_ocr: OcrScanResult
 }

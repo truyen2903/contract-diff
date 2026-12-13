@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { makeResult } from './test/fixtures'
 import type { OcrPageState } from './types'
 
 const root = '/api/v1/ocr/sessions'
@@ -99,10 +100,30 @@ function transport({ stale = false, failSave = false, loseSave = false, expireOn
       return Response.json({ review, revision: 's2' })
     }
     if (url === '/api/v1/comparisons/structured/ocr') {
+      const range = { first_page: 1, last_page: 1 }
+      const pageResult = {
+        page: 1, review_status: null, recognition_status: null,
+        recognition_revision: null, review_revision: null, recognition_source: null,
+        provenance_runs: [{ span: [0, 14], kind: 'PDF_TEXT' }], critical_spans: [],
+        warning_codes: [], failed_attempt_warning_codes: [], excluded_line_ids: [],
+        edited_line_count: 0, edits: [], tables: [],
+      }
+      const base = makeResult()
       return Response.json({
+        ...base,
+        old_document: { ...base.old_document, page_count: 1, warnings: ['OCR_CONTENT_UNVERIFIED'] },
+        new_document: { ...base.new_document, page_count: 1, source_type: 'PDF_DIGITAL' },
+        warnings: ['OCR_CONTENT_UNVERIFIED'],
+        scope_notice: 'Kết quả chỉ phản ánh các trang được đưa vào so sánh.',
         scan_ocr: { review_required: true, processing_status: 'COMPLETE', transcript_coverage: 'ALL_INCLUDED_PAGES_REVIEWED',
-          old: { pages: [] }, new: { pages: [] } },
-        alignments: [], old_document: { nodes: [] }, new_document: { nodes: [] }, needs_review: true, b3_schema_version: 'b3-v2',
+          old: { kind: 'SCAN', physical_page_count: 1, revision: old.revision, selection: old.selection, range,
+            pages: [{ ...pageResult, review_status: page.review_status, recognition_status: page.recognition_status,
+              recognition_revision: page.recognition_revision, review_revision: page.review_revision,
+              recognition_source: source }],
+            warning_codes: [], edits_truncated: false },
+          new: { kind: 'DIGITAL', physical_page_count: 1, revision: newer.revision, selection: range, range,
+            pages: [pageResult], warning_codes: [], edits_truncated: false },
+        },
       })
     }
     return Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'fixture' }, { status: 404 })
@@ -240,7 +261,10 @@ it('copies the warning-bearing UTF-8 view and hands off only committed reference
   fireEvent.change(screen.getByRole('textbox', { name: 'Dòng 1' }), { target: { value: 'A😀B' } })
   fireEvent.change(screen.getByLabelText('Khoảng gửi đi — Phiên bản cũ'), { target: { value: '1-1' } })
   fireEvent.click(compare)
-  await screen.findByText('AEDD đã trả về kết quả so sánh.')
+  await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+  fireEvent.click(screen.getByRole('button', { name: 'Quay lại không gian OCR' }))
+  expect(await screen.findByRole('textbox', { name: 'Dòng 1' })).toHaveValue('A😀B')
+  expect(fetch.mock.calls.filter(([url]) => url === path + '/pages/1')).toHaveLength(1)
   await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === '/api/v1/comparisons/structured/ocr')).toBe(true))
   const init = fetch.mock.calls.find(([url]) => url === '/api/v1/comparisons/structured/ocr')![1]
   const headers = new Headers(init.headers)

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ApiError, formatOcrError, isOcrDisabled, isOcrServerBusy, ocrApi, type OcrCapability } from './api'
+import { ApiError, formatOcrError, isOcrDisabled, isOcrServerBusy, ocrApi, OcrApiError, type OcrCapability } from './api'
 import { codePointToUtf16Offsets } from './evidence'
 import type {
   OcrComparisonResult, OcrCriticalKind, OcrDisposition, OcrDocumentKind, OcrLanguage, OcrPageDetail, OcrPageRange,
@@ -58,6 +58,7 @@ interface ActiveWork {
   slot: Slot
   kind: WorkKind
   operation: { id: string; page: number; stage: OcrPageStage } | null
+  compareId?: string
   stopping: boolean
   backingOff: boolean
   timing: { elapsedMs: number; remainingMs: number | null } | null
@@ -71,7 +72,7 @@ interface WorkspaceState {
   work: ActiveWork | null
   review: { slot: Slot; page: number } | null
   handoff: boolean
-  compareNotice: string | null
+  compareNotice: { text: string; error: boolean } | null
 }
 
 function emptyDocument(kind: OcrDocumentKind = 'SCAN'): OcrDocument {
@@ -598,31 +599,84 @@ class OcrWorkspace {
       session_id: document.session!.session_id, revision: document.session!.revision,
       ...(document.compareRange.trim() && { range: compareScope(document)! }),
     })
+    const id = crypto.randomUUID()
     const signal = this.begin('old', 'compare')
+    this.patchWork({ compareId: id })
     this.update({ compareNotice: null })
     try {
-      const result = await ocrApi.compare(ref(old), ref(next), old.capability!, next.capability!, crypto.randomUUID(), signal)
+      const result = await this.backoff('old', signal,
+        () => ocrApi.compare(ref(old), ref(next), old.capability!, next.capability!, id, signal))
       signal.throwIfAborted()
-      this.update({ compareNotice: 'AEDD đã trả về kết quả so sánh.' })
       return result
     } catch (error) {
-      if (!signal.aborted) {
-        this.update({ compareNotice: formatOcrError(error) })
-        if (error instanceof ApiError && (SESSION_GONE.has(error.code) || error.code === 'OCR_STALE_REVISION')) {
-          for (const slot of ['old', 'new'] as const) {
-            const capability = documents[slot].capability!
-            this.patch(slot, { needsSync: true })
-            try {
-              await this.refresh(slot, capability, signal)
-              if (!signal.aborted) this.patch(slot, { needsSync: false })
-            } catch (refreshError) {
-              if (!signal.aborted) this.report(slot, refreshError)
-            }
-          }
-        }
+      if (signal.aborted) return
+      if (isOcrDisabled(error)) {
+        this.report('old', error)
+        return
+      }
+      const side = error instanceof ApiError && error.side ? ocrDocumentLabel(error.side, true) + '. ' : ''
+      const pages = error instanceof OcrApiError && error.missingPages.length
+        ? ' Trang ' + error.missingPages.join(', ') + '.' : ''
+      this.update({ compareNotice: {
+        text: error instanceof ApiError && error.code === 'OCR_OPERATION_CANCELLED' ? 'Đã hủy so sánh.'
+          : side + formatOcrError(error) + pages,
+        error: !(error instanceof ApiError && error.code === 'OCR_OPERATION_CANCELLED'),
+      } })
+      const lost = !(error instanceof ApiError)
+      if (lost || (error instanceof ApiError && (SESSION_GONE.has(error.code)
+        || ['OCR_STALE_REVISION', 'OCR_SESSION_BUSY', 'OCR_CONFIRMATION_REQUIRED', 'OCR_OPERATION_CANCELLED'].includes(error.code)))) {
+        await this.reconcileCompare(signal, lost ? id : null, lost)
       }
     } finally {
-      this.finish(signal)
+      if (!signal.aborted) this.finish(signal)
+    }
+  }
+
+  private async reconcileCompare(signal: AbortSignal, fence: string | null, observeFirst = false) {
+    this.patch('old', { needsSync: true, undecidedOperation: fence })
+    this.patch('new', { needsSync: true })
+    const [old, next] = await Promise.all((['old', 'new'] as const).map(async (slot) => {
+      const { capability } = this.state.documents[slot]
+      if (!capability) return { settled: false }
+      try {
+        if (observeFirst && slot === 'old') {
+          // The result is response-only. Observe this ID, then fence possible late admission before retry.
+          const current = await this.refresh(slot, capability, AbortSignal.any([signal, AbortSignal.timeout(MAX_SETTLE_MS)]))
+            .catch(() => null)
+          if (current?.active?.operation_id === fence) {
+            this.patch(slot, { undecidedOperation: null })
+          }
+        }
+        const status = await this.settle(slot, capability, signal)
+        return { settled: true, status }
+      } catch (error) {
+        if (!signal.aborted) this.report(slot, error)
+        return { settled: false }
+      }
+    }))
+    return { settled: old.settled && next.settled, status: old.status }
+  }
+
+  stopCompare = async () => {
+    const { work } = this.state
+    const dispatch = this.controller
+    if (work?.kind !== 'compare' || work.stopping || !work.compareId || !dispatch) return
+    this.patchWork({ stopping: true, backingOff: false })
+    dispatch.abort()
+    this.patch('old', { error: null })
+    const cancel = new AbortController()
+    this.reconciliation = cancel
+    try {
+      const { settled, status } = await this.reconcileCompare(cancel.signal, work.compareId)
+      if (!cancel.signal.aborted) this.update({ compareNotice: {
+        text: !settled ? 'Đã dừng chờ kết quả. Hãy đồng bộ các phiên trước khi so sánh lại.'
+          : status === 'TERMINAL' ? 'Đã dừng chờ kết quả. Yêu cầu so sánh đã kết thúc trên máy chủ.'
+          : 'Đã hủy so sánh.',
+        error: !settled,
+      } })
+    } finally {
+      if (this.reconciliation === cancel) this.reconciliation = null
+      this.finish(dispatch.signal)
     }
   }
 
@@ -658,12 +712,12 @@ class OcrWorkspace {
 
   private async settle(slot: Slot, capability: OcrCapability, signal: AbortSignal) {
     const { undecidedOperation } = this.state.documents[slot]
-    if (undecidedOperation) {
-      await ocrApi.cancel(capability, undecidedOperation, AbortSignal.any([signal, AbortSignal.timeout(MAX_SETTLE_MS)]))
-    }
-    const session = await this.refresh(slot, capability, signal, true)
+    const cancellation = undecidedOperation
+      ? await ocrApi.cancel(capability, undecidedOperation, AbortSignal.any([signal, AbortSignal.timeout(MAX_SETTLE_MS)]))
+      : null
+    await this.refresh(slot, capability, signal, true)
     this.patch(slot, { needsSync: false, undecidedOperation: null })
-    return session
+    return cancellation?.status
   }
 
   sync = async (slot: Slot) => {
@@ -870,7 +924,7 @@ class OcrWorkspace {
 export type OcrWorkspaceController = Pick<OcrWorkspace,
   'setPaired' | 'setKind' | 'setDraft' | 'upload' | 'close' | 'run' | 'stop' | 'sync'
   | 'openReview' | 'closeReview' | 'loadReview' | 'reviewImageError' | 'setReviewDraft' | 'saveReview'
-  | 'startHandoff' | 'setCompareRange' | 'compare'>
+  | 'startHandoff' | 'setCompareRange' | 'compare' | 'stopCompare'>
 
 export function useOcrWorkspace() {
   const [controller] = useState(() => new OcrWorkspace())

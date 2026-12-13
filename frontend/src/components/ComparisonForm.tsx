@@ -146,20 +146,23 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
   return (
     <Card className="comparison-form">
       <div className="form-controls-bar">
-        <SegmentedControl
-          options={ocrEnabled ? OCR_OPTIONS : MODE_OPTIONS}
-          rovingFocus={ocrEnabled}
-          containerRef={modeControl}
-          value={mode}
-          onChange={(next) => {
-            setMode(next)
-            onOcrModeChange?.(next === 'ocr')
-            setError(null)
-          }}
-          ariaLabel="Loại tài liệu"
-          variant="tablist"
-          className={ocrEnabled ? 'ocr-mode-options' : undefined}
-        />
+        <fieldset className="contents" disabled={ocr?.state.work?.kind === 'compare'}>
+          <SegmentedControl
+            options={ocrEnabled ? OCR_OPTIONS : MODE_OPTIONS}
+            rovingFocus={ocrEnabled}
+            containerRef={modeControl}
+            value={mode}
+            onChange={(next) => {
+              if (loading && next === 'ocr') return
+              setMode(next)
+              onOcrModeChange?.(next === 'ocr')
+              setError(null)
+            }}
+            ariaLabel="Loại tài liệu"
+            variant="tablist"
+            className={ocrEnabled ? 'ocr-mode-options' : undefined}
+          />
+        </fieldset>
         {mode !== 'ocr' && hasInput && (
           <div className="form-quick-actions">
             <Button type="button" variant="ghost" onClick={swapSides} disabled={loading}>
@@ -186,7 +189,7 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
 
       {mode === 'ocr' && <div id="comparison-panel" hidden />}
       {ocrEnabled && mode !== 'ocr' && <div id="ocr-panel" hidden />}
-      {mode === 'ocr' && ocr ? <OcrModeTab {...ocr} /> : <div
+      {mode === 'ocr' && ocr ? <OcrModeTab {...ocr} onComplete={(result) => onComplete(result, null)} /> : <div
         id="comparison-panel"
         role="tabpanel"
         aria-labelledby={mode === 'text' ? 'text-tab' : 'pdf-tab'}

@@ -1,6 +1,6 @@
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from './ocr'
 import type {
-  OcrCancelResult, OcrComparisonResult, OcrDocumentKind, OcrPageDetail, OcrPageStage, OcrPreview,
+  OcrCancelResult, OcrComparisonResult, OcrDocumentKind, OcrPageDetail, OcrPageRange, OcrPageStage, OcrPreview,
   OcrRecognition, OcrReviewResult, OcrReviewWrite, OcrSelection, OcrSession, OcrSessionCreated,
   OcrSessionRef, StructuredResult,
 } from './types'
@@ -275,6 +275,7 @@ export interface OcrCapability {
 export class OcrApiError extends ApiError {
   readonly retryAfterMs: number
   readonly missingLanguages: string[]
+  readonly missingPages: number[]
 
   constructor(response: Response, data: unknown) {
     const envelope = isPlainObject(data) ? data : {}
@@ -287,6 +288,10 @@ export class OcrApiError extends ApiError {
     this.retryAfterMs = Number.isFinite(delay) ? Math.max(0, delay) : OCR_BUSY_DELAY_MS
     this.missingLanguages = Array.isArray(envelope.missing_languages)
       ? envelope.missing_languages.filter((pack) => pack === 'vie' || pack === 'eng') : []
+    this.missingPages = Array.isArray(envelope.missing_pages) && envelope.missing_pages.length <= 20
+      ? envelope.missing_pages.filter((page): page is number =>
+          typeof page === 'number' && Number.isInteger(page) && page >= 1 && page <= 100)
+      : []
   }
 }
 
@@ -381,6 +386,42 @@ function validReviewPayload(review: unknown) {
   return isPlainObject(review) && isNonEmptyString(review.review_revision) && typeof review.text === 'string'
     && isStringArray(review.excluded_line_ids) && Array.isArray(review.provenance_runs) && Array.isArray(review.critical_spans)
     && isStringArray(review.warning_codes) && isStringArray(review.failed_attempt_warning_codes)
+}
+
+function isPageRange(value: unknown): value is OcrPageRange {
+  return isPlainObject(value)
+    && typeof value.first_page === 'number' && Number.isInteger(value.first_page) && value.first_page >= 1
+    && typeof value.last_page === 'number' && Number.isInteger(value.last_page)
+    && value.last_page >= value.first_page && value.last_page <= 100
+}
+
+function isOcrRun(value: unknown) {
+  if (!isPlainObject(value) || (value.kind !== 'OCR' && value.kind !== 'PDF_TEXT' && value.kind !== 'USER_EDITED')) return false
+  const span = value.span
+  return Array.isArray(span) && span.length === 2 && span.every(Number.isSafeInteger) && span[0] >= 0 && span[1] > span[0]
+}
+
+function validComparedScope(scope: unknown, ref: OcrSessionRef) {
+  if (!isPlainObject(scope) || !isPageRange(scope.selection) || !isPageRange(scope.range)) return false
+  const { range, selection, physical_page_count: count, pages, kind } = scope
+  const requested = ref.range ?? selection
+  const scanSettings = selection as Partial<{ language: string; policy: string }>
+  return (kind === 'DIGITAL' || (kind === 'SCAN'
+      && ['vie', 'eng', 'vie+eng'].includes(scanSettings.language ?? '')
+      && ['AUTO_MIXED', 'FORCE_OCR'].includes(scanSettings.policy ?? '')))
+    && scope.revision === ref.revision
+    && typeof count === 'number' && Number.isInteger(count) && count <= 100 && count >= selection.last_page
+    && range.first_page >= selection.first_page && range.last_page <= selection.last_page
+    && range.first_page === requested.first_page && range.last_page === requested.last_page
+    && typeof scope.edits_truncated === 'boolean' && isStringArray(scope.warning_codes)
+    && Array.isArray(pages) && pages.length === range.last_page - range.first_page + 1
+    && pages.every((page, index) => isPlainObject(page)
+      && page.page === range.first_page + index
+      && (kind === 'DIGITAL' ? page.review_status === null
+        : (page.review_status === 'CHECKED_AGAINST_IMAGE' || page.review_status === 'CONFIRMED_BLANK' || page.review_status === 'EXCLUDED'))
+      && typeof page.edited_line_count === 'number' && Number.isSafeInteger(page.edited_line_count) && page.edited_line_count >= 0
+      && isStringArray(page.warning_codes) && isStringArray(page.failed_attempt_warning_codes)
+      && Array.isArray(page.provenance_runs) && page.provenance_runs.every(isOcrRun))
 }
 
 export const ocrApi = {
@@ -481,10 +522,22 @@ export const ocrApi = {
     if (!isStructuredResult(result) || !isPlainObject(scope) || scope.review_required !== true
       || scope.transcript_coverage !== 'ALL_INCLUDED_PAGES_REVIEWED'
       || !['COMPLETE', 'PARTIAL', 'INCOMPLETE'].includes(scope.processing_status)
-      || !isPlainObject(scope.old) || !Array.isArray(scope.old.pages) || !isPlainObject(scope.new) || !Array.isArray(scope.new.pages)) {
+      || !validComparedScope(scope.old, old) || !validComparedScope(scope.new, next)
+      || (scope.old.kind !== 'SCAN' && scope.new.kind !== 'SCAN')
+      || !isNonEmptyString(result.scope_notice)
+      || Object.hasOwn(result, 'ocr')
+      || [result.old_document, result.new_document].some((doc) =>
+        ['ocr_pages', 'ocr_lines', 'ocr_evidence'].some((key) => Object.hasOwn(doc, key))
+        || doc.nodes.some((node) => !isPlainObject(node) || typeof node.own_text !== 'string'))) {
       throw new ApiError('Phản hồi so sánh OCR không hợp lệ.', 502, 'INVALID_RESPONSE')
     }
-    return result
+    for (const side of ['old', 'new'] as const) {
+      const doc = side === 'old' ? result.old_document : result.new_document
+      if (!doc.nodes.some((node) => node.own_text.trim())) {
+        throw new ApiError('Thiếu văn bản để so sánh.', 502, 'OCR_NO_COMPARABLE_TEXT', side)
+      }
+    }
+    return { ...normalizeStructuredResult(result), scan_ocr: scope }
   },
 
   cancel(capability: OcrCapability, operationId: string, signal: AbortSignal) {
