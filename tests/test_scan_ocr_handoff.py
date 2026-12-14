@@ -546,3 +546,60 @@ def test_scoped_parse_does_not_mutate_the_input_layout():
     before = [dict(line) for line in layout["lines"]]
     parse_contract(layout, scope=_scan_scope())
     assert layout["lines"] == before
+
+
+# --- sixth independent review regressions ---------------------------------------------
+
+def test_tab_inside_a_pipe_cell_does_not_hide_an_article_heading():
+    page = "Điều 1. Bảng\nA\tB\nC\tD\n\tĐiều 2. Giá\nI\t | J\nK | L"
+    result = _parse([_page(1, page)], _scan_scope())
+    assert _by_label(result, "Điều 2", "ARTICLE")
+
+
+def test_tab_separator_row_between_tab_and_pipe_grids_keeps_both_grids():
+    result = _parse([_page(1, "Điều 1. Bảng\nA\tB\n-\t-\nC | D\nE | F")], _scan_scope())
+    assert sorted(len(g["rows"]) for g in _grids(result)) == [2, 2] or len(_grids(result)) == 2
+
+
+def test_lone_tab_separator_after_page_end_pipe_rows_gives_no_false_boundary():
+    pages = [_page(1, "Điều 1. Bảng\n| A | B |\n| C | D |\n-\t-"), _page(2, "| E | F |\n| G | H |")]
+    result = _parse(pages, _scan_scope())
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+
+
+def test_many_leading_markdown_separators_scale_linearly():
+    import time
+
+    def run(count):
+        page = "Điều 1. Bảng\n" + "\n".join(["| --- | --- |"] * count) + "\n| A | B |\n| C | D |"
+        start = time.perf_counter()
+        _parse([_page(1, page)], _scan_scope())
+        return time.perf_counter() - start
+
+    small, large = run(2000), run(16000)
+    assert large < max(small * 20, 1.5)
+
+
+def test_overlapping_scoped_parses_of_one_layout_do_not_interfere():
+    from app.parsers.contract_parser import clean_layout, parse_contract
+
+    layout = clean_layout([_page(1, "Điều 1. Bảng\nA\tB\nC\tD")], "PLAIN_TEXT", False, 0.1)
+    first = parse_contract(layout, scope=_scan_scope())
+    assert not any(key in line for line in layout["lines"] for key in ("_scan_grid", "_scan_delim"))
+    assert not any(key in line for line in first["lines"] for key in ("_scan_grid", "_scan_delim"))
+    second = parse_contract(layout, scope=_scan_scope())
+    assert [len(g["rows"]) for n in second["nodes"] for g in n["table_grids"]] == [2]
+
+
+def test_scoped_parse_never_annotates_the_shared_layout_during_the_call(monkeypatch):
+    import app.parsers.contract_parser as cp
+
+    layout = cp.clean_layout([_page(1, "Điều 1. Bảng\nA\tB\nC\tD")], "PLAIN_TEXT", False, 0.1)
+    original = cp._detect_table_grids
+
+    def watch(node, lines, *args, **kwargs):
+        assert not any(key in line for line in layout["lines"] for key in ("_scan_grid", "_scan_delim"))
+        return original(node, lines, *args, **kwargs)
+
+    monkeypatch.setattr(cp, "_detect_table_grids", watch)
+    assert [len(g["rows"]) for n in cp.parse_contract(layout, scope=_scan_scope())["nodes"] for g in n["table_grids"]] == [2]
