@@ -295,6 +295,49 @@ describe('imagesToPdfFile (adaptive compression and limits)', () => {
     expect(mockEncode).not.toHaveBeenCalled()
     expect(MAX_OUTPUT_PDF_BYTES).toBe(15 * 1024 * 1024)
   })
+
+  it('aborts after an in-flight encoder settles without encoding subsequent images or building PDF', async () => {
+    let releaseFirst!: () => void
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+    const mockEncode = vi.fn(async (file: File): Promise<PdfImagePage> => {
+      if (file.name === 'p1.jpg') await firstGate
+      return { jpeg: tinyJpeg, width: 120, height: 80 }
+    })
+
+    const controller = new AbortController()
+    const f1 = new File(['a'], 'p1.jpg', { type: 'image/jpeg' })
+    const f2 = new File(['b'], 'p2.jpg', { type: 'image/jpeg' })
+    const buildPromise = imagesToPdfFile([f1, f2], {
+      encodeImage: mockEncode,
+      signal: controller.signal,
+    })
+
+    let settled = false
+    const observed = buildPromise.then(
+      () => {
+        settled = true
+      },
+      () => {
+        settled = true
+      },
+    )
+
+    // Abort while page 1 encoder is still running -> must NOT settle before encoder settles
+    controller.abort()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    expect(mockEncode).toHaveBeenCalledTimes(1)
+
+    // Once page 1 encoder settles, build rejects immediately without encoding page 2
+    releaseFirst()
+    await observed
+    expect(settled).toBe(true)
+    await expect(buildPromise).rejects.toThrow()
+    expect(mockEncode).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('encodeImage (browser bitmap/canvas pipeline)', () => {

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import {
   encodeImage as defaultEncodeImage,
-  imagesToPdfFile,
   MIXED_SELECTION_ERROR,
   validateIntakeSelection,
   type ImageEncoder,
@@ -39,13 +38,17 @@ export function OcrDocumentCard({
   const progressHeading = useRef<HTMLHeadingElement>(null)
   const [fallbackStaging] = useState(() => new SlotImageStaging())
   const staging = controlledStaging ?? fallbackStaging
-  const { items: stagedImages, pendingCount, error: imageError, suppressDocError } = useSyncExternalStore(
+  const {
+    items: stagedImages,
+    pendingCount,
+    building,
+    otherSlotBuilding,
+    error: imageError,
+    suppressDocError,
+  } = useSyncExternalStore(
     staging.subscribe,
     staging.getSnapshot,
   )
-  const [building, setBuilding] = useState(false)
-  const mounted = useRef(true)
-  const buildAbort = useRef<AbortController | null>(null)
   const workRef = useRef<ActiveWork | null>(work)
 
   const { draft, session, kind, error, file, unavailable, needsSync } = document
@@ -69,14 +72,6 @@ export function OcrDocumentCard({
       if (error) staging.setSuppressDocError(false)
     }
   }, [error, staging])
-
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      buildAbort.current?.abort()
-    }
-  }, [])
 
   useEffect(() => {
     if (controlledStaging) return
@@ -151,62 +146,14 @@ export function OcrDocumentCard({
     heading.current?.focus()
   }, [])
 
-  async function buildAndUploadImages() {
-    const current = staging.getSnapshot()
-    if (cardBusy || current.pendingCount > 0 || current.items.length === 0) return
-    staging.setSuppressDocError(false)
-    staging.setError(null)
-    setBuilding(true)
-    const abort = new AbortController()
-    buildAbort.current = abort
-    let pdfFile: File
-    try {
-      pdfFile = await imagesToPdfFile(
-        current.items.map((item) => item.file),
-        { encodeImage: encodeImage ?? defaultEncodeImage, signal: abort.signal },
-      )
-    } catch (caught) {
-      if (mounted.current && !abort.signal.aborted) {
-        staging.setError(
-          caught instanceof Error && caught.message
-            ? caught.message
-            : 'Không thể tạo tệp PDF từ danh sách ảnh đã chọn.',
-        )
-        setBuilding(false)
-      }
-      return
-    } finally {
-      if (buildAbort.current === abort) buildAbort.current = null
-    }
-    if (!mounted.current || abort.signal.aborted) return
-    const getActiveWork = (): ActiveWork | null => workRef.current
-    if (getActiveWork()) {
-      setBuilding(false)
-      staging.setError('Tài liệu khác đang được xử lý. Hãy đợi hoàn tất rồi thử lại.')
-      return
-    }
-    setBuilding(false)
-    let uploaded = false
-    try {
-      uploaded = await controller.upload(slot, pdfFile)
-    } catch (caught) {
-      if (mounted.current) {
-        staging.setError(
-          caught instanceof Error && caught.message
-            ? caught.message
-            : 'Không thể tải lên tệp PDF đã tạo từ ảnh.',
-        )
-      }
-      return
-    }
-    if (uploaded) {
-      staging.clear()
-    } else if (mounted.current) {
-      const activeWork = getActiveWork()
-      if (activeWork && activeWork.slot !== slot) {
-        staging.setError('Tài liệu khác đang được xử lý. Hãy đợi hoàn tất rồi thử lại.')
-      }
-    }
+  function buildAndUploadImages() {
+    if (cardBusy) return
+    void staging.buildAndUpload({
+      slot,
+      encodeImage: encodeImage ?? defaultEncodeImage,
+      getActiveWork: () => workRef.current,
+      upload: (pdfFile) => controller.upload(slot, pdfFile),
+    })
   }
 
   return (
@@ -241,9 +188,10 @@ export function OcrDocumentCard({
           busy={cardBusy}
           building={building}
           validating={pendingCount > 0}
+          buildBlocked={otherSlotBuilding}
           onMove={staging.move}
           onRemove={staging.remove}
-          onBuild={() => void buildAndUploadImages()}
+          onBuild={buildAndUploadImages}
           onClearAll={clearImages}
           onEmptyFocus={focusHeading}
         />

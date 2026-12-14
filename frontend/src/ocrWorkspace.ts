@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiError, formatOcrError, isOcrDisabled, isOcrServerBusy, ocrApi, OcrApiError, type OcrCapability } from './api'
 import { codePointToUtf16Offsets } from './evidence'
-import { SlotImageStaging } from './ocrImageStaging'
+import { SlotImageStaging, WorkspaceBuildCoordinator } from './ocrImageStaging'
 import type {
   OcrComparisonResult, OcrCriticalKind, OcrDisposition, OcrDocumentKind, OcrLanguage, OcrPageDetail, OcrPageRange,
   OcrPageStage, OcrPageState, OcrPreview, OcrProvenance, OcrRecognition, OcrReview, OcrReviewWrite,
@@ -333,9 +333,10 @@ function pause(ms: number, signal: AbortSignal) {
 }
 
 class OcrWorkspace {
+  private readonly buildCoordinator = new WorkspaceBuildCoordinator()
   readonly imageStaging: Record<Slot, SlotImageStaging> = {
-    old: new SlotImageStaging(),
-    new: new SlotImageStaging(),
+    old: new SlotImageStaging({ coordinator: this.buildCoordinator, getActiveWork: () => this.state.work }),
+    new: new SlotImageStaging({ coordinator: this.buildCoordinator, getActiveWork: () => this.state.work }),
   }
   private state: WorkspaceState = {
     enabled: false, paired: false, documents: { old: emptyDocument(), new: emptyDocument() }, work: null,

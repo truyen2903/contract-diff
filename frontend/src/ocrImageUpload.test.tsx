@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { OcrDocumentCard } from './components/OcrDocumentCard'
-import { MAX_THUMBNAIL_PREVIEWS } from './components/OcrImageOrderList'
+import { MAX_THUMBNAIL_PIXELS, MAX_THUMBNAIL_PREVIEWS } from './components/OcrImageOrderList'
 import { OcrModeTab } from './components/OcrModeTab'
 import {
   IMAGE_PDF_FILENAME,
@@ -16,7 +16,7 @@ import {
   type PdfImagePage,
 } from './imagePdf'
 import { OCR_LABEL } from './ocr'
-import { SlotImageStaging } from './ocrImageStaging'
+import { SlotImageStaging, WorkspaceBuildCoordinator } from './ocrImageStaging'
 import { useOcrWorkspace, type OcrDocument, type OcrWorkspaceController } from './ocrWorkspace'
 import { createTextPageJpeg } from './test/sampleJpeg'
 
@@ -1187,5 +1187,259 @@ describe('OCR image intake and ordering UI', () => {
     await waitFor(() => expect(failStaging.getSnapshot().items).toHaveLength(50))
     expect(failStaging.getSnapshot().pendingFileCount).toBe(0)
     expect(failStaging.getSnapshot().error).toBeNull()
+  })
+
+  it('never renders <img> or creates object URLs for images above 4 MP while keeping the 12-thumbnail cap', async () => {
+    const user = userEvent.setup()
+    const controller = mockController()
+    const { unmount } = render(
+      <OcrDocumentCard
+        slot="old"
+        label="Tài liệu PDF cần OCR"
+        document={emptyDocument()}
+        paired={false}
+        controller={controller}
+        work={null}
+      />,
+    )
+
+    expect(MAX_THUMBNAIL_PIXELS).toBe(4_000_000)
+    expect(MAX_THUMBNAIL_PREVIEWS).toBe(12)
+
+    const largeFirst = makeImageFile('large-scan.jpg', 4096, 'image/jpeg', 2500, 2000) // 5 MP > 4 MP
+    const exactBoundary = makeImageFile('exact-4mp.png', 2048, 'image/png', 2000, 2000) // 4 MP == cap
+    const justOver = makeImageFile('just-over.jpg', 4096, 'image/jpeg', 2001, 2000) // 4.002 MP > 4 MP
+    const smallPages = Array.from({ length: 13 }, (_, i) =>
+      makeImageFile(`small-${i + 1}.jpg`, 1024 + i, 'image/jpeg', 800, 600),
+    )
+
+    fireEvent.drop(screen.getByText('Kéo thả hoặc chọn tệp PDF'), {
+      dataTransfer: { files: [largeFirst, exactBoundary, justOver, ...smallPages] },
+    })
+
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows).toHaveLength(16)
+
+    // Large images (> 4 MP) NEVER get <img> or URL.createObjectURL; show page icon + dimensions placeholder
+    expect(within(rows[0]).queryByRole('img')).toBeNull()
+    const largePlaceholder1 = rows[0].querySelector('.ocr-image-thumb-placeholder')
+    expect(largePlaceholder1).not.toBeNull()
+    expect(largePlaceholder1?.querySelector('svg')).not.toBeNull()
+    expect(largePlaceholder1).toHaveTextContent('2500×2000')
+    expect(largePlaceholder1).toHaveAttribute('title', '2500×2000 px')
+
+    expect(within(rows[2]).queryByRole('img')).toBeNull()
+    const largePlaceholder2 = rows[2].querySelector('.ocr-image-thumb-placeholder')
+    expect(largePlaceholder2).not.toBeNull()
+    expect(largePlaceholder2?.querySelector('svg')).not.toBeNull()
+    expect(largePlaceholder2).toHaveTextContent('2001×2000')
+
+    // Exact 4 MP image (2000x2000) + first 11 small images = exactly 12 <img> thumbnails
+    expect(within(rows[1]).getByRole('img', { name: /exact-4mp\.png/ })).toBeVisible()
+    expect(within(list).getAllByRole('img')).toHaveLength(12)
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(12)
+    const urlTargets = createObjectURLSpy.mock.calls.map(([arg]: unknown[]) => arg)
+    expect(urlTargets).not.toContain(largeFirst)
+    expect(urlTargets).not.toContain(justOver)
+    expect(urlTargets).toContain(exactBoundary)
+
+    // Small images beyond the 12-thumbnail cap (small-12, small-13 -> rows 14, 15) show page-number placeholders
+    expect(within(rows[14]).queryByRole('img')).toBeNull()
+    expect(rows[14].querySelector('.ocr-image-thumb-placeholder')).toHaveTextContent('15')
+    expect(within(rows[15]).queryByRole('img')).toBeNull()
+    expect(rows[15].querySelector('.ocr-image-thumb-placeholder')).toHaveTextContent('16')
+
+    // Removing exact-4mp.png revokes its URL and promotes small-12 without ever creating URLs for large images
+    await user.click(within(rows[1]).getByRole('button', { name: 'Xóa' }))
+    expect(within(list).getAllByRole('img')).toHaveLength(12)
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(13)
+    expect(createObjectURLSpy.mock.calls.map(([arg]: unknown[]) => arg)).not.toContain(largeFirst)
+    expect(createObjectURLSpy.mock.calls.map(([arg]: unknown[]) => arg)).not.toContain(justOver)
+
+    unmount()
+    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(13)
+  })
+
+  it('keeps PDF build single-flight across top-level tab switches and releases the lock only when encoder settles', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const sampleJpeg = createTextPageJpeg(['SINGLE FLIGHT'], { width: 300, height: 150, scale: 2, colorSpace: 'rgb' })
+
+    const pendingBitmaps: {
+      resolve: (bitmap: { width: number; height: number; close: ReturnType<typeof vi.fn> }) => void
+      reject: (reason?: unknown) => void
+    }[] = []
+    const createImageBitmapMock = vi.fn(
+      () =>
+        new Promise<{ width: number; height: number; close: ReturnType<typeof vi.fn> }>((resolve, reject) => {
+          pendingBitmaps.push({ resolve, reject })
+        }),
+    )
+    vi.stubGlobal('createImageBitmap', createImageBitmapMock)
+
+    const origCreateElement = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      if (tagName === 'canvas') {
+        const blob = new Blob([new Uint8Array(sampleJpeg.jpeg)], { type: 'image/jpeg' })
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({ fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() }),
+          toBlob: (cb: BlobCallback) => cb(blob),
+        } as unknown as HTMLCanvasElement
+      }
+      return origCreateElement(tagName)
+    })
+
+    let postCount = 0
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      if (url === '/api/v1/ocr/sessions' && init.method === 'POST') {
+        postCount++
+        const form = init.body as FormData
+        const uploaded = form.get('file') as File
+        return Response.json({
+          session_token: 'a'.repeat(43),
+          session: {
+            session_id: `ocr_single_flight_0${postCount}`,
+            kind: String(form.get('kind')),
+            filename: uploaded.name,
+            page_count: 2,
+            revision: 'rev-1',
+            selection: null,
+            expires_at: '2027-01-01T00:00:00Z',
+            active: null,
+            pages: [],
+          },
+        }, { status: 201 })
+      }
+      if (init.method === 'DELETE') return new Response(null, { status: 204 })
+      return Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(await screen.findByRole('tab', { name: 'PDF Scan / OCR' }))
+    fireEvent.drop(screen.getByText('Kéo thả hoặc chọn tệp PDF'), {
+      dataTransfer: { files: [makeImageFile('p1.jpg'), makeImageFile('p2.png', 1024, 'image/png')] },
+    })
+    await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+
+    // 1. Start build -> encode begins (1 createImageBitmap call), button disabled with "Đang tạo…"
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await waitFor(() => expect(createImageBitmapMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: 'Đang tạo tài liệu từ ảnh…' })).toBeDisabled()
+
+    // 2. Switch away to Văn bản tab and return while encoder is STILL running
+    await user.click(screen.getByRole('tab', { name: 'Văn bản' }))
+    expect(screen.queryByRole('heading', { name: 'Sắp xếp trang ảnh' })).toBeNull()
+    await user.click(screen.getByRole('tab', { name: 'PDF Scan / OCR' }))
+
+    // Button remains disabled with "Đang tạo tài liệu từ ảnh…"; clicking does not start a second encode
+    const buildingBtn = screen.getByRole('button', { name: 'Đang tạo tài liệu từ ảnh…' })
+    expect(buildingBtn).toBeDisabled()
+    expect(screen.getByText('Đang nén và tạo tệp PDF từ 2 ảnh…')).toBeVisible()
+    fireEvent.click(buildingBtn)
+    expect(createImageBitmapMock).toHaveBeenCalledTimes(1)
+
+    // 3. Reject encoder -> lock releases ONLY on error settlement, alert shown, button re-enabled for retry
+    pendingBitmaps.shift()!.reject(new Error('decode failed'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Không thể đọc ảnh/)
+    expect(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+    expect(postCount).toBe(0)
+
+    // 4. Retry build, switch to PDF kỹ thuật số tab and back while still encoding -> still single-flight
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await waitFor(() => expect(createImageBitmapMock).toHaveBeenCalledTimes(2))
+    await user.click(screen.getByRole('tab', { name: 'PDF kỹ thuật số' }))
+    await user.click(screen.getByRole('tab', { name: 'PDF Scan / OCR' }))
+    expect(screen.getByRole('button', { name: 'Đang tạo tài liệu từ ảnh…' })).toBeDisabled()
+    expect(createImageBitmapMock).toHaveBeenCalledTimes(2)
+
+    // 5. Resolve page 1 then page 2 -> single upload succeeds and staged list clears
+    pendingBitmaps.shift()!.resolve({ width: 300, height: 150, close: vi.fn() })
+    await waitFor(() => expect(createImageBitmapMock).toHaveBeenCalledTimes(3))
+    pendingBitmaps.shift()!.resolve({ width: 300, height: 150, close: vi.fn() })
+
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Sắp xếp trang ảnh' })).toBeNull())
+    expect(await screen.findByText('scan-images.pdf')).toBeVisible()
+    expect(postCount).toBe(1)
+  })
+
+  it('reuses the same in-flight promise per slot, enforces workspace single-flight across slots, and holds lock until encoder settles even after dispose', async () => {
+    const sampleJpeg = createTextPageJpeg(['LOCK'], { width: 300, height: 150, scale: 2, colorSpace: 'rgb' })
+    const coordinator = new WorkspaceBuildCoordinator()
+    const oldStaging = new SlotImageStaging({ coordinator })
+    const newStaging = new SlotImageStaging({ coordinator })
+    oldStaging.activate()
+    newStaging.activate()
+
+    oldStaging.enqueue([makeImageFile('old-1.jpg'), makeImageFile('old-2.jpg')])
+    newStaging.enqueue([makeImageFile('new-1.jpg')])
+    await waitFor(() => {
+      expect(oldStaging.getSnapshot().items).toHaveLength(2)
+      expect(newStaging.getSnapshot().items).toHaveLength(1)
+    })
+
+    // 1. Same slot re-entry reuses exact same in-flight promise (buildPdf & buildAndUpload)
+    let releaseOldEncode!: () => void
+    const oldGate = new Promise<void>((resolve) => {
+      releaseOldEncode = resolve
+    })
+    const oldEncoder: ImageEncoder = vi.fn(async (file) => {
+      if (file.name === 'old-1.jpg') await oldGate
+      return sampleJpeg
+    })
+    const uploadMock = vi.fn(async () => true)
+
+    const run1 = oldStaging.buildAndUpload({ slot: 'old', encodeImage: oldEncoder, upload: uploadMock })
+    const run2 = oldStaging.buildAndUpload({ slot: 'old', encodeImage: oldEncoder, upload: uploadMock })
+    expect(run2).toBe(run1)
+
+    const pdf1 = oldStaging.buildPdf(oldEncoder)
+    const pdf2 = oldStaging.buildPdf(oldEncoder)
+    expect(pdf1).not.toBeNull()
+    expect(pdf2).toBe(pdf1)
+    expect(oldEncoder).toHaveBeenCalledTimes(1)
+    expect(oldStaging.getSnapshot().building).toBe(true)
+
+    // 2. Other slot in same workspace sees otherSlotBuilding=true and cannot start a concurrent encode
+    expect(newStaging.getSnapshot().otherSlotBuilding).toBe(true)
+    const otherEncoder: ImageEncoder = vi.fn(async () => sampleJpeg)
+    expect(newStaging.buildPdf(otherEncoder)).toBeNull()
+    expect(otherEncoder).not.toHaveBeenCalled()
+
+    // 3. Releasing old encoder completes upload once and unlocks both slots
+    releaseOldEncode()
+    expect(await run1).toBe(true)
+    expect(oldEncoder).toHaveBeenCalledTimes(2)
+    expect(uploadMock).toHaveBeenCalledTimes(1)
+    expect(oldStaging.getSnapshot().building).toBe(false)
+    expect(newStaging.getSnapshot().otherSlotBuilding).toBe(false)
+
+    // 4. Even if dispose() aborts mid-encode, lock stays held until active encoder settles
+    let releaseNewEncode!: () => void
+    const newGate = new Promise<void>((resolve) => {
+      releaseNewEncode = resolve
+    })
+    const heldNewEncoder: ImageEncoder = vi.fn(async () => {
+      await newGate
+      return sampleJpeg
+    })
+    const newBuild = newStaging.buildPdf(heldNewEncoder)!
+    expect(newBuild).not.toBeNull()
+    expect(newStaging.getSnapshot().building).toBe(true)
+
+    newStaging.dispose()
+    await Promise.resolve()
+    // Lock MUST NOT release before heldNewEncoder settles
+    expect(newStaging.getSnapshot().building).toBe(true)
+    expect(oldStaging.getSnapshot().otherSlotBuilding).toBe(true)
+
+    releaseNewEncode()
+    await expect(newBuild).rejects.toThrow()
+    expect(newStaging.getSnapshot().building).toBe(false)
+    expect(oldStaging.getSnapshot().otherSlotBuilding).toBe(false)
   })
 })

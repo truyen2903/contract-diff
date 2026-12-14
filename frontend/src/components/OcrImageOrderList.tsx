@@ -5,10 +5,33 @@ import { Button } from './ui'
 import './OcrImageOrderList.css'
 
 export const MAX_THUMBNAIL_PREVIEWS = 12
+export const MAX_THUMBNAIL_PIXELS = 4_000_000
 
 export interface StagedImageItem {
   id: string
   file: File
+  width: number
+  height: number
+}
+
+function canRenderImageThumbnail(item: Pick<StagedImageItem, 'width' | 'height'>): boolean {
+  return (
+    Number.isFinite(item.width) &&
+    Number.isFinite(item.height) &&
+    item.width > 0 &&
+    item.height > 0 &&
+    item.width * item.height <= MAX_THUMBNAIL_PIXELS
+  )
+}
+
+function selectThumbnailItems(items: readonly StagedImageItem[]): StagedImageItem[] {
+  const selected: StagedImageItem[] = []
+  for (const item of items) {
+    if (!canRenderImageThumbnail(item)) continue
+    selected.push(item)
+    if (selected.length >= MAX_THUMBNAIL_PREVIEWS) break
+  }
+  return selected
 }
 
 type FocusTarget =
@@ -20,6 +43,7 @@ export function OcrImageOrderList({
   busy,
   building,
   validating = false,
+  buildBlocked = false,
   onMove,
   onRemove,
   onBuild,
@@ -30,6 +54,7 @@ export function OcrImageOrderList({
   busy: boolean
   building: boolean
   validating?: boolean
+  buildBlocked?: boolean
   onMove: (from: number, to: number) => void
   onRemove: (index: number) => void
   onBuild: () => void
@@ -46,7 +71,7 @@ export function OcrImageOrderList({
   const pendingFocus = useRef<FocusTarget | null>(null)
 
   useEffect(() => {
-    const visibleItems = items.slice(0, MAX_THUMBNAIL_PREVIEWS)
+    const visibleItems = selectThumbnailItems(items)
     const activeIds = new Set(visibleItems.map((item) => item.id))
     const map = urlMapRef.current
     let changed = false
@@ -136,6 +161,8 @@ export function OcrImageOrderList({
 
   if (items.length === 0) return null
 
+  const thumbnailIds = new Set(selectThumbnailItems(items).map((item) => item.id))
+
   return (
     <section className="ocr-image-order" aria-labelledby={`${id}-title`}>
       <div className="ocr-image-order-header">
@@ -148,7 +175,8 @@ export function OcrImageOrderList({
       <ol className="ocr-image-order-list" aria-labelledby={`${id}-title`}>
         {items.map((item, index) => {
           const metaId = `${id}-meta-${item.id}`
-          const previewUrl = index < MAX_THUMBNAIL_PREVIEWS ? urls[item.id] : undefined
+          const eligibleForThumb = canRenderImageThumbnail(item)
+          const previewUrl = eligibleForThumb && thumbnailIds.has(item.id) ? urls[item.id] : undefined
           return (
             <li
               key={item.id}
@@ -172,6 +200,14 @@ export function OcrImageOrderList({
                     loading="lazy"
                     decoding="async"
                   />
+                ) : !eligibleForThumb ? (
+                  <span
+                    className="ocr-image-thumb-placeholder ocr-image-thumb-placeholder-large"
+                    title={`${item.width}×${item.height} px`}
+                  >
+                    <FileImage size={16} aria-hidden="true" />
+                    <span className="ocr-image-thumb-dims tabular">{item.width}×{item.height}</span>
+                  </span>
                 ) : (
                   <span className="ocr-image-thumb-placeholder" aria-hidden="true">
                     <FileImage size={16} />
@@ -229,7 +265,7 @@ export function OcrImageOrderList({
         })}
       </ol>
       <div className="ocr-image-order-actions">
-        <Button type="button" disabled={busy || validating || items.length === 0} onClick={onBuild}>
+        <Button type="button" disabled={busy || validating || buildBlocked || items.length === 0} onClick={onBuild}>
           {building ? 'Đang tạo tài liệu từ ảnh…' : 'Tạo tài liệu từ ảnh'}
         </Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={onClearAll}>

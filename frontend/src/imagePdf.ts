@@ -502,12 +502,14 @@ export async function imagesToPdfFile(
       try {
         encoded = await encoder(file, step.maxLongSide, step.quality)
       } catch (error) {
+        signal?.throwIfAborted()
         if (error instanceof ImagePdfError) throw error
         throw new ImagePdfError(
           'IMAGE_DECODE_FAILED',
           `Không thể xử lý ảnh “${file.name}”. Hãy kiểm tra lại tệp ảnh.`,
         )
       }
+      signal?.throwIfAborted()
       pages.push(encoded)
       rawBytes += encoded.jpeg.byteLength
       if (rawBytes > maxPdfBytes) {
