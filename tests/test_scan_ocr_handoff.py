@@ -1,0 +1,263 @@
+"""P5a: scoped scan handoff parsing (physical-page barriers, orphan blocks, page-local tables).
+
+The scope is passed separately from the placeholder text: excluded or unselected physical
+pages are empty non-evidence placeholders listed in ``gap_pages``; an included confirmed
+blank page is NOT a gap.
+"""
+
+from app.parsers.contract_parser import parse_contract_pages
+
+
+def _scope(*gap_pages):
+    return {"gap_pages": frozenset(gap_pages), "scoped": True}
+
+
+def _parse(pages, scope=None):
+    kwargs = {"scope": scope} if scope is not None else {}
+    return parse_contract_pages(pages, "PLAIN_TEXT", enable_layout_cleaning=False, **kwargs)
+
+
+def _page(number, text):
+    return {"page_number": number, "text": text}
+
+
+def _by_label(result, label, node_type=None):
+    found = [
+        node for node in result["nodes"]
+        if node["number_label"] == label and (node_type is None or node["node_type"] == node_type)
+    ]
+    assert found, (label, [(n["node_type"], n["number_label"]) for n in result["nodes"]])
+    return found[0]
+
+
+ARTICLE_PAGES = [
+    _page(1, "Điều 1. Phạm vi\n1. Bên A giao hàng.\n2. Bên B thanh toán."),
+    _page(2, ""),
+    _page(3, "3. Tiếp tục khoản ba.\nĐiều 2. Giá\n1. Giá 100 đồng."),
+]
+
+
+def test_legacy_parse_is_unchanged_without_scope():
+    result = _parse(ARTICLE_PAGES)
+    clause = _by_label(result, "3", "CLAUSE")
+    assert clause["parent_id"] == _by_label(result, "Điều 1")["node_id"]
+    assert not any("OCR_SCOPE" in w for node in result["nodes"] for w in node["warnings"])
+
+
+def test_included_blank_page_is_not_a_gap():
+    result = _parse(ARTICLE_PAGES, _scope())
+    clause = _by_label(result, "3", "CLAUSE")
+    assert clause["parent_id"] == _by_label(result, "Điều 1")["node_id"]
+    assert not any("OCR_SCOPE" in w for node in result["nodes"] for w in node["warnings"])
+
+
+def test_excluded_page_resets_clause_ownership_and_opens_continuation_paragraph():
+    result = _parse(ARTICLE_PAGES, _scope(2))
+    continuation = _by_label(result, "3")
+    assert continuation["node_type"] == "PARAGRAPH"
+    assert continuation["parent_id"] is None
+    assert "OCR_SCOPE_GAP_CONTINUATION" in continuation["warnings"]
+    assert continuation["own_text"].startswith("3. Tiếp tục khoản ba.")
+    # A recognized heading after the barrier opens a fresh node normally.
+    article = _by_label(result, "Điều 2", "ARTICLE")
+    assert "OCR_SCOPE_GAP_CONTINUATION" not in article["warnings"]
+    assert _by_label(result, "1", "CLAUSE") is not None
+    assert not any(n["node_type"] == "CLAUSE" and n["number_label"] == "3" for n in result["nodes"])
+
+
+def test_unselected_pages_also_form_a_barrier_for_plain_prose():
+    pages = [
+        _page(1, "Điều 1. Giá\nGiá là 100 đồng và thanh toán"),
+        _page(2, ""),
+        _page(3, "trong 30 ngày kể từ ngày ký."),
+    ]
+    adjacent = _parse(pages, _scope())
+    gapped = _parse(pages, _scope(2))
+    article_adjacent = _by_label(adjacent, "Điều 1", "ARTICLE")
+    assert "trong 30 ngày" in article_adjacent["own_text"]
+    article_gapped = _by_label(gapped, "Điều 1", "ARTICLE")
+    assert "trong 30 ngày" not in article_gapped["own_text"]
+    tails = [n for n in gapped["nodes"] if "OCR_SCOPE_GAP_CONTINUATION" in n["warnings"]]
+    assert len(tails) == 1
+    assert tails[0]["node_type"] == "PARAGRAPH" and tails[0]["parent_id"] is None
+    assert "trong 30 ngày" in tails[0]["own_text"]
+
+
+def test_continuation_heading_does_not_merge_across_barrier():
+    pages = [
+        _page(1, "Điều 1. Giá\n"),
+        _page(2, ""),
+        _page(3, "Điều 1. Giá (tiếp theo)\nNội dung tiếp."),
+    ]
+    merged = _parse([pages[0], {"page_number": 2, "text": ""}, pages[2]], _scope())
+    split = _parse(pages, _scope(2))
+    assert sum(1 for n in merged["nodes"] if n["node_type"] == "ARTICLE") == 1
+    assert sum(1 for n in split["nodes"] if n["node_type"] == "ARTICLE") == 2
+
+
+def test_all_orphan_range_keeps_each_numbered_start_as_labeled_paragraph():
+    pages = [_page(5, "2. Khoản hai về giá.\n3. Khoản ba về thanh toán.\n   a) tiểu mục a")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    assert "NO_STRUCTURE_DETECTED" not in result["warnings"]
+    assert not any(n["node_type"] in ("ARTICLE", "CLAUSE") for n in result["nodes"])
+    labels = [n["number_label"] for n in result["nodes"]]
+    assert labels == ["2", "3"]
+    for node in result["nodes"]:
+        assert node["node_type"] == "PARAGRAPH" and node["parent_id"] is None
+        assert "OCR_SCOPE_PARENT_UNAVAILABLE" in node["warnings"]
+    assert "tiểu mục a" in result["nodes"][1]["own_text"]
+    assert result["nodes"][0]["own_text"].startswith("2. Khoản hai")
+
+
+def test_orphans_continue_until_the_next_article():
+    pages = [_page(5, "2. Khoản hai.\n3. Khoản ba.\nĐiều 6. Giá\n1. Giá 100 đồng.")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    orphans = [n for n in result["nodes"] if "OCR_SCOPE_PARENT_UNAVAILABLE" in n["warnings"]]
+    assert [n["number_label"] for n in orphans] == ["2", "3"]
+    article = _by_label(result, "Điều 6", "ARTICLE")
+    clause = _by_label(result, "1", "CLAUSE")
+    assert clause["parent_id"] == article["node_id"]
+    assert "OCR_SCOPE_PARENT_UNAVAILABLE" not in article["warnings"]
+
+
+def test_ambiguous_scoped_text_keeps_text_with_partial_scope_notice():
+    pages = [_page(5, "Các bên đồng ý như sau và ký tên.\nKhông có đánh số rõ ràng.")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    assert "NO_STRUCTURE_DETECTED" in result["warnings"]
+    assert "OCR_SCOPE_PARTIAL" in result["warnings"]
+    assert "Không có đánh số rõ ràng" in result["nodes"][0]["own_text"]
+
+
+def test_orphan_mode_is_not_used_for_unscoped_parsing():
+    pages = [_page(5, "2. Khoản hai về giá.\n3. Khoản ba về thanh toán.")]
+    result = _parse(pages)
+    assert "NO_STRUCTURE_DETECTED" in result["warnings"]
+    assert "OCR_SCOPE_PARTIAL" not in result["warnings"]
+
+
+def test_ordinary_adjacent_cross_page_clause_keeps_ownership():
+    pages = [
+        _page(4, "Điều 3. Giao hàng\n1. Bên A giao hàng đúng hạn và"),
+        _page(5, "đầy đủ theo hợp đồng.\n2. Bên B nhận hàng."),
+    ]
+    result = _parse(pages, _scope(1, 2, 3))
+    clause = _by_label(result, "1", "CLAUSE")
+    assert "đầy đủ theo hợp đồng." in clause["own_text"]
+    assert not any("OCR_SCOPE" in w for n in result["nodes"] for w in n["warnings"])
+
+
+def _scan_scope(*gap_pages):
+    return {"gap_pages": frozenset(gap_pages), "scoped": True, "page_local_tables": True}
+
+
+def _grids(result):
+    return [grid for node in result["nodes"] for grid in node["table_grids"]]
+
+
+TAB_PAGES = [
+    _page(1, "Điều 1. Bảng giá\nMặt hàng\tĐơn giá\nGạo\t100\nĐường\t200"),
+    _page(2, "Muối\t300\nTiêu\t400\nHết bảng giá."),
+]
+
+
+def test_legacy_tab_rows_across_pages_stay_one_grid_without_scope():
+    grids = _grids(_parse(TAB_PAGES))
+    assert len(grids) == 1 and len(grids[0]["rows"]) == 5
+
+
+def test_scan_tab_rows_are_page_local_with_boundary_warning():
+    result = _parse(TAB_PAGES, _scan_scope())
+    grids = _grids(result)
+    assert [len(grid["rows"]) for grid in grids] == [3, 2]
+    article = _by_label(result, "Điều 1", "ARTICLE")
+    assert "OCR_TABLE_PAGE_BOUNDARY" in article["warnings"]
+
+
+def test_scan_pipe_rows_are_page_local_and_isolated_grid_has_no_boundary_warning():
+    pages = [
+        _page(1, "Điều 1. Bảng\n| Mặt hàng | Giá |\n| Gạo | 100 |\n| Đường | 200 |"),
+        _page(2, "Hết bảng giá và các điều khoản khác."),
+    ]
+    result = _parse(pages, _scan_scope())
+    grids = _grids(result)
+    assert len(grids) == 1 and len(grids[0]["rows"]) == 3
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+
+
+def test_page_local_tables_do_not_join_across_an_excluded_page():
+    pages = [
+        _page(1, "Điều 1. Bảng giá\nMặt hàng\tĐơn giá\nGạo\t100\nĐường\t200"),
+        _page(2, ""),
+        _page(3, "Muối\t300\nTiêu\t400\nHết."),
+    ]
+    result = _parse(pages, _scan_scope(2))
+    assert [len(grid["rows"]) for grid in _grids(result)] == [3, 2]
+    # Rows after the barrier belong to a top-level continuation block, not to Điều 1.
+    tail = [n for n in result["nodes"] if "OCR_SCOPE_GAP_CONTINUATION" in n["warnings"]]
+    assert len(tail) == 1 and tail[0]["parent_id"] is None
+    assert "Muối" in tail[0]["own_text"]
+
+
+def test_edited_blank_cell_and_one_broken_tab_row_stay_unclaimed_not_guessed():
+    pages = [_page(1, "Điều 1. Bảng\nMặt hàng\tĐơn giá\tGhi chú\nGạo\t100\t\nĐường\t200")]
+    result = _parse(pages, _scan_scope())
+    # One row lost a tab: the run is not provably rectangular, so no partial grid is claimed.
+    assert _grids(result) == []
+
+
+# --- scan job helper -----------------------------------------------------------------
+
+import pytest  # noqa: E402
+
+from app.core.scan_ocr_handoff import (  # noqa: E402
+    EXCLUDED, INCLUDED, UNSELECTED, ScanHandoffError, parse_scan_side,
+)
+
+
+def _record(number, state, text=""):
+    return {"physical_page": number, "state": state, "text": text}
+
+
+def test_scan_side_physical_4_to_7_with_5_excluded_keeps_physical_numbers_and_barrier():
+    records = [
+        _record(1, UNSELECTED), _record(2, UNSELECTED), _record(3, UNSELECTED),
+        _record(4, INCLUDED, "Điều 4. Giá\n1. Giá 100 đồng."),
+        _record(5, EXCLUDED, "văn bản không được vào so sánh"),
+        _record(6, INCLUDED, "2. Tiếp theo khoản hai.\nĐiều 5. Phạt"),
+        _record(7, INCLUDED, "1. Phạt 10 đồng."),
+    ]
+    result = parse_scan_side(records)
+    assert result["scan_scope"] == {
+        "physical_count": 7, "included_pages": [4, 6, 7], "excluded_pages": [1, 2, 3, 5],
+    }
+    assert result["page_count"] == 7
+    assert "không được vào so sánh" not in result["normalized_text"]
+    continuation = _by_label(result, "2")
+    assert continuation["node_type"] == "PARAGRAPH" and "OCR_SCOPE_GAP_CONTINUATION" in continuation["warnings"]
+    assert continuation["page_numbers"] == [6]
+    assert _by_label(result, "Điều 5", "ARTICLE")["page_numbers"] == [6, 7]
+
+
+def test_scan_side_included_blank_page_is_not_a_barrier():
+    records = [
+        _record(1, INCLUDED, "Điều 1. Giá\n1. Bên A giao hàng và"),
+        _record(2, INCLUDED, ""),
+        _record(3, INCLUDED, "thanh toán đầy đủ."),
+    ]
+    result = parse_scan_side(records)
+    assert not any("OCR_SCOPE" in w for n in result["nodes"] for w in n["warnings"])
+    assert "thanh toán đầy đủ." in _by_label(result, "1", "CLAUSE")["own_text"]
+
+
+@pytest.mark.parametrize("records", [
+    [],
+    [_record(2, INCLUDED, "x")],
+    [_record(1, INCLUDED, "x"), _record(3, INCLUDED, "y")],
+    [_record(1, EXCLUDED), _record(2, UNSELECTED)],
+    [_record(1, "MAYBE", "x")],
+    [{"physical_page": 1, "state": INCLUDED, "text": 5}],
+    [_record(n, INCLUDED, "x") for n in range(1, 102)],
+])
+def test_scan_side_rejects_invalid_physical_records(records):
+    with pytest.raises(ScanHandoffError):
+        parse_scan_side(records)

@@ -308,13 +308,15 @@ def heading_block_start(previous, line, *, after_table=False, in_preamble=False)
     )
 
 
-def count_prefixes(content, position, heading, table_ends):
+def count_prefixes(content, position, heading, table_ends, barriers=frozenset()):
     # Đếm tiền tố d1 của các Khoản d1.d2 qua đủ cổng nhận Khoản, trong phạm vi Điều hiện tại.
     # Đi lại các dòng với cùng cách phân loại TITLE/CLAUSE như build_nodes để ranh giới khớp nhau.
     counts = {}
     previous = {"kind": "ARTICLE", "text": recognition_text(content[position]["text"]), "line": content[position]}
     expecting_title = heading["title"] is None and not heading.get("has_inline_body", False)
     for index in range(position + 1, len(content)):
+        if index in barriers:
+            break
         line = content[index]
         text = recognition_text(line["text"])
         if not text:
@@ -426,19 +428,40 @@ def check_indent(article, clause, line):
         add_warning(clause, "CLAUSE_INDENT_MISMATCH")
 
 
-def build_nodes(content, table_ends):
+def build_nodes(content, table_ends, barriers=frozenset(), orphan_mode=False):
     nodes = []
     article = clause_number = owner = expecting_title = previous = None
     section_context = None
     in_signature = after_signature = seen_article = False
+    gap_open = False
+
+    def open_unowned():
+        # Nội dung không thuộc Điều/Khoản nào: sau rào cản phạm vi là đoạn tiếp nối cấp cao nhất,
+        # còn lại là phần mở đầu như trước.
+        nonlocal gap_open
+        if gap_open:
+            gap_open = False
+            node = new_node(nodes, "PARAGRAPH")
+            add_warning(node, "OCR_SCOPE_GAP_CONTINUATION")
+            return node
+        return new_node(nodes, "PREAMBLE")
 
     for position, line in enumerate(content):
+        if position in barriers:
+            # Gián đoạn do trang vật lý bị loại/không chọn: đóng quyền sở hữu Điều/Khoản đang mở,
+            # tiêu đề chờ và dòng liền kề; không nối tiếp sang bên kia rào cản.
+            if expecting_title and article is not None:
+                add_warning(article, "ARTICLE_TITLE_UNRESOLVED")
+            article = clause_number = owner = expecting_title = previous = None
+            section_context = None
+            in_signature = False
+            gap_open = True
         text = recognition_text(line["text"])
         if not text:
             # Dòng chỉ có ký tự vô hình (BOM, khoảng trắng không ngắt): giữ trong node đang mở,
             # không đổi ranh giới, và không cắt quan hệ liền kề giữa đầu mục và tiêu đề.
             if owner is None:
-                owner = new_node(nodes, "PREAMBLE")
+                owner = open_unowned()
             owner["_lines"].append(line)
             if previous:
                 previous["line"] = line
@@ -480,6 +503,7 @@ def build_nodes(content, table_ends):
                     owner["_lines"].append(line)
                     previous = {"kind": "TEXT", "text": text, "line": line}
                     continue
+            gap_open = False
             article = owner = new_node(
                 nodes, "ARTICLE", number_label=article_heading["label"],
                 title=article_heading["title"], section_context=section_context,
@@ -487,7 +511,7 @@ def build_nodes(content, table_ends):
             if after_signature:
                 add_warning(article, "STRUCTURE_AFTER_SIGNATURE")
             article["_number"] = number_value(article_heading["number"])
-            article["_prefix_counts"] = count_prefixes(content, position, article_heading, table_ends)
+            article["_prefix_counts"] = count_prefixes(content, position, article_heading, table_ends, barriers)
             article["_lines"].append(line)
             clause_number = None
             in_signature = after_signature = False
@@ -497,6 +521,7 @@ def build_nodes(content, table_ends):
             continue
 
         if opens_section:
+            gap_open = False
             section_context = text
             owner = new_node(nodes, "PARAGRAPH", title=text, section_context=section_context)
             if after_signature:
@@ -508,12 +533,27 @@ def build_nodes(content, table_ends):
             continue
 
         if seen_article and not in_signature and SIGNATURE.match(text):
+            gap_open = False
             owner = new_node(nodes, "SIGNATURE")
             owner["_lines"].append(line)
             article = None
             in_signature = after_signature = True
             previous = {"kind": "SIGNATURE", "text": text, "line": line}
             continue
+
+        if orphan_mode and article is None and not (article_heading or section_heading):
+            # Phạm vi bắt đầu giữa một Điều: giữ từng khởi đầu đánh số rõ ràng như một khối đoạn có nhãn,
+            # không dựng Điều hay Khoản cha giả cho tới Điều kế tiếp.
+            candidate = None if line.get("_words") else numbered_clause(text)
+            if candidate and (previous is None or has_boundary(previous, after_table=after_table)):
+                owner = new_node(nodes, "PARAGRAPH", number_label=candidate["label"], section_context=section_context)
+                add_warning(owner, "OCR_SCOPE_PARENT_UNAVAILABLE")
+                if gap_open:
+                    gap_open = False
+                    add_warning(owner, "OCR_SCOPE_GAP_CONTINUATION")
+                owner["_lines"].append(line)
+                previous = {"kind": "CLAUSE", "text": text, "line": line}
+                continue
 
         kind = "TEXT"
         if article is not None:
@@ -530,7 +570,7 @@ def build_nodes(content, table_ends):
                 kind = "CLAUSE"
 
         if owner is None:
-            owner = new_node(nodes, "PREAMBLE")
+            owner = open_unowned()
         if kind == "TEXT" and (article_heading or section_heading or read_heading(EXPLICIT_CLAUSE, text)):
             add_warning(owner, "UNCERTAIN_HEADING")
         owner["_lines"].append(line)
@@ -1649,12 +1689,27 @@ def _detect_table_grids(
     own_text: str,
     source_type: str,
     cell_budget: dict | None,
+    *,
+    page_local: bool = False,
 ) -> tuple[list[dict], list[str]]:
-    """Conservative PIPE / TAB / PDF_GEOMETRY grid detection with MAX_PARSE_TABLE_CELLS cap (M4 §3)."""
+    """Conservative PIPE / TAB / PDF_GEOMETRY grid detection with MAX_PARSE_TABLE_CELLS cap (M4 §3).
+
+    page_local: quét OCR giữ ứng viên bảng TAB/PIPE trong từng trang; một dãy dòng bảng kéo qua
+    ranh giới trang bị cắt tại đó và phát OCR_TABLE_PAGE_BOUNDARY thay vì ghép thành một lưới.
+    """
     if node["node_type"] not in ("TABLE", "ARTICLE", "CLAUSE", "PARAGRAPH") or len(node_lines) < 2:
         return [], []
     claimed: set[int] = set()
     candidates: list[dict] = []
+    page_boundary = [False]
+
+    def same_run_page(start, index):
+        if not page_local:
+            return True
+        if node_lines[index]["page_number"] == node_lines[start]["page_number"]:
+            return True
+        page_boundary[0] = True
+        return False
 
     # Pass 1: PIPE tables (skipping Markdown separator lines inside a pipe run)
     i = 0
@@ -1665,7 +1720,10 @@ def _detect_table_grids(
             continue
         run_start = i
         j = i
-        while j < n and j not in claimed and _UNESCAPED_PIPE.search(node_lines[j]["text"]):
+        while (
+            j < n and j not in claimed and _UNESCAPED_PIPE.search(node_lines[j]["text"])
+            and same_run_page(run_start, j)
+        ):
             j += 1
         i = j
         data_rows = []
@@ -1709,7 +1767,7 @@ def _detect_table_grids(
             continue
         run_start = i
         j = i
-        while j < n and j not in claimed and "\t" in node_lines[j]["text"]:
+        while j < n and j not in claimed and "\t" in node_lines[j]["text"] and same_run_page(run_start, j):
             j += 1
         i = j
         run_indices = list(range(run_start, j))
@@ -1752,6 +1810,8 @@ def _detect_table_grids(
     candidates.sort(key=lambda g: g["span"]["start"])
     accepted: list[dict] = []
     extra_warnings: list[str] = []
+    if page_boundary[0]:
+        extra_warnings.append("OCR_TABLE_PAGE_BOUNDARY")
     prev_end = 0
     cell_limit = cell_budget.get("limit", config.MAX_PARSE_TABLE_CELLS) if cell_budget is not None else config.MAX_PARSE_TABLE_CELLS
     for grid in candidates:
@@ -1793,36 +1853,54 @@ def _aligned_row_after_page_break(grid, rows, starts):
     return all(has_edge(lefts, x0) or has_edge(rights, x1) for x0, x1 in anchors)
 
 
-def table_end_positions(content, source_type):
-    """Find grid-to-prose transitions before assigning the prose to nodes."""
+def table_end_positions(content, source_type, *, page_local=False):
+    """Find grid-to-prose transitions before assigning the prose to nodes.
+
+    page_local (quét OCR): một dãy dòng bảng không kéo qua ranh giới trang; bảng kết thúc ở cuối
+    trang và vị trí đầu trang kế được coi là sau bảng, để nhìn trước tiêu đề không vượt trang.
+    """
     ends = set()
     run_start = 0
     last_geometry_row = None
+    previous_was_row = False
+
+    def run_is_grid(position):
+        rows = content[run_start:position]
+        starts = []
+        offset = 0
+        for row in rows:
+            starts.append(offset)
+            offset += len(row["text"]) + 1
+        own_text = "\n".join(row["text"] for row in rows)
+        # This prepass uses spans to find boundaries. The final grid
+        # admission below applies the document-wide cell limit.
+        grids, _ = _detect_table_grids(
+            {"node_type": "CLAUSE"}, rows, starts, own_text, source_type, None,
+        )
+        return bool(grids and (
+            grids[-1]["span"]["end"] == len(own_text)
+            or _aligned_row_after_page_break(grids[-1], rows, starts)
+        ))
+
     for position, line in enumerate(content):
         text = line["text"]
+        if (
+            page_local and previous_was_row and position - run_start >= 2
+            and line["page_number"] != content[position - 1]["page_number"]
+        ):
+            if run_is_grid(position):
+                ends.add(position)
+            run_start = position
         if (_UNESCAPED_PIPE.search(text) or "\t" in text
                 or (source_type == "PDF_DIGITAL" and line.get("_words"))):
             last_geometry_row = line if source_type == "PDF_DIGITAL" and line.get("_words") else None
+            previous_was_row = True
             continue
+        previous_was_row = False
         if position - run_start >= 2:
             text = recognition_text(text)
             if numbered_clause(text) or ARTICLE.match(text) or SECTION.match(text):
-                rows = content[run_start:position]
-                starts = []
-                offset = 0
-                for row in rows:
-                    starts.append(offset)
-                    offset += len(row["text"]) + 1
-                own_text = "\n".join(row["text"] for row in rows)
-                # This prepass uses spans to find boundaries. The final grid
-                # admission below applies the document-wide cell limit.
-                grids, _ = _detect_table_grids(
-                    {"node_type": "CLAUSE"}, rows, starts, own_text, source_type, None,
-                )
-                if grids and (
-                    grids[-1]["span"]["end"] == len(own_text)
-                    or _aligned_row_after_page_break(grids[-1], rows, starts)
-                ):
+                if run_is_grid(position):
                     ends.add(position)
             elif last_geometry_row is not None:
                 # The extractor omits word boxes for wrapped text in a single cell.
@@ -1842,6 +1920,7 @@ def table_end_positions(content, source_type):
 def finalize_node(
     node, nodes_by_id, source_type, page_warnings,
     page_median_heights=None, cell_budget=None, page_dims=None, continuation_pages=None,
+    page_local_tables=False,
 ):
     spans = []
     for run in line_runs(node["_lines"]):
@@ -1886,7 +1965,9 @@ def finalize_node(
         own_lines, line_starts, len(own_text), body_offset, page_median_heights or {},
     )
     budget = cell_budget if cell_budget is not None else {"used": 0}
-    grids, grid_warnings = _detect_table_grids(node, own_lines, line_starts, own_text, source_type, budget)
+    grids, grid_warnings = _detect_table_grids(
+        node, own_lines, line_starts, own_text, source_type, budget, page_local=page_local_tables,
+    )
     table_grids = _join_pdf_table_panels(
         grids, own_lines, line_starts, own_text, cell_budget=budget,
         page_dims=page_dims,
@@ -1924,8 +2005,29 @@ def finalize_node(
     }
 
 
-def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
+def _scope_barriers(content, gap_pages) -> frozenset:
+    """Vị trí dòng nội dung có trang vật lý bị loại/không chọn nằm giữa nó và dòng trước."""
+    gaps = sorted(set(gap_pages or ()))
+    if not gaps:
+        return frozenset()
+    barriers = set()
+    for index in range(1, len(content)):
+        before, current = content[index - 1]["page_number"], content[index]["page_number"]
+        if current > before:
+            nearest = bisect_right(gaps, before)
+            if nearest < len(gaps) and gaps[nearest] < current:
+                barriers.add(index)
+    return frozenset(barriers)
+
+
+def parse_contract(layout, page_dims: dict[int, float] | None = None, *, scope: dict | None = None) -> dict:
+    # scope (chỉ cho chuyển giao có phạm vi): gap_pages = trang vật lý bị loại/không chọn,
+    # scoped = chế độ khối mồ côi + thông báo phạm vi một phần, page_local_tables = bảng quét theo từng trang.
+    scope = scope or {}
+    scoped = bool(scope.get("scoped"))
+    page_local = bool(scope.get("page_local_tables"))
     content = [line for line in layout["lines"] if not line["masked"] and line["text"].strip()]
+    barriers = _scope_barriers(content, scope.get("gap_pages"))
     continuation_pages = {
         line["page_number"]
         for line in layout["lines"]
@@ -1933,14 +2035,22 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
     }
     warnings = []
     nodes = []
-    if any(is_heading(read_heading(ARTICLE, recognition_text(line["text"]))) for line in content):
-        nodes = build_nodes(content, table_end_positions(content, layout["source_type"]))
-    if not any(node["node_type"] == "ARTICLE" for node in nodes):
+    if scoped or any(is_heading(read_heading(ARTICLE, recognition_text(line["text"]))) for line in content):
+        nodes = build_nodes(
+            content, table_end_positions(content, layout["source_type"], page_local=page_local),
+            barriers, orphan_mode=scoped,
+        )
+    structured = any(node["node_type"] == "ARTICLE" for node in nodes) or (
+        scoped and any("OCR_SCOPE_PARENT_UNAVAILABLE" in node["warnings"] for node in nodes)
+    )
+    if not structured:
         nodes = []
         if content:
             paragraph = new_node(nodes, "PARAGRAPH")
             paragraph["_lines"] = content
             warnings.append("NO_STRUCTURE_DETECTED")
+            if scoped:
+                warnings.append("OCR_SCOPE_PARTIAL")
         elif any(line["masked"] for line in layout["lines"]):
             warnings.append("ALL_CONTENT_MASKED")
 
@@ -1963,7 +2073,7 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
         finalize_node(
             node, nodes_by_id, layout["source_type"], page_warnings,
             page_median_heights, cell_budget, page_dims=page_dims,
-            continuation_pages=continuation_pages,
+            continuation_pages=continuation_pages, page_local_tables=page_local,
         )
         for node in nodes
     ]
@@ -1980,13 +2090,17 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
     return {**layout, "lines": clean_lines, "nodes": result_nodes, "warnings": warnings, "needs_review": needs_review}
 
 
-def parse_contract_pages(pages, source_type, enable_layout_cleaning=True, edge_zone_ratio=EDGE_ZONE_RATIO) -> dict:
+def parse_contract_pages(
+    pages, source_type, enable_layout_cleaning=True, edge_zone_ratio=EDGE_ZONE_RATIO, *, scope: dict | None = None,
+) -> dict:
     page_dims = {
         p["page_number"]: float(p["height"])
         for p in pages
         if p.get("height") is not None and float(p["height"]) > 0.0
     }
-    return parse_contract(clean_layout(pages, source_type, enable_layout_cleaning, edge_zone_ratio), page_dims=page_dims)
+    return parse_contract(
+        clean_layout(pages, source_type, enable_layout_cleaning, edge_zone_ratio), page_dims=page_dims, scope=scope,
+    )
 
 
 def parse_contract_text(text) -> dict:
