@@ -358,3 +358,58 @@ def test_separator_only_tab_row_is_kept_as_an_explicit_empty_row():
 def test_scan_side_validation_rejects_wrong_types_consistently(records):
     with pytest.raises(ScanHandoffError):
         parse_scan_side(records)
+
+
+# --- second independent review regressions --------------------------------------------
+
+def test_numbered_rows_of_a_page_local_grid_are_not_clauses():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100."),
+        _page(2, "2. Vật tư\t300\n3. Dịch vụ\t400"),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert not any(n["node_type"] == "CLAUSE" and n["number_label"] in {"2", "3"} for n in result["nodes"])
+    assert len(_grids(result)) == 2
+
+
+def test_tab_indented_heading_after_a_grid_still_opens_its_article():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"),
+        _page(2, "\tĐiều 2. Thanh toán\n1. Chuyển khoản."),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert _by_label(result, "Điều 2", "ARTICLE")["page_numbers"] == [2]
+    bom = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100\n﻿"),
+        _page(2, "Điều 2. Thanh toán\n1. Chuyển khoản."),
+    ]
+    assert _by_label(_parse(bom, _scan_scope()), "Điều 2", "ARTICLE")
+
+
+def test_signature_block_subitems_stay_in_the_signature_and_sections_reset_orphan_numbering():
+    pages = [_page(5, "ĐẠI DIỆN BÊN A\nThông tin:\na) Họ tên\nb) Chức danh")]
+    result = _parse([_page(1, "Điều 1. Giá\n1. Giá.\nĐẠI DIỆN BÊN A\nThông tin:\na) Họ tên\nb) Chức danh")], _scan_scope())
+    assert not any(n["node_type"] == "PARAGRAPH" and n["number_label"] in {"a)", "b)"} for n in result["nodes"])
+    result = _parse([_page(5, "2. Xong.\nPHẦN II GIÁ MỚI\na) mục một\nb) mục hai")], _scope(1, 2, 3, 4))
+    labels = [n["number_label"] for n in result["nodes"]]
+    assert "a)" in labels and "b)" in labels
+
+
+def test_year_after_unpunctuated_subitem_is_not_promoted_to_a_clause():
+    pages = [_page(5, "2. Bên A báo cáo.\na) Báo cáo cho năm\n2025. Nội dung kết thúc.")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in result["nodes"]] == ["2"]
+    split = _parse([_page(5, "2. Giao hàng.\na) tiểu mục một\n3. Thanh toán.")], _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in split["nodes"]] == ["2", "3"]
+
+
+def test_prose_pipe_characters_on_page_edges_are_not_a_table_boundary():
+    pages = [_page(1, "Điều 1. Văn bản\nGõ dấu |"), _page(2, "| để phân cách các lựa chọn.")]
+    result = _parse(pages, _scan_scope())
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+    bom_between = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100\n﻿"),
+        _page(2, "Muối\t300\nTiêu\t400"),
+    ]
+    result = _parse(bom_between, _scan_scope())
+    assert any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
