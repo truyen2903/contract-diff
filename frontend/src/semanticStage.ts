@@ -281,7 +281,7 @@ function formatReasonLabel(reason: string): string {
     case 'OCR_LOW_QUALITY_PAGE': return 'Trang scan có chất lượng nhận dạng OCR thấp'
     case 'OCR_UNVERIFIED': return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
     case 'OCR_SCOPE_GAP_CONTINUATION': return 'Đoạn nằm sau trang bị loại hoặc không chọn; không nối với điều khoản phía trước'
-    case 'OCR_SCOPE_PARENT_UNAVAILABLE': return 'Khoản nằm ngoài phạm vi đã chọn nên không có Điều cha; giữ nguyên nhãn gốc'
+    case 'OCR_SCOPE_PARENT_UNAVAILABLE': return 'Điều chứa khoản này nằm ngoài phạm vi đã chọn nên không xác định được Điều cha; giữ nguyên nhãn gốc'
     case 'OCR_SCOPE_PARTIAL': return 'Phạm vi trang chỉ là một phần của tài liệu; cấu trúc điều khoản có thể chưa đầy đủ'
     case 'OCR_TABLE_PAGE_BOUNDARY': return 'Bảng có thể tiếp tục sang trang kế; mỗi trang được xử lý riêng, cần kiểm tra thủ công'
     case 'OCR_CROSS_CHECK_UNAVAILABLE': return 'Chưa đối chiếu được kết quả OCR với bản gốc'

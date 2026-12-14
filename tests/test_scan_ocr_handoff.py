@@ -261,3 +261,100 @@ def test_scan_side_included_blank_page_is_not_a_barrier():
 def test_scan_side_rejects_invalid_physical_records(records):
     with pytest.raises(ScanHandoffError):
         parse_scan_side(records)
+
+
+# --- independent review (Codex) regressions ------------------------------------------
+
+def test_ambiguous_prose_is_not_joined_across_excluded_pages():
+    pages = [_page(1, "Các bên đồng ý như sau."), _page(2, ""), _page(3, "Và ký tên bên dưới.")]
+    result = _parse(pages, _scope(2))
+    assert "NO_STRUCTURE_DETECTED" in result["warnings"] and "OCR_SCOPE_PARTIAL" in result["warnings"]
+    assert [n["page_numbers"] for n in result["nodes"]] == [[1], [3]]
+    assert "OCR_SCOPE_GAP_CONTINUATION" not in result["nodes"][0]["warnings"]
+    assert "OCR_SCOPE_GAP_CONTINUATION" in result["nodes"][1]["warnings"]
+
+
+def test_explicit_khoan_starts_keep_labels_as_orphan_blocks():
+    pages = [_page(5, "Khoản 2. Giao hàng đúng hạn.\nKhoản 3. Thanh toán trong 30 ngày.")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in result["nodes"]] == ["Khoản 2", "Khoản 3"]
+    assert all("OCR_SCOPE_PARENT_UNAVAILABLE" in n["warnings"] for n in result["nodes"])
+    assert "NO_STRUCTURE_DETECTED" not in result["warnings"]
+
+
+def test_numbered_start_after_unpunctuated_subitem_is_not_absorbed():
+    pages = [_page(5, "2. Giao hàng.\na) tiểu mục một\n3. Thanh toán.")]
+    result = _parse(pages, _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in result["nodes"]] == ["2", "3"]
+    assert "tiểu mục một" in result["nodes"][0]["own_text"]
+
+
+def test_lettered_starts_at_range_start_keep_labels_but_stay_subitems_under_a_number():
+    result = _parse([_page(5, "a) mục thứ nhất của bên A\nb) mục thứ hai của bên B")], _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in result["nodes"]] == ["a)", "b)"]
+    nested = _parse([_page(5, "2. Giao hàng.\na) tiểu mục\nb) tiểu mục khác")], _scope(1, 2, 3, 4))
+    assert [n["number_label"] for n in nested["nodes"]] == ["2"]
+
+
+def test_signature_lookbehind_does_not_survive_an_excluded_page():
+    pages = [
+        _page(1, "Điều 1. Giá\n1. Giá 100 đồng.\nĐẠI DIỆN BÊN A"),
+        _page(2, ""),
+        _page(3, "PHẦN II GIÁ MỚI\nĐiều 2. Giá\n1. Giá 200 đồng."),
+    ]
+    result = _parse(pages, _scope(2))
+    assert _by_label(result, "Điều 2", "ARTICLE")["parent_id"] is None
+    assert any(n["node_type"] == "PARAGRAPH" and "PHẦN II" in (n["title"] or "") for n in result["nodes"])
+    assert not any("STRUCTURE_AFTER_SIGNATURE" in n["warnings"] for n in result["nodes"])
+
+
+def test_cross_page_singleton_table_rows_do_not_open_headings_or_clauses():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá"),
+        _page(2, "Gạo\t100\nĐiều 2. Thanh toán\n1. Trả tiền."),
+    ]
+    result = _parse(pages, _scan_scope())
+    # the prepass must not treat a page-1 row plus a page-2 row as a grid that ends before Điều 2
+    assert _grids(result) == []
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100\nĐường\t200"),
+        _page(2, "2. Vật tư\t300\nTiêu\t400\nHết bảng."),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert not any(n["node_type"] == "CLAUSE" and n["number_label"] == "2" for n in result["nodes"])
+
+
+def test_table_boundary_warning_uses_physical_adjacency_not_node_ownership():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"),
+        _page(2, "2. Vật tư\t300\nTiêu\t400"),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+    blank_between = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"),
+        _page(2, ""),
+        _page(3, "Muối\t300\nTiêu\t400"),
+    ]
+    result = _parse(blank_between, _scan_scope())
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+
+
+def test_separator_only_tab_row_is_kept_as_an_explicit_empty_row():
+    pages = [_page(1, "Điều 1. Bảng\nMã\tGiá\n\t\nGạo\t100")]
+    result = _parse(pages, _scan_scope())
+    grids = _grids(result)
+    assert len(grids) == 1 and len(grids[0]["rows"]) == 3
+    empty_row = grids[0]["rows"][1]
+    assert [cell["span"]["end"] - cell["span"]["start"] for cell in empty_row["cells"]] == [0, 0]
+
+
+@pytest.mark.parametrize("records", [
+    [{"physical_page": 1, "state": ["INCLUDED"], "text": "x"}],
+    [{"physical_page": True, "state": INCLUDED, "text": "x"}],
+    [{"physical_page": 1.0, "state": INCLUDED, "text": "x"}],
+    ["not a dict"],
+])
+def test_scan_side_validation_rejects_wrong_types_consistently(records):
+    with pytest.raises(ScanHandoffError):
+        parse_scan_side(records)

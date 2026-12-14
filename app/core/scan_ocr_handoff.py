@@ -32,11 +32,14 @@ def scan_pages_and_scope(physical_pages: list[dict]) -> tuple[list[dict], dict]:
     pages: list[dict] = []
     gap_pages: set[int] = set()
     for expected, record in enumerate(physical_pages, start=1):
-        if not isinstance(record, dict) or record.get("physical_page") != expected:
+        if not isinstance(record, dict):
+            raise ScanHandoffError("invalid physical page record")
+        number, state, text = record.get("physical_page"), record.get("state"), record.get("text", "")
+        if type(number) is not int or type(state) is not str or type(text) is not str:
+            raise ScanHandoffError("invalid physical page record")
+        if number != expected:
             raise ScanHandoffError("physical pages must be consecutive from 1")
-        state = record.get("state")
-        text = record.get("text", "")
-        if state not in _STATES or not isinstance(text, str):
+        if state not in _STATES:
             raise ScanHandoffError("invalid physical page record")
         if state == INCLUDED:
             pages.append({"page_number": expected, "text": text})
