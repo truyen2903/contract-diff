@@ -319,17 +319,16 @@ def count_prefixes(content, position, heading, table_ends, barriers=frozenset(),
             break
         line = content[index]
         text = recognition_text(line["text"])
+        if index in grid_rows:
+            # Hàng của lưới bảng quét (kể cả hàng chỉ có TAB): nội dung bảng, không phải đầu mục/khoản.
+            expecting_title = False
+            previous = {"kind": "TEXT", "text": text, "line": line}
+            continue
         if not text:
             # Dòng chỉ có ký tự vô hình: không cắt quan hệ liền kề giữa đầu mục và tiêu đề.
             previous["line"] = line
             continue
         after_table = index in table_ends
-        if index in grid_rows:
-            # Hàng của lưới bảng quét: nội dung bảng, không phải đầu mục/khoản và không cắt tầm nhìn.
-            if expecting_title:
-                expecting_title = False
-            previous = {"kind": "TEXT", "text": text, "line": line}
-            continue
         if SIGNATURE.match(text) or (
             (is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)))
             and heading_block_start(previous, line, after_table=after_table)
@@ -465,6 +464,16 @@ def build_nodes(content, table_ends, barriers=frozenset(), orphan_mode=False, gr
             orphan_kind = last_orphan_number = None
             gap_open = True
         text = recognition_text(line["text"])
+        if position in grid_rows:
+            # Dòng thuộc lưới bảng hợp lệ trong trang quét (kể cả hàng chỉ có TAB): nội dung bảng.
+            if expecting_title:
+                expecting_title = False
+                add_warning(article, "ARTICLE_TITLE_UNRESOLVED")
+            if owner is None:
+                owner = open_unowned()
+            owner["_lines"].append(line)
+            previous = {"kind": "TEXT", "text": text, "line": line}
+            continue
         if not text:
             # Dòng chỉ có ký tự vô hình (BOM, khoảng trắng không ngắt): giữ trong node đang mở,
             # không đổi ranh giới, và không cắt quan hệ liền kề giữa đầu mục và tiêu đề.
@@ -473,16 +482,6 @@ def build_nodes(content, table_ends, barriers=frozenset(), orphan_mode=False, gr
             owner["_lines"].append(line)
             if previous:
                 previous["line"] = line
-            continue
-        if position in grid_rows:
-            # Dòng thuộc lưới bảng hợp lệ trong trang quét: là nội dung bảng, không phải đầu mục/khoản.
-            if expecting_title:
-                expecting_title = False
-                add_warning(article, "ARTICLE_TITLE_UNRESOLVED")
-            if owner is None:
-                owner = open_unowned()
-            owner["_lines"].append(line)
-            previous = {"kind": "TEXT", "text": text, "line": line}
             continue
         article_heading = read_heading(ARTICLE, text)
         section_heading = read_heading(SECTION, text)
@@ -2101,6 +2100,13 @@ def _is_invisible_only(text: str) -> bool:
     return not recognition_text(text) and "\t" not in text
 
 
+def _row_shape(text: str) -> tuple[str, int]:
+    """(delimiter, column count) of a raw TAB or PIPE row, for compatibility checks around a heading."""
+    if "\t" in text:
+        return "TAB", len(text.split("\t"))
+    return "PIPE", len(_UNESCAPED_PIPE.findall(text.strip().strip("|"))) + 1
+
+
 def _is_indented_heading(text: str) -> bool:
     """Dòng thụt đầu dòng bằng TAB nhưng thực chất là Điều/Phần (không có TAB hay | bên trong)."""
     stripped = recognition_text(text)
@@ -2130,6 +2136,7 @@ def scan_grid_layout(content, source_type):
             interior = (
                 0 < i < count - 1 and row_like[i - 1] and row_like[i + 1]
                 and content[i - 1]["page_number"] == page == content[i + 1]["page_number"]
+                and _row_shape(content[i - 1]["text"]) == _row_shape(content[i + 1]["text"]) == _row_shape(line["text"])
             )
             is_row[i] = interior
     runs, current = [], []
@@ -2169,9 +2176,20 @@ def scan_grid_layout(content, source_type):
                 cursor += 1
             if cursor < len(spans) and spans[cursor][0] <= start < spans[cursor][1]:
                 members.setdefault(cursor, []).append(i)
+        position_in_run = {i: k for k, i in enumerate(run)}
         for cursor_index, covered in members.items():
             if len(covered) < 2:
                 continue
+            if spans[cursor_index][2] == "PIPE":
+                # Dải phân cách Markdown ở mép lưới thuộc phạm vi lưới (nhưng không phải hàng dữ liệu).
+                k = position_in_run[covered[0]] - 1
+                while k >= 0 and _MD_TABLE_SEP.match(content[run[k]]["text"]) and "-" in content[run[k]]["text"]:
+                    covered.insert(0, run[k])
+                    k -= 1
+                k = position_in_run[covered[-1]] + 1
+                while k < len(run) and _MD_TABLE_SEP.match(content[run[k]]["text"]) and "-" in content[run[k]]["text"]:
+                    covered.append(run[k])
+                    k += 1
             gid, delimiter = next_id, spans[cursor_index][2]
             next_id += 1
             for i in covered:
@@ -2203,14 +2221,25 @@ def _mark_table_page_boundaries(nodes, content, pairs) -> None:
     có thể là một bảng tiếp diễn; gắn cho node sở hữu cả hai dòng biên. Trang trống đã xác nhận nằm giữa
     làm hai trang không còn liền kề."""
     owner_of = {id(line): node for node in nodes for line in node["_lines"]}
+    eligible = ("TABLE", "ARTICLE", "CLAUSE", "PARAGRAPH")  # same rule as grid emission
     for before, after in pairs:
-        for position in (before, after):
-            node = owner_of.get(id(content[position]))
-            if node is not None:
+        owners = [owner_of.get(id(content[position])) for position in (before, after)]
+        if all(node is not None and node["node_type"] in eligible for node in owners):
+            for node in owners:
                 add_warning(node, "OCR_TABLE_PAGE_BOUNDARY")
 
 
 def parse_contract(layout, page_dims: dict[int, float] | None = None, *, scope: dict | None = None) -> dict:
+    try:
+        return _parse_contract(layout, page_dims, scope=scope)
+    finally:
+        if scope and scope.get("page_local_tables"):
+            for line in layout["lines"]:
+                line.pop("_scan_grid", None)
+                line.pop("_scan_delim", None)
+
+
+def _parse_contract(layout, page_dims: dict[int, float] | None = None, *, scope: dict | None = None) -> dict:
     # scope (chỉ cho chuyển giao có phạm vi): gap_pages = trang vật lý bị loại/không chọn,
     # scoped = chế độ khối mồ côi + thông báo phạm vi một phần, page_local_tables = bảng quét theo từng trang.
     scope = scope or {}

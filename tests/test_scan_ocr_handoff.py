@@ -504,3 +504,45 @@ def test_boundary_delimiter_kind_comes_from_the_grid_not_raw_text():
         _page(2, "X\tY\nZ\tW"),
     ]
     assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in _parse(pages, _scan_scope())["nodes"])
+
+
+# --- fifth independent review regressions --------------------------------------------
+
+def test_indented_heading_between_incompatible_grids_is_a_heading():
+    page = "Điều 1. Bảng\nA\tB\nC\tD\n\tĐiều 2. Giá\nI | J\nK | L"
+    assert _by_label(_parse([_page(1, page)], _scan_scope()), "Điều 2", "ARTICLE")
+    page3 = "Điều 1. Bảng\nA\tB\nC\tD\n\tĐiều 2. Giá\nI\tJ\tK\nL\tM\tN"
+    assert _by_label(_parse([_page(1, page3)], _scan_scope()), "Điều 2", "ARTICLE")
+
+
+def test_separator_only_tab_rows_keep_titles_from_crossing_a_grid():
+    result = _parse([_page(1, "Điều 1\n\t\n\t\nTHANH TOÁN")], _scan_scope())
+    assert _by_label(result, "Điều 1", "ARTICLE").get("title") != "THANH TOÁN"
+
+
+def test_boundary_warning_requires_emitting_node_types():
+    pages = [_page(1, "Gạo\t1\nMuối\t2"), _page(2, "Tiêu\t3\nĐường\t4\nĐiều 1. Giá\n1. Giá 100 đồng.")]
+    result = _parse(pages, _scan_scope())
+    preamble = [n for n in result["nodes"] if n["node_type"] == "PREAMBLE"]
+    assert preamble, "fixture must put the grids in a PREAMBLE node"
+    assert not _grids(result)
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+
+
+def test_markdown_separator_at_a_page_edge_does_not_hide_the_boundary():
+    pages = [
+        _page(1, "Điều 1. Bảng\n| A | B |\n| C | D |\n| --- | --- |"),
+        _page(2, "| --- | --- |\n| E | F |\n| G | H |"),
+    ]
+    assert any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in _parse(pages, _scan_scope())["nodes"])
+
+
+def test_scoped_parse_does_not_mutate_the_input_layout():
+    from app.parsers.contract_parser import parse_contract
+
+    from app.parsers.contract_parser import clean_layout
+
+    layout = clean_layout([_page(1, "Điều 1. Bảng\nA\tB\nC\tD")], "PLAIN_TEXT", False, 0.1)
+    before = [dict(line) for line in layout["lines"]]
+    parse_contract(layout, scope=_scan_scope())
+    assert layout["lines"] == before
