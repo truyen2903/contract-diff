@@ -350,6 +350,36 @@ def test_skewed_scan_deskews_and_maps_bboxes_back_to_original_page(tmp_path):
         assert abs(exp_c - got_c) <= 5.5
 
 
+@pytest.mark.parametrize(("start", "end"), [(0, 100000.1), (0, 500000.3), (0, 999999.3), (999899.1, 999999.3)])
+def test_scan_rasters_accept_large_fractional_canvas(start, end):
+    import time
+
+    from app.extractors.ocr.render import preflight_scan_raster, render_pdfium_page_gray, render_scan_preview
+
+    pdf = _assemble_pdf([
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {end} {end}] /CropBox [{start} {start} {end} {end}] "
+         "/UserUnit 0.001 >>").encode(),
+    ])
+    doc = preflight_scan_raster(pdf, 1, time.monotonic() + 5, 60_000_000)
+    assert doc.scan_frame.width_pt == pytest.approx((end - start) * .001)
+    preview = render_scan_preview(doc, 0, max_pixels=2_000_000, timeout_s=5)
+    assert preview.shape[0] == preview.shape[1] and preview.shape[2] == 3
+    raster = render_pdfium_page_gray(doc, 0, timeout_s=5).gray
+    assert raster.shape[0] == raster.shape[1] and raster.size > 0
+
+
+def test_preview_metadata_rejects_aspect_beyond_one_pixel():
+    from app.core.scan_ocr_jobs import _encode_preview_png, preview_metadata
+
+    at_limit = _encode_preview_png(bytes(12), 4, 1, (1, .5, 0), 1)
+    beyond_limit = _encode_preview_png(bytes(12), 4, 1, (1, .500000125, 0), 1)
+    assert preview_metadata(at_limit, 1).width_px == 4
+    with pytest.raises(ValueError, match="aspect disagrees"):
+        preview_metadata(beyond_limit, 1)
+
+
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 @pytest.mark.parametrize("unit", [1, 2.5])
 def test_scan_preview_projects_crop_landmarks(tmp_path, rotation, unit):

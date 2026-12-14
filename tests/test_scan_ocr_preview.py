@@ -1,6 +1,7 @@
 """Committed previews and private image streaming through the scan API."""
 
 import asyncio
+import json
 from random import Random
 from types import SimpleNamespace
 from uuid import uuid4
@@ -11,8 +12,9 @@ import pytest
 from app.core import scan_ocr_jobs
 from app.core.scan_ocr_config import ScanOCRContainmentUnavailableError, ScanOCRDisabledError
 from app.core.worker import WorkerBusyError, WorkerTimeoutError
+from test_scan_ocr_containment import live_scan_api, tmpfs_root
 from test_scan_ocr_lifecycle import clock, create, headers, recognize, runtime, status, worker_result
-from test_scan_ocr_storage import ORIGIN, expect, request
+from test_scan_ocr_storage import ORIGIN, UPLOAD, expect, request, upload
 
 
 def preview(path, token, operation=None, page=1):
@@ -53,6 +55,59 @@ def test_preview_wire_and_not_ready(runtime, monkeypatch):
     monkeypatch.delenv("OCR_FIRST_CLASS_ENABLED")
     expect(request("GET", f"{path}/pages/1/image", headers=headers(token)), 404, "OCR_DISABLED")
     expect(preview(path, token), 404, "OCR_DISABLED")
+
+
+@pytest.mark.usefixtures("live_scan_api")
+def test_reselected_page_can_schedule_fresh_preview():
+    from app.main import app
+    from test_ocr_api import _build_pdf_ex
+
+    async def exercise():
+        pdf = _build_pdf_ex([{}] * 4)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client,
+        ):
+            created = await client.post(UPLOAD, headers={
+                "Origin": ORIGIN, "Content-Type": "multipart/form-data; boundary=test",
+            }, content=upload(pdf))
+            assert created.status_code == 201, created.text
+            assert created.json()["session"]["page_count"] == 4
+            path = UPLOAD + "/" + created.json()["session"]["session_id"]
+            auth = headers(created.json()["session_token"])
+            page_url = f"{path}/pages/4"
+            operation = {"operation_id": str(uuid4())}
+            first = await client.post(page_url + "/preview", headers=auth, json=operation)
+            assert first.status_code == 200, first.text
+            assert (await client.get(page_url + "/image", headers=auth)).status_code == 200
+            alias = {"operation_id": str(uuid4())}
+            assert (await client.post(page_url + "/preview", headers=auth, json=alias)).content == first.content
+            prior = (await client.get(path, headers=auth)).json()["pages"][3]
+            assert prior["preview_ready"] and prior["preview_attempts"] == 1
+            assert prior["last_preview_attempt"]["status"] == "COMPLETE"
+
+            for last_page in (3, 4):
+                selected = await client.put(path + "/selection", headers=auth, json={
+                    "first_page": 1, "last_page": last_page, "policy": "FORCE_OCR", "language": "eng",
+                })
+                assert selected.status_code == 200, selected.text
+
+            session = await client.get(path, headers=auth)
+            detail = await client.get(page_url, headers=auth)
+            assert session.status_code == detail.status_code == 200
+            state = session.json()["pages"][3]
+            assert detail.json()["state"] == state and detail.json()["preview"] is None
+            assert state["preview_ready"] is False and state["preview_attempts"] == 1
+            assert state["last_preview_attempt"] == {"status": "PENDING", "error_code": None, "warning_codes": []}
+            expect(await client.get(page_url + "/image", headers=auth), 404, "OCR_PREVIEW_NOT_READY")
+            for retired in (operation, alias):
+                expect(await client.post(page_url + "/preview", headers=auth, json=retired),
+                       409, "OCR_ATTEMPT_SUPERSEDED")
+            fresh = await client.post(page_url + "/preview", headers=auth, json={"operation_id": str(uuid4())})
+            assert fresh.status_code == 200, fresh.text
+            assert (await client.get(page_url, headers=auth)).json()["state"]["preview_attempts"] == 2
+
+    asyncio.run(exercise())
 
 
 def test_preview_reuse_scope_and_recognition_failure(runtime, preview_worker, monkeypatch):
@@ -101,7 +156,7 @@ def test_preview_reuse_scope_and_recognition_failure(runtime, preview_worker, mo
     assert image.headers["x-content-type-options"] == "nosniff"
 
 
-@pytest.mark.parametrize("transition", ["delete", "expire", "scope", "disconnect"])
+@pytest.mark.parametrize("transition", ["delete", "expire", "shutdown", "scope", "disconnect"])
 def test_stream_keeps_pin_until_delivery_settles(runtime, preview_worker, clock, transition):
     from app.main import app
 
@@ -157,6 +212,9 @@ def test_stream_keeps_pin_until_delivery_settles(runtime, preview_worker, clock,
                     clock.now += 301
                     expect(await control.get(image_url, headers=headers(token)), 410, "OCR_SESSION_EXPIRED")
                     expect(await control.get(image_url, headers=headers("x" * 43)), 404, "OCR_SESSION_NOT_FOUND")
+                elif transition == "shutdown":
+                    runtime.registry.sweep(shutdown=True)
+                    expect(await control.get(image_url, headers=headers(token)), 404, "OCR_SESSION_NOT_FOUND")
                 elif transition == "scope":
                     selection = {"first_page": 1, "last_page": 1, "policy": "FORCE_OCR", "language": "eng"}
                     assert (await control.put(path + "/selection", headers=headers(token), json=selection)).status_code == 200
@@ -192,6 +250,9 @@ def test_stream_keeps_pin_until_delivery_settles(runtime, preview_worker, clock,
         assert request("PUT", path + "/selection", headers=headers(token), content=selection).status_code == 200
         expect(preview(path, token, op, page=2), 409, "OCR_ATTEMPT_SUPERSEDED")
         expect(request("GET", image_url, headers=headers(token)), 404, "OCR_PREVIEW_NOT_READY")
+        state = status(path, token)["pages"][1]
+        assert not state["preview_ready"] and state["preview_attempts"] == 1
+        assert state["last_preview_attempt"]["status"] == "PENDING"
         assert preview(path, token, page=2).status_code == 200
         assert status(path, token)["pages"][1]["preview_attempts"] == 2
     else:
@@ -241,6 +302,14 @@ def test_preview_worker_refusal_cancel_and_invalid_frame(
     assert page["recognition"] is page["preview"] is None
     assert page["state"]["preview_attempts"] == 1
     assert page["state"]["last_preview_attempt"]["status"] == "FAILED"
+    for first_page in (2, 1):
+        selection = {"first_page": first_page, "last_page": 2, "policy": "FORCE_OCR", "language": "eng"}
+        assert request("PUT", path + "/selection", headers=headers(token),
+                       content=json.dumps(selection)).status_code == 200
+    reselected = status(path, token)["pages"][0]
+    assert not reselected["preview_ready"] and reselected["preview_attempts"] == 1
+    assert reselected["last_preview_attempt"] == {"status": "PENDING", "error_code": None, "warning_codes": []}
+    expect(preview(path, token, op), 409, "OCR_ATTEMPT_SUPERSEDED")
 
 
 def test_testclient_preview_headers_and_bodyless_contract(runtime, preview_worker):
@@ -314,5 +383,17 @@ def test_preview_revocation_wins_over_late_worker_success(runtime, preview_worke
                 expect(await client.post(f"{path}/pages/1/preview", headers=auth, json={"operation_id": op}),
                        409, "OCR_OPERATION_CANCELLED")
                 assert runtime.storage.snapshot() == before
+                for first_page in (2, 1):
+                    selected = await client.put(path + "/selection", headers=auth, json={
+                        "first_page": first_page, "last_page": 2, "policy": "FORCE_OCR", "language": "eng",
+                    })
+                    assert selected.status_code == 200, selected.text
+                detail = (await client.get(f"{path}/pages/1", headers=auth)).json()
+                assert detail["state"]["preview_attempts"] == 1
+                assert detail["state"]["last_preview_attempt"] == {
+                    "status": "PENDING", "error_code": None, "warning_codes": [],
+                }
+                expect(await client.post(f"{path}/pages/1/preview", headers=auth, json={"operation_id": op}),
+                       409, "OCR_ATTEMPT_SUPERSEDED")
 
     asyncio.run(race())

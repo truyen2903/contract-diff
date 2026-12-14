@@ -65,12 +65,17 @@ def _to_gray(arr):
 
 def _scan_scale(page, req, rotation, width, height):
     frame = req["scan_frame"]
-    crop = frame["crop"]
+    # PDFium stores page box coordinates as float32. Round the preflight
+    # endpoints before taking their difference, including for offset crops.
+    crop = struct.unpack(">4f", struct.pack(">4f", *frame["crop"]))
     canvas_w, canvas_h = crop[2] - crop[0], crop[3] - crop[1]
     unit = frame["user_unit"]
     if rotation != frame["rotation"] or any(
         not math.isclose(actual, expected, rel_tol=0, abs_tol=.001)
-        for actual, expected in zip((*page.get_bbox(), width, height), (*crop, canvas_w, canvas_h))
+        for actual, expected in zip(page.get_bbox(), crop)
+    ) or any(
+        not math.isclose(actual, expected, rel_tol=1e-6, abs_tol=.001)
+        for actual, expected in ((width, canvas_w), (height, canvas_h))
     ):
         raise ValueError("PDF renderer disagrees with the preflighted crop frame")
     dpi = req["target_dpi"]

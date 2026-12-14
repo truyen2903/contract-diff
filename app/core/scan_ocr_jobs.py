@@ -230,7 +230,8 @@ def preview_metadata(png: bytes, page: int) -> Preview:
     if rotation in (90, 270):
         w, h = h, w
     sx, sy = width / w, height / h
-    if not all(map(math.isfinite, (sx, sy))) or abs(width * h - height * w) > max(w, h) + 1e-6:
+    extent = max(w, h)
+    if not all(map(math.isfinite, (sx, sy))) or abs(width / extent * h - height / extent * w) > 1:
         raise ValueError("Preview aspect disagrees with the crop frame")
     stride = width * 3 + 1
     expected_bytes = stride * height

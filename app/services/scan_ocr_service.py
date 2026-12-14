@@ -126,6 +126,11 @@ class _Page:
     retained: _Record | None = None
     failures: set[str] = field(default_factory=set)
 
+    def retire_preview(self) -> _PreviewRecord | None:
+        record = self.preview.retained
+        self.preview = _PreviewState(attempts=self.preview.attempts)
+        return record
+
 
 @dataclass(slots=True)
 class _Operation:
@@ -317,6 +322,9 @@ class ScanRegistry:
         session.closing = True
         if session.active is not None:
             session.active.token.cancel()
+        # Whole-session disposal owns the artifacts once mutation and reader leases settle.
+        for state in session.pages.values():
+            state.retire_preview()
         _prune(self._tombstones, now, lambda tombstone: tombstone.expiry)
         if len(self._tombstones) == SESSION_TOMBSTONE_LIMIT:
             del self._tombstones[next(iter(self._tombstones))]
@@ -463,10 +471,8 @@ class ScanRegistry:
                 for page, state in session.pages.items():
                     if selection.first_page <= page <= selection.last_page:
                         continue
-                    record = state.preview.retained
-                    state.preview.latest = None
+                    record = state.retire_preview()
                     if record is not None:
-                        state.preview.retained = None
                         self._hold_record(session, record)
                         record.retired = True
                         retired.append(record)

@@ -369,6 +369,29 @@ def tmpfs_root():
         _cleanup_tree(root)
 
 
+@pytest.fixture
+def live_scan_api(tmpfs_root, monkeypatch):
+    from app.core import scan_ocr_config as scan_config, scan_ocr_worker as sow
+    from test_scan_ocr_storage import ORIGIN
+
+    env = _make_env(tmpfs_root, OCR_FIRST_CLASS_ORIGIN=ORIGIN)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+
+    manager = ScanContainmentManager(environ=env)
+    monkeypatch.setattr(sow, "get_default_manager", lambda: manager)
+    verify_mount = scan_config._verify_tmpfs_mount_and_capacity
+
+    def verify_subdirectory(*args, **kwargs):
+        # Keep the real tmpfs checks and allow this fixture's private subdirectory.
+        if kwargs.get("expected_root_path") == str(tmpfs_root):
+            kwargs["expected_root_path"] = None
+        return verify_mount(*args, **kwargs)
+
+    monkeypatch.setattr(scan_config, "_verify_tmpfs_mount_and_capacity", verify_subdirectory)
+    return tmpfs_root, manager
+
+
 @pytest.fixture(autouse=True)
 def _restore_worker_slots_and_sandbox():
     from app.core import scan_ocr_worker
@@ -6338,29 +6361,16 @@ def test_p2b_lifespan_shutdown_during_real_count(tmpfs_root, monkeypatch, make_p
         storage.close()
 
 
-def test_review_shutdown_cancels_stream_before_more_tmpfs_writes(tmpfs_root, monkeypatch):
+def test_review_shutdown_cancels_stream_before_more_tmpfs_writes(live_scan_api, monkeypatch):
     import asyncio
 
     import httpx
 
     from app import main
-    from app.core import scan_ocr_config as scan_config, scan_ocr_worker as sow
     from app.services.scan_ocr_storage import Artifact, StorageUsage
     from test_scan_ocr_storage import ORIGIN, UPLOAD, expect, upload
 
-    env = _make_env(tmpfs_root, OCR_FIRST_CLASS_ORIGIN=ORIGIN)
-    for key, value in env.items():
-        monkeypatch.setenv(key, value)
-
-    manager = ScanContainmentManager(environ=env)
-    monkeypatch.setattr(sow, "get_default_manager", lambda: manager)
-    verify_mount = scan_config._verify_tmpfs_mount_and_capacity
-
-    def verify_subdirectory(*args, **kwargs):
-        # Use the real user tmpfs, relaxing only the dedicated mount requirement.
-        return verify_mount(*args, **{**kwargs, "expected_root_path": None})
-
-    monkeypatch.setattr(scan_config, "_verify_tmpfs_mount_and_capacity", verify_subdirectory)
+    tmpfs_root, manager = live_scan_api
     real_shutdown = main._lifespan_sync_shutdown
     real_write = Artifact.write
     writes_after_shutdown = []
