@@ -346,3 +346,37 @@ def test_matching_pipe_counts_alone_never_split_inline_percentages():
     spans = _spans("Lãi suất\t1|5%\nPhạt chậm trả\t2|5%")
     assert not any(v in {"1", "2"} and k == "number" for v, k in spans)
     assert any(v == "1|5%" and k == "percent" for v, k in spans)
+
+
+# --- Codex round 6 (P4) --------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["Khoản 1. 234 đồng", "Giá “1;” 234 đồng", "Giá 1! 234 đồng", "Giá 1? 234 đồng"])
+def test_hard_boundaries_stop_contextual_money(text):
+    assert not any(v.strip("“”") in {"1", "1;"} and k == "money" for v, k in _spans(text))
+    assert any(v == "234" or v.startswith("234") for v, _ in _spans(text))
+
+
+@pytest.mark.parametrize("text", ["Mục [(1)] 234 đồng", "Mục “(1)!” 234 đồng", "Mục «(1)», 234 đồng"])
+def test_item_markers_are_recognised_inside_brackets_and_sentence_punctuation(text):
+    spans = _spans(text)
+    assert not any(v == "1" and k == "money" for v, k in spans)
+    assert any("(1)" in v and k == "number" for v, k in spans)
+
+
+@pytest.mark.parametrize("text", ["Lãi “1|O%”", "Lãi 1|5%|", "Lãi |1|5%|"])
+def test_percent_pipes_accept_ocr_glyphs_and_keep_edge_delimiters_out(text):
+    spans = _spans(text)
+    assert not any(k == "number" for _, k in spans)
+    percents = [v for v, k in spans if k == "percent"]
+    assert len(percents) == 1 and not percents[0].startswith("|") and not percents[0].endswith("|")
+
+
+def test_long_numeric_tokens_are_not_table_anchors():
+    spans = _spans("Điều 123456|123456\n1|5%")
+    assert not any(v in {"1"} and k == "number" for v, k in spans)
+
+
+def test_grouped_price_cells_are_still_table_cells():
+    spans = _spans("Mã|Giá\tĐiểm\n42|1 234₫\t98")
+    assert ("42", "number") in spans
+    assert not any(v == "42|1" for v, _ in spans)

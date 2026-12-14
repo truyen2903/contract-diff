@@ -121,8 +121,12 @@ def _split_lines_with_spans(text: str) -> list[tuple[str, int, int]]:
     return result
 
 
-_STRICT_PIPE_PERCENT = re.compile(r"[-+\u2212\u2013\u2014]?\d{1,3}\|\d+(?:[.,]\d+)*[%\u2030]")
-_LEADING_PIPE_PERCENT = re.compile(r"\|\d{1,3}(?:[.,]\d+)*[%\u2030]")
+_DIG = r"[0-9OoIlSB]"  # digits plus the OCR glyphs the classifier reads as digits
+_STRICT_PIPE_PERCENT = re.compile(
+    r"[-+\u2212\u2013\u2014]?" + _DIG + r"{1,3}\|" + _DIG + r"+(?:[.,]" + _DIG + r"+)*[%\u2030]"
+)
+_LEADING_PIPE_PERCENT = re.compile(r"\|" + _DIG + r"{1,3}(?:[.,]" + _DIG + r"+)*[%\u2030]")
+_NUMERIC_CELL_TOKEN = re.compile(r"[0-9OoIlSB|.,+\-\u2212/%\u2030\u20ab\u0111]+|\u0111\u1ed3ng|vnd|vn\u0111", re.IGNORECASE)
 
 
 def _pipe_tokens(segment: str) -> list[tuple[int, int, list[int], set[int]]]:
@@ -143,11 +147,12 @@ def _pipe_tokens(segment: str) -> list[tuple[int, int, list[int], set[int]]]:
         core = token[lead:len(token) - (len(token) - len(token.rstrip(punct)))] if lead < len(token) else ""
         base = match.start() + lead
         value: set[int] = set()
-        if _STRICT_PIPE_PERCENT.fullmatch(core):
-            value = {base + core.index("|")}
-        elif core.startswith("|") and _STRICT_PIPE_PERCENT.fullmatch(core[1:]):
-            value = {base + 1 + core[1:].index("|")}
-        elif _LEADING_PIPE_PERCENT.fullmatch(core):
+        edge_l = len(core) - len(core.lstrip("|"))
+        edge_r = len(core) - len(core.rstrip("|"))
+        inner = core[edge_l:len(core) - edge_r] if edge_l + edge_r < len(core) else ""
+        if inner and _STRICT_PIPE_PERCENT.fullmatch(inner):
+            value = {base + edge_l + inner.index("|")}  # edge pipes stay delimiter candidates
+        elif edge_l == 1 and edge_r == 0 and _LEADING_PIPE_PERCENT.fullmatch(core):
             value = {base}
         tokens.append((match.start(), match.end(), pipes, value))
     return tokens
@@ -161,10 +166,11 @@ def _segment_pipes(segment: str) -> tuple[list[int], list[int], bool, bool]:
     for start, end, pipes, value in _pipe_tokens(segment):
         all_pipes.extend(pipes)
         confusable = bool(_CONFUSABLE_PIPE_TOKEN.fullmatch(segment[start:end]))
+        wordless = _NUMERIC_CELL_TOKEN.fullmatch(segment[start:end]) is not None  # no real word: never an anchor
         for position in pipes:
             if position not in value:
                 candidates.append(position)
-            if position in value or confusable:
+            if position in value or confusable or wordless:
                 clear = False
             if position in value:
                 has_value = True
@@ -172,11 +178,16 @@ def _segment_pipes(segment: str) -> tuple[list[int], list[int], bool, bool]:
 
 
 def _pipe_only_segment(segment: str, all_pipes: list[int]) -> bool:
-    """Every token of the segment carries a pipe (no prose word): cell-structure evidence."""
+    """The segment has no prose word: every token carries a pipe or is a numeric/unit cell fragment
+    ("1 234₫", "10 000"), so spaces inside a cell value do not hide the cell structure."""
     if not all_pipes:
         return False
     marked = set(all_pipes)
-    return all(any(position in marked for position in range(m.start(), m.end())) for m in _NON_WS.finditer(segment))
+    return all(
+        any(position in marked for position in range(m.start(), m.end()))
+        or _NUMERIC_CELL_TOKEN.fullmatch(m.group()) is not None
+        for m in _NON_WS.finditer(segment)
+    )
 
 
 def _line_segments(line: str) -> list[tuple[str, int, list[int], list[int], bool, bool]]:
@@ -304,7 +315,7 @@ def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | N
 
 _GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*(?:%|\u2030|\u20ab|\u0111|\u0111\u1ed3ng|vnd|vn\u0111)?", re.IGNORECASE)
 _SIGNED_SHORT_DIGITS = re.compile(r"[(\[\"'\u201c\u2018\u00ab]?[-+\u2212\u2013\u2014]?\d{1,3}")
-_WRAP = "\"'\u201c\u201d\u2018\u2019\u00ab\u00bb:;,."
+_WRAP = "\"'\u201c\u201d\u2018\u2019\u00ab\u00bb:;,.!?[]"
 _ITEM_MARKER = re.compile(r"[" + re.escape(_WRAP) + r"]*\(\d{1,3}\)[" + re.escape(_WRAP) + r"]*")
 
 _PLACEHOLDER = "\u00a7"
@@ -319,7 +330,7 @@ def _mask_markers(raw_tokens: list[str]) -> tuple[list[str], dict[int, str], lis
     masked, fixed, position = [], {}, []
     for index, token in enumerate(raw_tokens):
         core = token.rstrip(".:;,")
-        if token.startswith(";") and masked:
+        if masked and token[:1] in _HARD_START:
             masked.append(_PLACEHOLDER)
         position.append(len(masked))
         if _ITEM_MARKER.fullmatch(token):
@@ -330,9 +341,25 @@ def _mask_markers(raw_tokens: list[str]) -> tuple[list[str], dict[int, str], lis
             fixed[index] = "date"
         else:
             masked.append(token)
-        if token.endswith(";") and index + 1 < len(raw_tokens):
+        if index + 1 < len(raw_tokens) and _ends_hard(token):
             masked.append(_PLACEHOLDER)
     return masked, fixed, position
+
+
+_HARD_START = ";!?"
+_CLOSERS = ")]\"'\u201d\u2019\u00bb"
+
+
+def _ends_hard(token: str) -> bool:
+    """A token ends a value when its last non-closing character is a sentence or separator mark. A period
+    only counts after a short digit run ("Khoản 1."), never inside or after a grouped amount ("1.234.", "3,5.")."""
+    body = token.rstrip(_CLOSERS)
+    if not body:
+        return False
+    last = body[-1]
+    if last in ";!?":
+        return True
+    return last == "." and bool(re.fullmatch(r"\(?\d{1,3}\.", body.lstrip("\"'\u201c\u2018\u00ab[")))
 
 
 _TAIL_CLOSERS = ")]\"'\u201d\u2019\u00bb.,;:!?"
