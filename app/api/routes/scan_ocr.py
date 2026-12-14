@@ -70,6 +70,11 @@ _ERROR_DETAILS = {
     "OCR_PAGE_BUSY": "Trang OCR đang được xử lý",
     "OCR_SESSION_BUSY": "Phiên OCR đang được xử lý",
     "OCR_PAGE_ALREADY_COMPLETE": "Trang OCR đã nhận dạng xong",
+    "OCR_PAGE_ALREADY_CONFIRMED": "Trang đã được xác nhận hoặc loại trừ, hãy khôi phục về chưa đối chiếu trước",
+    "OCR_STALE_REVISION": "Phiên bản hiệu đính hoặc nhận dạng đã thay đổi",
+    "OCR_PREVIEW_REQUIRED": "Cần có ảnh xem trước của trang trước khi xác nhận",
+    "TEXT_TOO_LONG": "Văn bản hiệu đính vượt quá giới hạn cho phép",
+    "INVALID_TEXT_COMBINING_RUN": "Văn bản chứa chuỗi dấu tổ hợp không hợp lệ",
     "OCR_ATTEMPT_SUPERSEDED": "Lượt OCR này đã được thay thế",
     "OCR_ATTEMPT_LIMIT": "Đã đạt giới hạn lượt xử lý trang",
     "OCR_INVALID_PAGE_RANGE": "Phạm vi trang không hợp lệ",
@@ -788,6 +793,14 @@ async def _get_page(request: Request):
     )
 
 
+async def _review_page(request: Request):
+    registry = _registry(request)
+    data = await _read_json(request)
+    return await run_scan_facade(
+        registry.review, request.path_params["id"], _bearer(request.scope), _page_number(request), data,
+    )
+
+
 async def _run_page_stage(request: Request, *, preview: bool = False) -> Response:
     from app.core.scan_ocr_worker import ScanCancelToken
     from app.core.worker import WorkerBusyError
@@ -879,7 +892,7 @@ for method, path, endpoint in (
     ("GET", _PAGE + "/image", _get_image),
     ("POST", _PAGE + "/recognize", _recognize_page),
     ("GET", _PAGE, _get_page),
-    ("PUT", _PAGE + "/review", _unavailable),
+    ("PUT", _PAGE + "/review", _review_page),
     ("POST", _SESSION + "/operations/{operation_id}/cancel", _cancel_operation),
     ("POST", "/comparisons/structured/ocr", _unavailable),
     ("DELETE", _SESSION, _delete_session),

@@ -17,6 +17,9 @@ Policy = Literal["FORCE_OCR", "AUTO_MIXED"]
 SessionKind = Literal["SCAN", "DIGITAL"]
 AttemptStatus = Literal["PENDING", "RUNNING", "COMPLETE", "PARTIAL", "FAILED", "CANCELLED"]
 RecognitionStatus = Literal["COMPLETE", "PARTIAL", "FAILED", "CANCELLED"]
+Disposition = Literal["UNREVIEWED", "CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK", "EXCLUDED"]
+CriticalKind = Literal["money", "date", "number", "percent", "negation"]
+ProvenanceKind = Literal["PDF_TEXT", "OCR", "USER_EDITED"]
 
 
 class ScanModel(BaseModel):
@@ -68,7 +71,7 @@ class PageState(ScanModel):
     recognition_status: RecognitionStatus | None
     recognition_revision: str | None
     review_revision: str | None = None
-    review_status: Literal["UNREVIEWED"] = "UNREVIEWED"
+    review_status: Disposition = "UNREVIEWED"
     warning_codes: list[str] = Field(default_factory=list)
     failed_attempt_warning_codes: list[str] = Field(default_factory=list)
 
@@ -99,7 +102,7 @@ class Word(ScanModel):
     span: Span
     box: Box | None
     confidence: float | None
-    critical: Literal["money", "date", "number", "percent", "negation"] | None
+    critical: CriticalKind | None
     readings: list[str]
 
 
@@ -143,3 +146,39 @@ class Recognition(ScanModel):
     warnings: list[Warning]
     blank_suggested: bool
     wall_ms: int = Field(ge=0)
+
+
+class CriticalSpan(ScanModel):
+    span: Span
+    kind: CriticalKind
+
+
+class Run(ScanModel):
+    span: Span
+    kind: ProvenanceKind
+    recognition_span: Span | None = Field(default=None, exclude_if=lambda span: span is None)
+
+
+class ReviewWrite(ScanModel):
+    recognition_revision: str | None
+    expected_review_revision: str | None
+    disposition: Disposition
+    text: str
+    excluded_line_ids: list[str]
+
+
+class Review(ScanModel):
+    recognition_revision: str | None
+    review_revision: str
+    disposition: Disposition
+    text: str
+    excluded_line_ids: list[str]
+    provenance_runs: list[Run]
+    critical_spans: list[CriticalSpan]
+    warning_codes: list[str]
+    failed_attempt_warning_codes: list[str]
+
+
+class ReviewResult(ScanModel):
+    review: Review
+    revision: str

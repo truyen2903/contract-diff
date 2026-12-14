@@ -32,8 +32,11 @@ from app.core.scan_ocr_config import (
 )
 from app.core.worker import PDFResourceLimitError, WorkerBusyError, WorkerTimeoutError
 from app.schemas.scan_ocr import (
-    Attempt, CreatedSession, Line, Operation, PageRange, PageState, Preview, Recognition,
-    RecognitionStatus, ScanSelection, Session, SessionKind, Warning, Word,
+    Attempt, CreatedSession, Disposition, Line, Operation, PageRange, PageState, Preview, Recognition,
+    RecognitionStatus, Review, ReviewResult, ReviewWrite, ScanSelection, Session, SessionKind, Warning, Word,
+)
+from app.services.scan_ocr_review import (
+    REVIEW_BYTES, build_review, validate_review_write_static, write_fingerprint,
 )
 from app.services.scan_ocr_storage import Artifact, ScanStorage, StorageSession
 
@@ -110,6 +113,19 @@ class _PreviewRecord:
 
 
 @dataclass(slots=True)
+class _ReviewRecord:
+    revision: str
+    recognition_revision: str | None
+    disposition: Disposition
+    artifact: Artifact
+    warning_codes: tuple[str, ...] = ()
+    last_write_digest: bytes | None = field(default=None, repr=False)
+    last_session_revision: str | None = None
+    readers: int = 0
+    retired: bool = False
+
+
+@dataclass(slots=True)
 class _PreviewState:
     attempts: int = 0
     latest: str | None = None
@@ -124,11 +140,17 @@ class _Page:
     latest: str | None = None
     attempt: Attempt = field(default_factory=Attempt)
     retained: _Record | None = None
+    review: _ReviewRecord | None = None
     failures: set[str] = field(default_factory=set)
 
     def retire_preview(self) -> _PreviewRecord | None:
         record = self.preview.retained
         self.preview = _PreviewState(attempts=self.preview.attempts)
+        return record
+
+    def retire_review(self) -> _ReviewRecord | None:
+        record = self.review
+        self.review = None
         return record
 
 
@@ -169,6 +191,7 @@ class _Session:
     locked: bool = False
     active: _Operation | None = None
     mutation: bool = False
+    mutation_page: int | None = None
     readers: int = 0
     rate: float = RATE_BURST
     closing: bool = False
@@ -325,6 +348,7 @@ class ScanRegistry:
         # Whole-session disposal owns the artifacts once mutation and reader leases settle.
         for state in session.pages.values():
             state.retire_preview()
+            state.retire_review()
         _prune(self._tombstones, now, lambda tombstone: tombstone.expiry)
         if len(self._tombstones) == SESSION_TOMBSTONE_LIMIT:
             del self._tombstones[next(iter(self._tombstones))]
@@ -423,13 +447,21 @@ class ScanRegistry:
                 attempt = Attempt(status="RUNNING")
                 count += 1
         retained = state.retained
+        review = state.review
+        warning_codes = (
+            list(review.warning_codes) if review is not None
+            else list(retained.warning_codes) if retained is not None
+            else []
+        )
         return PageState(
             preview_ready=state.preview.retained is not None,
             preview_attempts=preview_count, last_preview_attempt=preview_attempt,
             page=page, recognition_attempts=count, last_recognition_attempt=attempt,
             recognition_status=retained.status if retained else None,
             recognition_revision=retained.revision if retained else None,
-            warning_codes=list(retained.warning_codes) if retained else [],
+            review_revision=review.revision if review else None,
+            review_status=review.disposition if review else "UNREVIEWED",
+            warning_codes=warning_codes,
             failed_attempt_warning_codes=sorted(state.failures),
         )
 
@@ -471,11 +503,21 @@ class ScanRegistry:
                 for page, state in session.pages.items():
                     if selection.first_page <= page <= selection.last_page:
                         continue
+                    if state.review is not None and state.review.disposition == "EXCLUDED":
+                        raise LifecycleError(409, "OCR_PAGE_ALREADY_CONFIRMED")
+                for page, state in session.pages.items():
+                    if selection.first_page <= page <= selection.last_page:
+                        continue
                     record = state.retire_preview()
                     if record is not None:
                         self._hold_record(session, record)
                         record.retired = True
                         retired.append(record)
+                    rev_record = state.retire_review()
+                    if rev_record is not None:
+                        self._hold_record(session, rev_record)
+                        rev_record.retired = True
+                        retired.append(rev_record)
             session.selection = selection
             session.revision = _revision()
             session.activity = now
@@ -564,7 +606,7 @@ class ScanRegistry:
                 raise ScanOCRCancelledError()
             if session.mutation:
                 active = session.active
-                collision = active is not None and active.view.page == page
+                collision = (active is not None and active.view.page == page) or session.mutation_page == page
                 if active is not None and active.view.operation_id == op_id and (
                     not collision or active.view.stage != stage
                 ):
@@ -583,11 +625,14 @@ class ScanRegistry:
                 return session, state, None, state.preview.retained.metadata
             if stage == "RECOGNIZE" and state.retained and state.retained.status == "COMPLETE":
                 raise LifecycleError(409, "OCR_PAGE_ALREADY_COMPLETE")
+            if stage == "RECOGNIZE" and state.review is not None and state.review.disposition != "UNREVIEWED":
+                raise LifecycleError(409, "OCR_PAGE_ALREADY_CONFIRMED")
             if attempt.attempts >= ATTEMPT_LIMIT:
                 raise LifecycleError(422, "OCR_ATTEMPT_LIMIT")
             active = _Operation(Operation(operation_id=op_id, stage=stage, page=page), cancel)
             session.active = active
             session.mutation = True
+            session.mutation_page = page
             return session, state, selection, active
 
     def _dispatch(self, session: _Session, operation: _Operation, deadline: float) -> tuple[str, float]:
@@ -631,7 +676,7 @@ class ScanRegistry:
         self, session: _Session, state: _Page, operation: _Operation, recognition_revision: str,
         record: _Record | None, error: tuple[int, str] | None, warnings: tuple[str, ...],
         details: tuple[Warning, ...], deadline: float,
-    ) -> tuple[tuple[int, str] | None, Artifact | None]:
+    ) -> tuple[tuple[int, str] | None, list[Artifact]]:
         with self._lock:
             now = self._clock()
             self._check_live(session, now)
@@ -649,13 +694,18 @@ class ScanRegistry:
                 assert record is not None and record.status in ("COMPLETE", "PARTIAL")
                 state.attempt = Attempt(status=record.status, warning_codes=list(record.warning_codes))
             previous = state.retained
-            replaced = None
+            replaced: list[Artifact] = []
             if error is None or previous is None or previous.status != "PARTIAL":
                 state.retained = record
                 if previous is not None:
                     previous.retired = True
-                    if not previous.readers:
-                        replaced = previous.artifact
+                    if not previous.readers and previous.artifact is not None:
+                        replaced.append(previous.artifact)
+                old_review = state.retire_review()
+                if old_review is not None:
+                    old_review.retired = True
+                    if not old_review.readers:
+                        replaced.append(old_review.artifact)
             state.latest = operation.view.operation_id
             session.operations[state.latest] = _Terminal(operation.view, error)
             state.attempts += 1
@@ -765,7 +815,7 @@ class ScanRegistry:
         assert isinstance(work, _Operation) and selection is not None
 
         candidate = None
-        replaced = None
+        replaced: list[Artifact] = []
         published = False
         try:
             # Reserve the replacement before exposing an active operation. P2a still
@@ -824,8 +874,8 @@ class ScanRegistry:
             try:
                 if candidate is not None and not published:
                     candidate.close()
-                if replaced is not None:
-                    replaced.close()
+                for obsolete in replaced:
+                    obsolete.close()
                 if not self.storage.available:
                     raise ScanOCRContainmentUnavailableError()
             finally:
@@ -835,15 +885,16 @@ class ScanRegistry:
         with self._lock:
             session.active = None
             session.mutation = False
+            session.mutation_page = None
             clean = self._claim_cleanup(session)
         if clean:
             self._dispose(session)
 
-    def _hold_record(self, session: _Session, record: _Record | _PreviewRecord) -> None:
+    def _hold_record(self, session: _Session, record: _Record | _PreviewRecord | _ReviewRecord) -> None:
         record.readers += 1
         session.readers += 1
 
-    def _release_record(self, session: _Session, record: _Record | _PreviewRecord) -> None:
+    def _release_record(self, session: _Session, record: _Record | _PreviewRecord | _ReviewRecord) -> None:
         with self._lock:
             record.readers -= 1
             retire = record.retired and record.readers == 0
@@ -893,19 +944,31 @@ class ScanRegistry:
         finally:
             self._release_record(session, record)
 
-    def _read_held(self, session: _Session, record: _Record) -> bytes:
+    def _read_artifact_bytes(
+        self, session: _Session, artifact: Artifact, max_bytes: int,
+    ) -> bytes:
         from app.core.scan_ocr_jobs import _open_immutable_source
 
         try:
-            assert record.artifact is not None
-            with record.artifact.lease() as pin, _open_immutable_source(pin.path, pin.identity) as stream:
-                data = stream.read(RECOGNITION_BYTES + 1)
-                if len(data) != pin.identity.size or not 0 < len(data) <= RECOGNITION_BYTES:
+            with artifact.lease() as pin, _open_immutable_source(pin.path, pin.identity) as stream:
+                data = stream.read(max_bytes + 1)
+                if len(data) != pin.identity.size or not 0 < len(data) <= max_bytes:
                     raise ScanOCRContainmentUnavailableError()
             return data
         except (OSError, ScanOCRContainmentUnavailableError):
             session.storage.quarantine()
             raise ScanOCRContainmentUnavailableError() from None
+
+    def _read_held(self, session: _Session, record: _Record) -> bytes:
+        try:
+            assert record.artifact is not None
+            return self._read_artifact_bytes(session, record.artifact, RECOGNITION_BYTES)
+        finally:
+            self._release_record(session, record)
+
+    def _read_review_held(self, session: _Session, record: _ReviewRecord) -> bytes:
+        try:
+            return self._read_artifact_bytes(session, record.artifact, REVIEW_BYTES)
         finally:
             self._release_record(session, record)
 
@@ -919,26 +982,183 @@ class ScanRegistry:
             stored = session.pages.get(page)
             preview = stored.preview.retained.metadata if stored and stored.preview.retained else None
             record = stored.retained if stored else None
+            rev_record = stored.review if stored else None
+            failures = set(stored.failures) if stored else set()
             if record and record.artifact:
                 self._hold_record(session, record)
+            if rev_record is not None:
+                self._hold_record(session, rev_record)
         recognition = None
-        if record is not None:
-            if record.artifact is not None:
-                recognition = Recognition.model_validate_json(self._read_held(session, record))
-            else:
-                recognition = Recognition(
-                    page=page, recognition_revision=record.revision, status=record.status,
-                    requested_language=selection.language, effective_language=None, source=None,
-                    text="", lines=[], tables=[], warnings=list(record.warning_details),
-                    blank_suggested=False, wall_ms=0,
+        review = None
+        with ExitStack() as leases:
+            if record and record.artifact:
+                leases.callback(self._release_record, session, record)
+            if rev_record is not None:
+                leases.callback(self._release_record, session, rev_record)
+            if record is not None:
+                if record.artifact is not None:
+                    recognition = Recognition.model_validate_json(
+                        self._read_artifact_bytes(session, record.artifact, RECOGNITION_BYTES),
+                    )
+                else:
+                    recognition = Recognition(
+                        page=page, recognition_revision=record.revision, status=record.status,
+                        requested_language=selection.language, effective_language=None, source=None,
+                        text="", lines=[], tables=[], warnings=list(record.warning_details),
+                        blank_suggested=False, wall_ms=0,
+                    )
+            if rev_record is not None:
+                review = Review.model_validate_json(
+                    self._read_artifact_bytes(session, rev_record.artifact, REVIEW_BYTES),
                 )
-        return {"state": state, "preview": preview, "recognition": recognition, "review": None}
+                merged_failures = sorted(set(review.failed_attempt_warning_codes) | failures)
+                if merged_failures != review.failed_attempt_warning_codes:
+                    review = review.model_copy(update={"failed_attempt_warning_codes": merged_failures})
+        return {"state": state, "preview": preview, "recognition": recognition, "review": review}
+
+    def review(self, ident: str, token: bytes, page: int, data: Any) -> ReviewResult:
+        try:
+            write = ReviewWrite.model_validate(data)
+        except ValidationError:
+            raise LifecycleError(422, "OCR_INVALID_REQUEST") from None
+        validate_review_write_static(write)
+        digest = write_fingerprint(write)
+
+        replay_record: _ReviewRecord | None = None
+        replay_revision = ""
+        replay_failures: set[str] = set()
+        current_rec: _Record | None = None
+        rec_held = False
+        with self._lock:
+            now = self._clock()
+            session = self._authorized(ident, token, now)
+            self._rate(session, now)
+            selection = self._selected(session, page)
+            if session.mutation:
+                active = session.active
+                collision = (active is not None and active.view.page == page) or session.mutation_page == page
+                raise LifecycleError(409, "OCR_PAGE_BUSY" if collision else "OCR_SESSION_BUSY")
+            state = session.pages.get(page) or _Page()
+            current_review = state.review
+            if (
+                current_review is not None
+                and current_review.last_write_digest is not None
+                and current_review.last_session_revision == session.revision
+                and hmac.compare_digest(current_review.last_write_digest, digest)
+            ):
+                self._hold_record(session, current_review)
+                replay_record = current_review
+                replay_revision = session.revision
+                replay_failures = set(state.failures)
+            else:
+                current_rev_rev = current_review.revision if current_review is not None else None
+                if write.expected_review_revision != current_rev_rev:
+                    raise LifecycleError(409, "OCR_STALE_REVISION")
+                current_rec = state.retained
+                current_rec_rev = current_rec.revision if current_rec is not None else None
+                if write.recognition_revision != current_rec_rev:
+                    raise LifecycleError(409, "OCR_STALE_REVISION")
+                if write.disposition in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK"):
+                    if state.preview.retained is None:
+                        raise LifecycleError(409, "OCR_PREVIEW_REQUIRED")
+                    if current_rec is None:
+                        raise LifecycleError(422, "OCR_INVALID_REQUEST")
+                session.mutation = True
+                session.mutation_page = page
+                if current_rec is not None and current_rec.artifact is not None:
+                    self._hold_record(session, current_rec)
+                    rec_held = True
+                failures = sorted(state.failures)
+                retained_codes = current_rec.warning_codes if current_rec is not None else ()
+                retained_details = current_rec.warning_details if current_rec is not None else ()
+
+        if replay_record is not None:
+            replayed = Review.model_validate_json(self._read_review_held(session, replay_record))
+            merged = sorted(set(replayed.failed_attempt_warning_codes) | replay_failures)
+            if merged != replayed.failed_attempt_warning_codes:
+                replayed = replayed.model_copy(update={"failed_attempt_warning_codes": merged})
+            return ReviewResult(review=replayed, revision=replay_revision)
+
+        candidate: Artifact | None = None
+        replaced: Artifact | None = None
+        published = False
+        try:
+            recognition = None
+            if current_rec is not None:
+                if rec_held:
+                    try:
+                        assert current_rec.artifact is not None
+                        raw_rec = self._read_artifact_bytes(session, current_rec.artifact, RECOGNITION_BYTES)
+                    finally:
+                        self._release_record(session, current_rec)
+                        rec_held = False
+                    recognition = Recognition.model_validate_json(raw_rec)
+                else:
+                    recognition = Recognition(
+                        page=page, recognition_revision=current_rec.revision, status=current_rec.status,
+                        requested_language=selection.language, effective_language=None, source=None,
+                        text="", lines=[], tables=[], warnings=list(retained_details),
+                        blank_suggested=False, wall_ms=0,
+                    )
+            review_rev = _revision()
+            built_review, raw = build_review(
+                write,
+                review_revision=review_rev,
+                recognition=recognition,
+                retained_warning_codes=retained_codes,
+                failed_attempt_warning_codes=failures,
+            )
+            with self._lock:
+                self._check_live(session, self._clock())
+            candidate = session.storage.stage(REVIEW_BYTES)
+            candidate.write(raw)
+            candidate.promote()
+            self.check_health()
+            with self._lock:
+                now = self._clock()
+                self._check_live(session, now)
+                new_session_rev = _revision()
+                new_record = _ReviewRecord(
+                    revision=review_rev,
+                    recognition_revision=built_review.recognition_revision,
+                    disposition=built_review.disposition,
+                    artifact=candidate,
+                    warning_codes=tuple(built_review.warning_codes),
+                    last_write_digest=digest,
+                    last_session_revision=new_session_rev,
+                )
+                previous = state.review
+                state.review = new_record
+                if previous is not None:
+                    previous.retired = True
+                    if not previous.readers:
+                        replaced = previous.artifact
+                session.pages[page] = state
+                session.activity = now
+                session.revision = new_session_rev
+                if built_review.disposition in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK"):
+                    session.confirmed = True
+                published = True
+            return ReviewResult(review=built_review, revision=new_session_rev)
+        finally:
+            try:
+                if rec_held and current_rec is not None:
+                    self._release_record(session, current_rec)
+                if candidate is not None and not published:
+                    candidate.close()
+                if replaced is not None:
+                    replaced.close()
+                if not self.storage.available:
+                    raise ScanOCRContainmentUnavailableError()
+            finally:
+                self._release_mutation(session)
 
 
 _WARNING_DETAILS = {
     "DPI_CLAMPED_BY_PIXEL_CAP": "Độ phân giải ảnh bị giới hạn",
     "LOW_CONFIDENCE": "Một số từ có độ tin cậy thấp",
     "OCR_CONTENT_UNVERIFIED": "Nội dung OCR cần được đối chiếu với ảnh",
+    "OCR_CRITICAL_TOKEN_UNVERIFIED": "Số tiền, ngày tháng hoặc con số quan trọng từ OCR cần đối chiếu bản gốc",
     "OCR_PAGE_TIMEOUT_DEGRADED": "Đã hết thời gian xử lý một phần của trang",
     "OCR_PASS_TIMEOUT_DEGRADED": "Đã hết thời gian cho một lượt nhận dạng",
     "OCR_RENDER_FAILED_DEGRADED": "Không thể tạo ảnh ở chất lượng yêu cầu",

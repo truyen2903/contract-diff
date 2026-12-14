@@ -882,3 +882,131 @@ def test_equal_values_written_differently_are_not_a_value_change(old, new):
 def test_spelled_or_numeric_changes_stay_visible(old, new):
     row = structured_row("Mức áp dụng là " + old + ".", "Mức áp dụng là " + new + ".")
     assert any(delta.is_value_changed for delta in row.entity_deltas)
+
+
+def test_review_critical_spans_bare_numbers_negation_tables_and_unicode():
+    from app.schemas.scan_ocr import Line, Recognition, ReviewWrite, Warning, Word
+    from app.services.scan_ocr_review import build_review, extract_critical_spans
+
+    text = (
+        "😀 42 không được miễn\n"
+        "Item\t1.500.000 VNĐ\t10%\t01/02/2025\tnot\n"
+        "Row | (500) | 250.000đ | without | chưa\n"
+        "Ngày 15 tháng 03 năm 2026: void, 0."
+    )
+    spans = extract_critical_spans(text)
+    extracted = [(text[s.span[0]:s.span[1]], s.kind) for s in spans]
+
+    # Bare numbers and standalone negation are covered independently of AEDD entity extraction.
+    assert ("42", "number") in extracted
+    assert ("không", "negation") in extracted
+    assert ("miễn", "negation") in extracted
+    assert ("1.500.000", "money") in extracted
+    assert ("VNĐ", "money") in extracted
+    assert ("10%", "percent") in extracted
+    assert ("01/02/2025", "date") in extracted
+    assert ("not", "negation") in extracted
+    assert ("(500)", "number") in extracted
+    assert ("250.000đ", "money") in extracted
+    assert ("without", "negation") in extracted
+    assert ("chưa", "negation") in extracted
+    assert ("15", "date") in extracted
+    assert ("03", "date") in extracted
+    assert ("2026", "date") in extracted
+    assert ("void", "negation") in extracted
+    assert ("0", "number") in extracted
+
+    # Sorted, deduplicated, non-empty, exact code-point bounds.
+    keys = [(s.span[0], s.span[1], s.kind) for s in spans]
+    assert keys == sorted(set(keys))
+    assert all(0 <= s.span[0] < s.span[1] <= len(text) for s in spans)
+
+    # Original critical warnings survive even when the user removes every critical value.
+    rec = Recognition(
+        page=1,
+        recognition_revision="rec-crit-1",
+        status="COMPLETE",
+        requested_language="vie+eng",
+        effective_language="vie+eng",
+        source="OCR",
+        text="Giá 500.000 VNĐ",
+        lines=[
+            Line(
+                line_id="1",
+                span=(0, 15),
+                source="OCR",
+                box=None,
+                words=[
+                    Word(word_id="1.1", span=(0, 3), box=None, confidence=90.0, critical=None, readings=[]),
+                    Word(word_id="1.2", span=(4, 11), box=None, confidence=80.0, critical="money", readings=[]),
+                    Word(word_id="1.3", span=(12, 15), box=None, confidence=85.0, critical="money", readings=[]),
+                ],
+            )
+        ],
+        tables=[],
+        warnings=[Warning(code="OCR_CONTENT_UNVERIFIED", detail="Cần đối chiếu")],
+        blank_suggested=False,
+        wall_ms=1,
+    )
+    removed, _ = build_review(
+        ReviewWrite(
+            recognition_revision="rec-crit-1",
+            expected_review_revision=None,
+            disposition="CHECKED_AGAINST_IMAGE",
+            text="Không còn số liệu",
+            excluded_line_ids=[],
+        ),
+        review_revision="rev-crit-1",
+        recognition=rec,
+        retained_warning_codes=("OCR_CONTENT_UNVERIFIED",),
+        failed_attempt_warning_codes=[],
+    )
+    assert "OCR_CRITICAL_TOKEN_UNVERIFIED" in removed.warning_codes
+    assert "OCR_CONTENT_UNVERIFIED" in removed.warning_codes
+    assert "OCR_USER_EDITED" in removed.warning_codes
+    assert [(removed.text[s.span[0]:s.span[1]], s.kind) for s in removed.critical_spans] == [("Không", "negation")]
+
+
+def test_review_critical_spans_coalesce_beyond_4096_cap():
+    from app.schemas.scan_ocr import Recognition, ReviewWrite
+    from app.services.scan_ocr_review import REVIEW_BYTES, REVIEW_CRITICAL_SPAN_LIMIT, build_review
+
+    # 4,500 bare single-digit numbers ("1 2 1 2 ...") = 8,999 code points <= 20,000, but > 4,096 critical spans!
+    many_numbers = " ".join("1" for _ in range(4_500))
+    assert len(many_numbers) <= 20_000
+    rec = Recognition(
+        page=1,
+        recognition_revision="rec-cap-1",
+        status="FAILED",
+        requested_language="vie+eng",
+        effective_language=None,
+        source=None,
+        text="",
+        lines=[],
+        tables=[],
+        warnings=[],
+        blank_suggested=False,
+        wall_ms=0,
+    )
+    review, raw = build_review(
+        ReviewWrite(
+            recognition_revision="rec-cap-1",
+            expected_review_revision=None,
+            disposition="CHECKED_AGAINST_IMAGE",
+            text=many_numbers,
+            excluded_line_ids=[],
+        ),
+        review_revision="rev-cap-1",
+        recognition=rec,
+        retained_warning_codes=(),
+        failed_attempt_warning_codes=["PROCESSING_TIMEOUT"],
+    )
+    assert len(raw) <= REVIEW_BYTES
+    assert len(review.critical_spans) <= REVIEW_CRITICAL_SPAN_LIMIT
+    assert "OCR_WARNING_DETAILS_TRUNCATED" in review.warning_codes
+    assert "OCR_CRITICAL_TOKEN_UNVERIFIED" in review.warning_codes
+    assert "OCR_USER_EDITED" in review.warning_codes
+    assert review.failed_attempt_warning_codes == ["PROCESSING_TIMEOUT"]
+    # Every retained critical span still has an exact, valid position; omitted values have no asserted position.
+    for s in review.critical_spans:
+        assert review.text[s.span[0]:s.span[1]] == "1" and s.kind == "number"
