@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiError, formatOcrError, isOcrDisabled, isOcrServerBusy, ocrApi, OcrApiError, type OcrCapability } from './api'
 import { codePointToUtf16Offsets } from './evidence'
+import { SlotImageStaging } from './ocrImageStaging'
 import type {
   OcrComparisonResult, OcrCriticalKind, OcrDisposition, OcrDocumentKind, OcrLanguage, OcrPageDetail, OcrPageRange,
   OcrPageStage, OcrPageState, OcrPreview, OcrProvenance, OcrRecognition, OcrReview, OcrReviewWrite,
@@ -332,6 +333,10 @@ function pause(ms: number, signal: AbortSignal) {
 }
 
 class OcrWorkspace {
+  readonly imageStaging: Record<Slot, SlotImageStaging> = {
+    old: new SlotImageStaging(),
+    new: new SlotImageStaging(),
+  }
   private state: WorkspaceState = {
     enabled: false, paired: false, documents: { old: emptyDocument(), new: emptyDocument() }, work: null,
     review: null, handoff: false, compareNotice: null,
@@ -947,6 +952,8 @@ export function useOcrWorkspace() {
   const [controller] = useState(() => new OcrWorkspace())
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
   useEffect(() => {
+    controller.imageStaging.old.activate()
+    controller.imageStaging.new.activate()
     const probe = new AbortController()
     void controller.probe(probe.signal)
     window.addEventListener('pagehide', controller.pagehide)
@@ -956,6 +963,8 @@ export function useOcrWorkspace() {
       window.removeEventListener('pagehide', controller.pagehide)
       window.removeEventListener('pageshow', controller.pageshow)
       controller.pagehide()
+      controller.imageStaging.old.dispose()
+      controller.imageStaging.new.dispose()
     }
   }, [controller])
   const shouldWarn = ['run', 'upload', 'select', 'review', 'compare'].some((kind) => kind === state.work?.kind)
@@ -969,7 +978,7 @@ export function useOcrWorkspace() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [shouldWarn])
-  return { state, controller }
+  return { state, controller, imageStaging: controller.imageStaging }
 }
 
 export type OcrWorkspaceView = ReturnType<typeof useOcrWorkspace>

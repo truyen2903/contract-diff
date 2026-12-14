@@ -1,4 +1,4 @@
-import { MAX_IMAGE_COUNT, validateImageDimensions } from './imagePdf'
+import { MAX_IMAGE_COUNT, MAX_IMAGE_COUNT_ERROR, validateImageDimensions } from './imagePdf'
 import type { StagedImageItem } from './components/OcrImageOrderList'
 
 let stagedImageSeq = 1
@@ -10,6 +10,7 @@ function nextStagedImageId(): string {
 export interface SlotImageStagingSnapshot {
   readonly items: readonly StagedImageItem[]
   readonly pendingCount: number
+  readonly pendingFileCount: number
   readonly error: string | null
   readonly suppressDocError: boolean
 }
@@ -17,6 +18,7 @@ export interface SlotImageStagingSnapshot {
 interface ValidationQueueRun {
   readonly gen: number
   readonly jobs: File[][]
+  inFlightFiles: number
   running: boolean
 }
 
@@ -24,12 +26,13 @@ export class SlotImageStaging {
   private snapshot: SlotImageStagingSnapshot = {
     items: [],
     pendingCount: 0,
+    pendingFileCount: 0,
     error: null,
     suppressDocError: false,
   }
   private listeners = new Set<() => void>()
   private generation = 0
-  private activeRun: ValidationQueueRun = { gen: 0, jobs: [], running: false }
+  private activeRun: ValidationQueueRun = { gen: 0, jobs: [], inFlightFiles: 0, running: false }
   private disposed = false
 
   getSnapshot = () => this.snapshot
@@ -54,6 +57,12 @@ export class SlotImageStaging {
     for (const listener of this.listeners) listener()
   }
 
+  private reservedPendingFiles(run: ValidationQueueRun): number {
+    let total = run.inFlightFiles
+    for (const batch of run.jobs) total += batch.length
+    return total
+  }
+
   setError = (error: string | null) => {
     if (this.snapshot.error !== error) this.update({ error })
   }
@@ -62,14 +71,28 @@ export class SlotImageStaging {
     if (this.snapshot.suppressDocError !== suppressDocError) this.update({ suppressDocError })
   }
 
-  enqueue = (files: File[]) => {
-    if (this.disposed || files.length === 0) return
+  /**
+   * Enqueues a batch of image files if staged + in-flight + queued files stay within MAX_IMAGE_COUNT.
+   * Rejects the entire exceeding batch (queues none of it) and sets MAX_IMAGE_COUNT_ERROR.
+   */
+  enqueue = (files: File[]): boolean => {
+    if (this.disposed || files.length === 0) return false
     const run = this.activeRun
-    run.jobs.push(files)
-    this.update({ pendingCount: this.snapshot.pendingCount + 1 })
+    const reserved = this.snapshot.items.length + this.reservedPendingFiles(run)
+    if (reserved + files.length > MAX_IMAGE_COUNT) {
+      this.setError(MAX_IMAGE_COUNT_ERROR)
+      return false
+    }
+    run.jobs.push([...files])
+    this.update({
+      pendingCount: this.snapshot.pendingCount + 1,
+      pendingFileCount: this.reservedPendingFiles(run),
+      error: null,
+    })
     if (!run.running) {
       void this.drain(run)
     }
+    return true
   }
 
   private async drain(run: ValidationQueueRun) {
@@ -78,6 +101,7 @@ export class SlotImageStaging {
       while (run.jobs.length > 0) {
         if (this.disposed || run.gen !== this.generation) return
         const files = run.jobs.shift()!
+        run.inFlightFiles = files.length
         let validationError: string | null = null
         try {
           for (const picked of files) {
@@ -92,21 +116,28 @@ export class SlotImageStaging {
               : 'Không thể đọc kích thước ảnh. Tệp có thể bị hỏng hoặc không đúng định dạng JPG/PNG.'
         }
         if (this.disposed || run.gen !== this.generation) return
+        run.inFlightFiles = 0
         const nextPending = Math.max(0, this.snapshot.pendingCount - 1)
+        const nextPendingFiles = this.reservedPendingFiles(run)
         if (validationError) {
-          this.update({ pendingCount: nextPending, error: validationError })
+          this.update({
+            pendingCount: nextPending,
+            pendingFileCount: nextPendingFiles,
+            error: validationError,
+          })
           continue
         }
         if (this.snapshot.items.length + files.length > MAX_IMAGE_COUNT) {
           this.update({
             pendingCount: nextPending,
-            error: `Tối đa ${MAX_IMAGE_COUNT} ảnh cho mỗi tài liệu.`,
+            pendingFileCount: nextPendingFiles,
+            error: MAX_IMAGE_COUNT_ERROR,
           })
           continue
         }
         this.update({
           pendingCount: nextPending,
-          error: null,
+          pendingFileCount: nextPendingFiles,
           suppressDocError: true,
           items: [
             ...this.snapshot.items,
@@ -115,6 +146,7 @@ export class SlotImageStaging {
         })
       }
     } finally {
+      run.inFlightFiles = 0
       run.running = false
       if (!this.disposed && run.gen === this.generation && run.jobs.length > 0) {
         void this.drain(run)
@@ -148,10 +180,11 @@ export class SlotImageStaging {
 
   clear = () => {
     this.generation++
-    this.activeRun = { gen: this.generation, jobs: [], running: false }
+    this.activeRun = { gen: this.generation, jobs: [], inFlightFiles: 0, running: false }
     this.update({
       items: [],
       pendingCount: 0,
+      pendingFileCount: 0,
       error: null,
       suppressDocError: false,
     })

@@ -9,11 +9,14 @@ import {
   IMAGE_PDF_FILENAME,
   IMAGE_TOO_LARGE_PIXELS_ERROR,
   MAX_IMAGE_BYTES,
+  MAX_IMAGE_COUNT,
+  MAX_IMAGE_COUNT_ERROR,
   MIXED_SELECTION_ERROR,
   type ImageEncoder,
   type PdfImagePage,
 } from './imagePdf'
 import { OCR_LABEL } from './ocr'
+import { SlotImageStaging } from './ocrImageStaging'
 import { useOcrWorkspace, type OcrDocument, type OcrWorkspaceController } from './ocrWorkspace'
 import { createTextPageJpeg } from './test/sampleJpeg'
 
@@ -961,5 +964,228 @@ describe('OCR image intake and ordering UI', () => {
       expect(screen.queryByText('reviewed.pdf')).toBeNull()
       expect(screen.queryByRole('list', { name: 'Sắp xếp trang ảnh' })).toBeNull()
     })
+  })
+
+  it('preserves staged lists, order, and in-flight validation queues across top-level Text and Digital PDF tab switches without keeping thumbnail blob URLs', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(await screen.findByRole('tab', { name: 'PDF Scan / OCR' }))
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+
+    const oldCard = screen.getByRole('heading', { name: 'Phiên bản cũ' }).closest('section')!
+    const newCard = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    const oldInput = within(oldCard).getByLabelText(/Phiên bản cũ/, { selector: 'input' })
+    const newInput = within(newCard).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+
+    // Stage and reorder images in both old and new slots
+    fireEvent.change(oldInput, {
+      target: { files: [makeImageFile('old-1.jpg'), makeImageFile('old-2.png', 1024, 'image/png')] },
+    })
+    fireEvent.change(newInput, {
+      target: { files: [makeImageFile('new-1.jpg'), makeImageFile('new-2.jpg')] },
+    })
+    const oldList = await within(oldCard).findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const newList = await within(newCard).findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    await user.click(within(within(oldList).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+    await user.click(within(within(newList).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+
+    // Enqueue a deferred batch in each slot so both validation queues are in-flight
+    const oldDeferred = makeDeferredImageFile('old-3.jpg')
+    const newDeferred = makeDeferredImageFile('new-3.jpg')
+    fireEvent.change(oldInput, { target: { files: [oldDeferred.file] } })
+    fireEvent.change(newInput, { target: { files: [newDeferred.file] } })
+    expect(within(oldCard).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeDisabled()
+    expect(within(newCard).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeDisabled()
+
+    const createdBeforeLeave = createObjectURLSpy.mock.calls.length
+    expect(createdBeforeLeave).toBe(4)
+
+    // Switch to top-level Văn bản tab -> OcrModeTab unmounts and revokes all thumbnail blob URLs
+    await user.click(screen.getByRole('tab', { name: 'Văn bản' }))
+    expect(screen.queryByRole('heading', { name: 'Phiên bản cũ' })).toBeNull()
+    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(createdBeforeLeave)
+
+    // Complete old slot validation while away; keep new slot pending across Digital PDF tab too
+    oldDeferred.release()
+    await user.click(screen.getByRole('tab', { name: 'PDF kỹ thuật số' }))
+    await user.click(screen.getByRole('tab', { name: 'PDF Scan / OCR' }))
+
+    const oldCardBack = screen.getByRole('heading', { name: 'Phiên bản cũ' }).closest('section')!
+    const newCardBack = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    const namesIn = (card: HTMLElement) =>
+      within(within(card).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent)
+
+    await waitFor(() => {
+      expect(namesIn(oldCardBack)).toEqual(['old-2.png', 'old-1.jpg', 'old-3.jpg'])
+      expect(within(oldCardBack).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+    })
+    expect(namesIn(newCardBack)).toEqual(['new-2.jpg', 'new-1.jpg'])
+    expect(within(newCardBack).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeDisabled()
+
+    // Release new slot validation after returning -> appends in drop order and enables build
+    newDeferred.release()
+    await waitFor(() => {
+      expect(namesIn(newCardBack)).toEqual(['new-2.jpg', 'new-1.jpg', 'new-3.jpg'])
+      expect(within(newCardBack).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+    })
+  })
+
+  it('caps queued + in-flight + staged files at 100 per slot on repeated drops while header validation is pending', async () => {
+    const controller = mockController()
+    render(
+      <OcrDocumentCard
+        slot="old"
+        label="Tài liệu PDF cần OCR"
+        document={emptyDocument()}
+        paired={false}
+        controller={controller}
+        work={null}
+      />,
+    )
+
+    const dropzone = screen.getByText('Kéo thả hoặc chọn tệp PDF')
+    const firstPending = makeDeferredImageFile('b1-1.jpg')
+    const batch1 = [
+      firstPending.file,
+      ...Array.from({ length: MAX_IMAGE_COUNT - 1 }, (_, i) => makeImageFile(`b1-${i + 2}.jpg`, 512)),
+    ]
+    const batch2 = Array.from({ length: MAX_IMAGE_COUNT }, (_, i) => makeImageFile(`b2-${i + 1}.jpg`, 512))
+    const batch2SliceSpy = vi.spyOn(batch2[0], 'slice')
+    const extraOne = makeImageFile('b3-1.jpg', 512)
+    const extraOneSliceSpy = vi.spyOn(extraOne, 'slice')
+
+    // First 100-image drop starts in-flight header validation
+    fireEvent.drop(dropzone, { dataTransfer: { files: batch1 } })
+    expect(screen.getByText('Đang kiểm tra định dạng và kích thước ảnh…')).toBeVisible()
+
+    // Repeated 100-image drop (and 1-image drop) while pending are rejected immediately without enqueueing
+    fireEvent.drop(dropzone, { dataTransfer: { files: batch2 } })
+    expect(screen.getByRole('alert')).toHaveTextContent(MAX_IMAGE_COUNT_ERROR)
+    fireEvent.drop(dropzone, { dataTransfer: { files: [extraOne] } })
+    expect(screen.getByRole('alert')).toHaveTextContent(MAX_IMAGE_COUNT_ERROR)
+
+    // Let batch 1 finish -> exactly 100 images staged, rejected batches never read, limit error remains visible
+    firstPending.release()
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    await waitFor(() => {
+      expect(within(list).getAllByRole('listitem')).toHaveLength(MAX_IMAGE_COUNT)
+      expect(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent(MAX_IMAGE_COUNT_ERROR)
+    expect(batch2SliceSpy).not.toHaveBeenCalled()
+    expect(extraOneSliceSpy).not.toHaveBeenCalled()
+  })
+
+  it('reserves staged + in-flight + queued capacity in SlotImageStaging and releases capacity on failure or removal', async () => {
+    const staging = new SlotImageStaging()
+    staging.activate()
+
+    // 1. Seed 30 staged images
+    const seed = Array.from({ length: 30 }, (_, i) => makeImageFile(`seed-${i + 1}.jpg`, 512))
+    expect(staging.enqueue(seed)).toBe(true)
+    await waitFor(() => expect(staging.getSnapshot().items).toHaveLength(30))
+    expect(staging.getSnapshot().pendingFileCount).toBe(0)
+
+    // 2. Enqueue 40 in-flight + 20 queued = 90 reserved
+    const inFlightHead = makeDeferredImageFile('inf-1.jpg')
+    const inFlightBatch = [
+      inFlightHead.file,
+      ...Array.from({ length: 39 }, (_, i) => makeImageFile(`inf-${i + 2}.jpg`, 512)),
+    ]
+    const queuedBatch = Array.from({ length: 20 }, (_, i) => makeImageFile(`q-${i + 1}.jpg`, 512))
+    expect(staging.enqueue(inFlightBatch)).toBe(true)
+    expect(staging.enqueue(queuedBatch)).toBe(true)
+    expect(staging.getSnapshot().pendingCount).toBe(2)
+    expect(staging.getSnapshot().pendingFileCount).toBe(60)
+
+    // 3. Batch of 11 exceeds 100 (90 + 11) -> whole batch rejected, none queued
+    const overflowBatch = Array.from({ length: 11 }, (_, i) => makeImageFile(`ov-${i + 1}.jpg`, 512))
+    const overflowSliceSpy = vi.spyOn(overflowBatch[0], 'slice')
+    expect(staging.enqueue(overflowBatch)).toBe(false)
+    expect(staging.getSnapshot().error).toBe(MAX_IMAGE_COUNT_ERROR)
+    expect(staging.getSnapshot().pendingCount).toBe(2)
+    expect(staging.getSnapshot().pendingFileCount).toBe(60)
+
+    // 4. Batch of 10 fits exactly (90 + 10 = 100) -> accepted and clears previous error
+    const exactFitBatch = Array.from({ length: 10 }, (_, i) => makeImageFile(`fit-${i + 1}.jpg`, 512))
+    expect(staging.enqueue(exactFitBatch)).toBe(true)
+    expect(staging.getSnapshot().error).toBeNull()
+    expect(staging.getSnapshot().pendingCount).toBe(3)
+    expect(staging.getSnapshot().pendingFileCount).toBe(70)
+
+    // 5. Removing 1 staged item frees 1 slot immediately while in-flight/queued batches are still pending
+    staging.remove(0)
+    expect(staging.getSnapshot().items).toHaveLength(29)
+    expect(staging.enqueue([makeImageFile('after-remove.jpg', 512)])).toBe(true)
+    expect(staging.getSnapshot().pendingCount).toBe(4)
+    expect(staging.getSnapshot().pendingFileCount).toBe(71)
+
+    // 6. Another 1-file drop now exceeds 100 (29 + 71 + 1) -> rejected
+    const oneTooMany = makeImageFile('over-101.jpg', 512)
+    const oneTooManySliceSpy = vi.spyOn(oneTooMany, 'slice')
+    expect(staging.enqueue([oneTooMany])).toBe(false)
+    expect(staging.getSnapshot().error).toBe(MAX_IMAGE_COUNT_ERROR)
+
+    // Release in-flight batch -> settles to exact 100 items, rejected files never read
+    inFlightHead.release()
+    await waitFor(() => expect(staging.getSnapshot().pendingCount).toBe(0))
+    expect(staging.getSnapshot().items).toHaveLength(MAX_IMAGE_COUNT)
+    expect(staging.getSnapshot().pendingFileCount).toBe(0)
+    expect(staging.getSnapshot().error).toBe(MAX_IMAGE_COUNT_ERROR)
+    expect(overflowSliceSpy).not.toHaveBeenCalled()
+    expect(oneTooManySliceSpy).not.toHaveBeenCalled()
+
+    // 7. Capacity is released when an in-flight batch fails header validation
+    const failStaging = new SlotImageStaging()
+    failStaging.activate()
+    const badFile = new File(['not-an-image'], 'corrupt.png', { type: 'image/png' })
+    const origSlice = badFile.slice.bind(badFile)
+    let releaseBad!: () => void
+    const badGate = new Promise<void>((resolve) => {
+      releaseBad = resolve
+    })
+    let gated = false
+    vi.spyOn(badFile, 'slice').mockImplementation((start?: number, end?: number, contentType?: string) => {
+      const sliced = origSlice(start, end, contentType)
+      if (!gated) {
+        gated = true
+        const origArrayBuffer = sliced.arrayBuffer.bind(sliced)
+        Object.defineProperty(sliced, 'arrayBuffer', {
+          value: async () => {
+            await badGate
+            return origArrayBuffer()
+          },
+        })
+      }
+      return sliced
+    })
+    const failingBatch = [
+      badFile,
+      ...Array.from({ length: 59 }, (_, i) => makeImageFile(`fail-${i + 2}.jpg`, 512)),
+    ]
+    const nextFifty = Array.from({ length: 50 }, (_, i) => makeImageFile(`ok-${i + 1}.jpg`, 512))
+    expect(failStaging.enqueue(failingBatch)).toBe(true)
+    expect(failStaging.enqueue(nextFifty)).toBe(false)
+    expect(failStaging.getSnapshot().error).toBe(MAX_IMAGE_COUNT_ERROR)
+
+    releaseBad()
+    await waitFor(() => expect(failStaging.getSnapshot().pendingCount).toBe(0))
+    expect(failStaging.getSnapshot().pendingFileCount).toBe(0)
+    expect(failStaging.getSnapshot().items).toHaveLength(0)
+    expect(failStaging.getSnapshot().error).toMatch(/Không thể đọc kích thước ảnh/)
+
+    expect(failStaging.enqueue(nextFifty)).toBe(true)
+    await waitFor(() => expect(failStaging.getSnapshot().items).toHaveLength(50))
+    expect(failStaging.getSnapshot().pendingFileCount).toBe(0)
+    expect(failStaging.getSnapshot().error).toBeNull()
   })
 })

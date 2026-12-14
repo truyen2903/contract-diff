@@ -6,6 +6,7 @@ export const DEFAULT_MAX_LONG_SIDE = 3600
 export const IMAGE_PDF_FILENAME = 'scan-images.pdf'
 export const MIXED_SELECTION_ERROR = 'Chọn PDF hoặc ảnh, không chọn cả hai'
 export const IMAGE_TOO_LARGE_PIXELS_ERROR = 'Ảnh quá lớn (> 40 MP)'
+export const MAX_IMAGE_COUNT_ERROR = `Tối đa ${MAX_IMAGE_COUNT} ảnh cho mỗi tài liệu.`
 
 export const PDF_COMPRESSION_STEPS: readonly { readonly maxLongSide: number; readonly quality: number }[] = [
   { maxLongSide: DEFAULT_MAX_LONG_SIDE, quality: 0.85 },

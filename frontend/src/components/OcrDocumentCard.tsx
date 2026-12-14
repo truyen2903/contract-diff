@@ -122,7 +122,7 @@ export function OcrDocumentCard({
       return
     }
     const current = staging.getSnapshot()
-    const result = validateIntakeSelection(files, current.items.length)
+    const result = validateIntakeSelection(files, current.items.length + current.pendingFileCount)
     if (result.kind === 'empty') return
     if (result.kind === 'error') {
       staging.setError(result.message)
