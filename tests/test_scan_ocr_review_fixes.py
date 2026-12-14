@@ -1,0 +1,203 @@
+"""P4 independent-review regressions (Codex round 1)."""
+
+from __future__ import annotations
+
+from uuid import uuid4
+
+import pytest
+
+from app.services import scan_ocr_review as review_core
+from test_scan_ocr_lifecycle import clock, create, recognize, runtime  # noqa: F401
+from test_scan_ocr_preview import preview, preview_worker  # noqa: F401
+from test_scan_ocr_review import _install_custom_worker, _make_worker_payload, get_page, put_review
+from test_scan_ocr_storage import expect
+
+
+def test_nfc_expansion_cannot_exceed_the_combining_run_cap():
+    with pytest.raises(review_core.ReviewError) as excinfo:
+        review_core.normalize_review_text("a" + "̈́" * 16)
+    assert excinfo.value.error_code == "INVALID_TEXT_COMBINING_RUN"
+    assert review_core.normalize_review_text("a" + "́" * 16)
+
+
+@pytest.mark.parametrize("target", ["CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK"])
+def test_excluded_page_must_be_restored_before_a_positive_confirmation(runtime, preview_worker, monkeypatch, target):
+    def recognizer(descriptor, **kwargs):
+        return _make_worker_payload(descriptor.page, [("Khoản 1", [])], warnings=["OCR_CONTENT_UNVERIFIED"])
+
+    _install_custom_worker(monkeypatch, preview_worker, recognizer)
+    path, token = create()
+    assert preview(path, token).status_code == 200
+    rec_rev = recognize(path, str(uuid4()), token).json()["recognition_revision"]
+    excluded = put_review(path, token, {
+        "recognition_revision": rec_rev, "expected_review_revision": None,
+        "disposition": "EXCLUDED", "text": "", "excluded_line_ids": [],
+    })
+    assert excluded.status_code == 200
+    ex_rev = excluded.json()["review"]["review_revision"]
+    text = "" if target == "CONFIRMED_BLANK" else "Khoản 1"
+    expect(put_review(path, token, {
+        "recognition_revision": rec_rev, "expected_review_revision": ex_rev,
+        "disposition": target, "text": text, "excluded_line_ids": [],
+    }), 422, "OCR_INVALID_REQUEST")
+    assert get_page(path, token).json()["review"]["review_revision"] == ex_rev
+    restored = put_review(path, token, {
+        "recognition_revision": rec_rev, "expected_review_revision": ex_rev,
+        "disposition": "UNREVIEWED", "text": "", "excluded_line_ids": [],
+    })
+    assert restored.status_code == 200
+    assert put_review(path, token, {
+        "recognition_revision": rec_rev, "expected_review_revision": restored.json()["review"]["review_revision"],
+        "disposition": target, "text": text, "excluded_line_ids": [],
+    }).status_code == 200
+
+
+def test_failed_retry_keeps_all_attempt_warning_codes_beside_its_error_code(runtime, preview_worker, monkeypatch):
+    attempt = {"n": 0}
+
+    def recognizer(descriptor, **kwargs):
+        attempt["n"] += 1
+        if attempt["n"] == 1:
+            return _make_worker_payload(
+                descriptor.page, [("Khoản 1", [("Khoản", None), ("1", "number")])],
+                warnings=["OCR_UNVERIFIED bbox=[1,25,60,40] ink_without_recognized_text"],
+            )
+        return _make_worker_payload(
+            descriptor.page, [], warnings=["OCR_PAGE_TIMEOUT_DEGRADED", "OCR_RENDER_FAILED_DEGRADED"],
+        )
+
+    _install_custom_worker(monkeypatch, preview_worker, recognizer)
+    path, token = create()
+    assert preview(path, token).status_code == 200
+    rec = recognize(path, str(uuid4()), token)
+    assert rec.status_code == 200 and rec.json()["status"] == "PARTIAL"
+    rec_rev = rec.json()["recognition_revision"]
+    expect(recognize(path, str(uuid4()), token), 500, "OCR_RENDER_FAILED")
+    expected = ["OCR_PAGE_TIMEOUT_DEGRADED", "OCR_RENDER_FAILED", "OCR_RENDER_FAILED_DEGRADED", "OCR_UNRECOGNIZED_INK"]
+    detail = get_page(path, token).json()
+    assert detail["state"]["recognition_revision"] == rec_rev
+    assert detail["state"]["failed_attempt_warning_codes"] == expected
+    saved = put_review(path, token, {
+        "recognition_revision": rec_rev, "expected_review_revision": None,
+        "disposition": "CHECKED_AGAINST_IMAGE", "text": "Khoản 1", "excluded_line_ids": [],
+    })
+    assert saved.status_code == 200
+    assert saved.json()["review"]["failed_attempt_warning_codes"] == expected
+
+
+def test_review_does_not_publish_after_the_client_disconnected(runtime, preview_worker, monkeypatch):
+    from app.core.scan_ocr_config import ScanOCRCancelledError
+    from app.core.scan_ocr_worker import ScanCancelToken
+
+    def recognizer(descriptor, **kwargs):
+        return _make_worker_payload(descriptor.page, [("Khoản 1", [])], warnings=["OCR_CONTENT_UNVERIFIED"])
+
+    _install_custom_worker(monkeypatch, preview_worker, recognizer)
+    path, token = create()
+    assert preview(path, token).status_code == 200
+    rec_rev = recognize(path, str(uuid4()), token).json()["recognition_revision"]
+    ident = path.rsplit("/", 1)[1]
+    before = get_page(path, token).json()
+    cancelled = ScanCancelToken()
+    cancelled.cancel()
+    data = {
+        "recognition_revision": rec_rev, "expected_review_revision": None,
+        "disposition": "CHECKED_AGAINST_IMAGE", "text": "Khoản 1", "excluded_line_ids": [],
+    }
+    with pytest.raises(ScanOCRCancelledError):
+        runtime.registry.review(ident, token.encode(), 1, data, cancelled)
+    after = get_page(path, token).json()
+    assert after["review"] is None and after["state"]["review_status"] == "UNREVIEWED"
+    assert after["state"] == before["state"]
+    # a live token still publishes and an exact replay wins even if a later disconnect is observed
+    live = ScanCancelToken()
+    first = runtime.registry.review(ident, token.encode(), 1, data, live)
+    live.cancel()
+    again = runtime.registry.review(ident, token.encode(), 1, data, live)
+    assert again.review.review_revision == first.review.review_revision
+
+
+# --- edit excerpts: spans must identify exactly the returned substrings ---------------
+
+def _recognition(lines_text, line_ids=None):
+    from app.schemas.scan_ocr import Line, Recognition
+
+    text = "\n".join(lines_text)
+    lines, offset = [], 0
+    for index, value in enumerate(lines_text):
+        lines.append(Line(
+            line_id=(line_ids or [str(i + 1) for i in range(len(lines_text))])[index],
+            span=(offset, offset + len(value)), source="OCR", box=None, words=[],
+        ))
+        offset += len(value) + 1
+    return Recognition(
+        page=1, recognition_revision="r", status="COMPLETE", requested_language="vie", effective_language="vie",
+        source="OCR", text=text, lines=lines, tables=[], warnings=[], blank_suggested=False, wall_ms=1,
+    )
+
+
+def test_excerpt_recognition_span_never_covers_an_excluded_line():
+    rec = _recognition(["old A", "EXCLUDED", "old B"])
+    text = "new A\nnew B"
+    excerpts, _, _ = review_core.build_edit_excerpts(text, rec, ["2"])
+    assert excerpts
+    for excerpt in excerpts:
+        span = excerpt["recognition_span"]
+        if span is not None:
+            assert "EXCLUDED" not in rec.text[span[0]:span[1]]
+            assert rec.text[span[0]:span[1]] == excerpt["before"]
+
+
+def test_excerpt_spans_are_clipped_to_the_returned_truncated_text():
+    old = "x" * 600
+    rec = _recognition([old])
+    excerpts, truncated, _ = review_core.build_edit_excerpts("y" * 600, rec, [], max_text_chars=100)
+    assert truncated and len(excerpts) == 1
+    excerpt = excerpts[0]
+    assert excerpt["recognition_span"] == (0, len(excerpt["before"]))
+    assert excerpt["transcript_span"] == (0, len(excerpt["after"]))
+
+
+# --- critical spans ----------------------------------------------------------------
+
+def _spans(text):
+    return [(text[s.span[0]:s.span[1]], s.kind) for s in review_core.extract_critical_spans(text)]
+
+
+def test_adjacent_pipe_rows_are_cells_not_single_numbers():
+    spans = _spans("42|43\n44|45")
+    assert ("42|43", "number") not in spans and ("44|45", "number") not in spans
+    assert {("42", "number"), ("43", "number"), ("44", "number"), ("45", "number")} <= set(spans)
+    # a lone ambiguous pipe stays a single token (OCR confusion), as before
+    assert ("42|43", "number") in _spans("42|43")
+
+
+def test_grouped_amounts_percentages_and_parenthesized_dates_keep_their_whole_value():
+    assert ("1", "money") in _spans("Giá 1 234,56 đồng")
+    assert ("234,56", "money") in _spans("Giá 1 234,56 đồng")
+    assert ("10", "percent") in _spans("Lãi 10 000 %")
+    dates = _spans("Ngày (31/12/2026) hết hạn")
+    assert ("31/12/2026", "date") in dates and not any(kind == "number" and "31" in text for text, kind in dates)
+
+
+def test_critical_classification_is_linear_on_legal_length_input():
+    import time
+
+    text = " ".join(["123"] * 4900) + " đ"
+    assert len(text) <= review_core.REVIEW_TEXT_MAX_CHARS
+    started = time.perf_counter()
+    review_core.extract_critical_spans(text)
+    assert time.perf_counter() - started < 0.5
+
+
+def test_importing_the_review_core_does_not_load_the_native_image_stack():
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, app.services.scan_ocr_review, app.extractors.ocr.critical\n"
+        "bad=[m for m in ('numpy','PIL','cv2') if m in sys.modules]\n"
+        "assert not bad, bad\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=".")
+    assert result.returncode == 0, result.stderr

@@ -821,10 +821,18 @@ async def _get_page(request: Request):
 
 
 async def _review_page(request: Request):
+    from app.core.scan_ocr_worker import ScanCancelToken
+
     registry = _registry(request)
     data = await _read_json(request)
-    return await run_scan_facade(
-        registry.review, request.path_params["id"], _bearer(request.scope), _page_number(request), data,
+    token = ScanCancelToken()
+    if await request.is_disconnected():
+        raise ClientDisconnect()
+    return await _disconnect_aware(
+        request, token, registry,
+        functools.partial(
+            registry.review, request.path_params["id"], _bearer(request.scope), _page_number(request), data, token,
+        ),
     )
 
 

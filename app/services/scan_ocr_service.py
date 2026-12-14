@@ -727,6 +727,7 @@ class ScanRegistry:
                 status = "CANCELLED" if error == _CANCELLED else "FAILED"
                 state.attempt = Attempt(status=status, error_code=error[1], warning_codes=list(warnings))
                 state.failures.add(error[1])
+                state.failures.update(warnings)
                 record = _Record(recognition_revision, status, None, warnings, details)
             else:
                 assert record is not None and record.status in ("COMPLETE", "PARTIAL")
@@ -1054,7 +1055,9 @@ class ScanRegistry:
                     review = review.model_copy(update={"failed_attempt_warning_codes": merged_failures})
         return {"state": state, "preview": preview, "recognition": recognition, "review": review}
 
-    def review(self, ident: str, token: bytes, page: int, data: Any) -> ReviewResult:
+    def review(
+        self, ident: str, token: bytes, page: int, data: Any, cancel: ScanCancelToken | None = None,
+    ) -> ReviewResult:
         try:
             write = ReviewWrite.model_validate(data)
         except ValidationError:
@@ -1097,6 +1100,9 @@ class ScanRegistry:
                 if write.recognition_revision != current_rec_rev:
                     raise LifecycleError(409, "OCR_STALE_REVISION")
                 if write.disposition in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK"):
+                    if current_review is not None and current_review.disposition == "EXCLUDED":
+                        # Khôi phục trang đã loại phải đi qua UNREVIEWED (SPEC §2.2).
+                        raise LifecycleError(422, "OCR_INVALID_REQUEST")
                     if state.preview.retained is None:
                         raise LifecycleError(409, "OCR_PREVIEW_REQUIRED")
                     if current_rec is None:
@@ -1155,6 +1161,9 @@ class ScanRegistry:
             with self._lock:
                 now = self._clock()
                 self._check_live(session, now)
+                if cancel is not None and cancel.is_cancelled():
+                    # Client đã ngắt kết nối trước khi công bố: không đổi trạng thái hay gia hạn TTL.
+                    raise ScanOCRCancelledError()
                 new_session_rev = _revision()
                 new_record = _ReviewRecord(
                     revision=review_rev,

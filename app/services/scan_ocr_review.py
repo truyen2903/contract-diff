@@ -12,8 +12,6 @@ import unicodedata
 from app.core.config import MAX_COMBINING_MARKS_PER_CHAR
 from app.core.scan_ocr_config import ScanOCRError
 from app.extractors.layout_cleaner import CombiningMarkRunError, check_combining_mark_runs
-from app.extractors.ocr.critical import _PUNCT_STRIP, classify_line_words, classify_single_token
-from app.extractors.ocr.models import OCRWord
 from app.schemas.scan_ocr import (
     CriticalSpan,
     Line,
@@ -35,7 +33,18 @@ _UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 _STANDALONE_PIPE = re.compile(r"(?:^|\s)\|(?:\s|$)")
 _NON_WS = re.compile(r"\S+")
 _CONFUSABLE_PIPE_TOKEN = re.compile(r"^[0-9OoIl|SB.,+\-−/]{2,12}$")
-_OUTER_NON_PAREN_PUNCT = _PUNCT_STRIP.replace("(", "").replace(")", "")
+
+
+def _ocr():
+    """Lazy access to the pure-Python OCR classifier: the API process must not import the OCR package
+    at module import time (legacy import isolation); the package itself is lazy about its native stack."""
+    from app.extractors.ocr import critical, models
+
+    return critical, models
+
+
+def _outer_non_paren_punct() -> str:
+    return _ocr()[0]._PUNCT_STRIP.replace("(", "").replace(")", "")
 
 
 class ReviewError(ScanOCRError):
@@ -74,6 +83,10 @@ def normalize_review_text(text: str) -> str:
     except CombiningMarkRunError:
         raise ReviewError(422, "INVALID_TEXT_COMBINING_RUN") from None
     normalized = unicodedata.normalize("NFC", normalized)
+    try:
+        check_combining_mark_runs(normalized, MAX_COMBINING_MARKS_PER_CHAR)
+    except CombiningMarkRunError:
+        raise ReviewError(422, "INVALID_TEXT_COMBINING_RUN") from None
     if len(normalized) > REVIEW_TEXT_MAX_CHARS:
         raise ReviewError(422, "TEXT_TOO_LONG")
     return normalized
@@ -120,13 +133,13 @@ def _should_split_pipes(segment: str, pipes: list[int]) -> bool:
     return False
 
 
-def _split_line_cells(line: str, line_offset: int) -> list[tuple[str, int]]:
+def _split_line_cells(line: str, line_offset: int, table_like: bool = False) -> list[tuple[str, int]]:
     cells: list[tuple[str, int]] = []
     tab_start = 0
     for tab_part in line.split("\t"):
         seg_offset = line_offset + tab_start
         pipes = [m.start() for m in _UNESCAPED_PIPE.finditer(tab_part)]
-        if pipes and _should_split_pipes(tab_part, pipes):
+        if pipes and (table_like or _should_split_pipes(tab_part, pipes)):
             prev = 0
             for idx in pipes:
                 cells.append((tab_part[prev:idx], seg_offset + prev))
@@ -139,6 +152,10 @@ def _split_line_cells(line: str, line_offset: int) -> list[tuple[str, int]]:
 
 
 def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | None:
+    critical_mod = _ocr()[0]
+    _PUNCT_STRIP = critical_mod._PUNCT_STRIP
+    _OUTER_NON_PAREN_PUNCT = _outer_non_paren_punct()
+    classify_single_token = critical_mod.classify_single_token
     left = 0
     right = len(token)
     while left < right and token[left] in _OUTER_NON_PAREN_PUNCT:
@@ -167,15 +184,49 @@ def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | N
     return (token_start + left, token_start + right)
 
 
+_GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*")
+_SHORT_DIGITS = re.compile(r"\d{1,3}")
+
+
+def _refine_review_labels(words: list) -> None:
+    """Review-only refinements on top of the OCR classifier, keeping exact word offsets.
+
+    A bare 1-3 digit head followed by a grouped tail that the classifier already labelled money or
+    percent belongs to the same value ("1 234,56 đồng", "10 000 %"); a parenthesized date is a date."""
+    classify_single_token = _ocr()[0].classify_single_token
+    for index in range(len(words) - 1, 0, -1):
+        word, head = words[index], words[index - 1]
+        if (
+            word.critical in ("money", "percent") and head.critical == "number"
+            and _GROUP_TAIL.fullmatch(word.text.strip("()")) and _SHORT_DIGITS.fullmatch(head.text.strip("()"))
+        ):
+            head.critical = word.critical
+    for word in words:
+        raw = word.text
+        if word.critical == "number" and len(raw) > 2 and raw[0] == "(" and raw[-1] == ")":
+            if classify_single_token(raw[1:-1])[0] == "date":
+                word.critical = "date"
+
+
 def extract_critical_spans(text: str) -> list[CriticalSpan]:
     """Run classify_line_words over span-bearing reviewed tokens, returning sorted deduplicated spans."""
     if not text:
         return []
+    critical_mod, models_mod = _ocr()
+    classify_line_words, OCRWord = critical_mod.classify_line_words, models_mod.OCRWord
     found: set[tuple[int, int, str]] = set()
-    for line_text, line_start, line_end in _split_lines_with_spans(text):
+    line_records = _split_lines_with_spans(text)
+    pipe_counts = [len(_UNESCAPED_PIPE.findall(line_text)) for line_text, _, _ in line_records]
+    for line_index, (line_text, line_start, line_end) in enumerate(line_records):
         if line_start == line_end:
             continue
-        for cell_text, cell_offset in _split_line_cells(line_text, line_start):
+        count = pipe_counts[line_index]
+        # Consistent pipe structure on adjacent rows resolves an ambiguous lone pipe as a cell delimiter.
+        table_like = count > 0 and (
+            (line_index > 0 and pipe_counts[line_index - 1] == count)
+            or (line_index + 1 < len(pipe_counts) and pipe_counts[line_index + 1] == count)
+        )
+        for cell_text, cell_offset in _split_line_cells(line_text, line_start, table_like):
             matches = list(_NON_WS.finditer(cell_text))
             if not matches:
                 continue
@@ -189,6 +240,7 @@ def extract_critical_spans(text: str) -> list[CriticalSpan]:
                 for m in matches
             ]
             classify_line_words(words)
+            _refine_review_labels(words)
             for match, word in zip(matches, words):
                 if word.critical is None:
                     continue
@@ -336,6 +388,7 @@ def build_edit_excerpts(
     edited_line_count = 0
     used_bytes = 2  # JSON array brackets "[]"
 
+    original_index = {line.line_id: index for index, line in enumerate(recognition.lines)}
     for (b_prev, a_prev), (b_next, a_next) in zip(boundaries, boundaries[1:]):
         base_win = filtered_lines[b_prev + 1 : b_next]
         base_texts = baseline_texts[b_prev + 1 : b_next]
@@ -349,14 +402,23 @@ def build_edit_excerpts(
             continue
         before = "\n".join(base_texts)
         after = "\n".join(rev_texts)
+        # A span is emitted only when it identifies exactly the returned substring: the baseline window
+        # must be contiguous in the recognition text (no excluded line inside), and truncation clips it.
+        contiguous = all(
+            original_index[b.line_id] + 1 == original_index[a.line_id] for b, a in zip(base_win, base_win[1:])
+        )
+        rec_span = (base_win[0].span[0], base_win[-1].span[1]) if base_win and contiguous else None
+        tr_span = (rev_win[0][1], rev_win[-1][2]) if rev_win else None
         if len(before) > max_text_chars:
             before = before[:max_text_chars]
             truncated = True
+            if rec_span is not None:
+                rec_span = (rec_span[0], rec_span[0] + len(before))
         if len(after) > max_text_chars:
             after = after[:max_text_chars]
             truncated = True
-        rec_span = (base_win[0].span[0], base_win[-1].span[1]) if base_win else None
-        tr_span = (rev_win[0][1], rev_win[-1][2]) if rev_win else None
+            if tr_span is not None:
+                tr_span = (tr_span[0], tr_span[0] + len(after))
         entry = {
             "recognition_span": rec_span,
             "transcript_span": tr_span,
