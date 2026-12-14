@@ -1740,12 +1740,54 @@ def _detect_table_grids(
         return [], []
     claimed: set[int] = set()
     candidates: list[dict] = []
+    n_lines = len(node_lines)
+
     def same_run_page(start, index):
         return not page_local or node_lines[index]["page_number"] == node_lines[start]["page_number"]
 
+    if page_local:
+        # Quét OCR: lưới đã được xác định MỘT lần ở scan_grid_layout (mã lưới trên từng dòng); dựng lại
+        # đúng các lưới đó để bước cuối không thể lệch với tiền xử lý.
+        idx = 0
+        while idx < n_lines:
+            gid = node_lines[idx].get("_scan_grid")
+            if gid is None:
+                idx += 1
+                continue
+            end = idx
+            while end < n_lines and node_lines[end].get("_scan_grid") == gid:
+                end += 1
+            delimiter = node_lines[idx]["_scan_delim"]
+            rows_raw = []
+            for r_idx in range(idx, end):
+                text = node_lines[r_idx]["text"]
+                if delimiter == "PIPE":
+                    if _MD_TABLE_SEP.match(text) and "-" in text:
+                        continue
+                    cells = _parse_pipe_row_cells(text, line_starts[r_idx], own_text)
+                else:
+                    cells = _parse_tab_row_cells(text, line_starts[r_idx], own_text)
+                rows_raw.append((r_idx, cells))
+            if len(rows_raw) >= 2 and all(c is not None for _, c in rows_raw) and len({len(c) for _, c in rows_raw}) == 1:
+                rows = [
+                    {
+                        "row_index": out_idx,
+                        "span": {"start": line_starts[r_idx], "end": line_starts[r_idx] + len(node_lines[r_idx]["text"])},
+                        "cells": cells,
+                    }
+                    for out_idx, (r_idx, cells) in enumerate(rows_raw)
+                ]
+                candidates.append({
+                    "delimiter": delimiter,
+                    "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
+                    "col_count": len(rows_raw[0][1]),
+                    "rows": rows,
+                })
+            idx = end
+
     # Pass 1: PIPE tables (skipping Markdown separator lines inside a pipe run)
     i = 0
-    n = len(node_lines)
+    n = 0 if page_local else len(node_lines)
     while i < n:
         if i in claimed or not _UNESCAPED_PIPE.search(node_lines[i]["text"]):
             i += 1
@@ -1833,7 +1875,7 @@ def _detect_table_grids(
                 })
 
     # Pass 3: PDF_GEOMETRY tables (unclaimed lines only on PDF_DIGITAL)
-    if source_type == "PDF_DIGITAL":
+    if source_type == "PDF_DIGITAL" and not page_local:
         for run_idxs, grid in _detect_pdf_geometry_runs(node_lines, line_starts, own_text, claimed):
             if not _is_refused_two_col_grid(grid["rows"], own_text):
                 claimed.update(run_idxs)
@@ -2067,36 +2109,36 @@ def _is_indented_heading(text: str) -> bool:
     return is_heading(read_heading(ARTICLE, stripped)) or is_heading(read_heading(SECTION, stripped))
 
 
-def _is_scan_row(text: str) -> bool:
-    return _is_table_row_text(text) and not _is_indented_heading(text)
-
-
-def _edge_kind(text: str) -> str:
-    return "TAB" if "\t" in text else "PIPE"
-
-
 def scan_grid_layout(content, source_type):
-    """Bảng quét theo từng trang, xác định MỘT lần trước khi gán node và dùng chung cho mọi bước sau.
+    """Bảng quét theo từng trang, xác định MỘT lần trước khi gán node; mọi bước sau chỉ dùng kết quả này.
 
-    Trả về (grid_rows, ends, boundary_pairs): vị trí các dòng thuộc lưới hợp lệ trong một trang,
-    vị trí dòng đầu tiên sau mỗi lưới (kể cả đầu trang kế), và các cặp (cuối trang p, đầu trang p+1)
-    cùng là lưới hợp lệ, cùng loại dấu phân cách ở hai dòng biên, trên hai trang vật lý liền kề.
-    Dòng chỉ có ký tự vô hình (không có TAB) cắt dãy hàng, giống bước phát hiện lưới cuối cùng; chúng
-    chỉ được bỏ qua khi tìm dòng liền kề qua ranh giới trang. Thời gian gần tuyến tính theo số dòng."""
-    grid_rows, ends = set(), set()
+    Gán cho mỗi dòng thuộc một lưới hợp lệ `_scan_grid` (mã lưới) và `_scan_delim` (PIPE/TAB do chính bộ
+    phát hiện lưới xác định). Trả về (grid_rows, ends, boundary_pairs): vị trí các dòng thuộc lưới, vị trí
+    dòng đầu tiên sau từng lưới (kể cả đầu trang kế), và các cặp (cuối trang p, đầu trang p+1) cùng là
+    lưới hợp lệ cùng loại phân cách trên hai trang vật lý liền kề. Dòng chỉ có ký tự vô hình (không TAB)
+    cắt dãy hàng; chúng chỉ được bỏ qua khi tìm dòng liền kề qua ranh giới trang. Một dòng thụt TAB mang
+    dạng Điều/Phần là tiêu đề khi nó nằm ở biên của dãy hàng, và là ô của lưới khi nằm giữa hai hàng cùng
+    trang. Thời gian gần tuyến tính theo số dòng."""
+    count = len(content)
+    row_like = [
+        _is_table_row_text(line["text"]) and not _is_invisible_only(line["text"]) for line in content
+    ]
+    is_row = list(row_like)
+    for i, line in enumerate(content):
+        if row_like[i] and _is_indented_heading(line["text"]):
+            page = line["page_number"]
+            interior = (
+                0 < i < count - 1 and row_like[i - 1] and row_like[i + 1]
+                and content[i - 1]["page_number"] == page == content[i + 1]["page_number"]
+            )
+            is_row[i] = interior
     runs, current = [], []
     for i, line in enumerate(content):
-        if current and content[current[-1]]["page_number"] != line["page_number"]:
+        if current and (not is_row[i] or content[current[-1]]["page_number"] != line["page_number"]):
             runs.append(current)
             current = []
-        if _is_scan_row(line["text"]) and not _is_invisible_only(line["text"]):
-            if current and current[-1] != i - 1:
-                runs.append(current)
-                current = []
+        if is_row[i]:
             current.append(i)
-        elif current:
-            runs.append(current)
-            current = []
     if current:
         runs.append(current)
     visible = [i for i, line in enumerate(content) if not _is_invisible_only(line["text"])]
@@ -2106,7 +2148,9 @@ def scan_grid_layout(content, source_type):
         page = content[i]["page_number"]
         first_visible_on_page.setdefault(page, i)
         last_visible_on_page[page] = i
-    valid = {}
+    grid_rows, ends = set(), set()
+    first_row, last_row, kind_of = {}, {}, {}
+    next_id = 0
     for run in runs:
         if len(run) < 2:
             continue
@@ -2117,33 +2161,39 @@ def scan_grid_layout(content, source_type):
             offset += len(row["text"]) + 1
         own_text = "\n".join(row["text"] for row in rows)
         grids, _ = _detect_table_grids({"node_type": "CLAUSE"}, rows, starts, own_text, source_type, None)
-        spans = sorted((g["span"]["start"], g["span"]["end"]) for g in grids)
-        covered, cursor = [], 0
+        spans = sorted(((g["span"]["start"], g["span"]["end"], g["delimiter"]) for g in grids))
+        cursor = 0
+        members: dict[int, list[int]] = {}
         for i, start in zip(run, starts):
             while cursor < len(spans) and spans[cursor][1] <= start:
                 cursor += 1
             if cursor < len(spans) and spans[cursor][0] <= start < spans[cursor][1]:
-                covered.append(i)
-        if len(covered) < 2:
-            continue
-        grid_rows.update(covered)
-        valid[covered[0]] = covered
+                members.setdefault(cursor, []).append(i)
+        for cursor_index, covered in members.items():
+            if len(covered) < 2:
+                continue
+            gid, delimiter = next_id, spans[cursor_index][2]
+            next_id += 1
+            for i in covered:
+                content[i]["_scan_grid"] = gid
+                content[i]["_scan_delim"] = delimiter
+            grid_rows.update(covered)
+            first_row[covered[0]] = gid
+            last_row[covered[-1]] = gid
+            kind_of[gid] = delimiter
+            following = next_visible.get(covered[-1])
+            if following is not None:
+                ends.add(following)
     pairs = []
-    for first, covered in valid.items():
-        last = covered[-1]
+    for last, gid in last_row.items():
         following = next_visible.get(last)
-        if following is not None:
-            ends.add(following)
         if following is None:
             continue
         page = content[last]["page_number"]
         if content[following]["page_number"] != page + 1 or last_visible_on_page.get(page) != last:
             continue
-        other = valid.get(following)
-        if (
-            other and first_visible_on_page.get(page + 1) == following
-            and _edge_kind(content[last]["text"]) == _edge_kind(content[following]["text"])
-        ):
+        other = first_row.get(following)
+        if other is not None and first_visible_on_page.get(page + 1) == following and kind_of[gid] == kind_of[other]:
             pairs.append((last, following))
     return frozenset(grid_rows), ends, pairs
 

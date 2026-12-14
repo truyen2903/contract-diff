@@ -466,3 +466,41 @@ def test_scan_grid_layout_is_near_linear_on_many_grids():
     started = time.perf_counter()
     _parse(result_pages, _scan_scope())
     assert time.perf_counter() - started < 3.0
+
+
+# --- fourth independent review regressions -------------------------------------------
+
+def test_recovered_heading_is_not_a_row_of_the_following_grid_in_final_emission():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"),
+        _page(2, "\tĐiều 2. Thanh toán\nMã\tGiá\tGhi chú\nGạo\t300\tX"),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert _by_label(result, "Điều 2", "ARTICLE")["page_numbers"] == [2]
+    grids = _grids(result)
+    assert len(grids) == 2 and sorted(len(g["rows"]) for g in grids) == [2, 2]
+    for grid in grids:
+        assert all("Điều 2" not in r["cells"][0].get("text", "") for r in grid["rows"] if r["cells"])
+
+
+def test_article_shaped_interior_cell_stays_inside_one_grid():
+    pages = [_page(1, "Điều 1. Bảng\nA\tB\nC\tD\n\tĐiều 2. Ghi chú\nE\tF\nG\tH")]
+    result = _parse(pages, _scan_scope())
+    grids = _grids(result)
+    assert len(grids) == 1 and len(grids[0]["rows"]) == 5
+    assert not any(n["node_type"] == "ARTICLE" and n["number_label"] == "Điều 2" for n in result["nodes"])
+
+
+def test_clause_between_two_grids_keeps_its_table_end_boundary():
+    pages = [_page(1, "Điều 1. Bảng\nA\tB\nC\tD\n1. Nội dung |\nE\tF\nG\tH")]
+    result = _parse(pages, _scan_scope())
+    assert any(n["node_type"] == "CLAUSE" and n["number_label"] == "1" for n in result["nodes"])
+    assert len(_grids(result)) == 2
+
+
+def test_boundary_delimiter_kind_comes_from_the_grid_not_raw_text():
+    pages = [
+        _page(1, "Điều 1. Bảng\nA | B\nC | D"),
+        _page(2, "X\tY\nZ\tW"),
+    ]
+    assert not any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in _parse(pages, _scan_scope())["nodes"])
