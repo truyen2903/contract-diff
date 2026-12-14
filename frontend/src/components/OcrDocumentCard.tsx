@@ -1,14 +1,20 @@
-import { useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import {
+  encodeImage as defaultEncodeImage, imagesToPdfFile, validateIntakeSelection, type ImageEncoder,
+} from '../imagePdf'
 import {
   isOcrSelectionLocked, OCR_PAGE_LIMIT, resolveOcrSelection, sameOcrSelection, type ActiveWork, type OcrDocument,
   type OcrSlot, type OcrWorkspaceController,
 } from '../ocrWorkspace'
 import type { OcrDocumentKind, OcrLanguage } from '../types'
 import { FileDrop } from './FileDrop'
+import { OcrImageOrderList, type StagedImageItem } from './OcrImageOrderList'
 import { OcrProgressPanel } from './OcrProgressPanel'
 import { Alert, Button } from './ui'
 
-export function OcrDocumentCard({ slot, label, document, paired, controller, work, reviewOpen }: {
+const SCAN_ACCEPT = 'application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png'
+
+export function OcrDocumentCard({ slot, label, document, paired, controller, work, reviewOpen, encodeImage }: {
   slot: OcrSlot
   label: string
   document: OcrDocument
@@ -16,11 +22,19 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
   controller: OcrWorkspaceController
   work: ActiveWork | null
   reviewOpen?: boolean
+  encodeImage?: ImageEncoder
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const progressHeading = useRef<HTMLHeadingElement>(null)
+  const [stagedImages, setStagedImages] = useState<StagedImageItem[]>([])
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [building, setBuilding] = useState(false)
+  const nextImageId = useRef(1)
+  const mounted = useRef(true)
+  const buildAbort = useRef<AbortController | null>(null)
+
   const { draft, session, kind, error, file, unavailable, needsSync } = document
   const scan = kind === 'SCAN'
   const locked = isOcrSelectionLocked(session)
@@ -28,6 +42,16 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
   const selectionDirty = !locked && Boolean(session && selection
     && ('error' in selection || !sameOcrSelection(session.selection, selection.selection)))
   const ownWork = work?.slot === slot ? work : null
+  const cardBusy = Boolean(work) || building
+  const displayError = stagedImages.length > 0 ? imageError : (imageError ?? error)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      buildAbort.current?.abort()
+    }
+  }, [])
 
   // Move focus only when a focused action disappears on the start/stop transition.
   const focusOnFinish = useRef(false)
@@ -47,7 +71,91 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
 
   function close() {
     focusOnFinish.current = true
+    setStagedImages([])
+    setImageError(null)
     void controller.close(slot)
+  }
+
+  function handleFiles(files: File[]) {
+    if (cardBusy || files.length === 0) return
+    if (!scan) {
+      setImageError(null)
+      void controller.upload(slot, files[0])
+      return
+    }
+    const result = validateIntakeSelection(files, stagedImages.length)
+    if (result.kind === 'empty') return
+    if (result.kind === 'error') {
+      setImageError(result.message)
+      return
+    }
+    if (result.kind === 'pdf') {
+      setImageError(null)
+      void controller.upload(slot, result.file)
+      return
+    }
+    setImageError(null)
+    setStagedImages((previous) => [
+      ...previous,
+      ...result.files.map((picked) => ({ id: `img-${nextImageId.current++}`, file: picked })),
+    ])
+  }
+
+  function moveImage(from: number, to: number) {
+    setImageError(null)
+    setStagedImages((previous) => {
+      if (from < 0 || to < 0 || from >= previous.length || to >= previous.length || from === to) return previous
+      const next = [...previous]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }
+
+  function removeImage(index: number) {
+    setImageError(null)
+    setStagedImages((previous) => previous.filter((_, current) => current !== index))
+  }
+
+  function clearImages() {
+    setStagedImages([])
+    setImageError(null)
+    heading.current?.focus()
+  }
+
+  const focusHeading = useCallback(() => {
+    heading.current?.focus()
+  }, [])
+
+  async function buildAndUploadImages() {
+    if (cardBusy || stagedImages.length === 0) return
+    setImageError(null)
+    setBuilding(true)
+    const abort = new AbortController()
+    buildAbort.current = abort
+    let pdfFile: File
+    try {
+      pdfFile = await imagesToPdfFile(
+        stagedImages.map((item) => item.file),
+        { encodeImage: encodeImage ?? defaultEncodeImage, signal: abort.signal },
+      )
+    } catch (caught) {
+      if (mounted.current && !abort.signal.aborted) {
+        setImageError(
+          caught instanceof Error && caught.message
+            ? caught.message
+            : 'Không thể tạo tệp PDF từ danh sách ảnh đã chọn.',
+        )
+        setBuilding(false)
+      }
+      return
+    } finally {
+      if (buildAbort.current === abort) buildAbort.current = null
+    }
+    if (!mounted.current || abort.signal.aborted) return
+    setBuilding(false)
+    setStagedImages([])
+    await controller.upload(slot, pdfFile)
   }
 
   return (
@@ -56,7 +164,7 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
       {paired && (
         <label className="ocr-field grid min-w-0 gap-1">
           <span>Loại PDF — {label}</span>
-          <select value={kind} disabled={Boolean(work) || Boolean(file)} onChange={(event) =>
+          <select value={kind} disabled={cardBusy || Boolean(file) || stagedImages.length > 0} onChange={(event) =>
             controller.setKind(slot, event.target.value as OcrDocumentKind)}>
             <option value="SCAN">Chạy OCR</option>
             <option value="DIGITAL">PDF kỹ thuật số (không OCR)</option>
@@ -64,19 +172,34 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
         </label>
       )}
       <FileDrop side={slot} label={label} inputId={`${id}-file`} inputRef={input} file={file}
-        disabled={Boolean(work)} invalid={!session && Boolean(error)} errorId={`${id}-error`}
-        intakeCopy="Kéo thả hoặc chọn tệp PDF" clearLabel="Xóa phiên & chọn lại tệp" resetOnChoose
+        disabled={cardBusy} invalid={!session && Boolean(displayError)} errorId={`${id}-error`}
+        accept={scan ? SCAN_ACCEPT : 'application/pdf,.pdf'} multiple={scan}
+        intakeCopy="Kéo thả hoặc chọn tệp PDF"
+        intakeHint={scan ? 'Hoặc chọn nhiều ảnh JPG, PNG (tối đa 100 ảnh, mỗi ảnh ≤ 15 MiB)' : undefined}
+        clearLabel="Xóa phiên & chọn lại tệp" resetOnChoose
         authoritativePages={session?.page_count} displayName={session?.filename}
-        onChange={(next) => { if (next) void controller.upload(slot, next) }} onClear={close} />
+        onFiles={handleFiles} onClear={close} />
       {ownWork?.kind === 'upload' && <p role="status">Đang tải tệp PDF và kiểm tra kích thước trang…</p>}
-      {error && !reviewOpen && (ownWork?.backingOff
-        ? <p role="status">{error} Đang chờ để thử lại một lần.</p>
-        : <Alert id={`${id}-error`} tone="danger">{error}</Alert>)}
-      {!session && file && !work && !unavailable && <Button className="justify-self-start" type="button" variant="secondary"
+      {displayError && !reviewOpen && (ownWork?.backingOff && !imageError
+        ? <p role="status">{displayError} Đang chờ để thử lại một lần.</p>
+        : <Alert id={`${id}-error`} tone="danger">{displayError}</Alert>)}
+      {scan && stagedImages.length > 0 && (
+        <OcrImageOrderList
+          items={stagedImages}
+          busy={cardBusy}
+          building={building}
+          onMove={moveImage}
+          onRemove={removeImage}
+          onBuild={() => void buildAndUploadImages()}
+          onClearAll={clearImages}
+          onEmptyFocus={focusHeading}
+        />
+      )}
+      {!session && file && !cardBusy && !unavailable && stagedImages.length === 0 && <Button className="justify-self-start" type="button" variant="secondary"
         onClick={() => void controller.upload(slot, file)}>Thử lại tải tệp</Button>}
       {session && (
         <>
-          <fieldset className="flex min-w-0 flex-wrap items-start gap-3 p-3" disabled={Boolean(work) || locked || unavailable || needsSync}>
+          <fieldset className="flex min-w-0 flex-wrap items-start gap-3 p-3" disabled={cardBusy || locked || unavailable || needsSync}>
             <legend>{scan ? 'Trang cần OCR' : 'Trang dùng để so sánh'}</legend>
             <label className="ocr-field grid min-w-0 gap-1">
               <span>Phạm vi trang — {label}</span>
@@ -116,15 +239,15 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
             <p>Hai bản scan dùng chung giới hạn 20 trang khi so sánh. Bạn có thể chọn phạm vi so sánh ngắn hơn từ các trang đã đối chiếu.</p>
           )}
           {locked && <p>Cài đặt đã khóa khi nhận dạng bắt đầu.</p>}
-          {!unavailable && needsSync && !work && <Button className="justify-self-start" type="button" variant="secondary"
+          {!unavailable && needsSync && !cardBusy && <Button className="justify-self-start" type="button" variant="secondary"
             onClick={() => void controller.sync(slot)}>Cập nhật trạng thái OCR</Button>}
           {!unavailable && !needsSync && (!scan || (selectionDirty && ownWork?.kind !== 'run')) && (
-            <Button className="justify-self-start" type="button" disabled={Boolean(work)} onClick={start}>
+            <Button className="justify-self-start" type="button" disabled={cardBusy} onClick={start}>
               {!scan ? 'Lưu phạm vi so sánh' : paired ? (slot === 'old' ? 'Chạy OCR bản cũ' : 'Chạy OCR bản mới') : 'Bắt đầu nhận dạng OCR'}
             </Button>
           )}
           {scan && (session.pages.length > 0 || ownWork?.kind === 'run') && (
-            <OcrProgressPanel document={document} work={ownWork} busy={Boolean(work) || selectionDirty} label={label}
+            <OcrProgressPanel document={document} work={ownWork} busy={cardBusy || selectionDirty} label={label}
               headingRef={progressHeading} onStop={() => { focusOnFinish.current = true; void controller.stop() }}
               onRun={(page) => {
                 focusOnFinish.current = true

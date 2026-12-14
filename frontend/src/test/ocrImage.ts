@@ -14,7 +14,7 @@ export function expectCspAllowedPageImage(image: HTMLElement) {
   const sources = policy?.split(';').map((directive) => directive.trim().split(/\s+/))
     .find(([name]) => name === 'img-src')
   const src = image.getAttribute('src')!
-  expect(sources).toEqual(['img-src', "'self'", 'data:'])
+  expect(sources).toEqual(['img-src', "'self'", 'data:', 'blob:'])
   expect(sources).toContain(new URL(src).protocol)
   expect(src).toBe(`data:image/png;base64,${png}`)
   return src

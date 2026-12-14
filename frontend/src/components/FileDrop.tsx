@@ -14,8 +14,11 @@ export function FileDrop({
   authoritativePages,
   displayName,
   intakeCopy,
+  intakeHint,
   clearLabel,
   resetOnChoose,
+  accept,
+  multiple,
   label,
   invalid,
   disabled,
@@ -23,6 +26,7 @@ export function FileDrop({
   file,
   inputRef,
   onChange,
+  onFiles,
   onClear,
 }: {
   side: ErrorSide
@@ -30,15 +34,19 @@ export function FileDrop({
   authoritativePages?: number
   displayName?: string
   intakeCopy?: string
+  intakeHint?: string
   clearLabel?: string
   resetOnChoose?: boolean
+  accept?: string
+  multiple?: boolean
   label: string
   invalid: boolean
   disabled: boolean
   errorId: string
   file: File | null
   inputRef: RefObject<HTMLInputElement | null>
-  onChange: (file: File | null) => void
+  onChange?: (file: File | null) => void
+  onFiles?: (files: File[]) => void
   onClear: () => void
 }) {
   const [dragging, setDragging] = useState(false)
@@ -49,18 +57,25 @@ export function FileDrop({
     dragging ? 'file-drop-dragging' : '',
   ].filter(Boolean).join(' ')
 
+  function emitFiles(list: FileList | null | undefined) {
+    const files = list ? Array.from(list) : []
+    if (onFiles) onFiles(files)
+    else onChange?.(files[0] ?? null)
+  }
+
   return (
     <div className={classes} data-side={side} data-invalid={invalid ? 'true' : undefined}>
       <input
         ref={inputRef}
         id={inputId ?? label}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={accept ?? 'application/pdf,.pdf'}
+        multiple={multiple}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? errorId : undefined}
         onChange={(event) => {
-          onChange(event.target.files?.[0] ?? null)
+          emitFiles(event.target.files)
           if (resetOnChoose) event.target.value = ''
         }}
       />
@@ -76,7 +91,7 @@ export function FileDrop({
         onDrop={(event) => {
           event.preventDefault()
           setDragging(false)
-          if (!disabled) onChange(event.dataTransfer.files[0] ?? null)
+          if (!disabled) emitFiles(event.dataTransfer?.files)
         }}
       >
         <FileUp size={24} aria-hidden="true" />
@@ -87,7 +102,10 @@ export function FileDrop({
             <span className="file-meta">{authoritativePages !== undefined ? `${authoritativePages} trang · ` : ''}{formatBytes(file.size)}</span>
           </>
         ) : (
-          <span>{intakeCopy ?? 'Kéo thả hoặc chọn PDF'}</span>
+          <>
+            <span>{intakeCopy ?? 'Kéo thả hoặc chọn PDF'}</span>
+            {intakeHint && <span className="file-meta">{intakeHint}</span>}
+          </>
         )}
       </label>
       {file && (
