@@ -234,8 +234,8 @@ def mask_lines(group, reason, min_pages, heights):
 def mask_layout_lines(lines, pages, edge_zone_ratio=EDGE_ZONE_RATIO):
     heights = {page["page_number"]: page.get("height") for page in pages}
     page_count = len(pages)
-    active_count = sum(1 for page in pages if not page.get("scoped_placeholder"))
-    threshold_pages = active_count if active_count < page_count else page_count
+    # Ngưỡng lặp theo số trang vật lý: chọn một phần trang không được hạ ngưỡng (tránh che nhầm nội dung có số).
+    threshold_pages = page_count
 
     # Quy tắc A: dòng chỉ chứa số trang, nằm ở mép trang.
     for line in lines:

@@ -2059,3 +2059,16 @@ def test_revision_ascii_and_secondary_op_id_isolation(runtime, monkeypatch):
     t.join(timeout=5.0)
     assert holder["resp"].status_code == 200, holder["resp"].text
 
+
+
+def test_scoped_selection_does_not_lower_repeated_header_threshold():
+    from app.extractors.layout_cleaner import mask_layout_lines
+
+    def line(page):
+        return {"text": "Lot code 200", "page_number": page, "masked": False,
+                "bbox": {"top": 20.0, "bottom": 30.0, "x0": 10.0, "x1": 100.0}}
+
+    pages = [{"page_number": n, "height": 800.0, **({} if n <= 3 else {"scoped_placeholder": True})} for n in range(1, 6)]
+    lines = [line(1), line(2), line(3)]
+    mask_layout_lines(lines, pages)
+    assert not any(item["masked"] for item in lines)
