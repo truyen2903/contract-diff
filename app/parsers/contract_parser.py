@@ -308,7 +308,7 @@ def heading_block_start(previous, line, *, after_table=False, in_preamble=False)
     )
 
 
-def count_prefixes(content, position, heading, table_ends, barriers=frozenset()):
+def count_prefixes(content, position, heading, table_ends, barriers=frozenset(), grid_rows=frozenset()):
     # Đếm tiền tố d1 của các Khoản d1.d2 qua đủ cổng nhận Khoản, trong phạm vi Điều hiện tại.
     # Đi lại các dòng với cùng cách phân loại TITLE/CLAUSE như build_nodes để ranh giới khớp nhau.
     counts = {}
@@ -324,6 +324,12 @@ def count_prefixes(content, position, heading, table_ends, barriers=frozenset())
             previous["line"] = line
             continue
         after_table = index in table_ends
+        if index in grid_rows:
+            # Hàng của lưới bảng quét: nội dung bảng, không phải đầu mục/khoản và không cắt tầm nhìn.
+            if expecting_title:
+                expecting_title = False
+            previous = {"kind": "TEXT", "text": text, "line": line}
+            continue
         if SIGNATURE.match(text) or (
             (is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)))
             and heading_block_start(previous, line, after_table=after_table)
@@ -524,7 +530,7 @@ def build_nodes(content, table_ends, barriers=frozenset(), orphan_mode=False, gr
             if after_signature:
                 add_warning(article, "STRUCTURE_AFTER_SIGNATURE")
             article["_number"] = number_value(article_heading["number"])
-            article["_prefix_counts"] = count_prefixes(content, position, article_heading, table_ends, barriers)
+            article["_prefix_counts"] = count_prefixes(content, position, article_heading, table_ends, barriers, grid_rows)
             article["_lines"].append(line)
             clause_number = None
             in_signature = after_signature = False
@@ -2053,29 +2059,53 @@ def _is_invisible_only(text: str) -> bool:
     return not recognition_text(text) and "\t" not in text
 
 
+def _is_indented_heading(text: str) -> bool:
+    """Dòng thụt đầu dòng bằng TAB nhưng thực chất là Điều/Phần (không có TAB hay | bên trong)."""
+    stripped = recognition_text(text)
+    if not stripped or "\t" in stripped or _UNESCAPED_PIPE.search(stripped):
+        return False
+    return is_heading(read_heading(ARTICLE, stripped)) or is_heading(read_heading(SECTION, stripped))
+
+
+def _is_scan_row(text: str) -> bool:
+    return _is_table_row_text(text) and not _is_indented_heading(text)
+
+
+def _edge_kind(text: str) -> str:
+    return "TAB" if "\t" in text else "PIPE"
+
+
 def scan_grid_layout(content, source_type):
-    """Bảng quét theo từng trang, xác định trước khi gán node.
+    """Bảng quét theo từng trang, xác định MỘT lần trước khi gán node và dùng chung cho mọi bước sau.
 
     Trả về (grid_rows, ends, boundary_pairs): vị trí các dòng thuộc lưới hợp lệ trong một trang,
     vị trí dòng đầu tiên sau mỗi lưới (kể cả đầu trang kế), và các cặp (cuối trang p, đầu trang p+1)
-    cùng là lưới hợp lệ cùng loại dấu phân cách trên hai trang vật lý liền kề. Dòng chỉ có ký tự vô
-    hình được bỏ qua khi tìm hàng liền kề nhưng vẫn nằm trong nguồn."""
+    cùng là lưới hợp lệ, cùng loại dấu phân cách ở hai dòng biên, trên hai trang vật lý liền kề.
+    Dòng chỉ có ký tự vô hình (không có TAB) cắt dãy hàng, giống bước phát hiện lưới cuối cùng; chúng
+    chỉ được bỏ qua khi tìm dòng liền kề qua ranh giới trang. Thời gian gần tuyến tính theo số dòng."""
     grid_rows, ends = set(), set()
-    visible = [i for i, line in enumerate(content) if not _is_invisible_only(line["text"])]
-    runs = []  # (page, [positions], kind)
-    current = []
-    for i in visible:
-        line = content[i]
+    runs, current = [], []
+    for i, line in enumerate(content):
         if current and content[current[-1]]["page_number"] != line["page_number"]:
             runs.append(current)
             current = []
-        if _is_table_row_text(line["text"]):
+        if _is_scan_row(line["text"]) and not _is_invisible_only(line["text"]):
+            if current and current[-1] != i - 1:
+                runs.append(current)
+                current = []
             current.append(i)
         elif current:
             runs.append(current)
             current = []
     if current:
         runs.append(current)
+    visible = [i for i, line in enumerate(content) if not _is_invisible_only(line["text"])]
+    next_visible = dict(zip(visible, visible[1:]))
+    last_visible_on_page, first_visible_on_page = {}, {}
+    for i in visible:
+        page = content[i]["page_number"]
+        first_visible_on_page.setdefault(page, i)
+        last_visible_on_page[page] = i
     valid = {}
     for run in runs:
         if len(run) < 2:
@@ -2087,27 +2117,33 @@ def scan_grid_layout(content, source_type):
             offset += len(row["text"]) + 1
         own_text = "\n".join(row["text"] for row in rows)
         grids, _ = _detect_table_grids({"node_type": "CLAUSE"}, rows, starts, own_text, source_type, None)
-        covered = [
-            i for i, start in zip(run, starts)
-            if any(g["span"]["start"] <= start < g["span"]["end"] for g in grids)
-        ]
+        spans = sorted((g["span"]["start"], g["span"]["end"]) for g in grids)
+        covered, cursor = [], 0
+        for i, start in zip(run, starts):
+            while cursor < len(spans) and spans[cursor][1] <= start:
+                cursor += 1
+            if cursor < len(spans) and spans[cursor][0] <= start < spans[cursor][1]:
+                covered.append(i)
         if len(covered) < 2:
             continue
         grid_rows.update(covered)
-        kind = "TAB" if "\t" in content[covered[0]]["text"] else "PIPE"
-        valid[covered[0]] = (covered, kind)
-    next_visible = {a: b for a, b in zip(visible, visible[1:])}
+        valid[covered[0]] = covered
     pairs = []
-    for first, (covered, kind) in valid.items():
+    for first, covered in valid.items():
         last = covered[-1]
         following = next_visible.get(last)
         if following is not None:
             ends.add(following)
-        if following is None or content[following]["page_number"] != content[last]["page_number"] + 1:
+        if following is None:
+            continue
+        page = content[last]["page_number"]
+        if content[following]["page_number"] != page + 1 or last_visible_on_page.get(page) != last:
             continue
         other = valid.get(following)
-        page_rows = [i for i in visible if content[i]["page_number"] == content[last]["page_number"]]
-        if other and other[1] == kind and page_rows and page_rows[-1] == last:
+        if (
+            other and first_visible_on_page.get(page + 1) == following
+            and _edge_kind(content[last]["text"]) == _edge_kind(content[following]["text"])
+        ):
             pairs.append((last, following))
     return frozenset(grid_rows), ends, pairs
 

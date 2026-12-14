@@ -413,3 +413,56 @@ def test_prose_pipe_characters_on_page_edges_are_not_a_table_boundary():
     ]
     result = _parse(bom_between, _scan_scope())
     assert any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+
+
+# --- third independent review regressions --------------------------------------------
+
+def test_tab_indented_heading_before_a_new_grid_is_still_a_heading():
+    pages = [
+        _page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"),
+        _page(2, "\tĐiều 2. Thanh toán\nMã\tGiá\nGạo\t300"),
+    ]
+    result = _parse(pages, _scan_scope())
+    assert _by_label(result, "Điều 2", "ARTICLE")["page_numbers"] == [2]
+    assert len(_grids(result)) == 2
+
+
+def test_grid_rows_do_not_corroborate_clause_numbering_in_lookahead():
+    pages = [_page(1, "Điều 1. Bảng\n2.1. Mã\tGiá\nGạo\t100\n2.2. Hết bảng.")]
+    result = _parse(pages, _scan_scope())
+    assert not any(n["node_type"] == "CLAUSE" and n["number_label"] == "2.2" for n in result["nodes"])
+
+
+def test_bom_only_line_inside_a_grid_is_handled_identically_in_both_passes():
+    pages = [_page(1, "Điều 1. Bảng\n2. Vật tư\t300\n﻿\n3. Dịch vụ\t400")]
+    result = _parse(pages, _scan_scope())
+    clauses = [n["number_label"] for n in result["nodes"] if n["node_type"] == "CLAUSE"]
+    grids = _grids(result)
+    # either both rows are one accepted grid or both stay clauses; never "suppressed but no grid"
+    assert (len(grids) == 1 and not clauses) or (not grids and clauses == ["2", "3"])
+    cross = [_page(1, "Điều 1. Bảng\nMã\tGiá\nGạo\t100"), _page(2, "2. Vật tư\t300\n﻿\n3. Dịch vụ\t400")]
+    result = _parse(cross, _scan_scope())
+    flagged = any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in result["nodes"])
+    assert not flagged or len(_grids(result)) >= 2
+
+
+def test_boundary_uses_the_delimiter_of_the_edge_rows():
+    pages = [
+        _page(1, "Điều 1. Bảng\nA | B\nC | D\nMã\tGiá\nGạo\t100"),
+        _page(2, "Muối\t300\nTiêu\t400"),
+    ]
+    assert any("OCR_TABLE_PAGE_BOUNDARY" in n["warnings"] for n in _parse(pages, _scan_scope())["nodes"])
+
+
+def test_scan_grid_layout_is_near_linear_on_many_grids():
+    import time
+
+    rows = []
+    for i in range(8000):
+        rows.append(("a\tb" if i % 4 < 2 else "a | b"))
+        if i % 2 == 1:
+            rows.append("prose line " + str(i))
+    result_pages = [_page(1, "Điều 1. Bảng\n" + "\n".join(rows))]
+    started = time.perf_counter()
+    _parse(result_pages, _scan_scope())
+    assert time.perf_counter() - started < 3.0
