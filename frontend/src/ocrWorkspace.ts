@@ -450,11 +450,11 @@ class OcrWorkspace {
     }
   }
 
-  close = async (slot: Slot) => {
-    if (this.state.work) return
+  close = async (slot: Slot): Promise<boolean> => {
+    if (this.state.work) return false
     const document = this.state.documents[slot]
     if ((Object.keys(document.reviewDrafts).length || document.session?.pages.some((page) => page.review_revision !== null))
-      && !window.confirm('Bản nháp và dữ liệu đã hiệu đính của phiên này sẽ bị xóa. Bạn có muốn tiếp tục?')) return
+      && !window.confirm('Bản nháp và dữ liệu đã hiệu đính của phiên này sẽ bị xóa. Bạn có muốn tiếp tục?')) return false
     const signal = this.begin(slot, 'close')
     try {
       if (document.capability) await deleteOcrSession(document.capability)
@@ -462,8 +462,10 @@ class OcrWorkspace {
       this.patch(slot, emptyDocument(document.kind))
       if (this.state.review?.slot === slot) this.update({ review: null })
       this.update({ compareNotice: null })
+      return true
     } catch (error) {
       if (!signal.aborted) this.report(slot, error)
+      return false
     } finally {
       this.finish(signal)
     }

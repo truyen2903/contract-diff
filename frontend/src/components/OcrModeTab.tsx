@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ImageEncoder } from '../imagePdf'
 import { OCR_LABEL, OCR_RELIABILITY_WARNING } from '../ocr'
+import { SlotImageStaging } from '../ocrImageStaging'
 import { compareBlock, compareScope, ocrDocumentLabel, type OcrSlot, type OcrWorkspaceView } from '../ocrWorkspace'
 import type { OcrComparisonResult } from '../types'
 import { OcrDocumentCard } from './OcrDocumentCard'
-import type { StagedImageItem } from './OcrImageOrderList'
 import { OcrReviewWorkspace } from './OcrReviewWorkspace'
 import { Alert, Button } from './ui'
 
@@ -13,25 +13,23 @@ export function OcrModeTab({ state, controller, onComplete, encodeImage }: OcrWo
   encodeImage?: ImageEncoder
 }) {
   const { documents, paired, work, review } = state
-  const [stagedBySlot, setStagedBySlot] = useState<Record<OcrSlot, StagedImageItem[]>>({ old: [], new: [] })
+  const [stagingBySlot] = useState<Record<OcrSlot, SlotImageStaging>>(() => ({
+    old: new SlotImageStaging(),
+    new: new SlotImageStaging(),
+  }))
   const panel = useRef<HTMLElement>(null)
   const entryPoints = useRef<Partial<Record<OcrSlot, HTMLButtonElement>>>({})
   const handoffHeading = useRef<HTMLHeadingElement>(null)
   const reason = paired ? compareBlock(documents) : null
 
-  const setOldStaged = useCallback((update: SetStateAction<StagedImageItem[]>) => {
-    setStagedBySlot((previous) => ({
-      ...previous,
-      old: typeof update === 'function' ? update(previous.old) : update,
-    }))
-  }, [])
-
-  const setNewStaged = useCallback((update: SetStateAction<StagedImageItem[]>) => {
-    setStagedBySlot((previous) => ({
-      ...previous,
-      new: typeof update === 'function' ? update(previous.new) : update,
-    }))
-  }, [])
+  useEffect(() => {
+    stagingBySlot.old.activate()
+    stagingBySlot.new.activate()
+    return () => {
+      stagingBySlot.old.dispose()
+      stagingBySlot.new.dispose()
+    }
+  }, [stagingBySlot])
   useEffect(() => {
     if (state.handoff && paired) handoffHeading.current?.focus()
     else if (document.activeElement === document.body) panel.current?.focus()
@@ -58,8 +56,7 @@ export function OcrModeTab({ state, controller, onComplete, encodeImage }: OcrWo
             <OcrDocumentCard slot={slot} paired={paired}
               label={ocrDocumentLabel(slot, paired)} document={documents[slot]} work={work} controller={controller}
               reviewOpen={review?.slot === slot} encodeImage={encodeImage}
-              stagedImages={stagedBySlot[slot]}
-              onStagedImagesChange={slot === 'old' ? setOldStaged : setNewStaged} />
+              staging={stagingBySlot[slot]} />
             {documents[slot].kind === 'SCAN' && Boolean(documents[slot].session?.pages.length) &&
               <button type="button" className="button button-secondary" disabled={Boolean(work)}
                 ref={(element) => { if (element) entryPoints.current[slot] = element; else delete entryPoints.current[slot] }}

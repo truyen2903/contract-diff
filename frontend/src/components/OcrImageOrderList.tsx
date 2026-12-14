@@ -19,6 +19,7 @@ export function OcrImageOrderList({
   items,
   busy,
   building,
+  validating = false,
   onMove,
   onRemove,
   onBuild,
@@ -28,6 +29,7 @@ export function OcrImageOrderList({
   items: readonly StagedImageItem[]
   busy: boolean
   building: boolean
+  validating?: boolean
   onMove: (from: number, to: number) => void
   onRemove: (index: number) => void
   onBuild: () => void
@@ -227,7 +229,7 @@ export function OcrImageOrderList({
         })}
       </ol>
       <div className="ocr-image-order-actions">
-        <Button type="button" disabled={busy || items.length === 0} onClick={onBuild}>
+        <Button type="button" disabled={busy || validating || items.length === 0} onClick={onBuild}>
           {building ? 'Đang tạo tài liệu từ ảnh…' : 'Tạo tài liệu từ ảnh'}
         </Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={onClearAll}>

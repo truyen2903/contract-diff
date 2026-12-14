@@ -41,7 +41,7 @@ function mockController(overrides: Partial<OcrWorkspaceController> = {}): OcrWor
     setKind: vi.fn(),
     setDraft: vi.fn(),
     upload: vi.fn(async () => true),
-    close: vi.fn(async () => undefined),
+    close: vi.fn(async () => true),
     run: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
     sync: vi.fn(async () => undefined),
@@ -89,6 +89,31 @@ function makeImageFile(name: string, size = 2048, type = 'image/jpeg', width = 8
   const file = new File([bytes], name, { type })
   Object.defineProperty(file, 'size', { value: size })
   return file
+}
+
+function makeDeferredImageFile(name: string, size = 2048, type = 'image/jpeg', width = 800, height = 600) {
+  const file = makeImageFile(name, size, type, width, height)
+  const origSlice = file.slice.bind(file)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let gated = false
+  vi.spyOn(file, 'slice').mockImplementation((start?: number, end?: number, contentType?: string) => {
+    const sliced = origSlice(start, end, contentType)
+    if (!gated) {
+      gated = true
+      const origArrayBuffer = sliced.arrayBuffer.bind(sliced)
+      Object.defineProperty(sliced, 'arrayBuffer', {
+        value: async () => {
+          await gate
+          return origArrayBuffer()
+        },
+      })
+    }
+    return sliced
+  })
+  return { file, release }
 }
 
 function OcrModeTabHarness({ encodeImage }: { encodeImage?: ImageEncoder }) {
@@ -731,6 +756,210 @@ describe('OCR image intake and ordering UI', () => {
           .getAllByRole('listitem')
           .map((li) => li.querySelector('.ocr-image-name')?.textContent),
       ).toEqual(['new-3.jpg', 'new-1.jpg', 'new-2.jpg', 'new-4.jpg'])
+    })
+  })
+
+  it('retains and appends in-flight image batches in drop order when switching single and compare modes mid-validation', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(<OcrModeTabHarness />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    // Enter compare mode and stage an initial image on the new slot
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    const newCard = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    const newInput = within(newCard).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+
+    // Drop batch 1 whose header check is held open
+    const batch1First = makeDeferredImageFile('new-a.jpg')
+    const batch1Second = makeImageFile('new-b.png', 1024, 'image/png')
+    fireEvent.change(newInput, { target: { files: [batch1First.file, batch1Second] } })
+
+    // Switch to single mode while batch 1 is still checking -> unmounts the new slot card
+    await user.click(screen.getByLabelText('OCR 1 tài liệu độc lập'))
+    expect(screen.queryByRole('heading', { name: 'Phiên bản mới' })).toBeNull()
+
+    // Let batch 1 finish header validation while the new card is unmounted
+    batch1First.release()
+    await Promise.resolve()
+
+    // Switch back to compare mode -> batch 1 must be staged in drop order
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    const newCardRemounted = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    const newList = await within(newCardRemounted).findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    expect(
+      within(newList).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['new-a.jpg', 'new-b.png'])
+    expect(within(newCardRemounted).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+
+    // Also verify switching back BEFORE a second batch finishes keeps "Tạo tài liệu từ ảnh" disabled until it settles
+    const batch2 = makeDeferredImageFile('new-c.jpg')
+    const newInputRemounted = within(newCardRemounted).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+    fireEvent.change(newInputRemounted, { target: { files: [batch2.file] } })
+    expect(within(newCardRemounted).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeDisabled()
+
+    await user.click(screen.getByLabelText('OCR 1 tài liệu độc lập'))
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    const newCardAgain = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    expect(within(newCardAgain).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeDisabled()
+
+    batch2.release()
+    await waitFor(() => {
+      expect(
+        within(within(newCardAgain).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+          .getAllByRole('listitem')
+          .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+      ).toEqual(['new-a.jpg', 'new-b.png', 'new-c.jpg'])
+      expect(within(newCardAgain).getByRole('button', { name: 'Tạo tài liệu từ ảnh' })).toBeEnabled()
+    })
+  })
+
+  it('serializes concurrent drops in drop order and disables build button until all pending header checks settle', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<OcrModeTabHarness />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    const input = screen.getByLabelText(/Tài liệu PDF cần OCR/, { selector: 'input' })
+    const itemNames = () =>
+      within(screen.getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent)
+
+    // Seed one image so "Tạo tài liệu từ ảnh" is rendered and initially enabled
+    fireEvent.change(input, { target: { files: [makeImageFile('seed.jpg')] } })
+    await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const buildButton = () => screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' })
+    expect(buildButton()).toBeEnabled()
+
+    // Drop batch 1 (slow/held) -> build button disables immediately
+    const batch1 = makeDeferredImageFile('batch1-a.jpg')
+    fireEvent.change(input, { target: { files: [batch1.file, makeImageFile('batch1-b.png', 1024, 'image/png')] } })
+    expect(buildButton()).toBeDisabled()
+
+    // Drop batch 2 (fast/ungated) and batch 3 (slow/held) while batch 1 is still checking
+    fireEvent.change(input, { target: { files: [makeImageFile('batch2-fast.jpg')] } })
+    const batch3 = makeDeferredImageFile('batch3-c.jpg')
+    fireEvent.change(input, { target: { files: [batch3.file] } })
+
+    // Batch 2 must NOT overtake batch 1 or discard it, and build stays disabled
+    await Promise.resolve()
+    expect(itemNames()).toEqual(['seed.jpg'])
+    expect(buildButton()).toBeDisabled()
+
+    // Release batch 1 -> batch 1 appends first, then batch 2 appends right after it; batch 3 still pending keeps build disabled
+    batch1.release()
+    await waitFor(() => {
+      expect(itemNames()).toEqual(['seed.jpg', 'batch1-a.jpg', 'batch1-b.png', 'batch2-fast.jpg'])
+    })
+    expect(buildButton()).toBeDisabled()
+
+    // Release batch 3 -> appends last and pending count hits 0, re-enabling "Tạo tài liệu từ ảnh"
+    batch3.release()
+    await waitFor(() => {
+      expect(itemNames()).toEqual(['seed.jpg', 'batch1-a.jpg', 'batch1-b.png', 'batch2-fast.jpg', 'batch3-c.jpg'])
+      expect(buildButton()).toBeEnabled()
+    })
+  })
+
+  it('preserves staged images when closing a reviewed PDF is cancelled or fails, clearing only after close succeeds', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    let deleteAttempt = 0
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      const method = init.method ?? 'GET'
+      if (url === '/api/v1/ocr/sessions' && method === 'POST') {
+        const form = init.body as FormData
+        const uploaded = form.get('file') as File
+        return Response.json({
+          session_token: 'a'.repeat(43),
+          session: {
+            session_id: 'ocr_reviewed_session_01',
+            kind: String(form.get('kind')),
+            filename: uploaded.name,
+            page_count: 1,
+            revision: 'rev-1',
+            selection: { first_page: 1, last_page: 1, language: 'vie+eng', policy: 'FORCE_OCR' },
+            expires_at: '2027-01-01T00:00:00Z',
+            active: null,
+            pages: [{
+              page: 1,
+              preview_ready: true,
+              preview_attempts: 1,
+              recognition_attempts: 1,
+              last_preview_attempt: { status: 'COMPLETE', error_code: null, warning_codes: [] },
+              last_recognition_attempt: { status: 'COMPLETE', error_code: null, warning_codes: [] },
+              recognition_status: 'COMPLETE',
+              recognition_revision: 'rec-1',
+              review_revision: 'rev-page-1',
+              review_status: 'CHECKED_AGAINST_IMAGE',
+              warning_codes: [],
+              failed_attempt_warning_codes: [],
+            }],
+          },
+        }, { status: 201 })
+      }
+      if (method === 'DELETE') {
+        deleteAttempt++
+        if (deleteAttempt === 1) {
+          return Response.json({ error_code: 'PROCESSING_FAILED', detail: 'Delete failed' }, { status: 500 })
+        }
+        return new Response(null, { status: 204 })
+      }
+      return Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(<OcrModeTabHarness />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    // 1. Upload a reviewed PDF session
+    const input = screen.getByLabelText(/Tài liệu PDF cần OCR/, { selector: 'input' })
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF-1.4'], 'reviewed.pdf', { type: 'application/pdf' })] },
+    })
+    expect(await screen.findByText('reviewed.pdf')).toBeVisible()
+
+    // 2. Stage and reorder images alongside the open reviewed PDF
+    fireEvent.drop(screen.getByText('reviewed.pdf'), {
+      dataTransfer: { files: [makeImageFile('staged-1.jpg'), makeImageFile('staged-2.png', 1024, 'image/png')] },
+    })
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const itemNames = () => within(list).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent)
+    await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+    expect(itemNames()).toEqual(['staged-2.png', 'staged-1.jpg'])
+
+    // 3. Click close and cancel confirmation -> PDF session stays open AND staged images are preserved
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await user.click(screen.getByRole('button', { name: 'Xóa phiên & chọn lại tệp' }))
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(deleteAttempt).toBe(0)
+    expect(screen.getByText('reviewed.pdf')).toBeVisible()
+    expect(itemNames()).toEqual(['staged-2.png', 'staged-1.jpg'])
+
+    // 4. Confirm close, but server DELETE fails (500) -> session stays open, error shown, staged images preserved
+    confirmSpy.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Xóa phiên & chọn lại tệp' }))
+    await waitFor(() => expect(deleteAttempt).toBe(1))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.getByText('reviewed.pdf')).toBeVisible()
+    expect(itemNames()).toEqual(['staged-2.png', 'staged-1.jpg'])
+
+    // 5. Confirm close and server DELETE succeeds (204) -> both PDF session and staged images are cleared
+    await user.click(screen.getByRole('button', { name: 'Xóa phiên & chọn lại tệp' }))
+    await waitFor(() => expect(deleteAttempt).toBe(2))
+    await waitFor(() => {
+      expect(screen.queryByText('reviewed.pdf')).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Sắp xếp trang ảnh' })).toBeNull()
     })
   })
 })
