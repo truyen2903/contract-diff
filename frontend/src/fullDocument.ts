@@ -6,7 +6,7 @@ import {
   type InlineTablePlacement,
   type InlineTextDiffResult,
 } from './inlineDiff'
-import { nodeUsesOcr } from './ocr'
+import { nodeUsesOcr, scanSourceEvidence, type SourcePageEvidence } from './ocr'
 import {
   effectiveRowReviewItems,
   formatNodeShortLabel,
@@ -91,6 +91,7 @@ export interface FullDocumentEntry {
   clauseWarnings: string[]
   usesOcr: boolean
   ocrFlowPages: number[]
+  provenance?: { old?: SourcePageEvidence[]; new?: SourcePageEvidence[] }
   moveFromLinks: FullDocumentMoveJump[]
   moveToLinks: FullDocumentMoveJump[]
   moveStubsBefore: FullDocumentMoveStub[]
@@ -842,11 +843,20 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     }
 
     const usesOcr = rowUsesOcr(row)
+    const scan = result.scan_ocr
+    const provenance = scan ? {
+      old: oldNode ? scanSourceEvidence(scan.old, oldNode) : undefined,
+      new: newNode ? scanSourceEvidence(scan.new, newNode) : undefined,
+    } : undefined
+    const hasScanReview = provenance && [...(provenance.old ?? []), ...(provenance.new ?? [])].some(
+      ({ fallback, excerpts, warnings, failedWarnings }) => fallback || warnings.length || failedWarnings.length || excerpts.some(({ kind }) => kind !== 'PDF_TEXT'),
+    )
     const collapsible =
       !missingAlignment
       && row.category === 'UNCHANGED'
       && !hasChange
       && !usesOcr
+      && !hasScanReview
       && clauseWarnings.length === 0
       && !isMovedBlock
       && !isMoveSourceStub
@@ -873,7 +883,8 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       isMoveSourceStub,
       clauseWarnings,
       usesOcr,
-      ocrFlowPages: flowPages.filter((page) => (hasAnyNewPages ? newOcrPages : oldOcrPages).has(page)),
+      provenance,
+      ocrFlowPages: scan ? [] : flowPages.filter((page) => (hasAnyNewPages ? newOcrPages : oldOcrPages).has(page)),
       moveFromLinks: fromLinks,
       moveToLinks: toLinks,
       moveStubsBefore,

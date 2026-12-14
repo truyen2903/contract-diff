@@ -47,3 +47,8 @@ def compare_structured_document(old_filename, old_file_stream, new_filename, new
     validate_pdf_stream(new_filename, new_file_stream, side="new")
     return run_structured(compare_structured_pdf_files, files=[old_file_stream, new_file_stream],
                           names={"old": old_filename, "new": new_filename}, sided=True, return_model=return_model)
+
+
+def compare_structured_ocr(registry, payload, old_token: bytes, new_token: bytes, cancel_token) -> bytes:
+    """Delegate dual-session OCR/digital comparison through the process-local scan registry."""
+    return registry.compare(payload, old_token, new_token, cancel_token)

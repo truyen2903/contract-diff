@@ -367,4 +367,213 @@ export interface StructuredResult {
   routing_metadata?: RoutingMetadata | null
   ocr?: OCRSummary | null
   scope_notice?: string | null
+  scan_ocr?: OcrScanResult
+}
+
+export type OcrDocumentKind = 'SCAN' | 'DIGITAL'
+export type OcrLanguage = 'vie' | 'eng' | 'vie+eng'
+export type OcrPolicy = 'FORCE_OCR' | 'AUTO_MIXED'
+
+export interface OcrPageRange {
+  first_page: number
+  last_page: number
+}
+
+export interface OcrScanSelection extends OcrPageRange {
+  language: OcrLanguage
+  policy: OcrPolicy
+}
+
+export type OcrSelection = OcrScanSelection | OcrPageRange | null
+export type OcrPageStage = 'PREVIEW' | 'RECOGNIZE'
+export type OcrTerminalStatus = 'COMPLETE' | 'PARTIAL' | 'FAILED' | 'CANCELLED'
+export type OcrAttemptStatus = 'PENDING' | 'RUNNING' | OcrTerminalStatus
+export type OcrDisposition = 'UNREVIEWED' | 'CHECKED_AGAINST_IMAGE' | 'CONFIRMED_BLANK' | 'EXCLUDED'
+
+export interface OcrOperation {
+  operation_id: string
+  stage: OcrPageStage | 'COMPARE'
+  page: number | null
+}
+
+export interface OcrAttempt {
+  status: OcrAttemptStatus
+  error_code: string | null
+  warning_codes: string[]
+}
+
+export interface OcrPageState {
+  page: number
+  preview_ready: boolean
+  preview_attempts: number
+  recognition_attempts: number
+  last_preview_attempt: OcrAttempt
+  last_recognition_attempt: OcrAttempt
+  recognition_status: OcrTerminalStatus | null
+  recognition_revision: string | null
+  review_revision: string | null
+  review_status: OcrDisposition
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+}
+
+export interface OcrSession {
+  session_id: string
+  kind: OcrDocumentKind
+  filename: string
+  page_count: number
+  revision: string
+  selection: OcrSelection
+  expires_at: string
+  active: OcrOperation | null
+  pages: OcrPageState[]
+}
+
+export interface OcrSessionCreated {
+  session_token: string
+  session: OcrSession
+}
+
+export interface OcrPreview {
+  page: number
+  width_px: number
+  height_px: number
+  width_pt: number
+  height_pt: number
+  displayed_pt_to_px: [number, number, number, number, number, number]
+}
+
+export type OcrSpan = [number, number]
+export type OcrBox = [number, number, number, number]
+export type OcrSource = 'PDF_TEXT' | 'OCR'
+export type OcrProvenance = OcrSource | 'USER_EDITED'
+export type OcrCriticalKind = 'money' | 'date' | 'number' | 'percent' | 'negation'
+
+export interface OcrRecognition {
+  page: number
+  recognition_revision: string
+  status: OcrTerminalStatus
+  requested_language: OcrLanguage
+  effective_language: OcrLanguage | null
+  source: OcrSource | null
+  text: string
+  lines: {
+    line_id: string
+    span: OcrSpan
+    source: OcrSource
+    box: OcrBox | null
+    words: {
+      word_id: string
+      span: OcrSpan
+      box: OcrBox | null
+      confidence: number | null
+      critical: OcrCriticalKind | null
+      readings: string[]
+    }[]
+  }[]
+  tables: {
+    table_id: string
+    box: OcrBox | null
+    line_ids: string[]
+    rows: { spans: OcrSpan[]; box: OcrBox | null }[][]
+    assessment: 'CANDIDATE' | 'UNRESOLVED'
+  }[]
+  warnings: { code: string; detail: string; line_id?: string; word_id?: string; span?: OcrSpan; box?: OcrBox }[]
+  blank_suggested: boolean
+  wall_ms: number
+}
+
+export interface OcrCancelResult {
+  status: 'CANCEL_REQUESTED' | 'TERMINAL'
+}
+
+export interface OcrProvenanceRun {
+  span: OcrSpan
+  kind: OcrProvenance
+  recognition_span?: OcrSpan | null
+}
+
+export interface OcrCriticalSpan { span: OcrSpan; kind: OcrCriticalKind }
+
+interface OcrReviewContent {
+  recognition_revision: string | null
+  disposition: OcrDisposition
+  text: string
+  excluded_line_ids: string[]
+}
+
+export interface OcrReviewWrite extends OcrReviewContent {
+  expected_review_revision: string | null
+}
+
+export interface OcrReview extends OcrReviewContent {
+  review_revision: string
+  provenance_runs: OcrProvenanceRun[]
+  critical_spans: OcrCriticalSpan[]
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+}
+
+export interface OcrPageDetail {
+  state: OcrPageState
+  preview: OcrPreview | null
+  recognition: OcrRecognition | null
+  review: OcrReview | null
+}
+
+export interface OcrReviewResult { review: OcrReview; revision: string }
+
+export interface OcrSessionRef {
+  session_id: string
+  revision: string
+  range?: OcrPageRange
+}
+
+interface OcrComparedPage {
+  page: number
+  review_status: OcrDisposition | null
+  recognition_status: OcrTerminalStatus | null
+  recognition_revision: string | null
+  review_revision: string | null
+  recognition_source: OcrSource | null
+  provenance_runs: OcrProvenanceRun[]
+  critical_spans: OcrCriticalSpan[]
+  warning_codes: string[]
+  failed_attempt_warning_codes: string[]
+  excluded_line_ids: string[]
+  edited_line_count: number
+  edits: { recognition_span: OcrSpan | null; transcript_span: OcrSpan | null; before: string; after: string }[]
+  tables: {
+    table_id: string
+    assessment: 'STRUCTURED' | 'UNASSESSED'
+    row_count: number | null
+    column_count: number | null
+    warning_codes: string[]
+    transcript_spans: OcrSpan[]
+    node_id: string | null
+    table_index: number | null
+  }[]
+}
+
+export interface OcrSideScope {
+  kind: OcrDocumentKind
+  physical_page_count: number
+  revision: string
+  selection: OcrPageRange | OcrScanSelection
+  range: OcrPageRange
+  pages: OcrComparedPage[]
+  warning_codes: string[]
+  edits_truncated: boolean
+}
+
+export interface OcrScanResult {
+  review_required: true
+  processing_status: 'COMPLETE' | 'PARTIAL' | 'INCOMPLETE'
+  transcript_coverage: 'ALL_INCLUDED_PAGES_REVIEWED'
+  old: OcrSideScope
+  new: OcrSideScope
+}
+
+export interface OcrComparisonResult extends StructuredResult {
+  scan_ocr: OcrScanResult
 }

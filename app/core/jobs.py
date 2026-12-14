@@ -297,6 +297,46 @@ def _tag_side_error(error, side):
     return error
 
 
+def fit_scan_compare_size(result: dict) -> dict:
+    """Enforce 8 MiB pickle & JSON limits for scan compare (F-12): drop overlay geometry, then scan edit excerpts."""
+    try:
+        check_compact_size(result)
+        return result
+    except AlignmentResultTooLargeError:
+        pass
+
+    documents = (result["old_document"], result["new_document"])
+    had_overlay = any(
+        "page_dimensions" in doc or any("layout_boxes" in node for node in doc["nodes"])
+        for doc in documents
+    )
+    if had_overlay:
+        for doc in documents:
+            doc.pop("page_dimensions", None)
+            for node in doc["nodes"]:
+                node.pop("layout_boxes", None)
+        try:
+            check_compact_size(result)
+            return result
+        except AlignmentResultTooLargeError:
+            pass
+
+    scan_ocr = result.get("scan_ocr")
+    shed_excerpts = False
+    if isinstance(scan_ocr, dict):
+        for side in ("old", "new"):
+            side_scope = scan_ocr[side]
+            if any(page["edits"] for page in side_scope["pages"]):
+                for page in side_scope["pages"]:
+                    page["edits"] = []
+                side_scope["edits_truncated"] = True
+                shed_excerpts = True
+    if shed_excerpts:
+        check_compact_size(result)
+        return result
+    raise AlignmentResultTooLargeError("compact result exceeds 8 MiB")
+
+
 def compare_structured_texts(old_text, new_text, max_text_chars=config.MAX_TEXT_CHARS):
     return structured_job(old_text, new_text, "PLAIN_TEXT", max_text_chars)
 

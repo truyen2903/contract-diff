@@ -1,4 +1,5 @@
 from bisect import bisect_left
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import heapq
 from io import BytesIO
@@ -644,15 +645,35 @@ def _preflight_page(page, rsrcmgr: PDFResourceManager, budget: _PreflightBudget,
     interpreter.process_page(page_obj)
 
 
-def count_pdf_pages(file_stream, max_pages: int) -> int:
+def count_pdf_pages(file_stream, max_pages: int, *, reject_encrypted: bool = False) -> int:
     # Đếm bằng pdfminer trước khi mở pdfplumber: dừng ở trang max_pages + 1,
     # vì PDF.close() của pdfplumber dựng lại mọi trang.
     try:
         document = PDFDocument(PDFParser(file_stream), password="")
-        return sum(1 for _ in islice(PDFPage.create_pages(document), max_pages + 1))
+        if not reject_encrypted or document.encryption is None:
+            return sum(1 for _ in islice(PDFPage.create_pages(document), max_pages + 1))
     except Exception as error:
         # Khối try chỉ gọi thư viện trên dữ liệu không tin cậy.
         raise_invalid_pdf(error)
+    raise InvalidPDFError(INVALID_PDF_MESSAGE)
+
+
+@contextmanager
+def open_preflighted_pdf_page(file_stream, page: int, *, deadline: float):
+    """Open a single physical page after the caller has checked the full page count."""
+    try:
+        pdf = pdfplumber.open(file_stream, pages=[page])
+    except Exception as error:
+        raise_invalid_pdf(error)
+    with pdf:
+        try:
+            selected = pdf.pages[0]
+            _preflight_page(
+                selected, PDFResourceManager(caching=True), _PreflightBudget(deadline=deadline), None,
+            )
+        except Exception as error:
+            raise_invalid_pdf(error)
+        yield selected
 
 
 def read_page_texts(
@@ -958,6 +979,7 @@ def read_page_layouts(
     max_text_chars: int | None = None,
     *,
     deadline: float | None = None,
+    page_range: tuple[int, int] | None = None,
 ) -> list[dict]:
     # Khối try chỉ gọi thư viện trên dữ liệu không tin cậy; xử lý kết quả nằm ngoài
     # để lỗi lập trình không bị dán nhãn thành "PDF hỏng".
@@ -965,6 +987,7 @@ def read_page_layouts(
     total_chars = 0
     budget = _PreflightBudget(deadline=deadline)
     rsrcmgr = PDFResourceManager(caching=True)
+    first_page, last_page = page_range if page_range is not None else (None, None)
     try:
         pdf = pdfplumber.open(file_stream)
     except Exception as error:
@@ -982,6 +1005,30 @@ def read_page_layouts(
                 break
             except Exception as error:
                 raise_invalid_pdf(error)
+            page_number = idx + 1
+            if first_page is not None and (page_number < first_page or page_number > last_page):
+                _close_page(page)
+                if budget.deadline is not None and time.monotonic() > budget.deadline:
+                    raise PDFExtractionTimeoutError("Quá thời gian tiền kiểm tra PDF")
+                sep_len = 2 if idx > 0 else 0
+                if max_text_chars is not None and total_chars + sep_len > max_text_chars:
+                    raise TextTooLongError(f"văn bản trích xuất vượt quá {max_text_chars} ký tự")
+                total_chars += sep_len
+                layouts.append({
+                    "text": "",
+                    "width": 0.0,
+                    "height": 0.0,
+                    "rotation": 0,
+                    "x0": 0.0,
+                    "top": 0.0,
+                    "line_boxes": [],
+                    "line_words": [],
+                    "image_coverage": 0.0,
+                    "has_images": False,
+                    "scoped_placeholder": True,
+                })
+                idx += 1
+                continue
             sep_len = 2 if idx > 0 else 0
             if max_text_chars is not None and total_chars + sep_len > max_text_chars:
                 _close_page(page)
@@ -1029,14 +1076,31 @@ def extract_pdf_lines(
     max_text_chars: int | None = None,
     *,
     deadline: float | None = None,
+    page_range: tuple[int, int] | None = None,
 ) -> list[dict]:
     """Như extract_pdf, thêm kích thước trang, tọa độ từng dòng (khi ghép khớp) và độ phủ ảnh."""
     check_page_count(file_stream, max_pages)
+    if page_range is not None:
+        first_page, last_page = page_range
+        if (
+            type(first_page) is not int
+            or type(last_page) is not int
+            or not 1 <= first_page <= last_page <= max_pages
+        ):
+            raise ValueError("Invalid selected page range")
+    layouts = read_page_layouts(
+        file_stream,
+        max_text_chars=max_text_chars,
+        deadline=deadline,
+        page_range=page_range,
+    )
+    if page_range is not None and page_range[1] > len(layouts):
+        raise ValueError("Invalid selected page range")
     pages = []
-    for page_number, layout in enumerate(
-        read_page_layouts(file_stream, max_text_chars=max_text_chars, deadline=deadline),
-        start=1,
-    ):
+    for page_number, layout in enumerate(layouts, start=1):
+        if layout.get("scoped_placeholder"):
+            pages.append({"page_number": page_number, **layout, "warnings": []})
+            continue
         warnings = text_warnings(layout["text"])
         if layout["line_boxes"] is None and layout["text"].strip():
             warnings.append("LINE_GEOMETRY_UNAVAILABLE")

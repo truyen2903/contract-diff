@@ -348,3 +348,141 @@ def test_skewed_scan_deskews_and_maps_bboxes_back_to_original_page(tmp_path):
     assert any("deskew=" in r.config for r in rec_word.readings)
     for exp_c, got_c in zip(expected_pdf_bbox, rec_word.bbox):
         assert abs(exp_c - got_c) <= 5.5
+
+
+@pytest.mark.parametrize(("start", "end"), [(0, 100000.1), (0, 500000.3), (0, 999999.3), (999899.1, 999999.3)])
+def test_scan_rasters_accept_large_fractional_canvas(start, end):
+    import time
+
+    from app.extractors.ocr.render import preflight_scan_raster, render_pdfium_page_gray, render_scan_preview
+
+    pdf = _assemble_pdf([
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {end} {end}] /CropBox [{start} {start} {end} {end}] "
+         "/UserUnit 0.001 >>").encode(),
+    ])
+    doc = preflight_scan_raster(pdf, 1, time.monotonic() + 5, 60_000_000)
+    assert doc.scan_frame.width_pt == pytest.approx((end - start) * .001)
+    preview = render_scan_preview(doc, 0, max_pixels=2_000_000, timeout_s=5)
+    assert preview.shape[0] == preview.shape[1] and preview.shape[2] == 3
+    raster = render_pdfium_page_gray(doc, 0, timeout_s=5).gray
+    assert raster.shape[0] == raster.shape[1] and raster.size > 0
+
+
+def test_preview_metadata_rejects_aspect_beyond_one_pixel():
+    from app.core.scan_ocr_jobs import _encode_preview_png, preview_metadata
+
+    at_limit = _encode_preview_png(bytes(12), 4, 1, (1, .5, 0), 1)
+    beyond_limit = _encode_preview_png(bytes(12), 4, 1, (1, .500000125, 0), 1)
+    assert preview_metadata(at_limit, 1).width_px == 4
+    with pytest.raises(ValueError, match="aspect disagrees"):
+        preview_metadata(beyond_limit, 1)
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+@pytest.mark.parametrize("unit", [1, 2.5])
+def test_scan_preview_projects_crop_landmarks(tmp_path, rotation, unit):
+    from dataclasses import asdict
+    from io import BytesIO
+    import time
+    from types import SimpleNamespace
+
+    from app.core.scan_ocr_jobs import execute_scan_worker_job, preview_metadata
+    from app.extractors.ocr.render import preflight_scan_raster, render_pdfium_page_gray
+    from app.schemas.scan_ocr import ScanSelection
+    from app.services.scan_ocr_service import _adapt_recognition
+    from app.services.scan_ocr_storage import FileIdentity
+
+    # Crop relative to a nonzero MediaBox. A red landmark is deliberately
+    # asymmetric and off-center so axis swaps and flips are distinguishable.
+    ops = b"1 0 0 rg 42 91 28 19 re f 0 0 1 rg 5 5 10 10 re f"
+    pdf = _assemble_pdf([
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (f"<< /Type /Page /Parent 2 0 R /MediaBox [-10 -20 220 200] "
+         f"/CropBox [20 -30 171 147] /Rotate {rotation} /UserUnit {unit} /Contents 4 0 R >>").encode(),
+        f"<< /Length {len(ops)} >>\nstream\n".encode() + ops + b"\nendstream",
+    ]).replace(b"%PDF-1.4", b"%PDF-1.6", 1)
+    path = tmp_path / "page.pdf"
+    path.write_bytes(pdf)
+    path.chmod(0o600)
+
+    png = execute_scan_worker_job(
+        "page_preview", {"source_path": str(path), "page": 1,
+                         "source_identity": asdict(FileIdentity.read(path.stat()))},
+        worker_deadline=time.monotonic() + 10, result_cap_bytes=1 << 20,
+    )
+    preview = preview_metadata(png, 1)
+    w, h = 151 * unit, 167 * unit
+    assert (preview.width_pt, preview.height_pt) == ((h, w) if rotation in (90, 270) else (w, h))
+    image = np.asarray(Image.open(BytesIO(png)).convert("RGB"))
+    assert image.shape[:2] == (preview.height_px, preview.width_px)
+    red = (image[:, :, 0] > 200) & (image[:, :, 1] < 40)
+    ys, xs = np.where(red)
+    assert not np.any(image[:, :, 2].astype(int) - image[:, :, 0] > 100)
+    observed = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+
+    # Locate the same mark in the actual unrotated recognition raster. Invert
+    # the preprocessing orientation as the recognition pipeline does.
+    doc = preflight_scan_raster(pdf, 1, time.monotonic() + 5, 60_000_000)
+    raster = render_pdfium_page_gray(doc, 0, expected_width_pt=w, expected_height_pt=h, timeout_s=5).gray
+    oriented = rotate_image_cw(raster, 90)
+    ry, rx = np.where(oriented < 100)
+    transform = PageTransform(w, h, raster.shape[1], raster.shape[0], orient_deg=90)
+    box = transform.prep_bbox_to_pdf(rx.min(), ry.min(), rx.max() + 1, ry.max() + 1)
+    assert box == pytest.approx([p * unit for p in (22, 37, 50, 56)], abs=.5)
+    outcome = SimpleNamespace(duration_s=.1, payload={
+        "page": 1, "width": w, "height": h, "rotation": rotation, "source": "OCR",
+        "text": "mark", "lines": [{"text": "mark", "bbox": box, "words": []}], "warnings": [],
+    })
+    result, _, _ = _adapt_recognition(
+        outcome, 1, ScanSelection(first_page=1, last_page=1, language="eng", policy="FORCE_OCR"), "r",
+    )
+    sx, _, _, sy, tx, ty = preview.displayed_pt_to_px
+    assert (tx, ty) == (0, 0)
+    x0, y0, x1, y1 = result.lines[0].box
+    assert (sx*x0, sy*y0, sx*x1, sy*y1) == pytest.approx(observed, abs=2)
+    # The mobile active-line crop is a subset of this same intrinsic frame.
+    crop = image[round(sy*y0):round(sy*y1), round(sx*x0):round(sx*x1)]
+    assert crop.size and np.mean(crop[:, :, 1] < 40) > .90
+
+
+def test_legacy_projection_keeps_mediabox_offsets_and_rounding():
+    from app.extractors.ocr_bridge import _to_displayed
+
+    assert _to_displayed([2.004, 10, 8.006, 30], 100, 200, 90, -17, 23) == [
+        153, 25.0, 173, 31.01,
+    ]
+
+
+def test_scan_preview_refits_high_entropy_rgb_into_png_cap(tmp_path):
+    from dataclasses import asdict
+    import time
+
+    from app.core.scan_ocr_jobs import PREVIEW_BYTES, execute_scan_worker_job, preview_metadata
+    from app.services.scan_ocr_storage import FileIdentity
+
+    raw = np.random.default_rng(7).integers(0, 256, (1000, 1000, 3), dtype=np.uint8).tobytes()
+    ops = b"q 500 0 0 500 0 0 cm /Im0 Do Q"
+    pdf = _assemble_pdf([
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 500] "
+        b"/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>",
+        (b"<< /Type /XObject /Subtype /Image /Width 1000 /Height 1000 "
+         b"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3000000 >>\nstream\n") + raw + b"\nendstream",
+        f"<< /Length {len(ops)} >>\nstream\n".encode() + ops + b"\nendstream",
+    ])
+    path = tmp_path / "noise.pdf"
+    path.write_bytes(pdf)
+    path.chmod(0o600)
+    png = execute_scan_worker_job(
+        "page_preview", {"source_path": str(path), "page": 1,
+                         "source_identity": asdict(FileIdentity.read(path.stat()))},
+        worker_deadline=time.monotonic() + 10, result_cap_bytes=PREVIEW_BYTES,
+    )
+    result = preview_metadata(png, 1)
+    assert len(png) <= PREVIEW_BYTES
+    assert result.width_pt == result.height_pt == 500
+    assert 400 <= result.width_px == result.height_px < 1000

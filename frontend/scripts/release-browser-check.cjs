@@ -7,7 +7,13 @@ const { createHash }=require('node:crypto');
 const { pathToFileURL }=require('node:url');
 (async () => {
  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'contractdiff-playwright-m7-'));
- const browser=await chromium.launch({channel:'chrome',headless:true,timeout:15000,chromiumSandbox:true,args:['--disable-gpu','--disable-software-rasterizer']});
+ const executablePath = process.env.CONTRACTDIFF_CHROMIUM_EXECUTABLE;
+ const channel = process.env.CONTRACTDIFF_CHROMIUM_CHANNEL || 'chrome';
+ const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : { channel }),
+  headless: true, timeout: 15000, chromiumSandbox: true,
+  args: ['--disable-gpu', '--disable-software-rasterizer'],
+ });
  console.log('Chromium '+browser.version());
  try {
  const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:900}});

@@ -15,7 +15,8 @@ import { smoothScrollBehavior } from '../motion'
 import { OCR_LABEL } from '../ocr'
 import type { StructuredResult } from '../types'
 import { OcrBadge } from './OcrBadge'
-import { TableCard } from './TableDiffView'
+import { SourceProvenance } from './SourceProvenance'
+import { TableCard, UnresolvedTableRegions } from './TableDiffView'
 import { Alert } from './ui'
 
 export interface FullDocumentViewProps {
@@ -236,45 +237,52 @@ export function FullDocumentView({
     }
   }, [onScrollActiveClause, visibleSelectableIndices])
 
+  const toolbar = (
+    <header className="doc-diff-toolbar">
+      <div className="doc-diff-legend" aria-label="Chú giải thay đổi">
+        <span className="doc-legend-item is-del">
+          <b aria-hidden="true">-</b>
+          <span className="doc-legend-del-text">Xoá</span>
+        </span>
+        <span className="doc-legend-item is-add">
+          <b aria-hidden="true">+</b>
+          <span className="doc-legend-add-text">Thêm</span>
+        </span>
+        <span className="doc-legend-item is-move">
+          <b aria-hidden="true">↔</b>
+          <span>Chuyển</span>
+        </span>
+        <span className="doc-legend-item is-mod">
+          <b aria-hidden="true">~</b>
+          <span>Đổi</span>
+        </span>
+      </div>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={changesOnly}
+        className={`doc-changes-switch${changesOnly ? ' is-active' : ''}`}
+        onClick={() => setChangesOnly((prev) => !prev)}
+      >
+        <span className="doc-switch-track" aria-hidden="true">
+          <span className="doc-switch-thumb" />
+        </span>
+        <span>Chỉ hiện chỗ thay đổi</span>
+      </button>
+    </header>
+  )
+
   return (
     <section
       ref={streamRef}
       className="full-document-view"
       aria-label="Toàn văn tài liệu đối chiếu"
     >
-      <header className="doc-diff-toolbar">
-        <div className="doc-diff-legend" aria-label="Chú giải thay đổi">
-          <span className="doc-legend-item is-del">
-            <b aria-hidden="true">-</b>
-            <span className="doc-legend-del-text">Xoá</span>
-          </span>
-          <span className="doc-legend-item is-add">
-            <b aria-hidden="true">+</b>
-            <span className="doc-legend-add-text">Thêm</span>
-          </span>
-          <span className="doc-legend-item is-move">
-            <b aria-hidden="true">↔</b>
-            <span>Chuyển</span>
-          </span>
-          <span className="doc-legend-item is-mod">
-            <b aria-hidden="true">~</b>
-            <span>Đổi</span>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          role="switch"
-          aria-checked={changesOnly}
-          className={`doc-changes-switch${changesOnly ? ' is-active' : ''}`}
-          onClick={() => setChangesOnly((prev) => !prev)}
-        >
-          <span className="doc-switch-track" aria-hidden="true">
-            <span className="doc-switch-thumb" />
-          </span>
-          <span>Chỉ hiện chỗ thay đổi</span>
-        </button>
-      </header>
+      {result.scan_ocr ? <>
+        {toolbar}
+        <UnresolvedTableRegions scan={result.scan_ocr} />
+      </> : toolbar}
 
       {streamItems.length === 0 ? (
         <p className="doc-empty-changes muted">Không có chỗ thay đổi.</p>
@@ -582,7 +590,10 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
         </div>
       )}
 
-      {entry.usesOcr && <OcrBadge />}
+      {entry.provenance ? <>
+        <SourceProvenance side="old" pages={entry.provenance.old} />
+        <SourceProvenance side="new" pages={entry.provenance.new} />
+      </> : entry.usesOcr && <OcrBadge />}
       {textContent}
 
       {entry.moveToLinks.length > 0 && (

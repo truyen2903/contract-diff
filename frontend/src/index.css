@@ -452,6 +452,14 @@ kbd {
 }
 
 /* Comparison Form */
+.ocr-panel h2, .ocr-panel h3, .ocr-panel h4, .ocr-panel p { margin: 0; }
+.ocr-panel fieldset, .ocr-document, .ocr-page-list li { border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.ocr-field input, .ocr-field select { min-width: 0; max-width: 100%; padding: var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: inherit; }
+.ocr-panel input, .ocr-panel progress { accent-color: var(--accent); }
+.ocr-panel header p, .ocr-privacy { color: var(--text-secondary); }
+.ocr-actions:empty { display: none; }
+.ocr-intake-entry { display: grid; align-content: start; min-width: 0; gap: var(--space-3); }
+.ocr-intake-entry > .button { justify-self: start; }
 .form-page-header { margin-bottom: var(--space-5); }
 .comparison-form { padding: var(--space-6); }
 .form-controls-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-5); }
@@ -1101,6 +1109,7 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
    6. RESPONSIVE
    ========================================================================== */
 @media (pointer: coarse) {
+  .ocr-panel select, .ocr-panel input[type='text'], .ocr-choice { min-height: 44px; }
   .brand, .topnav-btn, .icon-btn, .button, .clear-file, .jump-btn, .details-toggle,
   .warning-trigger, .summary-stat, .segmented-btn, .tree-toggle, .tree-content,
   .doc-changes-switch, .doc-collapsed-btn, .doc-move-label-btn, .doc-move-jump, .cell-notes-trigger {
@@ -1114,6 +1123,9 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 }
 
 @media (max-width: 768px) {
+  .ocr-panel select, .ocr-panel input[type='text'], .ocr-choice { min-height: 44px; }
+  .ocr-mode-options .segmented-btn { padding-inline: var(--space-2); white-space: normal; }
+  .ocr-mode-options .segmented-btn svg { display: none; }
   .topbar { padding: var(--space-2) var(--space-3); gap: var(--space-2); flex-wrap: wrap; }
   .brand, .topnav-btn, .icon-btn, .button, .clear-file, .jump-btn, .details-toggle,
   .warning-trigger, .summary-stat, .segmented-btn, .tree-toggle, .tree-content,

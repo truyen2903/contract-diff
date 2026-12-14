@@ -1,4 +1,4 @@
-import type { AlignmentRow, CompactNode, NodeRelation, Span } from './types'
+import type { AlignmentRow, CompactNode, NodeRelation, OcrBox, OcrPreview, OcrSpan, SourceSegment, Span } from './types'
 
 export type EvidenceSegmentKind =
   | 'equal'
@@ -28,7 +28,19 @@ export function codePointToUtf16Offsets(value: string): number[] {
   return offsets
 }
 
-function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
+export function utf16ToCodePointOffset(offsets: readonly number[], index: number): number | null {
+  if (!Number.isInteger(index)) return null
+  let start = 0
+  let end = offsets.length
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2)
+    if (offsets[middle] < index) start = middle + 1
+    else end = middle
+  }
+  return offsets[start] === index ? start : null
+}
+
+export function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span is Span {
   return Boolean(
     span
     && Number.isInteger(span.start)
@@ -37,6 +49,53 @@ function validNonEmptySpan(span: Span | null | undefined, maxCp: number): span i
     && span.end > span.start
     && span.end <= maxCp,
   )
+}
+
+export function intersectSpan(first: Span, second: Span): Span | null {
+  const start = Math.max(first.start, second.start)
+  const end = Math.min(first.end, second.end)
+  return start < end ? { start, end } : null
+}
+
+export function ocrSpan([start, end]: OcrSpan): Span {
+  return { start, end }
+}
+
+export function sliceCodePoints(value: string, offsets: readonly number[], span: Span): string | null {
+  return validNonEmptySpan(span, offsets.length - 1) ? value.slice(offsets[span.start], offsets[span.end]) : null
+}
+
+export function exactRawSpan(segment: SourceSegment, ownSpan: Span): Span | null {
+  const { own_start, own_end, raw_start, raw_end } = segment
+  if (!segment.raw_exact || !Number.isSafeInteger(raw_start) || !Number.isSafeInteger(raw_end)
+    || raw_start < 0 || raw_end - raw_start !== own_end - own_start
+    || ownSpan.start < own_start || ownSpan.end > own_end) return null
+  return { start: raw_start + (ownSpan.start - own_start), end: raw_start + (ownSpan.end - own_start) }
+}
+
+export function validOcrTransform(preview: OcrPreview, width: number, height: number) {
+  const { width_px, height_px, width_pt, height_pt, displayed_pt_to_px } = preview
+  if (!Array.isArray(displayed_pt_to_px) || displayed_pt_to_px.length !== 6) return false
+  const [x, b, c, y, e, f] = displayed_pt_to_px
+  return width > 0 && height > 0 && width === width_px && height === height_px
+    && Number.isFinite(width_pt) && Number.isFinite(height_pt) && width_pt > 0 && height_pt > 0
+    && Number.isFinite(x) && Number.isFinite(y) && x > 0 && y > 0 && b === 0 && c === 0 && e === 0 && f === 0
+    && Math.abs(x * width_pt - width) < 0.01 && Math.abs(y * height_pt - height) < 0.01
+    && Math.abs(width / Math.max(width_pt, height_pt) * height_pt
+      - height / Math.max(width_pt, height_pt) * width_pt) <= 1
+}
+
+export function projectOcrBox(box: OcrBox | null, preview: OcrPreview) {
+  if (!Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return null
+  const [left, top, right, bottom] = box
+  if (left < 0 || top < 0 || right > preview.width_pt || bottom > preview.height_pt || right <= left || bottom <= top) return null
+  const [sx, , , sy] = preview.displayed_pt_to_px
+  return {
+    left: 100 * left * sx / preview.width_px,
+    top: 100 * top * sy / preview.height_px,
+    width: 100 * (right - left) * sx / preview.width_px,
+    height: 100 * (bottom - top) * sy / preview.height_px,
+  }
 }
 
 function validAnchor(offset: number | null | undefined, maxCp: number): offset is number {

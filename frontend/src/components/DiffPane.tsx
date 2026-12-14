@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { buildEvidenceSegments, evidenceMarkClass } from '../evidence'
 import { smoothScrollBehavior } from '../motion'
-import { nodeUsesOcr, ocrPages } from '../ocr'
+import { nodeUsesOcr, ocrPages, scanSourceEvidence } from '../ocr'
 import { nodeFor } from '../report'
 import { incomingTableMovesForRow, nodeTypeLabel, reasonLabel } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
 import { OcrBadge } from './OcrBadge'
+import { SourceProvenance } from './SourceProvenance'
 
 export function DiffPane({
   result,
@@ -27,7 +28,7 @@ export function DiffPane({
     : 'Không có nút tương ứng'
   const incomingTables = side === 'new' ? incomingTableMovesForRow(row, result) : []
   const footerNotes: string[] = []
-  if (node && !node.raw_offsets_exact) footerNotes.push('Tham chiếu theo vùng nguồn')
+  if (!result.scan_ocr && node && !node.raw_offsets_exact) footerNotes.push('Tham chiếu theo vùng nguồn')
   if (node?.warnings.length) footerNotes.push(...node.warnings.map(reasonLabel))
 
   useEffect(() => {
@@ -50,9 +51,11 @@ export function DiffPane({
         </div>
         <span className="source-pages">
           {node ? sourcePages(node) : '—'}
-          {nodeUsesOcr(node, ocrPages(result, side)) && <> <OcrBadge /></>}
+          {!result.scan_ocr && nodeUsesOcr(node, ocrPages(result, side)) && <> <OcrBadge /></>}
         </span>
       </header>
+
+      {result.scan_ocr && node && <SourceProvenance side={side} pages={scanSourceEvidence(result.scan_ocr[side], node)} />}
 
       {incomingTables.length > 0 && (
         <div className="move-links">

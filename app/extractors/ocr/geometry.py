@@ -16,6 +16,72 @@ from dataclasses import dataclass
 import math
 import cv2
 import numpy as np
+from pdfminer.pdftypes import resolve1
+
+
+@dataclass(frozen=True, slots=True)
+class ScanCropFrame:
+    """Effective PDF crop in canvas units and its physical point scale."""
+
+    crop: tuple[float, float, float, float]
+    rotation: int
+    user_unit: float
+
+    @property
+    def width_pt(self) -> float:
+        return (self.crop[2] - self.crop[0]) * self.user_unit
+
+    @property
+    def height_pt(self) -> float:
+        return (self.crop[3] - self.crop[1]) * self.user_unit
+
+
+def scan_crop_frame(selected) -> ScanCropFrame:
+    """Validate the selected page's frame before any scan-only raster read."""
+    from app.core.scan_ocr_config import MAX_OCR_GEOMETRY_EXTENT
+    from app.extractors.ocr.limits import OCRRenderError, OCRResourceLimitError
+
+    attrs = selected.page_obj.attrs
+
+    def rectangle(value):
+        rect = resolve1(value)
+        if not isinstance(rect, (list, tuple)) or len(rect) != 4:
+            raise OCRRenderError("Invalid PDF page box")
+        coordinates = tuple(resolve1(item) for item in rect)
+        if any(type(item) not in (float, int) or not math.isfinite(item) for item in coordinates):
+            raise OCRRenderError("Invalid PDF page box")
+        x0, y0, x1, y1 = coordinates
+        return min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
+
+    media = rectangle(attrs.get("MediaBox"))
+    crop = rectangle(attrs.get("CropBox", media))
+    effective = (
+        max(media[0], crop[0]), max(media[1], crop[1]),
+        min(media[2], crop[2]), min(media[3], crop[3]),
+    )
+    rotate = resolve1(attrs.get("Rotate", 0))
+    unit = resolve1(attrs.get("UserUnit", 1))
+    if (type(rotate) is not int or rotate % 90 or type(unit) not in (int, float)
+            or not 0 < unit <= 75000):
+        raise OCRRenderError("Invalid PDF page rotation or user unit")
+    frame = ScanCropFrame(effective, rotate % 360, float(unit))
+    if min(frame.width_pt, frame.height_pt) <= 0:
+        raise OCRRenderError("Empty PDF page crop")
+    if max(frame.width_pt, frame.height_pt) > MAX_OCR_GEOMETRY_EXTENT:
+        raise OCRResourceLimitError("PDF page geometry exceeds the scan limit")
+    return frame
+
+
+def scan_displayed_box(box, width: float, height: float, rotation: int):
+    """Rotate a bounded OCR box once, with zero display offset and full precision."""
+    x0, y0, x1, y1 = clamp_bbox(box, width, height)
+    if rotation == 90:
+        return height - y1, x0, height - y0, x1
+    if rotation == 180:
+        return width - x1, height - y1, width - x0, height - y0
+    if rotation == 270:
+        return y0, width - x1, y1, width - x0
+    return x0, y0, x1, y1
 
 
 def clamp_bbox(

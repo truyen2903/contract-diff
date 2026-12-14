@@ -37,6 +37,7 @@ from app.extractors.ocr.render import (
     PDFBytesDocument,
     count_pdfminer_page_image_pixels,
     render_pdfium_page_gray,
+    preflight_scan_raster,
 )
 from app.extractors.ocr.tesseract import is_tesseract_available, run_tesseract_tsv
 
@@ -171,6 +172,36 @@ def _cross_check_text_layer(
             if seen[tok] > ocr_crit.get(tok, 0):
                 out.append(_bbox_warning(dw.bbox, "digital_text_disagrees_with_ocr"))
     return out
+
+
+def recognize_forced_page(
+    pdf_bytes: bytes,
+    page: int,
+    *,
+    limits: OCRLimits,
+    deadline: DeadlineTracker,
+    lang: str,
+    tesseract_binary: str = "tesseract",
+) -> OCRPageResult:
+    """Preflight and recognize the raster of an already counted physical page."""
+    deadline.start_page()
+    document = preflight_scan_raster(pdf_bytes, page, deadline.effective_deadline(), limits.max_image_pixels)
+    frame = document.scan_frame
+    assert frame is not None
+
+    deadline.check("forced page preflight")
+    return ocr_full_page(
+        document,
+        page - 1,
+        page_number=page,
+        width_pt=frame.width_pt,
+        height_pt=frame.height_pt,
+        rotation=frame.rotation,
+        limits=limits,
+        deadline=deadline,
+        lang=lang,
+        binary=tesseract_binary,
+    )
 
 
 def process_pdf(

@@ -280,23 +280,34 @@ def classify_line_words(words: list[OCRWord]) -> None:
         i += 1
 
     # 5. Contextual money patterns
+    # group_end[k]: first index >= k whose token is not a bare three-digit group (computed once, O(n)).
+    group_end = [n] * (n + 1)
+    for k in range(n - 1, -1, -1):
+        group_end[k] = group_end[k + 1] if _THREE_DIGIT_GROUP_RE.match(cleaned[k]) else k
+    # scale_end[k]: end of the scale-word run starting at k, honouring the "tỷ lệ/số/trọng" and
+    # "triệu tập" exceptions, so the per-start scan below is O(1) instead of re-walking the run.
+    scale_end = [n] * (n + 1)
+    for k in range(n - 1, -1, -1):
+        if lowered[k] not in _SCALE_WORDS:
+            scale_end[k] = k
+        elif lowered[k] == "tỷ" and k + 1 < n and lowered[k + 1] in ("lệ", "số", "trọng"):
+            scale_end[k] = k
+        elif lowered[k] == "triệu" and k + 1 < n and lowered[k + 1] == "tập":
+            scale_end[k] = k
+        else:
+            scale_end[k] = scale_end[k + 1]
+    covered_until = 0  # a later start inside an already labelled money run cannot add anything new
     for i in range(n):
+        if i < covered_until:
+            continue
         if not _is_numeric_amount_token(cleaned[i]) or labels[i] in ("date", "percent"):
             continue
 
-        j = i + 1
-        while j < n and _THREE_DIGIT_GROUP_RE.match(cleaned[j]):
-            j += 1
+        j = group_end[i + 1]
 
         scale_start = j
-        has_scale = False
-        while j < n and lowered[j] in _SCALE_WORDS:
-            if lowered[j] == "tỷ" and j + 1 < n and lowered[j + 1] in ("lệ", "số", "trọng"):
-                break
-            if lowered[j] == "triệu" and j + 1 < n and lowered[j + 1] == "tập":
-                break
-            has_scale = True
-            j += 1
+        j = scale_end[j]
+        has_scale = j > scale_start
 
         has_following_currency = j < n and (
             lowered[j] in _CURRENCY_WORDS or lowered[j] in _AMBIGUOUS_VN_CURRENCY
@@ -309,6 +320,7 @@ def classify_line_words(words: list[OCRWord]) -> None:
                     reasons[k] = reasons[k] or curr_doubt
                 elif curr_doubt and k < scale_start:
                     reasons[k] = reasons[k] or curr_doubt
+            covered_until = j + 1
             continue
 
         if has_scale:
@@ -317,6 +329,7 @@ def classify_line_words(words: list[OCRWord]) -> None:
                 for k in range(i, j):
                     labels[k] = "money"
                     reasons[k] = reasons[k] or "missing_explicit_currency_after_scale"
+                covered_until = j
                 continue
 
         if i >= 1 and lowered[i - 1] in _CURRENCY_WORDS:

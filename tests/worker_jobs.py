@@ -46,3 +46,17 @@ def large_result(size):
 
 def file_sizes(*paths):
     return [os.path.getsize(path) for path in paths]
+
+
+def fifo_barrier(ready_fifo, go_fifo, value):
+    rfd = os.open(ready_fifo, os.O_WRONLY)
+    try:
+        os.write(rfd, b"L\n")
+    finally:
+        os.close(rfd)
+    gfd = os.open(go_fifo, os.O_RDONLY)
+    try:
+        os.read(gfd, 1)
+    finally:
+        os.close(gfd)
+    return value

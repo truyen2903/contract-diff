@@ -5,6 +5,7 @@ import {
   makeOverlayPlan, matchesPdfPage, OVERLAY_WARNING, projectBox,
   type OverlayFiles, type OverlayMark, type OverlayPlan, type OverlaySide,
 } from '../overlay'
+import { OCR_OVERLAY_REFUSAL } from '../ocr'
 import { indexOcrSources } from '../semanticStage'
 import type { PageDimensions, StructuredResult } from '../types'
 import { OcrBadge } from './OcrBadge'
@@ -44,7 +45,7 @@ interface Props {
 }
 
 export default function OverlayView({ result, files, selected, onSelect }: Props) {
-  const plan = useMemo(() => makeOverlayPlan(result, files), [result, files])
+  const plan = useMemo(() => result.scan_ocr ? OCR_OVERLAY_REFUSAL : makeOverlayPlan(result, files), [result, files])
   if (!files || typeof plan === 'string') {
     return <Alert>{typeof plan === 'string' ? plan : OVERLAY_WARNING.pdfOnly}</Alert>
   }

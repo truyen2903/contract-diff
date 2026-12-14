@@ -41,7 +41,7 @@ from app.parsers.contract_parser import TABLE_PARSE_BUDGET_WARNING
 _ORIG_DIFF_WORDS = diff_words
 
 
-def source_segments(node, lines, starts, claimed):
+def source_segments(node, lines, starts, claimed, *, allow_empty_tab_rows=False):
     result = []
     own = 0
     for span in node["source_spans"]:
@@ -53,8 +53,9 @@ def source_segments(node, lines, starts, claimed):
         for i in range(first, stop):
             line = lines[i]
             end = own + len(line["text"])
+            has_content = bool(line["text"].strip()) or (allow_empty_tab_rows and "\t" in line["text"])
             if (claimed[i] or node["own_text"][own:end] != line["text"] or line["page_number"] != span["page_number"]
-                    or line["masked"] or not line["text"].strip()):
+                    or line["masked"] or not has_content):
                 raise ValueError("source line ownership mismatch")
             claimed[i] = 1
             segment = {"own_start": own, "own_end": end, "page": line["page_number"],
@@ -99,6 +100,7 @@ def compact_document(tree, side):
     lines = tree["lines"]
     starts = [line["clean_start"] for line in lines]
     claimed = bytearray(len(lines))
+    allow_empty_tab_rows = "scan_scope" in tree
     nodes = []
     for node in tree["nodes"]:
         item = {k: node[k] for k in ("node_id", "node_type", "parent_id", "section_context",
@@ -112,11 +114,14 @@ def compact_document(tree, side):
             item["paragraph_boundaries"] = list(node["paragraph_boundaries"])
         if node.get("table_grids"):
             item["table_grids"] = list(node["table_grids"])
-        segments = source_segments(node, lines, starts, claimed)
+        segments = source_segments(node, lines, starts, claimed, allow_empty_tab_rows=allow_empty_tab_rows)
         item["source_segments"] = segments
         item["raw_offsets_exact"] = all(s["raw_exact"] for s in segments)
         nodes.append(item)
-    if any(not used and not line["masked"] and line["text"].strip() for used, line in zip(claimed, lines)):
+    if any(
+        not used and not line["masked"] and (line["text"].strip() or (allow_empty_tab_rows and "\t" in line["text"]))
+        for used, line in zip(claimed, lines)
+    ):
         raise ValueError("incomplete source line ownership")
     return {"side": side, "nodes": nodes, "source_type": tree["source_type"], "page_count": tree["page_count"],
             "warnings": tree["warnings"], "page_warnings": tree["page_warnings"], "needs_review": tree["needs_review"]}
@@ -672,7 +677,8 @@ _ORIG_ADD_SEMANTIC_ENTITIES = add_semantic_entities
 
 def build_result(
     old, new, *, alignment_config=None, budget=None, force_full_structured=False,
-    diff_max_gap_steps=None, tier_deadline=None,
+    diff_max_gap_steps=None, tier_deadline=None, force_scope_notice=False,
+    scan_hooks=None,
 ):
     cfg = {**ALIGNMENT_CONFIG, **(alignment_config or {})}
     allow_anchored_fallback = budget is None and old.get("source_type") == new.get("source_type") == "PDF_DIGITAL"
@@ -768,6 +774,9 @@ def build_result(
             "old_node_ids": [records[i]["old_node_id"] for i in approx_rows if records[i]["old_node_id"]],
             "new_node_ids": [records[i]["new_node_id"] for i in approx_rows if records[i]["new_node_id"]],
         })
+    # Attach scan warnings/table refusals before copying semantic_records so B3 sees them before classification.
+    if scan_hooks is not None:
+        scan_hooks.before_classification(a, b, records, row_table_info, relations)
     # Publish B3 atomically: a resource failure must not leak provisional priorities.
     semantic_records = [{**row, "warnings": list(row["warnings"])} for row in records]
     semantic_stage = {"status": "COMPLETE", "error": None}
@@ -857,6 +866,11 @@ def build_result(
             detect_moved_text(records, old_nodes, new_nodes)
     budget.check_deadline()
 
+    if scan_hooks is not None:
+        scan_hooks.after_classification(
+            a, b, records, relations, semantic_complete=(semantic_stage["status"] == "COMPLETE"),
+        )
+    document_warnings = set(a["warnings"]) | set(b["warnings"])
     warnings = sorted(
         {w for row in records for w in row["warnings"]}
         | {w for rel in relations for w in rel["warnings"]}
@@ -875,6 +889,6 @@ def build_result(
               "b3_schema_version": "b3-v2", "entity_rules_version": "b3-rules-v1",
               "priority_rules_version": "b3-priority-v2", "semantic_stage": semantic_stage,
               "relations": relations, "routing_metadata": routing_metadata}
-    if a["source_type"] == "PDF_DIGITAL" or b["source_type"] == "PDF_DIGITAL":
+    if force_scope_notice or a["source_type"] == "PDF_DIGITAL" or b["source_type"] == "PDF_DIGITAL":
         result["scope_notice"] = config.PDF_SCOPE_NOTICE
     return result

@@ -234,6 +234,8 @@ def mask_lines(group, reason, min_pages, heights):
 def mask_layout_lines(lines, pages, edge_zone_ratio=EDGE_ZONE_RATIO):
     heights = {page["page_number"]: page.get("height") for page in pages}
     page_count = len(pages)
+    # Ngưỡng lặp theo số trang vật lý: chọn một phần trang không được hạ ngưỡng (tránh che nhầm nội dung có số).
+    threshold_pages = page_count
 
     # Quy tắc A: dòng chỉ chứa số trang, nằm ở mép trang.
     for line in lines:
@@ -248,18 +250,18 @@ def mask_layout_lines(lines, pages, edge_zone_ratio=EDGE_ZONE_RATIO):
         zone = in_edge_zone(line, heights[line["page_number"]], edge_zone_ratio)
         if line["masked"] or not zone or not text or not looks_like_layout(text) or _is_multi_col_table_header(line):
             continue
-        if page_count == 2:
+        if threshold_pages == 2:
             # Ngoại lệ P = 2: hậu tố "Trang k / 2" khớp đúng số trang, phần chữ trước giống hệt nhau.
             match = PAGE_SUFFIX.match(text)
             if (match and match["prefix"] and same_number(match["page"], line["page_number"])
                     and same_number(match["total"], page_count)):
                 candidates.setdefault((zone, match["prefix"]), []).append(line)
-        elif page_count >= 3:
+        elif threshold_pages >= 3:
             pattern = TRAILING_PAGE_NUMBER.sub("", text)
             if pattern:
                 candidates.setdefault((zone, pattern), []).append(line)
 
-    min_pages = 2 if page_count == 2 else max(3, math.ceil(0.65 * page_count))
+    min_pages = 2 if threshold_pages == 2 else max(3, math.ceil(0.65 * threshold_pages))
     for (zone, _), group in candidates.items():
         mask_lines(group, "REPEATED_HEADER" if zone == "TOP" else "REPEATED_FOOTER", min_pages, heights)
     return lines
@@ -275,6 +277,9 @@ def clean_layout(pages, source_type, enable_layout_cleaning=True, edge_zone_rati
         lines_by_page.setdefault(line["page_number"], []).append(line)
     page_warnings = []
     for page in pages:
+        if page.get("scoped_placeholder"):
+            page_warnings.append({"page_number": page["page_number"], "warnings": []})
+            continue
         warnings = list(page.get("warnings", []))
         if page["page_number"] in geometry_mismatch and "LINE_GEOMETRY_UNAVAILABLE" not in warnings:
             warnings.append("LINE_GEOMETRY_UNAVAILABLE")

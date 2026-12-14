@@ -278,8 +278,24 @@ function formatReasonLabel(reason: string): string {
     case 'OCR_INCOMPLETE': return 'Nhận dạng OCR chưa hoàn tất do giới hạn thời gian xử lý'
     case 'OCR_FAILED': return 'Nhận dạng OCR thất bại trên một số trang scan'
     case 'OCR_ENGINE_UNAVAILABLE': return 'Công cụ nhận dạng OCR hiện không khả dụng'
+    case 'OCR_TABLE_PAGE_BOUNDARY': return 'Bảng tiếp giáp ranh giới trang, cần kiểm tra với bản gốc'
+    case 'OCR_ORIENTATION_UNAVAILABLE': return 'Chưa xác định được hướng của trang scan'
+    case 'OCR_USER_EDITED': return 'Có văn bản đã chỉnh sửa thủ công'
+    case 'OCR_LINES_EXCLUDED': return 'Có dòng đã loại trừ khỏi văn bản so sánh'
+    case 'OCR_PAGES_EXCLUDED': return 'Có trang đã loại trừ khỏi phạm vi so sánh'
+    case 'OCR_SCOPE_PARTIAL': return 'Kết quả chỉ phản ánh phạm vi trang được đưa vào so sánh'
+    case 'OCR_SCOPE_GAP_CONTINUATION':
+    case 'OCR_SCOPE_PARENT_UNAVAILABLE': return 'Phạm vi đã chọn có thể bắt đầu giữa điều khoản. Kết quả chỉ phản ánh các trang được đưa vào so sánh.'
+    case 'OCR_UNRECOGNIZED_INK': return 'Có vùng chữ chưa đọc được'
+    case 'OCR_VERIFICATION_INCOMPLETE': return 'Chưa hoàn tất kiểm tra văn bản OCR'
+    case 'OCR_READINGS_DISAGREE': return 'Các lượt nhận dạng OCR cho kết quả khác nhau'
+    case 'OCR_WARNING_DETAILS_TRUNCATED': return 'Một số chi tiết cảnh báo OCR đã được lược bớt'
     case 'OCR_LOW_QUALITY_PAGE': return 'Trang scan có chất lượng nhận dạng OCR thấp'
     case 'OCR_UNVERIFIED': return 'Vùng hoặc từ ngữ nhận dạng OCR cần đối chiếu với bản gốc'
+    case 'OCR_SCOPE_GAP_CONTINUATION': return 'Đoạn nằm sau trang bị loại hoặc không chọn; không nối với điều khoản phía trước'
+    case 'OCR_SCOPE_PARENT_UNAVAILABLE': return 'Điều chứa khoản này nằm ngoài phạm vi đã chọn nên không xác định được Điều cha; giữ nguyên nhãn gốc'
+    case 'OCR_SCOPE_PARTIAL': return 'Phạm vi trang chỉ là một phần của tài liệu; cấu trúc điều khoản có thể chưa đầy đủ'
+    case 'OCR_TABLE_PAGE_BOUNDARY': return 'Bảng có thể tiếp tục sang trang kế; mỗi trang được xử lý riêng, cần kiểm tra thủ công'
     case 'OCR_CROSS_CHECK_UNAVAILABLE': return 'Chưa đối chiếu được kết quả OCR với bản gốc'
     case 'OCR_DOCUMENT_TIMEOUT_DEGRADED':
     case 'OCR_PAGE_TIMEOUT_DEGRADED':
@@ -389,6 +405,12 @@ export function indexOcrSources(
   function rowUsesOcr(row: AlignmentRow): boolean {
     const oldNode = oldNodes.get(row.old_node_id ?? '') ?? null
     const newNode = newNodes.get(row.new_node_id ?? '') ?? null
+    if (result.scan_ocr) {
+      return nodeUsesOcr(oldNode, oldOcrPages)
+        || nodeUsesOcr(newNode, newOcrPages)
+        || Boolean(row.table_diffs?.some((table) =>
+          nodeUsesOcr(resolveTableNewNode(table, row, newNodes, newNode), newOcrPages)))
+    }
     return rowHasOcrWarning(row)
       || nodeUsesOcr(oldNode, oldOcrPages)
       || nodeUsesOcr(newNode, newOcrPages)
@@ -508,6 +530,7 @@ export function rowReviewItems(row: Pick<AlignmentRow, 'review_reasons' | 'warni
 }
 
 export function shouldShowRowReview(row: AlignmentRow, result: StructuredResult): boolean {
+  if (result.scan_ocr && (rowHasOcrWarning(row) || row.table_diffs?.some(tableHasOcrWarning))) return true
   if (!row.needs_review) return false
   if (!isSemanticIncomplete(result)) return true
   if (rowHasVisibleChange(row)) return true
@@ -522,10 +545,22 @@ export function effectiveRowReviewItems(row: AlignmentRow, result: StructuredRes
   return items
 }
 
+export function scanWarningOrder(code: string): number {
+  if (/^OCR_(?:FAILED|INCOMPLETE|.*DEGRADED|VERIFICATION_INCOMPLETE|WARNING_DETAILS_TRUNCATED)$/.test(code)
+    || ['VERIFICATION_BUDGET_REACHED', 'VERIFICATION_TIMEOUT_DEGRADED', 'VERIFICATION_PASS_DEGRADED',
+      'OCR_ENGINE_UNAVAILABLE'].includes(code)) return 0
+  if (['OCR_UNRECOGNIZED_INK', 'EMPTY_RESULT', 'EMPTY_TEXT', 'EMPTY_OR_SCANNED_PAGE',
+    'OCR_LINES_EXCLUDED', 'OCR_PAGES_EXCLUDED', 'OCR_SCOPE_PARTIAL', 'OCR_SCOPE_GAP_CONTINUATION',
+    'OCR_SCOPE_PARENT_UNAVAILABLE'].includes(code)) return 1
+  if (code === 'OCR_USER_EDITED') return 3
+  return isOcrWarning(code) ? 2 : 4
+}
+
 export interface DocumentPageWarning {
   side: 'old' | 'new'
   page: number
   warnings: string[]
+  failedAttempt?: boolean
 }
 
 export interface DocumentWarning {
@@ -536,7 +571,7 @@ export interface DocumentWarning {
 export function documentWarnings(result: StructuredResult): DocumentWarning[] {
   const items: DocumentWarning[] = []
   for (const [side, doc] of [['old', result.old_document], ['new', result.new_document]] as const) {
-    const unique = [...new Set(doc.warnings ?? [])]
+    const unique = [...new Set([...(doc.warnings ?? []), ...(result.scan_ocr?.[side].warning_codes ?? [])])]
     if (unique.length) items.push({ side, warnings: unique })
   }
   return items
@@ -545,8 +580,25 @@ export function documentWarnings(result: StructuredResult): DocumentWarning[] {
 export function documentPageWarnings(result: StructuredResult): DocumentPageWarning[] {
   const items: DocumentPageWarning[] = []
   for (const [side, doc] of [['old', result.old_document], ['new', result.new_document]] as const) {
+    const pages = new Map<number, string[]>()
+    const scoped = result.scan_ocr?.[side].pages
+    const included = scoped && new Set(scoped.map(({ page }) => page))
     for (const entry of doc.page_warnings ?? []) {
-      if (entry.warnings.length) items.push({ side, page: entry.page_number, warnings: entry.warnings })
+      if (entry.warnings.length && (!included || included.has(entry.page_number))) {
+        pages.set(entry.page_number, entry.warnings)
+      }
+    }
+    for (const page of result.scan_ocr?.[side].pages ?? []) {
+      const warnings = [...new Set([
+        ...(pages.get(page.page) ?? []), ...page.warning_codes,
+      ])]
+      if (warnings.length) pages.set(page.page, warnings)
+    }
+    for (const [page, warnings] of pages) items.push({ side, page, warnings })
+    for (const page of result.scan_ocr?.[side].pages ?? []) {
+      if (page.failed_attempt_warning_codes.length) {
+        items.push({ side, page: page.page, warnings: page.failed_attempt_warning_codes, failedAttempt: true })
+      }
     }
   }
   return items
@@ -667,7 +719,7 @@ export function isResultPartial(result: StructuredResult): boolean {
 export function hasResultWarningsOrReview(result: StructuredResult): boolean {
   const incomplete = isSemanticIncomplete(result)
   return (
-    Boolean(result.needs_review)
+    Boolean(result.scan_ocr || result.needs_review)
     || Boolean(result.old_document.needs_review)
     || Boolean(result.new_document.needs_review)
     || isResultPartial(result)

@@ -6,12 +6,14 @@ import {
   type InlineTableEntry,
 } from '../inlineDiff'
 import { smoothScrollBehavior } from '../motion'
+import { scanSourceEvidence } from '../ocr'
 import { nodeFor } from '../report'
 import { categoryLabel, changeTypeLabel, indexOcrSources } from '../semanticStage'
 import { visibleTableHeaderChips } from '../tableDiff'
 import type { AlignmentRow, StructuredResult } from '../types'
 import { OcrBadge } from './OcrBadge'
-import { TableDiffView } from './TableDiffView'
+import { SourceProvenance } from './SourceProvenance'
+import { TableDiffView, TableSourceEvidence, UnresolvedTableRegions } from './TableDiffView'
 import { Alert, Badge, Button, Card } from './ui'
 
 export interface InlineDiffViewProps {
@@ -48,26 +50,35 @@ export function InlineDiffView({
     }
   }, [row])
 
+  const header = (
+    <header>
+      <div className="pane-heading-group">
+        <span className="pane-side-label">Gộp</span>
+        <h2>{inline.heading}</h2>
+        {!result.scan_ocr && usesOcr && <OcrBadge />}
+        {row.category !== 'UNCHANGED' && (
+          <Badge tone={row.category} data-category={row.category}>
+            {categoryLabel(row.category)}
+          </Badge>
+        )}
+        {extraChangeTypes.map((ct) => (
+          <Badge key={ct} tone="neutral" data-change-type={ct}>
+            {changeTypeLabel(ct)}
+          </Badge>
+        ))}
+      </div>
+      <span className="source-pages">{inline.pagesLabel}</span>
+    </header>
+  )
+
   return (
     <article className="diff-pane inline-diff-pane" aria-label={`Đối chiếu gộp: ${inline.heading}`}>
-      <header>
-        <div className="pane-heading-group">
-          <span className="pane-side-label">Gộp</span>
-          <h2>{inline.heading}</h2>
-          {usesOcr && <OcrBadge />}
-          {row.category !== 'UNCHANGED' && (
-            <Badge tone={row.category} data-category={row.category}>
-              {categoryLabel(row.category)}
-            </Badge>
-          )}
-          {extraChangeTypes.map((ct) => (
-            <Badge key={ct} tone="neutral" data-change-type={ct}>
-              {changeTypeLabel(ct)}
-            </Badge>
-          ))}
-        </div>
-        <span className="source-pages">{inline.pagesLabel}</span>
-      </header>
+      {result.scan_ocr ? <>
+        {header}
+        {oldNode && <SourceProvenance side="old" pages={scanSourceEvidence(result.scan_ocr.old, oldNode)} />}
+        {newNode && <SourceProvenance side="new" pages={scanSourceEvidence(result.scan_ocr.new, newNode)} />}
+        <UnresolvedTableRegions scan={result.scan_ocr} />
+      </> : header}
 
       {inline.movedTextLinks.length > 0 && (
         <div className="move-links" data-moved-text="true">
@@ -209,6 +220,7 @@ function InlineTableSection({
         result={result}
         headingLevel="h3"
         onJumpToRow={onJumpToRow}
+        showUnresolved={false}
       />
     )
   }
@@ -231,6 +243,7 @@ function InlineTableSection({
           ))}
         </div>
       </header>
+      <TableSourceEvidence table={view} />
       {view.movedTo && (
         <div className="move-links">
           <div className="move-link-row" data-moved-table={view.movedTo.nodeId}>
