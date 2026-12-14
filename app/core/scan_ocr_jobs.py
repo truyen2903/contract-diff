@@ -80,6 +80,13 @@ class StructuredCompareDescriptor:
     kind: str = "structured_compare"
 
 
+@dataclass(frozen=True, slots=True)
+class ScanCompareDescriptor:
+    old: dict[str, Any]
+    new: dict[str, Any]
+    kind: str = "structured_compare"
+
+
 @contextmanager
 def stage_scan_ocr_fixture(parent: Path, pdf_bytes: bytes) -> Iterator[Path]:
     """Stage one synthetic fixture under a caller-owned test directory."""
@@ -346,6 +353,26 @@ def execute_scan_worker_job(
                 if len(w.readings) > 3 or any(len(r.text) > 64 for r in w.readings):
                     raise ScanOCRArtifactTooLargeError("OCR word readings exceed bounded limits")
         return _serialize_compact_json(result.to_dict(), result_cap_bytes)
+    if kind == "structured_compare":
+        from app.schemas.alignment import serialize_structured_response
+        from app.services.scan_ocr_compare import CompareJobError, run_compare_job
+
+        if not isinstance(payload, dict) or "old" not in payload or "new" not in payload:
+            raise ValueError("Invalid structured_compare manifest")
+        try:
+            result = run_compare_job(payload, worker_deadline=worker_deadline)
+        except CompareJobError as exc:
+            err_body: dict[str, Any] = {"status": exc.status_code, "error_code": exc.error_code}
+            if exc.side is not None:
+                err_body["side"] = exc.side
+            return _serialize_compact_json({"_compare_error": err_body}, result_cap_bytes)
+        raw = serialize_structured_response(result)
+        if len(raw) > result_cap_bytes:
+            return _serialize_compact_json(
+                {"_compare_error": {"status": 422, "error_code": "RESULT_TOO_LARGE"}},
+                result_cap_bytes,
+            )
+        return raw
     raise ValueError(f"Scan worker job kind not implemented in P2a: {kind!r}")
 
 
@@ -373,6 +400,8 @@ def _descriptor_to_payload(descriptor: Any) -> dict[str, Any]:
         return {"languages": list(descriptor.languages)}
     if isinstance(descriptor, StructuredCompareDescriptor):
         return {"old_path": os.fspath(descriptor.old_path), "new_path": os.fspath(descriptor.new_path)}
+    if isinstance(descriptor, ScanCompareDescriptor):
+        return {"old": descriptor.old, "new": descriptor.new}
     raise TypeError(f"Unsupported scan job descriptor: {type(descriptor).__name__}")
 
 

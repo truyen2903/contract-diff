@@ -73,8 +73,13 @@ _ERROR_DETAILS = {
     "OCR_PAGE_ALREADY_CONFIRMED": "Trang đã được xác nhận hoặc loại trừ, hãy khôi phục về chưa đối chiếu trước",
     "OCR_STALE_REVISION": "Phiên bản hiệu đính hoặc nhận dạng đã thay đổi",
     "OCR_PREVIEW_REQUIRED": "Cần có ảnh xem trước của trang trước khi xác nhận",
-    "TEXT_TOO_LONG": "Văn bản hiệu đính vượt quá giới hạn cho phép",
+    "OCR_CONFIRMATION_REQUIRED": "Hãy đối chiếu ảnh hoặc loại trừ các trang còn thiếu trong phạm vi so sánh",
+    "OCR_NO_COMPARABLE_TEXT": "Mỗi phiên bản cần có văn bản để so sánh",
+    "TEXT_TOO_LONG": "Văn bản vượt quá giới hạn cho phép",
     "INVALID_TEXT_COMBINING_RUN": "Văn bản chứa chuỗi dấu tổ hợp không hợp lệ",
+    "STRUCTURE_TOO_LARGE": "Tài liệu có quá nhiều mục cấu trúc vượt giới hạn xử lý",
+    "ALIGNMENT_BUDGET_EXCEEDED": "Tài liệu vượt giới hạn phân tích cấu trúc",
+    "RESULT_TOO_LARGE": "Kết quả so sánh vượt quá giới hạn kích thước cho phép",
     "OCR_ATTEMPT_SUPERSEDED": "Lượt OCR này đã được thay thế",
     "OCR_ATTEMPT_LIMIT": "Đã đạt giới hạn lượt xử lý trang",
     "OCR_INVALID_PAGE_RANGE": "Phạm vi trang không hợp lệ",
@@ -105,13 +110,28 @@ class ScanRequestError(HTTPException):
         super().__init__(status, code)
 
 
-def scan_error(status: int, code: str) -> JSONResponse:
+def scan_error(
+    status: int,
+    code: str,
+    *,
+    side: str | None = None,
+    page: int | None = None,
+    missing_pages: tuple[int, ...] | list[int] | None = None,
+    missing_languages: tuple[str, ...] | list[str] | None = None,
+) -> JSONResponse:
     headers = dict(_RESPONSE_HEADERS)
     if code == "SERVER_BUSY":
         headers["Retry-After"] = "5"
-    return JSONResponse(
-        {"error_code": code, "detail": _ERROR_DETAILS[code]}, status_code=status, headers=headers,
-    )
+    body: dict[str, Any] = {"error_code": code, "detail": _ERROR_DETAILS[code]}
+    if side is not None:
+        body["side"] = side
+    if page is not None:
+        body["page"] = page
+    if missing_pages is not None:
+        body["missing_pages"] = list(missing_pages)
+    if missing_languages is not None:
+        body["missing_languages"] = list(missing_languages)
+    return JSONResponse(body, status_code=status, headers=headers)
 
 
 def scan_http_error(exc: HTTPException) -> JSONResponse:
@@ -355,7 +375,14 @@ class ScanRequestGuard:
             if code not in _ERROR_DETAILS:
                 await scan_error(500, "PROCESSING_FAILED")(scope, receive, send)
             else:
-                await scan_error(exc.status_code, code)(scope, receive, send)
+                await scan_error(
+                    exc.status_code,
+                    code,
+                    side=getattr(exc, "side", None),
+                    page=getattr(exc, "page", None),
+                    missing_pages=getattr(exc, "missing_pages", None),
+                    missing_languages=getattr(exc, "missing_languages", None),
+                )(scope, receive, send)
         except Exception:
             if not started:
                 await scan_error(500, "PROCESSING_FAILED")(scope, receive, send)
@@ -894,7 +921,6 @@ for method, path, endpoint in (
     ("GET", _PAGE, _get_page),
     ("PUT", _PAGE + "/review", _review_page),
     ("POST", _SESSION + "/operations/{operation_id}/cancel", _cancel_operation),
-    ("POST", "/comparisons/structured/ocr", _unavailable),
     ("DELETE", _SESSION, _delete_session),
 ):
     router.add_api_route(path, endpoint, methods=[method])

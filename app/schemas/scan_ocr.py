@@ -1,8 +1,16 @@
 """First-class OCR lifecycle request and response models."""
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+from app.core.config import MAX_PDF_PAGES
+
+
+def _coerce_span(value: Any) -> Any:
+    if type(value) is list and len(value) == 2 and type(value[0]) is int and type(value[1]) is int:
+        return (value[0], value[1])
+    return value
 
 
 class ScanOCRUnavailable(BaseModel):
@@ -94,7 +102,7 @@ class CreatedSession(ScanModel):
 
 
 Box = tuple[float, float, float, float]
-Span = tuple[int, int]
+Span = Annotated[tuple[int, int], BeforeValidator(_coerce_span)]
 
 
 class Word(ScanModel):
@@ -182,3 +190,77 @@ class Review(ScanModel):
 class ReviewResult(ScanModel):
     review: Review
     revision: str
+
+
+class SessionRef(ScanModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    revision: str = Field(min_length=1, max_length=64)
+    range: PageRange | None = None
+
+    @model_validator(mode="after")
+    def validate_ref_fields(self):
+        if any(ord(ch) <= 0x20 or ord(ch) >= 0x7F for ch in self.revision):
+            raise ValueError("revision must be printable ASCII")
+        if "range" in self.model_fields_set and self.range is None:
+            raise ValueError("range cannot be null when provided")
+        return self
+
+
+class CompareRequest(ScanModel):
+    operation_id: str = Field(max_length=36)
+    old: SessionRef
+    new: SessionRef
+
+
+class EditExcerpt(ScanModel):
+    recognition_span: Span | None
+    transcript_span: Span | None
+    before: str
+    after: str
+
+
+class ComparedTable(ScanModel):
+    table_id: str = Field(min_length=1)
+    assessment: Literal["STRUCTURED", "UNASSESSED"]
+    row_count: int | None = Field(..., ge=0)
+    column_count: int | None = Field(..., ge=0)
+    warning_codes: list[str]
+    transcript_spans: list[Span]
+    node_id: str | None
+    table_index: int | None = Field(..., ge=0)
+
+
+class ComparedPage(ScanModel):
+    page: int = Field(ge=1, le=MAX_PDF_PAGES)
+    review_status: Disposition | None
+    recognition_status: RecognitionStatus | None
+    recognition_revision: str | None
+    review_revision: str | None
+    recognition_source: Literal["PDF_TEXT", "OCR"] | None
+    provenance_runs: list[Run]
+    critical_spans: list[CriticalSpan]
+    warning_codes: list[str]
+    failed_attempt_warning_codes: list[str]
+    excluded_line_ids: list[str]
+    edited_line_count: int = Field(ge=0)
+    edits: list[EditExcerpt]
+    tables: list[ComparedTable]
+
+
+class SideScope(ScanModel):
+    kind: SessionKind
+    physical_page_count: int = Field(ge=1, le=MAX_PDF_PAGES)
+    revision: str = Field(min_length=1, max_length=64)
+    selection: ScanSelection | PageRange
+    range: PageRange
+    pages: list[ComparedPage]
+    warning_codes: list[str]
+    edits_truncated: bool
+
+
+class ScanResult(ScanModel):
+    review_required: Literal[True] = True
+    processing_status: Literal["COMPLETE", "PARTIAL", "INCOMPLETE"]
+    transcript_coverage: Literal["ALL_INCLUDED_PAGES_REVIEWED"] = "ALL_INCLUDED_PAGES_REVIEWED"
+    old: SideScope
+    new: SideScope

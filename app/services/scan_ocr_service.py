@@ -19,7 +19,7 @@ import zlib
 
 from pydantic import ValidationError
 
-from app.core.config import COMPARISON_TIMEOUT_SECONDS, MAX_PDF_PAGES
+from app.core.config import COMPARISON_TIMEOUT_SECONDS, MAX_COMPACT_BYTES, MAX_PDF_PAGES
 from app.core.scan_ocr_config import (
     SCAN_JOB_ENVELOPES,
     ScanOCRArtifactTooLargeError,
@@ -32,8 +32,9 @@ from app.core.scan_ocr_config import (
 )
 from app.core.worker import PDFResourceLimitError, WorkerBusyError, WorkerTimeoutError
 from app.schemas.scan_ocr import (
-    Attempt, CreatedSession, Disposition, Line, Operation, PageRange, PageState, Preview, Recognition,
-    RecognitionStatus, Review, ReviewResult, ReviewWrite, ScanSelection, Session, SessionKind, Warning, Word,
+    Attempt, CompareRequest, CreatedSession, Disposition, Line, Operation, PageRange, PageState, Preview,
+    Recognition, RecognitionStatus, Review, ReviewResult, ReviewWrite, ScanSelection, Session, SessionKind,
+    Warning, Word,
 )
 from app.services.scan_ocr_review import (
     REVIEW_BYTES, build_review, validate_review_write_static, write_fingerprint,
@@ -53,6 +54,8 @@ SESSION_TOMBSTONE_LIMIT = 64
 CANCEL_LIMIT = 16
 OPERATION_LIMIT = 256
 ATTEMPT_LIMIT = 3
+COMPARE_ATTEMPT_LIMIT = 12
+COMPARE_SCAN_PAGE_LIMIT = 20
 RECOGNITION_BYTES = 1024 * 1024
 RATE_BURST = 20
 RATE_PER_SECOND = 2
@@ -69,8 +72,21 @@ _logger = logging.getLogger(__name__)
 
 
 class LifecycleError(ScanOCRError):
-    def __init__(self, status: int, code: str) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        *,
+        side: str | None = None,
+        page: int | None = None,
+        missing_pages: tuple[int, ...] | None = None,
+        missing_languages: tuple[str, ...] | None = None,
+    ) -> None:
         self.status_code, self.error_code = status, code
+        self.side = side
+        self.page = page
+        self.missing_pages = missing_pages
+        self.missing_languages = missing_languages
         super().__init__()
 
 
@@ -160,6 +176,25 @@ class _Operation:
     token: ScanCancelToken
     revision: str | None = None
     dispatched_at: float | None = None
+    cancelable: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class _PinnedComparePage:
+    page: int
+    review: _ReviewRecord
+    retained: _Record | None
+    failed_codes: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _PinnedCompareSide:
+    side: str
+    session: _Session
+    revision: str
+    selection: ScanSelection | PageRange
+    projected: PageRange
+    pages: tuple[_PinnedComparePage, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +224,7 @@ class _Session:
     intents: dict[str, float] = field(default_factory=dict)
     confirmed: bool = False
     locked: bool = False
+    compare_attempts: int = 0
     active: _Operation | None = None
     mutation: bool = False
     mutation_page: int | None = None
@@ -328,7 +364,9 @@ class ScanRegistry:
             if session is None or session.closing or session.bookkeeping or self._clock() >= session.expiry():
                 return None
             active = session.active
-            if op_id is not None and (active is None or active.revision is None or active.view.operation_id != op_id):
+            if op_id is not None and (
+                active is None or active.revision is None or not active.cancelable or active.view.operation_id != op_id
+            ):
                 return None
             session.bookkeeping = True
             return session
@@ -534,7 +572,7 @@ class ScanRegistry:
             now = self._clock()
             session = self._authorized(ident, token, now)
             active = session.active
-            if active is not None and active.revision is not None and active.view.operation_id == op_id:
+            if active is not None and active.revision is not None and active.cancelable and active.view.operation_id == op_id:
                 active.token.cancel()
                 return "CANCEL_REQUESTED"
             self._rate(session, now)
@@ -542,7 +580,7 @@ class ScanRegistry:
             if prior is not None:
                 return "TERMINAL" if prior.refused_until is None else "CANCEL_REQUESTED"
             self._reserve_intent(session, op_id, now)
-            if active is not None and active.view.operation_id == op_id:
+            if active is not None and active.cancelable and active.view.operation_id == op_id:
                 active.token.cancel()
             return "CANCEL_REQUESTED"
 
@@ -607,7 +645,7 @@ class ScanRegistry:
             if session.mutation:
                 active = session.active
                 collision = (active is not None and active.view.page == page) or session.mutation_page == page
-                if active is not None and active.view.operation_id == op_id and (
+                if active is not None and active.cancelable and active.view.operation_id == op_id and (
                     not collision or active.view.stage != stage
                 ):
                     raise LifecycleError(422, "OCR_INVALID_REQUEST")
@@ -1152,6 +1190,464 @@ class ScanRegistry:
                     raise ScanOCRContainmentUnavailableError()
             finally:
                 self._release_mutation(session)
+
+    def _begin_compare(
+        self,
+        req: CompareRequest,
+        old_token: bytes,
+        new_token: bytes,
+        cancel: ScanCancelToken,
+    ) -> tuple[_PinnedCompareSide, _PinnedCompareSide, _Operation, _Operation]:
+        op_id = operation_id(req.operation_id)
+        with self._lock:
+            now = self._clock()
+            # Authenticate BOTH capabilities before returning any side-specific error.
+            auth_results: list[tuple[_Session | None, bool]] = []
+            for ident, tok in ((req.old.session_id, old_token), (req.new.session_id, new_token)):
+                sess, tomb = self._match(ident, tok)
+                if sess is not None and not sess.closing:
+                    if now >= sess.expiry():
+                        auth_results.append((None, True))
+                    else:
+                        auth_results.append((sess, False))
+                elif tomb is not None and tomb.expired and now < tomb.expiry:
+                    auth_results.append((None, True))
+                else:
+                    auth_results.append((None, False))
+
+            (old_sess, old_expired), (new_sess, new_expired) = auth_results
+            if (old_sess is None and not old_expired) or (new_sess is None and not new_expired):
+                raise LifecycleError(404, "OCR_SESSION_NOT_FOUND")
+            if old_expired:
+                raise LifecycleError(410, "OCR_SESSION_EXPIRED", side="old")
+            if new_expired:
+                raise LifecycleError(410, "OCR_SESSION_EXPIRED", side="new")
+            assert old_sess is not None and new_sess is not None
+
+            if old_sess.ident == new_sess.ident:
+                raise LifecycleError(422, "OCR_INVALID_REQUEST")
+            if old_sess.kind == "DIGITAL" and new_sess.kind == "DIGITAL":
+                raise LifecycleError(422, "OCR_INVALID_REQUEST")
+
+            # Refill and check both rate buckets atomically before decrementing either.
+            for sess in (old_sess, new_sess):
+                sess.rate = min(RATE_BURST, sess.rate + (now - sess.rate_at) * RATE_PER_SECOND)
+                sess.rate_at = now
+            if old_sess.rate < 1 or new_sess.rate < 1:
+                raise LifecycleError(429, "OCR_OPERATION_QUOTA")
+            old_sess.rate -= 1
+            new_sess.rate -= 1
+
+            # Primary (old) owns the operation_id lifecycle.
+            prior = self._terminal(old_sess, op_id, now)
+            if prior is not None:
+                if prior.view.stage != "COMPARE":
+                    raise LifecycleError(422, "OCR_INVALID_REQUEST")
+                if prior.refused_until is not None:
+                    raise ScanOCRCancelledError()
+                raise LifecycleError(409, "OCR_ATTEMPT_SUPERSEDED")
+
+            old_active = old_sess.active
+            if old_active is not None and old_active.cancelable and old_active.view.operation_id == op_id:
+                if old_active.view.stage != "COMPARE":
+                    raise LifecycleError(422, "OCR_INVALID_REQUEST")
+                raise LifecycleError(409, "OCR_SESSION_BUSY", side="old")
+
+            # Validate selection, range projection, and 20-page combined scan ceiling.
+            resolved_scopes: list[tuple[str, _Session, ScanSelection | PageRange, PageRange]] = []
+            projected_scan_pages = 0
+            for side_name, sess, ref in (("old", old_sess, req.old), ("new", new_sess, req.new)):
+                if sess.kind == "SCAN":
+                    if not isinstance(sess.selection, ScanSelection):
+                        raise LifecycleError(409, "OCR_SELECTION_REQUIRED", side=side_name)
+                    eff_sel: ScanSelection | PageRange = sess.selection
+                else:
+                    eff_sel = (
+                        sess.selection
+                        if isinstance(sess.selection, PageRange)
+                        else PageRange(first_page=1, last_page=sess.page_count)
+                    )
+                if ref.range is None:
+                    proj = PageRange(first_page=eff_sel.first_page, last_page=eff_sel.last_page)
+                else:
+                    if not (
+                        eff_sel.first_page <= ref.range.first_page <= ref.range.last_page <= eff_sel.last_page
+                    ):
+                        raise LifecycleError(422, "OCR_INVALID_PAGE_RANGE", side=side_name)
+                    proj = ref.range
+                if sess.kind == "SCAN":
+                    projected_scan_pages += proj.last_page - proj.first_page + 1
+                resolved_scopes.append((side_name, sess, eff_sel, proj))
+            if projected_scan_pages > COMPARE_SCAN_PAGE_LIMIT:
+                raise LifecycleError(422, "OCR_PAGE_LIMIT_EXCEEDED")
+
+            # Pre-admission cancel intent on primary consumes zero compare attempts.
+            _prune(old_sess.intents, now, float)
+            if op_id in old_sess.intents or cancel.is_cancelled():
+                raise ScanOCRCancelledError()
+
+            # Check busy BEFORE revision/confirmation to report concurrent mutation cleanly.
+            if old_sess.mutation:
+                raise LifecycleError(409, "OCR_SESSION_BUSY", side="old")
+            if new_sess.mutation:
+                raise LifecycleError(409, "OCR_SESSION_BUSY", side="new")
+
+            # Pin revisions atomically on both sides.
+            if req.old.revision != old_sess.revision:
+                raise LifecycleError(409, "OCR_STALE_REVISION", side="old")
+            if req.new.revision != new_sess.revision:
+                raise LifecycleError(409, "OCR_STALE_REVISION", side="new")
+
+            # Verify SCAN confirmation and nonblank comparable pages.
+            pinned_pages_by_side: dict[str, tuple[_PinnedComparePage, ...]] = {}
+            for side_name, sess, _, proj in resolved_scopes:
+                if sess.kind != "SCAN":
+                    pinned_pages_by_side[side_name] = ()
+                    continue
+                missing: list[int] = []
+                has_checked = False
+                side_pages: list[_PinnedComparePage] = []
+                for p in range(proj.first_page, proj.last_page + 1):
+                    st = sess.pages.get(p)
+                    rev = st.review if st is not None else None
+                    rec = st.retained if st is not None else None
+                    if rev is None or rev.disposition not in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK", "EXCLUDED"):
+                        missing.append(p)
+                        continue
+                    if rev.disposition in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK"):
+                        if rec is None or rev.recognition_revision != rec.revision:
+                            missing.append(p)
+                            continue
+                    if rev.disposition == "CHECKED_AGAINST_IMAGE":
+                        has_checked = True
+                    side_pages.append(_PinnedComparePage(p, rev, rec, tuple(sorted(st.failures)) if st else ()))
+                if missing:
+                    raise LifecycleError(
+                        409, "OCR_CONFIRMATION_REQUIRED", side=side_name, missing_pages=tuple(missing[:20]),
+                    )
+                if not has_checked:
+                    raise LifecycleError(409, "OCR_NO_COMPARABLE_TEXT", side=side_name)
+                pinned_pages_by_side[side_name] = tuple(side_pages)
+
+            # Operation ID and 12-compare-per-session quotas.
+            if len(old_sess.operations) >= OPERATION_LIMIT:
+                for known in tuple(old_sess.operations):
+                    self._terminal(old_sess, known, now)
+                if len(old_sess.operations) >= OPERATION_LIMIT:
+                    raise LifecycleError(429, "OCR_OPERATION_QUOTA")
+            if old_sess.compare_attempts >= COMPARE_ATTEMPT_LIMIT:
+                raise LifecycleError(429, "OCR_OPERATION_QUOTA", side="old")
+            if new_sess.compare_attempts >= COMPARE_ATTEMPT_LIMIT:
+                raise LifecycleError(429, "OCR_OPERATION_QUOTA", side="new")
+
+            # Atomically lease BOTH sessions and hold all pinned records under the single lock.
+            view = Operation(operation_id=op_id, stage="COMPARE", page=None)
+            old_op = _Operation(view, cancel, cancelable=True)
+            new_op = _Operation(view, cancel, cancelable=False)
+            old_sess.active = old_op
+            old_sess.mutation = True
+            old_sess.mutation_page = None
+            new_sess.active = new_op
+            new_sess.mutation = True
+            new_sess.mutation_page = None
+
+            pinned_sides: list[_PinnedCompareSide] = []
+            for side_name, sess, eff_sel, proj in resolved_scopes:
+                p_pages = pinned_pages_by_side[side_name]
+                for pp in p_pages:
+                    self._hold_record(sess, pp.review)
+                    if pp.retained is not None and pp.retained.artifact is not None:
+                        self._hold_record(sess, pp.retained)
+                pinned_sides.append(_PinnedCompareSide(side_name, sess, sess.revision, eff_sel, proj, p_pages))
+            return pinned_sides[0], pinned_sides[1], old_op, new_op
+
+    def _dispatch_compare(
+        self,
+        old_sess: _Session,
+        new_sess: _Session,
+        old_op: _Operation,
+        new_op: _Operation,
+        deadline: float,
+    ) -> float:
+        with self._lock:
+            now = self._clock()
+            self._check_live(old_sess, now)
+            self._check_live(new_sess, now)
+            if old_op.token.is_cancelled():
+                raise ScanOCRCancelledError()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise LifecycleError(504, "PROCESSING_TIMEOUT")
+            # Expose active COMPARE on both sessions WITHOUT mutating either session revision.
+            old_op.revision = old_sess.revision
+            old_op.dispatched_at = now
+            new_op.revision = new_sess.revision
+            new_op.dispatched_at = now
+            return remaining
+
+    def _refused_compare_dispatch(
+        self, old_sess: _Session, new_sess: _Session, old_op: _Operation,
+    ) -> None:
+        with self._lock:
+            old_sess.active = None
+            new_sess.active = None
+            if old_sess.closing or new_sess.closing:
+                raise ScanOCRCancelledError()
+            if old_op.token.is_cancelled():
+                op_id = old_op.view.operation_id
+                now = self._clock()
+                try:
+                    self._reserve_intent(old_sess, op_id, now)
+                except LifecycleError:
+                    old_sess.operations[op_id] = _Terminal(old_op.view, _CANCELLED, now + CANCEL_TTL)
+                raise ScanOCRCancelledError()
+
+    def _finish_compare(
+        self,
+        old_sess: _Session,
+        new_sess: _Session,
+        old_op: _Operation,
+        error: tuple[int, str, str | None] | None,
+        deadline: float,
+    ) -> tuple[int, str, str | None] | None:
+        with self._lock:
+            now = self._clock()
+            for sess in (old_sess, new_sess):
+                if not sess.closing and now >= sess.expiry():
+                    self._revoke(sess, now, expired=True)
+            op_id = old_op.view.operation_id
+            if self._stopping or old_sess.closing or new_sess.closing:
+                if not self._stopping:
+                    if not old_sess.closing:
+                        old_sess.operations[op_id] = _Terminal(old_op.view, _CANCELLED)
+                        old_sess.compare_attempts += 1
+                        old_sess.activity = now
+                    if not new_sess.closing:
+                        new_sess.compare_attempts += 1
+                        new_sess.activity = now
+                old_sess.active = None
+                new_sess.active = None
+                raise ScanOCRCancelledError()
+            if old_op.token.is_cancelled():
+                error = (409, "OCR_OPERATION_CANCELLED", None)
+            elif error is None and time.monotonic() >= deadline:
+                error = (504, "PROCESSING_TIMEOUT", None)
+            old_sess.operations[op_id] = _Terminal(
+                old_op.view, None if error is None else (error[0], error[1]),
+            )
+            old_sess.compare_attempts += 1
+            new_sess.compare_attempts += 1
+            old_sess.activity = now
+            new_sess.activity = now
+            old_sess.active = None
+            new_sess.active = None
+            return error
+
+    def _release_compare_mutations(self, old_sess: _Session, new_sess: _Session) -> None:
+        ready: list[_Session] = []
+        with self._lock:
+            for sess in (old_sess, new_sess):
+                sess.active = None
+                sess.mutation = False
+                sess.mutation_page = None
+                if self._claim_cleanup(sess):
+                    ready.append(sess)
+        clean = True
+        for sess in ready:
+            try:
+                self._dispose(sess)
+            except ScanOCRContainmentUnavailableError:
+                clean = False
+        if not clean:
+            raise ScanOCRContainmentUnavailableError()
+
+    def compare(
+        self,
+        req: CompareRequest,
+        old_token: bytes,
+        new_token: bytes,
+        cancel: ScanCancelToken,
+    ) -> bytes:
+        from app.core import scan_ocr_jobs
+        from app.schemas.alignment import StructuredComparisonResponse, serialize_structured_response
+
+        deadline = time.monotonic() + COMPARISON_TIMEOUT_SECONDS
+        old_pin, new_pin, old_op, new_op = self._begin_compare(req, old_token, new_token, cancel)
+        old_sess, new_sess = old_pin.session, new_pin.session
+        try:
+            with ExitStack() as stack:
+                # Release all registry-held record counts before releasing mutation leases.
+                for side_pin in (old_pin, new_pin):
+                    for pp in side_pin.pages:
+                        stack.callback(self._release_record, side_pin.session, pp.review)
+                        if pp.retained is not None and pp.retained.artifact is not None:
+                            stack.callback(self._release_record, side_pin.session, pp.retained)
+
+                lease_refs: list[Any] = []
+                side_specs: dict[str, dict[str, Any]] = {}
+                for side_pin in (old_pin, new_pin):
+                    sess = side_pin.session
+                    if sess.kind == "DIGITAL":
+                        src = stack.enter_context(sess.source.lease())
+                        lease_refs.append(src)
+                        ident = src.identity
+                        side_specs[side_pin.side] = {
+                            "kind": "DIGITAL",
+                            "physical_page_count": sess.page_count,
+                            "revision": side_pin.revision,
+                            "selection": side_pin.selection.model_dump(mode="json"),
+                            "range": side_pin.projected.model_dump(mode="json"),
+                            "source_path": str(src.path),
+                            "source_identity": [
+                                ident.device, ident.inode, ident.size, ident.mtime_ns, ident.ctime_ns,
+                            ],
+                        }
+                    else:
+                        session_dir: str | None = None
+                        page_entries: list[dict[str, Any]] = []
+                        for pp in side_pin.pages:
+                            rev_pin = stack.enter_context(pp.review.artifact.lease())
+                            lease_refs.append(rev_pin)
+                            if session_dir is None:
+                                session_dir = str(rev_pin.path.parent)
+                            ri = rev_pin.identity
+                            entry: dict[str, Any] = {
+                                "p": pp.page,
+                                "rev": [
+                                    rev_pin.path.name, ri.device, ri.inode, ri.size, ri.mtime_ns, ri.ctime_ns,
+                                ],
+                            }
+                            if pp.retained is not None:
+                                if pp.retained.artifact is not None:
+                                    rec_pin = stack.enter_context(pp.retained.artifact.lease())
+                                    lease_refs.append(rec_pin)
+                                    ci = rec_pin.identity
+                                    entry["rec"] = [
+                                        rec_pin.path.name, ci.device, ci.inode, ci.size, ci.mtime_ns, ci.ctime_ns,
+                                    ]
+                                else:
+                                    entry["rec"] = {
+                                        "rev": pp.retained.revision,
+                                        "st": pp.retained.status,
+                                        "wc": list(pp.retained.warning_codes),
+                                    }
+                            if pp.failed_codes:
+                                entry["fw"] = list(pp.failed_codes)
+                            page_entries.append(entry)
+                        assert session_dir is not None
+                        side_specs[side_pin.side] = {
+                            "kind": "SCAN",
+                            "physical_page_count": sess.page_count,
+                            "revision": side_pin.revision,
+                            "selection": side_pin.selection.model_dump(mode="json"),
+                            "range": side_pin.projected.model_dump(mode="json"),
+                            "session_dir": session_dir,
+                            "pages": page_entries,
+                        }
+
+                envelope = SCAN_JOB_ENVELOPES["structured_compare"]
+                # Reserve shared compare scratch once, charged to primary plus instance cap (§3.1).
+                stack.enter_context(
+                    old_sess.storage.reserve_scratch(
+                        envelope.scratch_reservation_bytes, envelope.scratch_reservation_inodes,
+                    )
+                )
+                descriptor = scan_ocr_jobs.ScanCompareDescriptor(side_specs["old"], side_specs["new"])
+                remaining = self._dispatch_compare(old_sess, new_sess, old_op, new_op, deadline)
+                error: tuple[int, str, str | None] | None = None
+                outcome = None
+                try:
+                    outcome = scan_ocr_jobs.run_scan_job(
+                        descriptor,
+                        manager=self.manager,
+                        cancel_token=cancel,
+                        lease_ref=tuple(lease_refs),
+                        timeout_s=remaining,
+                    )
+                except _DISPATCH_REFUSALS:
+                    self._refused_compare_dispatch(old_sess, new_sess, old_op)
+                    raise
+                except ScanOCRArtifactTooLargeError:
+                    error = (422, "RESULT_TOO_LARGE", None)
+                except Exception as exc:
+                    st, code = _recognition_error(exc)
+                    error = (st, code, None)
+                finally:
+                    scan_ocr_jobs.verify_scan_job_custody(old_sess.storage, self.manager)
+
+            raw_bytes = b""
+            if error is None and outcome is not None:
+                payload = outcome.payload
+                if isinstance(payload, dict) and "_compare_error" in payload and len(payload) == 1:
+                    err = payload["_compare_error"]
+                    if (
+                        isinstance(err, dict)
+                        and type(err.get("status")) is int
+                        and type(err.get("error_code")) is str
+                        and err.get("side") in (None, "old", "new")
+                    ):
+                        error = (err["status"], err["error_code"], err.get("side"))
+                    else:
+                        error = (500, "PROCESSING_FAILED", None)
+                else:
+                    try:
+                        # Single parent-side trust-boundary validation, binding check, and wire-exact encoding.
+                        model = StructuredComparisonResponse.model_validate(payload)
+                        if model.scan_ocr is None:
+                            raise ValueError("Missing scan_ocr in compare result")
+                        _verify_compare_binding(model, old_pin, new_pin)
+                        raw_bytes = serialize_structured_response(model)
+                        if len(raw_bytes) > MAX_COMPACT_BYTES:
+                            error = (422, "RESULT_TOO_LARGE", None)
+                    except (ValidationError, ValueError, TypeError):
+                        error = (500, "PROCESSING_FAILED", None)
+
+            self.check_health()
+            settled_error = self._finish_compare(old_sess, new_sess, old_op, error, deadline)
+            if settled_error is not None:
+                raise LifecycleError(settled_error[0], settled_error[1], side=settled_error[2])
+            return raw_bytes
+        finally:
+            try:
+                if not self.storage.available:
+                    raise ScanOCRContainmentUnavailableError()
+            finally:
+                self._release_compare_mutations(old_sess, new_sess)
+
+
+def _verify_compare_binding(
+    model: Any, old_pin: _PinnedCompareSide, new_pin: _PinnedCompareSide,
+) -> None:
+    """Verify the worker's validated compare response matches the parent's pinned sessions & revisions."""
+    scan_ocr = model.scan_ocr
+    for scope, doc, pin in (
+        (scan_ocr.old, model.old_document, old_pin),
+        (scan_ocr.new, model.new_document, new_pin),
+    ):
+        if (
+            scope.kind != pin.session.kind
+            or scope.physical_page_count != pin.session.page_count
+            or scope.revision != pin.revision
+            or scope.selection != pin.selection
+            or scope.range != pin.projected
+        ):
+            raise ValueError("Worker compare scope disagrees with pinned session")
+        if not any(node.own_text.strip() for node in doc.nodes):
+            raise ValueError("Worker compare document has no comparable text")
+        if pin.session.kind == "SCAN":
+            if len(scope.pages) != len(pin.pages):
+                raise ValueError("Worker compare scan page count mismatch")
+            for cp, pp in zip(scope.pages, pin.pages):
+                exp_rec_rev = pp.retained.revision if pp.retained is not None else None
+                exp_rec_st = pp.retained.status if pp.retained is not None else None
+                if (
+                    cp.page != pp.page
+                    or cp.review_status != pp.review.disposition
+                    or cp.review_revision != pp.review.revision
+                    or cp.recognition_revision != exp_rec_rev
+                    or cp.recognition_status != exp_rec_st
+                ):
+                    raise ValueError("Worker compare page state disagrees with pinned review")
 
 
 _WARNING_DETAILS = {
