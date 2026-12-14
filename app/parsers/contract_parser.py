@@ -1745,10 +1745,12 @@ def _detect_table_grids(
     def same_run_page(start, index):
         return not page_local or node_lines[index]["page_number"] == node_lines[start]["page_number"]
 
+    scan_ambiguous = False
     if page_local:
         # Quét OCR: lưới đã được xác định MỘT lần ở scan_grid_layout (trạng thái cục bộ của lần phân tích,
         # khoá theo đối tượng dòng, không ghi lên layout); dựng lại đúng các lưới đó.
         scan_grids = scan_grids or {}
+        ambiguous = scan_grids.get("ambiguous") or frozenset()
         idx = 0
         while idx < n_lines:
             tag = scan_grids.get(id(node_lines[idx]))
@@ -1784,6 +1786,8 @@ def _detect_table_grids(
                     "col_count": len(rows_raw[0][1]),
                     "rows": rows,
                 })
+                if any(id(node_lines[r_idx]) in ambiguous for r_idx, _ in rows_raw):
+                    scan_ambiguous = True
             idx = end
 
     # Pass 1: PIPE tables (skipping Markdown separator lines inside a pipe run)
@@ -1884,7 +1888,8 @@ def _detect_table_grids(
 
     candidates.sort(key=lambda g: g["span"]["start"])
     accepted: list[dict] = []
-    extra_warnings: list[str] = []
+    # Lưới quét nằm cạnh dòng tiêu đề thụt TAB bị hạ cấp: ranh giới lưới không chắc chắn -> cần xem tay.
+    extra_warnings: list[str] = ["TABLE_REQUIRES_MANUAL_REVIEW"] if scan_ambiguous else []
     prev_end = 0
     cell_limit = cell_budget.get("limit", config.MAX_PARSE_TABLE_CELLS) if cell_budget is not None else config.MAX_PARSE_TABLE_CELLS
     for grid in candidates:
@@ -2164,6 +2169,7 @@ def scan_grid_layout(content, source_type):
     ]
     candidates = {i for i, line in enumerate(content) if row_like[i] and _is_indented_heading(line["text"])}
     is_row = list(row_like)
+    ambiguous: set[int] = set()
     for _ in range(8):
         pending = [run for run in _build_scan_runs(content, is_row) if any(i in candidates for i in run)]
         demoted = False
@@ -2185,11 +2191,13 @@ def scan_grid_layout(content, source_type):
                     if not interior:
                         is_row[i] = False
                         demoted = True
+                        ambiguous.update(id(content[j]) for j in run)
         if not demoted:
             break
     else:
         for i in candidates:
             is_row[i] = False
+            ambiguous.add(id(content[i]))
     runs = _build_scan_runs(content, is_row)
     visible = [i for i, line in enumerate(content) if not _is_invisible_only(line["text"])]
     next_visible = dict(zip(visible, visible[1:]))
@@ -2239,6 +2247,7 @@ def scan_grid_layout(content, source_type):
         other = first_row.get(following)
         if other is not None and first_visible_on_page.get(page + 1) == following and kind_of[gid] == kind_of[other]:
             pairs.append((last, following))
+    scan_grids["ambiguous"] = frozenset(ambiguous)
     return frozenset(grid_rows), ends, pairs, scan_grids
 
 

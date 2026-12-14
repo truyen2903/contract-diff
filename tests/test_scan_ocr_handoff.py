@@ -603,3 +603,16 @@ def test_scoped_parse_never_annotates_the_shared_layout_during_the_call(monkeypa
 
     monkeypatch.setattr(cp, "_detect_table_grids", watch)
     assert [len(g["rows"]) for n in cp.parse_contract(layout, scope=_scan_scope())["nodes"] for g in n["table_grids"]] == [2]
+
+
+def test_grid_split_by_demoted_indented_heading_is_flagged_for_manual_review():
+    rows = "Điều 1. Bảng\nMã\tGiá\nGạo\t100\n\tĐiều 2. Ô ghi chú\nĐường\t200\nMuối\t300\n\t\tĐiều 3. Giá\nTiêu\t400"
+    result = _parse([_page(1, rows)], _scan_scope())
+    warned = [n for n in result["nodes"] if n["table_grids"] and "TABLE_REQUIRES_MANUAL_REVIEW" in n["warnings"]]
+    assert warned, "a grid whose boundary depended on a demoted heading must not stay silently STRUCTURED"
+    assert "Đường" in "".join(n["own_text"] for n in result["nodes"])  # content kept
+
+
+def test_clean_grid_is_not_flagged():
+    result = _parse(TAB_PAGES, _scan_scope())
+    assert not any("TABLE_REQUIRES_MANUAL_REVIEW" in n["warnings"] for n in result["nodes"])
