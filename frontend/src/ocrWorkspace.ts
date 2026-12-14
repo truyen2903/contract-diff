@@ -411,19 +411,19 @@ class OcrWorkspace {
     this.patch(slot, { draft: { ...document.draft, ...change }, error: null })
   }
 
-  upload = async (slot: Slot, file: File) => {
-    if (this.state.work || !this.state.enabled) return
+  upload = async (slot: Slot, file: File): Promise<boolean> => {
+    if (this.state.work || !this.state.enabled) return false
     const { kind } = this.state.documents[slot]
     const label = ocrDocumentLabel(slot, this.state.paired)
     if (!/\.pdf$/iu.test(file.name) || file.size > MAX_FILE_BYTES) {
       this.patch(slot, { error: /\.pdf$/iu.test(file.name)
         ? `${label} vượt quá giới hạn 15 MiB.`
         : `${label}: Chế độ này chỉ hỗ trợ tệp .pdf.` })
-      return
+      return false
     }
     const document = this.state.documents[slot]
     if ((Object.keys(document.reviewDrafts).length || document.session?.pages.some((page) => page.review_revision !== null))
-      && !window.confirm('Thay tệp sẽ xóa bản nháp và dữ liệu đã hiệu đính của phiên này. Bạn có muốn tiếp tục?')) return
+      && !window.confirm('Thay tệp sẽ xóa bản nháp và dữ liệu đã hiệu đính của phiên này. Bạn có muốn tiếp tục?')) return false
     const signal = this.begin(slot, 'upload')
     try {
       if (document.capability) await deleteOcrSession(document.capability)
@@ -435,14 +435,16 @@ class OcrWorkspace {
       const capability = { sessionId: session.session_id, token: session_token }
       if (signal.aborted) {
         void ocrApi.delete(capability, true).catch(() => undefined)
-        return
+        return false
       }
       this.patch(slot, {
         capability, session,
         draft: { ...this.state.documents[slot].draft, rangeMode: kind === 'SCAN' && session.page_count > OCR_PAGE_LIMIT ? 'range' : 'all' },
       })
+      return true
     } catch (error) {
       if (!signal.aborted) this.report(slot, error)
+      return false
     } finally {
       this.finish(signal)
     }

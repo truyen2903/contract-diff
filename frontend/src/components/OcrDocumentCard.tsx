@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
-  encodeImage as defaultEncodeImage, imagesToPdfFile, validateIntakeSelection, type ImageEncoder,
+  encodeImage as defaultEncodeImage,
+  imagesToPdfFile,
+  MAX_IMAGE_COUNT,
+  validateImageDimensions,
+  validateIntakeSelection,
+  type ImageEncoder,
 } from '../imagePdf'
 import {
   isOcrSelectionLocked, OCR_PAGE_LIMIT, resolveOcrSelection, sameOcrSelection, type ActiveWork, type OcrDocument,
@@ -13,8 +18,17 @@ import { OcrProgressPanel } from './OcrProgressPanel'
 import { Alert, Button } from './ui'
 
 const SCAN_ACCEPT = 'application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png'
+let stagedImageSeq = 1
 
-export function OcrDocumentCard({ slot, label, document, paired, controller, work, reviewOpen, encodeImage }: {
+function nextStagedImageId(): string {
+  return `img-${stagedImageSeq++}`
+}
+
+export function OcrDocumentCard({
+  slot, label, document, paired, controller, work, reviewOpen, encodeImage,
+  stagedImages: controlledStagedImages,
+  onStagedImagesChange,
+}: {
   slot: OcrSlot
   label: string
   document: OcrDocument
@@ -23,17 +37,24 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
   work: ActiveWork | null
   reviewOpen?: boolean
   encodeImage?: ImageEncoder
+  stagedImages?: StagedImageItem[]
+  onStagedImagesChange?: Dispatch<SetStateAction<StagedImageItem[]>>
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const progressHeading = useRef<HTMLHeadingElement>(null)
-  const [stagedImages, setStagedImages] = useState<StagedImageItem[]>([])
+  const [localStagedImages, setLocalStagedImages] = useState<StagedImageItem[]>([])
+  const stagedImages = controlledStagedImages ?? localStagedImages
+  const setStagedImages = onStagedImagesChange ?? setLocalStagedImages
   const [imageError, setImageError] = useState<string | null>(null)
+  const [suppressDocError, setSuppressDocError] = useState(false)
   const [building, setBuilding] = useState(false)
-  const nextImageId = useRef(1)
   const mounted = useRef(true)
+  const intakeSeq = useRef(0)
   const buildAbort = useRef<AbortController | null>(null)
+  const workRef = useRef<ActiveWork | null>(work)
+  const stagedImagesRef = useRef<StagedImageItem[]>(stagedImages)
 
   const { draft, session, kind, error, file, unavailable, needsSync } = document
   const scan = kind === 'SCAN'
@@ -43,7 +64,15 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
     && ('error' in selection || !sameOcrSelection(session.selection, selection.selection)))
   const ownWork = work?.slot === slot ? work : null
   const cardBusy = Boolean(work) || building
-  const displayError = stagedImages.length > 0 ? imageError : (imageError ?? error)
+  const displayError = imageError ?? (suppressDocError ? null : error)
+
+  useEffect(() => {
+    workRef.current = work
+  }, [work])
+
+  useEffect(() => {
+    stagedImagesRef.current = stagedImages
+  }, [stagedImages])
 
   useEffect(() => {
     mounted.current = true
@@ -71,19 +100,22 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
 
   function close() {
     focusOnFinish.current = true
+    intakeSeq.current++
     setStagedImages([])
     setImageError(null)
+    setSuppressDocError(false)
     void controller.close(slot)
   }
 
-  function handleFiles(files: File[]) {
+  async function handleFiles(files: File[]) {
     if (cardBusy || files.length === 0) return
     if (!scan) {
       setImageError(null)
+      setSuppressDocError(false)
       void controller.upload(slot, files[0])
       return
     }
-    const result = validateIntakeSelection(files, stagedImages.length)
+    const result = validateIntakeSelection(files, stagedImagesRef.current.length)
     if (result.kind === 'empty') return
     if (result.kind === 'error') {
       setImageError(result.message)
@@ -91,13 +123,38 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
     }
     if (result.kind === 'pdf') {
       setImageError(null)
+      setSuppressDocError(false)
       void controller.upload(slot, result.file)
       return
     }
+
+    const seq = ++intakeSeq.current
+    try {
+      for (const picked of result.files) {
+        await validateImageDimensions(picked)
+        if (!mounted.current || intakeSeq.current !== seq) return
+      }
+    } catch (caught) {
+      if (mounted.current && intakeSeq.current === seq) {
+        setImageError(
+          caught instanceof Error && caught.message
+            ? caught.message
+            : 'Không thể đọc kích thước ảnh. Tệp có thể bị hỏng hoặc không đúng định dạng JPG/PNG.',
+        )
+      }
+      return
+    }
+
+    if (!mounted.current || intakeSeq.current !== seq) return
+    if (stagedImagesRef.current.length + result.files.length > MAX_IMAGE_COUNT) {
+      setImageError(`Tối đa ${MAX_IMAGE_COUNT} ảnh cho mỗi tài liệu.`)
+      return
+    }
     setImageError(null)
+    setSuppressDocError(true)
     setStagedImages((previous) => [
       ...previous,
-      ...result.files.map((picked) => ({ id: `img-${nextImageId.current++}`, file: picked })),
+      ...result.files.map((picked) => ({ id: nextStagedImageId(), file: picked })),
     ])
   }
 
@@ -118,8 +175,10 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
   }
 
   function clearImages() {
+    intakeSeq.current++
     setStagedImages([])
     setImageError(null)
+    setSuppressDocError(false)
     heading.current?.focus()
   }
 
@@ -129,6 +188,8 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
 
   async function buildAndUploadImages() {
     if (cardBusy || stagedImages.length === 0) return
+    intakeSeq.current++
+    setSuppressDocError(false)
     setImageError(null)
     setBuilding(true)
     const abort = new AbortController()
@@ -153,9 +214,35 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
       if (buildAbort.current === abort) buildAbort.current = null
     }
     if (!mounted.current || abort.signal.aborted) return
+    const getActiveWork = (): ActiveWork | null => workRef.current
+    if (getActiveWork()) {
+      setBuilding(false)
+      setImageError('Tài liệu khác đang được xử lý. Hãy đợi hoàn tất rồi thử lại.')
+      return
+    }
     setBuilding(false)
-    setStagedImages([])
-    await controller.upload(slot, pdfFile)
+    let uploaded = false
+    try {
+      uploaded = await controller.upload(slot, pdfFile)
+    } catch (caught) {
+      if (mounted.current) {
+        setImageError(
+          caught instanceof Error && caught.message
+            ? caught.message
+            : 'Không thể tải lên tệp PDF đã tạo từ ảnh.',
+        )
+      }
+      return
+    }
+    if (uploaded) {
+      setStagedImages([])
+      if (mounted.current) setImageError(null)
+    } else if (mounted.current) {
+      const activeWork = getActiveWork()
+      if (activeWork && activeWork.slot !== slot) {
+        setImageError('Tài liệu khác đang được xử lý. Hãy đợi hoàn tất rồi thử lại.')
+      }
+    }
   }
 
   return (
@@ -178,7 +265,7 @@ export function OcrDocumentCard({ slot, label, document, paired, controller, wor
         intakeHint={scan ? 'Hoặc chọn nhiều ảnh JPG, PNG (tối đa 100 ảnh, mỗi ảnh ≤ 15 MiB)' : undefined}
         clearLabel="Xóa phiên & chọn lại tệp" resetOnChoose
         authoritativePages={session?.page_count} displayName={session?.filename}
-        onFiles={handleFiles} onClear={close} />
+        onFiles={(files) => { void handleFiles(files) }} onClear={close} />
       {ownWork?.kind === 'upload' && <p role="status">Đang tải tệp PDF và kiểm tra kích thước trang…</p>}
       {displayError && !reviewOpen && (ownWork?.backingOff && !imageError
         ? <p role="status">{displayError} Đang chờ để thử lại một lần.</p>

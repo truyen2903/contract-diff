@@ -1,9 +1,11 @@
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 export const MAX_IMAGE_COUNT = 100
+export const MAX_IMAGE_PIXELS = 40_000_000
 export const MAX_OUTPUT_PDF_BYTES = 15 * 1024 * 1024
 export const DEFAULT_MAX_LONG_SIDE = 3600
 export const IMAGE_PDF_FILENAME = 'scan-images.pdf'
 export const MIXED_SELECTION_ERROR = 'Chọn PDF hoặc ảnh, không chọn cả hai'
+export const IMAGE_TOO_LARGE_PIXELS_ERROR = 'Ảnh quá lớn (> 40 MP)'
 
 export const PDF_COMPRESSION_STEPS: readonly { readonly maxLongSide: number; readonly quality: number }[] = [
   { maxLongSide: DEFAULT_MAX_LONG_SIDE, quality: 0.85 },
@@ -14,6 +16,11 @@ export const PDF_COMPRESSION_STEPS: readonly { readonly maxLongSide: number; rea
   { maxLongSide: 1200, quality: 0.55 },
   { maxLongSide: 900, quality: 0.5 },
 ]
+
+export interface ImageDimensions {
+  width: number
+  height: number
+}
 
 export interface PdfImagePage {
   jpeg: Uint8Array
@@ -63,6 +70,14 @@ export type IntakeSelectionResult =
 
 const textEncoder = new TextEncoder()
 const PDF_BINARY_COMMENT = new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
+const HEADER_CHUNK_BYTES = 65_536
+const MAX_JPEG_HEADER_HOPS = 512
+
+type JpegScanResult =
+  | { kind: 'sof'; width: number; height: number; precision: number; components: number }
+  | { kind: 'need_more'; nextOffset: number }
+  | { kind: 'invalid' }
 
 function asciiBytes(text: string): Uint8Array {
   return textEncoder.encode(text)
@@ -73,37 +88,124 @@ function formatPdfNumber(value: number): string {
   return value.toFixed(4).replace(/\.?0+$/, '')
 }
 
+function scanJpegSegments(bytes: Uint8Array, initialOffset: number): JpegScanResult {
+  let offset = initialOffset
+  while (offset < bytes.length) {
+    const markerStart = offset
+    if (bytes[offset] !== 0xff) return { kind: 'invalid' }
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++
+    if (offset >= bytes.length) return { kind: 'need_more', nextOffset: markerStart }
+    const marker = bytes[offset++]
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
+      if (marker === 0xd9) return { kind: 'invalid' }
+      continue
+    }
+    if (marker === 0xda) return { kind: 'invalid' }
+    if (offset + 2 > bytes.length) return { kind: 'need_more', nextOffset: markerStart }
+    const segmentLength = (bytes[offset] << 8) | bytes[offset + 1]
+    if (segmentLength < 2) return { kind: 'invalid' }
+    const isSof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
+    if (isSof) {
+      if (segmentLength < 8) return { kind: 'invalid' }
+      if (offset + 8 > bytes.length) return { kind: 'need_more', nextOffset: markerStart }
+      const precision = bytes[offset + 2]
+      const height = (bytes[offset + 3] << 8) | bytes[offset + 4]
+      const width = (bytes[offset + 5] << 8) | bytes[offset + 6]
+      const components = bytes[offset + 7]
+      return { kind: 'sof', width, height, precision, components }
+    }
+    const nextOffset = offset + segmentLength
+    if (nextOffset > bytes.length) return { kind: 'need_more', nextOffset }
+    offset = nextOffset
+  }
+  return { kind: 'need_more', nextOffset: offset }
+}
+
 function detectJpegInfo(jpeg: Uint8Array): {
   colorSpace: 'DeviceRGB' | 'DeviceGray' | 'DeviceCMYK'
   bitsPerComponent: number
 } {
   if (jpeg.length >= 2 && jpeg[0] === 0xff && jpeg[1] === 0xd8) {
-    let offset = 2
-    while (offset + 1 < jpeg.length) {
-      if (jpeg[offset] !== 0xff) break
-      while (offset < jpeg.length && jpeg[offset] === 0xff) offset++
-      if (offset >= jpeg.length) break
-      const marker = jpeg[offset++]
-      if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
-        if (marker === 0xd9) break
-        continue
-      }
-      if (marker === 0xda) break
-      if (offset + 2 > jpeg.length) break
-      const segmentLength = (jpeg[offset] << 8) | jpeg[offset + 1]
-      if (segmentLength < 2 || offset + segmentLength > jpeg.length) break
-      const isSof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
-      if (isSof && segmentLength >= 8) {
-        const precision = jpeg[offset + 2]
-        const components = jpeg[offset + 7]
-        const colorSpace = components === 1 ? 'DeviceGray' : components === 4 ? 'DeviceCMYK' : 'DeviceRGB'
-        const bitsPerComponent = precision === 8 || precision === 12 ? precision : 8
-        return { colorSpace, bitsPerComponent }
-      }
-      offset += segmentLength
+    const scan = scanJpegSegments(jpeg, 2)
+    if (scan.kind === 'sof') {
+      const colorSpace = scan.components === 1 ? 'DeviceGray' : scan.components === 4 ? 'DeviceCMYK' : 'DeviceRGB'
+      const bitsPerComponent = scan.precision === 8 || scan.precision === 12 ? scan.precision : 8
+      return { colorSpace, bitsPerComponent }
     }
   }
   return { colorSpace: 'DeviceRGB', bitsPerComponent: 8 }
+}
+
+function parsePngDimensions(bytes: Uint8Array): ImageDimensions | null {
+  if (bytes.length < 24) return null
+  for (let i = 0; i < PNG_SIGNATURE.length; i++) {
+    if (bytes[i] !== PNG_SIGNATURE[i]) return null
+  }
+  // IHDR chunk tag at bytes 12..15, width/height big-endian uint32 at bytes 16..24
+  if (bytes[12] !== 0x49 || bytes[13] !== 0x48 || bytes[14] !== 0x44 || bytes[15] !== 0x52) {
+    return null
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const width = view.getUint32(16, false)
+  const height = view.getUint32(20, false)
+  if (width <= 0 || height <= 0) return null
+  return { width, height }
+}
+
+/**
+ * Sniffs pixel dimensions directly from PNG (IHDR bytes 16..24) or JPEG (SOF segment)
+ * headers without decoding pixel data.
+ */
+export async function sniffImageDimensions(file: Blob): Promise<ImageDimensions | null> {
+  const head = await blobToUint8Array(file.slice(0, HEADER_CHUNK_BYTES))
+  if (head.length < 2) return null
+
+  if (head[0] === PNG_SIGNATURE[0] && head[1] === PNG_SIGNATURE[1]) {
+    return parsePngDimensions(head)
+  }
+
+  if (head[0] === 0xff && head[1] === 0xd8) {
+    let baseOffset = 0
+    let chunk = head
+    let startOffset = 2
+    for (let hop = 0; hop < MAX_JPEG_HEADER_HOPS; hop++) {
+      const scan = scanJpegSegments(chunk, startOffset)
+      if (scan.kind === 'sof') {
+        return scan.width > 0 && scan.height > 0 ? { width: scan.width, height: scan.height } : null
+      }
+      if (scan.kind === 'invalid') return null
+      if (chunk.length < HEADER_CHUNK_BYTES && scan.nextOffset <= chunk.length) return null
+      const absoluteNext = baseOffset + scan.nextOffset
+      if (absoluteNext <= baseOffset) return null
+      const nextChunk = await blobToUint8Array(file.slice(absoluteNext, absoluteNext + HEADER_CHUNK_BYTES))
+      if (nextChunk.length === 0) return null
+      baseOffset = absoluteNext
+      chunk = nextChunk
+      startOffset = 0
+    }
+  }
+
+  return null
+}
+
+/**
+ * Validates that an image file has a readable PNG/JPEG header and does not exceed the pixel budget.
+ */
+export async function validateImageDimensions(
+  file: File,
+  maxPixels = MAX_IMAGE_PIXELS,
+): Promise<ImageDimensions> {
+  const dims = await sniffImageDimensions(file)
+  if (!dims) {
+    throw new ImagePdfError(
+      'IMAGE_DECODE_FAILED',
+      `Không thể đọc kích thước ảnh “${file.name}”. Tệp có thể bị hỏng hoặc không đúng định dạng JPG/PNG.`,
+    )
+  }
+  if (dims.width * dims.height > maxPixels) {
+    throw new ImagePdfError('IMAGE_TOO_LARGE', `${IMAGE_TOO_LARGE_PIXELS_ERROR}: “${file.name}”.`)
+  }
+  return dims
 }
 
 /**
@@ -302,6 +404,8 @@ export async function encodeImage(
   maxLongSide = DEFAULT_MAX_LONG_SIDE,
   quality = 0.85,
 ): Promise<PdfImagePage> {
+  await validateImageDimensions(file)
+
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') {
     throw new ImagePdfError('IMAGE_DECODE_FAILED', 'Trình duyệt không hỗ trợ xử lý ảnh trực tiếp.')
   }

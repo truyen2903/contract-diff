@@ -3,13 +3,17 @@ import {
   buildPdf,
   encodeImage,
   IMAGE_PDF_FILENAME,
+  IMAGE_TOO_LARGE_PIXELS_ERROR,
   ImagePdfError,
   imagesToPdfFile,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_COUNT,
+  MAX_IMAGE_PIXELS,
   MAX_OUTPUT_PDF_BYTES,
   MIXED_SELECTION_ERROR,
   PDF_COMPRESSION_STEPS,
+  sniffImageDimensions,
+  validateImageDimensions,
   validateIntakeSelection,
   type PdfImagePage,
 } from './imagePdf'
@@ -119,6 +123,48 @@ function makeSizedFile(name: string, size: number, type: string): File {
   const file = new File(['x'], name, { type })
   Object.defineProperty(file, 'size', { value: size })
   return file
+}
+
+function makeFakePngBytes(width: number, height: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(new ArrayBuffer(24))
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+  bytes.set([0x00, 0x00, 0x00, 0x0d], 8) // IHDR length = 13
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12) // "IHDR"
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width, false)
+  view.setUint32(20, height, false)
+  return bytes
+}
+
+function makeFakeJpegBytes(
+  width: number,
+  height: number,
+  options: { sofMarker?: number; app1PayloadBytes?: number } = {},
+): Uint8Array<ArrayBuffer> {
+  const sofMarker = options.sofMarker ?? 0xc0
+  const app1Payload = options.app1PayloadBytes ?? 0
+  const parts: number[] = [0xff, 0xd8] // SOI
+  let remaining = app1Payload
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, 60_000)
+    const segLen = chunk + 2
+    parts.push(0xff, 0xe1, (segLen >> 8) & 0xff, segLen & 0xff)
+    for (let i = 0; i < chunk; i++) parts.push(0x00)
+    remaining -= chunk
+  }
+  // SOF segment (length 11 = 2 + 1 + 2 + 2 + 1 + 3*1)
+  parts.push(
+    0xff, sofMarker,
+    0x00, 0x0b,
+    0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x01, 0x01, 0x11, 0x00,
+    0xff, 0xd9, // EOI
+  )
+  const out = new Uint8Array(new ArrayBuffer(parts.length))
+  out.set(parts)
+  return out
 }
 
 describe('buildPdf (pure PDF 1.4 writer)', () => {
@@ -295,7 +341,7 @@ describe('encodeImage (browser bitmap/canvas pipeline)', () => {
       return origCreateElement(tagName)
     })
 
-    const pngFile = new File(['png'], 'transparent.png', { type: 'image/png' })
+    const pngFile = new File([makeFakePngBytes(4800, 2400)], 'transparent.png', { type: 'image/png' })
     const encoded = await encodeImage(pngFile, 3600, 0.7)
 
     expect(createImageBitmapMock).toHaveBeenCalledWith(pngFile, { imageOrientation: 'from-image' })
@@ -309,6 +355,66 @@ describe('encodeImage (browser bitmap/canvas pipeline)', () => {
     ])
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.7)
     expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a fake PNG IHDR of 8000x8000 px (> 40 MP) before calling createImageBitmap', async () => {
+    const createImageBitmapMock = vi.fn(async () => ({ width: 8000, height: 8000, close: vi.fn() }))
+    vi.stubGlobal('createImageBitmap', createImageBitmapMock)
+
+    const bombPng = new File([makeFakePngBytes(8000, 8000)], 'bomb.png', { type: 'image/png' })
+    expect(await sniffImageDimensions(bombPng)).toEqual({ width: 8000, height: 8000 })
+
+    await expect(validateImageDimensions(bombPng)).rejects.toThrow(IMAGE_TOO_LARGE_PIXELS_ERROR)
+    await expect(encodeImage(bombPng)).rejects.toThrow(/Ảnh quá lớn \(> 40 MP\)/)
+    expect(createImageBitmapMock).not.toHaveBeenCalled()
+  })
+
+  it('sniffs PNG and JPEG SOF dimensions (including across >64 KiB APP1 metadata) and rejects >40 MP or unreadable headers', async () => {
+    const createImageBitmapMock = vi.fn(async () => ({ width: 100, height: 100, close: vi.fn() }))
+    vi.stubGlobal('createImageBitmap', createImageBitmapMock)
+
+    expect(MAX_IMAGE_PIXELS).toBe(40_000_000)
+
+    // Exact 40 MP boundary passes; 40 MP + 1 fails
+    const exactBoundary = new File([makeFakePngBytes(8000, 5000)], 'exact-40mp.png', { type: 'image/png' })
+    expect(await validateImageDimensions(exactBoundary)).toEqual({ width: 8000, height: 5000 })
+
+    const overBoundary = new File([makeFakePngBytes(8001, 5000)], 'over-40mp.png', { type: 'image/png' })
+    await expect(validateImageDimensions(overBoundary)).rejects.toThrow(/Ảnh quá lớn \(> 40 MP\)/)
+
+    // Real baseline JPEG
+    const realJpeg = createTextPageJpeg(['HEADER TEST'], { width: 320, height: 160, scale: 2, colorSpace: 'rgb' })
+    const realJpegOwned = new Uint8Array(new ArrayBuffer(realJpeg.jpeg.byteLength))
+    realJpegOwned.set(realJpeg.jpeg)
+    expect(await sniffImageDimensions(new File([realJpegOwned], 'real.jpg', { type: 'image/jpeg' }))).toEqual({
+      width: 320,
+      height: 160,
+    })
+
+    // Progressive JPEG (SOF2) positioned after >64 KiB of APP1 metadata
+    const bigMetaJpeg = new File(
+      [makeFakeJpegBytes(2400, 3200, { sofMarker: 0xc2, app1PayloadBytes: 90_000 })],
+      'exif-heavy.jpg',
+      { type: 'image/jpeg' },
+    )
+    expect(await validateImageDimensions(bigMetaJpeg)).toEqual({ width: 2400, height: 3200 })
+
+    // Oversized JPEG (6400x6400 = 40.96 MP)
+    const hugeJpeg = new File([makeFakeJpegBytes(6400, 6400)], 'huge.jpg', { type: 'image/jpeg' })
+    await expect(encodeImage(hugeJpeg)).rejects.toThrow(/Ảnh quá lớn \(> 40 MP\)/)
+
+    // Unreadable / corrupt headers rejected before decode
+    const corruptPng = new File(['not-a-png'], 'corrupt.png', { type: 'image/png' })
+    const truncatedPng = new File([makeFakePngBytes(100, 100).slice(0, 20)], 'short.png', { type: 'image/png' })
+    const noSofJpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9])], 'nosof.jpg', {
+      type: 'image/jpeg',
+    })
+    expect(await sniffImageDimensions(corruptPng)).toBeNull()
+    expect(await sniffImageDimensions(truncatedPng)).toBeNull()
+    expect(await sniffImageDimensions(noSofJpeg)).toBeNull()
+    await expect(encodeImage(corruptPng)).rejects.toThrow(ImagePdfError)
+    await expect(encodeImage(noSofJpeg)).rejects.toThrow(ImagePdfError)
+    expect(createImageBitmapMock).not.toHaveBeenCalled()
   })
 })
 

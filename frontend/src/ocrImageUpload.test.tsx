@@ -3,15 +3,18 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { OcrDocumentCard } from './components/OcrDocumentCard'
+import { MAX_THUMBNAIL_PREVIEWS } from './components/OcrImageOrderList'
+import { OcrModeTab } from './components/OcrModeTab'
 import {
   IMAGE_PDF_FILENAME,
+  IMAGE_TOO_LARGE_PIXELS_ERROR,
   MAX_IMAGE_BYTES,
   MIXED_SELECTION_ERROR,
   type ImageEncoder,
   type PdfImagePage,
 } from './imagePdf'
 import { OCR_LABEL } from './ocr'
-import type { OcrDocument, OcrWorkspaceController } from './ocrWorkspace'
+import { useOcrWorkspace, type OcrDocument, type OcrWorkspaceController } from './ocrWorkspace'
 import { createTextPageJpeg } from './test/sampleJpeg'
 
 function emptyDocument(): OcrDocument {
@@ -37,7 +40,7 @@ function mockController(overrides: Partial<OcrWorkspaceController> = {}): OcrWor
     setPaired: vi.fn(),
     setKind: vi.fn(),
     setDraft: vi.fn(),
-    upload: vi.fn(async () => undefined),
+    upload: vi.fn(async () => true),
     close: vi.fn(async () => undefined),
     run: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
@@ -56,10 +59,41 @@ function mockController(overrides: Partial<OcrWorkspaceController> = {}): OcrWor
   }
 }
 
-function makeImageFile(name: string, size = 2048, type = 'image/jpeg'): File {
-  const file = new File(['img'], name, { type })
+function makePngHeader(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(24)
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+  bytes.set([0x00, 0x00, 0x00, 0x0d], 8)
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12)
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width, false)
+  view.setUint32(20, height, false)
+  return bytes
+}
+
+function makeJpegHeader(width: number, height: number): Uint8Array {
+  return new Uint8Array([
+    0xff, 0xd8,
+    0xff, 0xc0, 0x00, 0x0b, 0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x01, 0x01, 0x11, 0x00,
+    0xff, 0xd9,
+  ])
+}
+
+function makeImageFile(name: string, size = 2048, type = 'image/jpeg', width = 800, height = 600): File {
+  const isPng = type === 'image/png' || /\.png$/iu.test(name)
+  const header = isPng ? makePngHeader(width, height) : makeJpegHeader(width, height)
+  const bytes = new Uint8Array(header.byteLength)
+  bytes.set(header)
+  const file = new File([bytes], name, { type })
   Object.defineProperty(file, 'size', { value: size })
   return file
+}
+
+function OcrModeTabHarness({ encodeImage }: { encodeImage?: ImageEncoder }) {
+  const ocr = useOcrWorkspace()
+  return <OcrModeTab {...ocr} encodeImage={encodeImage} onComplete={() => undefined} />
 }
 
 describe('OCR image intake and ordering UI', () => {
@@ -104,14 +138,14 @@ describe('OCR image intake and ordering UI', () => {
     const img2 = makeImageFile('trang-2.png', 2 * 1024 * 1024, 'image/png')
     fireEvent.change(input, { target: { files: [img1, img2] } })
 
-    expect(screen.getByRole('heading', { name: 'Sắp xếp trang ảnh' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Sắp xếp trang ảnh' })).toBeVisible()
     const list = screen.getByRole('list', { name: 'Sắp xếp trang ảnh' })
     const items = within(list).getAllByRole('listitem')
     expect(items).toHaveLength(2)
 
-    expect(createObjectURLSpy).toHaveBeenCalledTimes(2)
-    const thumb1 = within(items[0]).getByRole('img', { name: /trang-1\.jpg/ })
+    const thumb1 = await within(items[0]).findByRole('img', { name: /trang-1\.jpg/ })
     const thumb2 = within(items[1]).getByRole('img', { name: /trang-2\.png/ })
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(2)
     expect(thumb1).toHaveAttribute('src', 'blob:test-image-1')
     expect(thumb2).toHaveAttribute('src', 'blob:test-image-2')
 
@@ -153,7 +187,7 @@ describe('OCR image intake and ordering UI', () => {
     ]
     fireEvent.drop(dropzone, { dataTransfer: { files } })
 
-    const list = screen.getByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
     const names = () => within(list).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent)
     expect(names()).toEqual(['mot.jpg', 'hai.png', 'ba.jpeg'])
 
@@ -233,6 +267,7 @@ describe('OCR image intake and ordering UI', () => {
 
     // Valid image staged, then PDF dropped -> mixed error
     fireEvent.drop(dropzone, { dataTransfer: { files: [img] } })
+    await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.drop(dropzone, { dataTransfer: { files: [pdf] } })
     expect(screen.getByRole('alert')).toHaveTextContent(MIXED_SELECTION_ERROR)
@@ -246,7 +281,7 @@ describe('OCR image intake and ordering UI', () => {
 
   it('builds a valid scan-images.pdf in the chosen order and passes it to the existing upload handler', async () => {
     const user = userEvent.setup()
-    const upload = vi.fn(async () => undefined)
+    const upload = vi.fn(async () => true)
     const controller = mockController({ upload })
 
     const jpegByFile = new Map<string, PdfImagePage>([
@@ -279,7 +314,7 @@ describe('OCR image intake and ordering UI', () => {
       },
     })
 
-    const list = screen.getByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
     // Move c.jpeg up to position 2, remove a.jpg -> final order: [b.png, c.jpeg]
     await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xóa' }))
     await user.click(within(within(list).getAllByRole('listitem')[1]).getByRole('button', { name: 'Lên' }))
@@ -361,7 +396,7 @@ describe('OCR image intake and ordering UI', () => {
       dataTransfer: { files: [makeImageFile('p1.jpg'), makeImageFile('p2.png', 1024, 'image/png')] },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await user.click(await screen.findByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
 
     expect(await screen.findByText('scan-images.pdf')).toBeVisible()
     expect(await screen.findByText(/^2 trang ·/)).toBeVisible()
@@ -372,5 +407,330 @@ describe('OCR image intake and ordering UI', () => {
     const form = createCall![1].body as FormData
     expect(form.get('kind')).toBe('SCAN')
     expect((form.get('file') as File).name).toBe('scan-images.pdf')
+  })
+
+  it('rejects a fake 8000x8000 px PNG (> 40 MP) before createObjectURL or createImageBitmap', async () => {
+    const createImageBitmapMock = vi.fn(async () => ({ width: 8000, height: 8000, close: vi.fn() }))
+    vi.stubGlobal('createImageBitmap', createImageBitmapMock)
+    const controller = mockController()
+
+    render(
+      <OcrDocumentCard
+        slot="old"
+        label="Tài liệu PDF cần OCR"
+        document={emptyDocument()}
+        paired={false}
+        controller={controller}
+        work={null}
+      />,
+    )
+
+    const dropzone = screen.getByText('Kéo thả hoặc chọn tệp PDF')
+    const bombPng = makeImageFile('bomb.png', 1024, 'image/png', 8000, 8000)
+    fireEvent.drop(dropzone, { dataTransfer: { files: [bombPng] } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(IMAGE_TOO_LARGE_PIXELS_ERROR)
+    expect(screen.queryByRole('list', { name: 'Sắp xếp trang ảnh' })).toBeNull()
+    expect(createObjectURLSpy).not.toHaveBeenCalled()
+    expect(createImageBitmapMock).not.toHaveBeenCalled()
+
+    // Unreadable header is also rejected before object URL creation
+    const badFile = new File(['not-an-image'], 'broken.png', { type: 'image/png' })
+    fireEvent.drop(dropzone, { dataTransfer: { files: [badFile] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Không thể đọc kích thước ảnh/)
+    expect(createObjectURLSpy).not.toHaveBeenCalled()
+  })
+
+  it('caps rendered thumbnails at 12 with lazy async imgs, placeholders for the rest, and strict object URL revocation', async () => {
+    const user = userEvent.setup()
+    const controller = mockController()
+    const { unmount } = render(
+      <OcrDocumentCard
+        slot="old"
+        label="Tài liệu PDF cần OCR"
+        document={emptyDocument()}
+        paired={false}
+        controller={controller}
+        work={null}
+      />,
+    )
+
+    expect(MAX_THUMBNAIL_PREVIEWS).toBe(12)
+    const files = Array.from({ length: 16 }, (_, i) => makeImageFile(`page-${i + 1}.jpg`, 1024 + i))
+    fireEvent.drop(screen.getByText('Kéo thả hoặc chọn tệp PDF'), { dataTransfer: { files } })
+
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows).toHaveLength(16)
+
+    // Only the first 12 entries receive object URLs and <img> thumbnails
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(12)
+    const imgs = within(list).getAllByRole('img')
+    expect(imgs).toHaveLength(12)
+    for (const img of imgs) {
+      expect(img).toHaveAttribute('loading', 'lazy')
+      expect(img).toHaveAttribute('decoding', 'async')
+      expect(img).toHaveAttribute('width', '52')
+      expect(img).toHaveAttribute('height', '68')
+    }
+
+    // Remaining entries (13..16) show placeholders instead of <img>
+    for (let i = 12; i < 16; i++) {
+      expect(within(rows[i]).queryByRole('img')).toBeNull()
+      expect(rows[i].querySelector('.ocr-image-thumb-placeholder')).toHaveTextContent(String(i + 1))
+    }
+
+    // Removing the first item revokes its URL and promotes page-13 into the 12-thumbnail window
+    await user.click(within(rows[0]).getByRole('button', { name: 'Xóa' }))
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:test-image-1')
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(13)
+    expect(within(list).getAllByRole('img')).toHaveLength(12)
+
+    // Unmounting revokes all remaining active thumbnail URLs
+    unmount()
+    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(13)
+  })
+
+  it('preserves ordered staged list on failed upload, busy other slot, and cancelled replacement confirm, clearing only after upload success', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const sampleJpeg = createTextPageJpeg(['ORDER TEST'], { width: 300, height: 150, scale: 2, colorSpace: 'rgb' })
+
+    let postAttempt = 0
+    let pendingNewUpload: ((res: Response) => void) | null = null
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      const method = init.method ?? 'GET'
+      if (url === '/api/v1/ocr/sessions' && method === 'POST') {
+        const form = init.body as FormData
+        const uploaded = form.get('file') as File
+        if (uploaded.name === 'other.pdf') {
+          return new Promise<Response>((resolve) => {
+            pendingNewUpload = resolve
+          })
+        }
+        postAttempt++
+        if (postAttempt === 1) {
+          return Response.json({ error_code: 'PROCESSING_FAILED', detail: 'Upload failed' }, { status: 500 })
+        }
+        return Response.json({
+          session_token: 'a'.repeat(43),
+          session: {
+            session_id: `ocr_img_session_0${postAttempt}`,
+            kind: String(form.get('kind')),
+            filename: uploaded.name,
+            page_count: 2,
+            revision: 'rev-1',
+            selection: { first_page: 1, last_page: 2, language: 'vie+eng', policy: 'FORCE_OCR' },
+            expires_at: '2027-01-01T00:00:00Z',
+            active: null,
+            pages: [{
+              page: 1,
+              preview_ready: true,
+              preview_attempts: 1,
+              recognition_attempts: 1,
+              last_preview_attempt: { status: 'COMPLETE', error_code: null, warning_codes: [] },
+              last_recognition_attempt: { status: 'COMPLETE', error_code: null, warning_codes: [] },
+              recognition_status: 'COMPLETE',
+              recognition_revision: 'rec-1',
+              review_revision: 'rev-page-1',
+              review_status: 'CHECKED_AGAINST_IMAGE',
+              warning_codes: [],
+              failed_attempt_warning_codes: [],
+            }, {
+              page: 2,
+              preview_ready: false,
+              preview_attempts: 0,
+              recognition_attempts: 0,
+              last_preview_attempt: { status: 'PENDING', error_code: null, warning_codes: [] },
+              last_recognition_attempt: { status: 'PENDING', error_code: null, warning_codes: [] },
+              recognition_status: null,
+              recognition_revision: null,
+              review_revision: null,
+              review_status: 'UNREVIEWED',
+              warning_codes: [],
+              failed_attempt_warning_codes: [],
+            }],
+          },
+        }, { status: 201 })
+      }
+      if (method === 'DELETE') return new Response(null, { status: 204 })
+      return Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    let releaseEncode: (() => void) | null = null
+    let holdNextEncode = false
+    const mockEncode: ImageEncoder = vi.fn(async () => {
+      if (holdNextEncode) {
+        holdNextEncode = false
+        await new Promise<void>((resolve) => {
+          releaseEncode = resolve
+        })
+      }
+      return sampleJpeg
+    })
+
+    const user = userEvent.setup()
+    render(<OcrModeTabHarness encodeImage={mockEncode} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    const dropzone = screen.getByText('Kéo thả hoặc chọn tệp PDF')
+    fireEvent.drop(dropzone, {
+      dataTransfer: { files: [makeImageFile('first.jpg'), makeImageFile('second.png', 1024, 'image/png')] },
+    })
+
+    const list = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const itemNames = () => within(list).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent)
+    // Reorder to [second.png, first.jpg]
+    await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+    expect(itemNames()).toEqual(['second.png', 'first.jpg'])
+
+    // 1. Server upload fails (500) -> list & order preserved, error alert shown
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(itemNames()).toEqual(['second.png', 'first.jpg'])
+
+    // 2. Retry succeeds -> staged list cleared after upload reports success
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Sắp xếp trang ảnh' })).toBeNull())
+    expect(await screen.findByText('scan-images.pdf')).toBeVisible()
+
+    // 3. Replacement confirmation cancelled -> list & order preserved, existing reviewed session kept
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    fireEvent.drop(screen.getByText('scan-images.pdf'), {
+      dataTransfer: { files: [makeImageFile('new-a.jpg'), makeImageFile('new-b.jpg')] },
+    })
+    const list2 = await screen.findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    const itemNames2 = () => within(list2).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent)
+    await user.click(within(within(list2).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+    expect(itemNames2()).toEqual(['new-b.jpg', 'new-a.jpg'])
+
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1))
+    expect(itemNames2()).toEqual(['new-b.jpg', 'new-a.jpg'])
+
+    // 4. Switch to compare mode: start building old while other slot starts uploading -> list preserved & error shown
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    holdNextEncode = true
+    await user.click(screen.getByRole('button', { name: 'Tạo tài liệu từ ảnh' }))
+    await waitFor(() => expect(releaseEncode).not.toBeNull())
+
+    // Start upload on the new slot while old is building
+    const newCardRace = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    const newSlotInput = within(newCardRace).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+    fireEvent.change(newSlotInput, {
+      target: { files: [new File(['%PDF-1.4'], 'other.pdf', { type: 'application/pdf' })] },
+    })
+    await waitFor(() => expect(pendingNewUpload).not.toBeNull())
+
+    // Finish old build while new slot is still uploading
+    releaseEncode!()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Tài liệu khác đang được xử lý/)
+    const oldListAfterRace = screen.getByRole('list', { name: 'Sắp xếp trang ảnh' })
+    expect(
+      within(oldListAfterRace).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['new-b.jpg', 'new-a.jpg'])
+
+    // Clean up deferred upload on new slot
+    pendingNewUpload!(
+      Response.json({
+        session_token: 'b'.repeat(43),
+        session: {
+          session_id: 'ocr_img_session_new',
+          kind: 'SCAN',
+          filename: 'other.pdf',
+          page_count: 1,
+          revision: 'rev-1',
+          selection: null,
+          expires_at: '2027-01-01T00:00:00Z',
+          active: null,
+          pages: [],
+        },
+      }, { status: 201 }),
+    )
+    await screen.findByText('other.pdf')
+  })
+
+  it('preserves staged images and order per slot when switching between single and compare modes', async () => {
+    vi.stubEnv('VITE_OCR_FIRST_CLASS_ENABLED', '1')
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error_code: 'OCR_SESSION_NOT_FOUND', detail: 'probe' }, { status: 404 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(<OcrModeTabHarness />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    // Stage and reorder in single mode (old slot)
+    const oldInputSingle = screen.getByLabelText(/Tài liệu PDF cần OCR/, { selector: 'input' })
+    fireEvent.change(oldInputSingle, {
+      target: { files: [makeImageFile('old-1.jpg'), makeImageFile('old-2.png', 1024, 'image/png')] },
+    })
+    const oldCardSingle = screen.getByRole('heading', { name: 'Tài liệu PDF cần OCR' }).closest('section')!
+    const oldListSingle = await within(oldCardSingle).findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    await user.click(within(within(oldListSingle).getAllByRole('listitem')[0]).getByRole('button', { name: 'Xuống' }))
+    expect(
+      within(oldListSingle).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['old-2.png', 'old-1.jpg'])
+
+    // Switch to compare mode -> old slot preserves its order
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    const oldCardCompare = screen.getByRole('heading', { name: 'Phiên bản cũ' }).closest('section')!
+    const newCardCompare = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    expect(
+      within(within(oldCardCompare).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['old-2.png', 'old-1.jpg'])
+
+    // Stage and reorder in new slot
+    const newInput = within(newCardCompare).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+    fireEvent.change(newInput, {
+      target: {
+        files: [makeImageFile('new-1.jpg'), makeImageFile('new-2.jpg'), makeImageFile('new-3.jpg')],
+      },
+    })
+    const newList = await within(newCardCompare).findByRole('list', { name: 'Sắp xếp trang ảnh' })
+    await user.click(within(within(newList).getAllByRole('listitem')[2]).getByRole('button', { name: 'Lên' }))
+    await user.click(within(within(newList).getAllByRole('listitem')[1]).getByRole('button', { name: 'Lên' }))
+    expect(
+      within(newList).getAllByRole('listitem').map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['new-3.jpg', 'new-1.jpg', 'new-2.jpg'])
+
+    // Switch back to single mode -> new card unmounts, old slot still intact
+    await user.click(screen.getByLabelText('OCR 1 tài liệu độc lập'))
+    expect(screen.queryByRole('heading', { name: 'Phiên bản mới' })).toBeNull()
+    const oldCardBackSingle = screen.getByRole('heading', { name: 'Tài liệu PDF cần OCR' }).closest('section')!
+    expect(
+      within(within(oldCardBackSingle).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['old-2.png', 'old-1.jpg'])
+
+    // Switch back to compare mode -> both old and new slots preserve exact list and order
+    await user.click(screen.getByLabelText('So sánh 2 tài liệu (Scan / Hỗn hợp)'))
+    const oldCardBackCompare = screen.getByRole('heading', { name: 'Phiên bản cũ' }).closest('section')!
+    const newCardBackCompare = screen.getByRole('heading', { name: 'Phiên bản mới' }).closest('section')!
+    expect(
+      within(within(oldCardBackCompare).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['old-2.png', 'old-1.jpg'])
+    expect(
+      within(within(newCardBackCompare).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+    ).toEqual(['new-3.jpg', 'new-1.jpg', 'new-2.jpg'])
+
+    // Adding another image to remounted new slot still works with unique keys
+    const newInputAgain = within(newCardBackCompare).getByLabelText(/Phiên bản mới/, { selector: 'input' })
+    fireEvent.change(newInputAgain, { target: { files: [makeImageFile('new-4.jpg')] } })
+    await waitFor(() => {
+      expect(
+        within(within(newCardBackCompare).getByRole('list', { name: 'Sắp xếp trang ảnh' }))
+          .getAllByRole('listitem')
+          .map((li) => li.querySelector('.ocr-image-name')?.textContent),
+      ).toEqual(['new-3.jpg', 'new-1.jpg', 'new-2.jpg', 'new-4.jpg'])
+    })
   })
 })

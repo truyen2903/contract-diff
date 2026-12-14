@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileImage, Trash2 } from 'lucide-react'
 import { formatFileSize } from '../imagePdf'
 import { Button } from './ui'
 import './OcrImageOrderList.css'
+
+export const MAX_THUMBNAIL_PREVIEWS = 12
 
 export interface StagedImageItem {
   id: string
@@ -42,7 +44,8 @@ export function OcrImageOrderList({
   const pendingFocus = useRef<FocusTarget | null>(null)
 
   useEffect(() => {
-    const activeIds = new Set(items.map((item) => item.id))
+    const visibleItems = items.slice(0, MAX_THUMBNAIL_PREVIEWS)
+    const activeIds = new Set(visibleItems.map((item) => item.id))
     const map = urlMapRef.current
     let changed = false
 
@@ -54,7 +57,7 @@ export function OcrImageOrderList({
       }
     }
 
-    for (const item of items) {
+    for (const item of visibleItems) {
       if (!map.has(item.id) && typeof URL.createObjectURL === 'function') {
         map.set(item.id, URL.createObjectURL(item.file))
         changed = true
@@ -143,7 +146,7 @@ export function OcrImageOrderList({
       <ol className="ocr-image-order-list" aria-labelledby={`${id}-title`}>
         {items.map((item, index) => {
           const metaId = `${id}-meta-${item.id}`
-          const previewUrl = urls[item.id]
+          const previewUrl = index < MAX_THUMBNAIL_PREVIEWS ? urls[item.id] : undefined
           return (
             <li
               key={item.id}
@@ -164,9 +167,14 @@ export function OcrImageOrderList({
                     className="ocr-image-thumb"
                     width={52}
                     height={68}
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
-                  <span className="ocr-image-thumb-placeholder" aria-hidden="true">{index + 1}</span>
+                  <span className="ocr-image-thumb-placeholder" aria-hidden="true">
+                    <FileImage size={16} />
+                    <span className="tabular">{index + 1}</span>
+                  </span>
                 )}
               </div>
               <div id={metaId} className="ocr-image-meta">
