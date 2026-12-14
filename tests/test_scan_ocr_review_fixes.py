@@ -276,3 +276,37 @@ def test_pipes_in_mixed_tables_are_decided_per_segment():
     assert {("42", "number"), ("43", "number"), ("44", "number"), ("45", "number")} <= set(spans)
     mixed = _spans("A | 1|5%\tB")
     assert not any(value in {"1", "5"} and kind == "number" for value, kind in mixed)
+
+
+# --- Codex round 4 (P4) --------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ['Mục "(1)" 234,56 đồng', "Mục ‘(1)’ 234 đồng", "Mục (1): 234 đồng"])
+def test_item_markers_are_recognised_through_wrapping_punctuation(text):
+    spans = _spans(text)
+    assert not any(value == "1" and kind == "money" for value, kind in spans)
+    assert any(value.strip("\"‘’:") in {"(1)"} and kind == "number" for value, kind in spans)
+
+
+def test_grouped_heads_do_not_cross_separating_punctuation():
+    assert not any(value == "1" and kind == "money" for value, kind in _spans("Giá 1; 234,56 đồng"))
+    assert ("1", "money") in _spans("Giá (1 234,56 đồng)")
+
+
+@pytest.mark.parametrize("text", ["Lãi –1|5%", "Lãi 1|234.567.890,5%"])
+def test_inline_percentage_protection_uses_the_classifier_grammar(text):
+    spans = _spans(text)
+    assert not any(kind == "number" for _, kind in spans)
+    assert any(kind == "percent" and "|" in value for value, kind in spans)
+
+
+def test_a_leading_cell_delimiter_is_not_part_of_a_percentage_span():
+    spans = _spans("A |1|5%\tB")
+    assert not any(value.startswith("|") for value, _ in spans)
+    assert any(kind == "percent" and value.endswith("5%") for value, kind in spans)
+
+
+def test_table_evidence_overrides_percentage_protection_but_prose_pairs_stay_whole():
+    table = _spans("Mã|Tỷ lệ\tĐiểm\n42|5%\t98\n44|6%\t99")
+    assert {("42", "number"), ("44", "number")} <= set(table)
+    prose = _spans("Điều 1|5 và điều 2|5")
+    assert not any(value in {"1", "2", "5"} and kind == "number" for value, kind in prose)

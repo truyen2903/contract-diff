@@ -121,52 +121,70 @@ def _split_lines_with_spans(text: str) -> list[tuple[str, int, int]]:
     return result
 
 
-_PROTECTED_PERCENT = re.compile(r"[0-9OoIl|SB.,+\-\u2212/]{2,12}[%\u2030]")
+def _pipe_tokens(segment: str) -> list[tuple[int, int, list[int], bool]]:
+    """Pipe-bearing tokens of a tab segment: (start, end, unescaped pipe positions, protected).
 
-
-def _candidate_pipes(segment: str) -> list[int]:
-    """Unescaped pipes that may be delimiters: pipes inside an inline percentage token such as "1|5%"
-    (an OCR confusion for 15%) are protected even when wrapped in outer punctuation."""
-    pipes = [m.start() for m in _UNESCAPED_PIPE.finditer(segment)]
-    if not pipes:
-        return []
-    protected: set[int] = set()
-    punct = _ocr()[0]._PUNCT_STRIP
+    A token is protected when the OCR classifier reads it as an intact percentage once outer punctuation is
+    trimmed ("1|5%", "–1|5%", "1|234.567.890,5%"): its internal pipes are an OCR confusion, not delimiters.
+    A pipe at the very start or end of a token is never internal, so a leading cell delimiter stays one."""
+    critical_mod = _ocr()[0]
+    punct = critical_mod._PUNCT_STRIP
+    tokens = []
     for match in _NON_WS.finditer(segment):
         token = match.group()
-        if "|" in token and _PROTECTED_PERCENT.fullmatch(token.strip(punct)):
-            protected.update(range(match.start(), match.end()))
-    return [position for position in pipes if position not in protected]
+        pipes = [match.start() + m.start() for m in _UNESCAPED_PIPE.finditer(token)]
+        if not pipes:
+            continue
+        core = token.strip(punct).strip("|")
+        protected = bool(core) and "|" in core and critical_mod.classify_single_token(core)[0] == "percent"
+        tokens.append((match.start(), match.end(), pipes, protected))
+    return tokens
 
 
-def _pipe_only_segment(segment: str, candidates: list[int]) -> bool:
-    """Every token of the segment carries a delimiter candidate (no prose word): cell-structure evidence."""
-    if not candidates:
+def _segment_pipes(segment: str) -> tuple[list[int], list[int]]:
+    """(all unescaped pipes, pipes that remain delimiter candidates without table evidence)."""
+    all_pipes, candidates = [], []
+    for start, end, pipes, protected in _pipe_tokens(segment):
+        all_pipes.extend(pipes)
+        for position in pipes:
+            internal = start < position < end - 1
+            if not (protected and internal):
+                candidates.append(position)
+    return all_pipes, candidates
+
+
+def _pipe_only_segment(segment: str, all_pipes: list[int]) -> bool:
+    """Every token of the segment carries a pipe (no prose word): cell-structure evidence."""
+    if not all_pipes:
         return False
-    marked = set(candidates)
+    marked = set(all_pipes)
     return all(any(position in marked for position in range(m.start(), m.end())) for m in _NON_WS.finditer(segment))
 
 
-def _should_split_pipes(segment: str, candidates: list[int], structured_neighbour: bool) -> bool:
-    if len(candidates) >= 2 or structured_neighbour:
-        return True
-    if not candidates:
-        return False
-    if _STANDALONE_PIPE.search(segment):
-        return True
-    marked = set(candidates)
-    for match in _NON_WS.finditer(segment):
-        tok = match.group()
-        if any(position in marked for position in range(match.start(), match.end())) and not _CONFUSABLE_PIPE_TOKEN.fullmatch(tok):
-            return True
-    return False
+def _should_split_pipes(segment: str, candidates: list[int], structured: bool, all_pipes: list[int]) -> list[int]:
+    """Pipes to split on. Table evidence (matching pipe-only cells on a neighbouring row) splits every
+    pipe; without it only unambiguous delimiters split (standalone pipe, or a pipe inside a token that is
+    not an OCR-confusable digit/letter run); ambiguous prose tokens stay whole."""
+    if structured:
+        return all_pipes
+    chosen = []
+    candidate_set = set(candidates)
+    standalone = {m.start(1) for m in re.finditer(r"(?:^|\s)(\|)(?=\s|$)", segment)}
+    for start, end, pipes, _ in _pipe_tokens(segment):
+        token = segment[start:end]
+        token_unambiguous = not _CONFUSABLE_PIPE_TOKEN.fullmatch(token)
+        for position in pipes:
+            if position in candidate_set and (position in standalone or token_unambiguous):
+                chosen.append(position)
+    return chosen
 
 
-def _line_segments(line: str) -> list[tuple[str, int, list[int]]]:
-    """Tab segments of one line: (text, offset inside the line, candidate pipe positions inside the segment)."""
+def _line_segments(line: str) -> list[tuple[str, int, list[int], list[int]]]:
+    """Tab segments of one line: (text, offset inside the line, all pipes, candidate pipes)."""
     segments, start = [], 0
     for part in line.split("\t"):
-        segments.append((part, start, _candidate_pipes(part)))
+        all_pipes, candidates = _segment_pipes(part)
+        segments.append((part, start, all_pipes, candidates))
         start += len(part) + 1
     return segments
 
@@ -175,19 +193,19 @@ def _split_line_cells(
     line: str, line_offset: int, previous_segments=None, next_segments=None,
 ) -> list[tuple[str, int]]:
     cells: list[tuple[str, int]] = []
-    segments = _line_segments(line)
-    for index, (part, start, candidates) in enumerate(segments):
+    for index, (part, start, all_pipes, candidates) in enumerate(_line_segments(line)):
         seg_offset = line_offset + start
         structured = False
-        if candidates and _pipe_only_segment(part, candidates):
+        if all_pipes and _pipe_only_segment(part, all_pipes):
             for neighbour in (previous_segments, next_segments):
                 if neighbour is not None and index < len(neighbour):
-                    other_text, _, other_candidates = neighbour[index]
-                    if len(other_candidates) == len(candidates) and _pipe_only_segment(other_text, other_candidates):
+                    other_text, _, other_all, _ = neighbour[index]
+                    if len(other_all) == len(all_pipes) and _pipe_only_segment(other_text, other_all):
                         structured = True
-        if candidates and _should_split_pipes(part, candidates, structured):
+        splits = sorted(_should_split_pipes(part, candidates, structured, all_pipes))
+        if splits:
             prev = 0
-            for idx in candidates:
+            for idx in splits:
                 cells.append((part[prev:idx], seg_offset + prev))
                 prev = idx + 1
             cells.append((part[prev:], seg_offset + prev))
@@ -230,8 +248,8 @@ def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | N
 
 
 _GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*(?:%|\u2030|\u20ab|\u0111|\u0111\u1ed3ng|vnd|vn\u0111)?", re.IGNORECASE)
-_SIGNED_SHORT_DIGITS = re.compile(r"[-+\u2212\u2013\u2014]?\d{1,3}")
-_ITEM_MARKER = re.compile(r"\(\d{1,3}\)[.:;,]?")
+_SIGNED_SHORT_DIGITS = re.compile(r"[(\[]?[-+\u2212\u2013\u2014]?\d{1,3}")
+_ITEM_MARKER = re.compile(r"[^\w()]*\(\d{1,3}\)[^\w()]*")
 _PLACEHOLDER = "\u00a7"
 
 
@@ -263,7 +281,7 @@ def _join_grouped_heads(raw_tokens: list[str], words: list, fixed: dict[int, str
         if (
             word.critical in ("money", "percent") and head.critical == "number" and index - 1 not in fixed
             and _GROUP_TAIL.fullmatch(raw_tokens[index].strip(punct))
-            and _SIGNED_SHORT_DIGITS.fullmatch(raw_tokens[index - 1].strip(punct))
+            and _SIGNED_SHORT_DIGITS.fullmatch(raw_tokens[index - 1])
         ):
             head.critical = word.critical
 
@@ -296,7 +314,14 @@ def extract_critical_spans(text: str) -> list[CriticalSpan]:
             for match, word in zip(matches, words):
                 if word.critical is None:
                     continue
-                span = _trim_critical_span(match.group(), cell_offset + match.start(), word.critical)
+                token = match.group()
+                lead = trail = 0
+                if "|" in token.strip("|"):
+                    # Edge pipes of a token with an intact internal pipe are cell delimiters, not value text.
+                    lead, trail = len(token) - len(token.lstrip("|")), len(token) - len(token.rstrip("|"))
+                span = _trim_critical_span(
+                    token[lead:len(token) - trail], cell_offset + match.start() + lead, word.critical,
+                )
                 if span is not None and 0 <= span[0] < span[1] <= len(text):
                     found.add((span[0], span[1], word.critical))
     return [CriticalSpan(span=(start, end), kind=kind) for start, end, kind in sorted(found)]
