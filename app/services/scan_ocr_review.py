@@ -32,7 +32,7 @@ EDIT_EXCERPT_SIDE_MAX_BYTES = 256 * 1024
 _UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 _STANDALONE_PIPE = re.compile(r"(?:^|\s)\|(?:\s|$)")
 _NON_WS = re.compile(r"\S+")
-_CONFUSABLE_PIPE_TOKEN = re.compile(r"^[0-9OoIl|SB.,+\-−/]{2,12}$")
+_CONFUSABLE_PIPE_TOKEN = re.compile(r"^[0-9OoIl|SB.,+\-−/]{2,12}[%‰]?$")
 
 
 def _ocr():
@@ -184,28 +184,37 @@ def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | N
     return (token_start + left, token_start + right)
 
 
-_GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*")
-_SHORT_DIGITS = re.compile(r"\d{1,3}")
+_GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*(?:%|‰|₫|đ|đồng|vnd|vnđ)?", re.IGNORECASE)
+_SIGNED_SHORT_DIGITS = re.compile(r"[-+\u2212]?\d{1,3}")
 
 
 def _refine_review_labels(words: list) -> None:
     """Review-only refinements on top of the OCR classifier, keeping exact word offsets.
 
-    A bare 1-3 digit head followed by a grouped tail that the classifier already labelled money or
-    percent belongs to the same value ("1 234,56 đồng", "10 000 %"); a parenthesized date is a date."""
+    A bare 1-3 digit head (optionally signed) followed by a grouped tail that the classifier already
+    labelled money or percent belongs to the same value ("1 234,56 đồng", "10 000%", "-10 000 %");
+    an independently parenthesized item number such as "(1)" is a boundary and never joins. A
+    parenthesized date is a date even when contextual money classification claimed it."""
     classify_single_token = _ocr()[0].classify_single_token
+    for word in words:
+        raw = word.text
+        if word.critical in ("number", "money") and len(raw) > 2 and raw[0] == "(" and raw[-1] == ")":
+            if classify_single_token(raw[1:-1])[0] == "date":
+                word.critical = "date"
     for index in range(len(words) - 1, 0, -1):
         word, head = words[index], words[index - 1]
         if (
             word.critical in ("money", "percent") and head.critical == "number"
-            and _GROUP_TAIL.fullmatch(word.text.strip("()")) and _SHORT_DIGITS.fullmatch(head.text.strip("()"))
+            and _GROUP_TAIL.fullmatch(word.text) and _SIGNED_SHORT_DIGITS.fullmatch(head.text)
         ):
             head.critical = word.critical
-    for word in words:
-        raw = word.text
-        if word.critical == "number" and len(raw) > 2 and raw[0] == "(" and raw[-1] == ")":
-            if classify_single_token(raw[1:-1])[0] == "date":
-                word.critical = "date"
+
+
+def _pipe_only_row(line: str) -> bool:
+    """Cell-structure evidence beyond matching pipe counts: every token of the row is itself a pipe
+    cell sequence (no prose words) and none is an inline percentage such as "1|5%"."""
+    tokens = line.split()
+    return bool(tokens) and all("|" in tok and "%" not in tok and "‰" not in tok for tok in tokens)
 
 
 def extract_critical_spans(text: str) -> list[CriticalSpan]:
@@ -222,9 +231,12 @@ def extract_critical_spans(text: str) -> list[CriticalSpan]:
             continue
         count = pipe_counts[line_index]
         # Consistent pipe structure on adjacent rows resolves an ambiguous lone pipe as a cell delimiter.
-        table_like = count > 0 and (
-            (line_index > 0 and pipe_counts[line_index - 1] == count)
-            or (line_index + 1 < len(pipe_counts) and pipe_counts[line_index + 1] == count)
+        table_like = count > 0 and _pipe_only_row(line_text) and (
+            (line_index > 0 and pipe_counts[line_index - 1] == count and _pipe_only_row(line_records[line_index - 1][0]))
+            or (
+                line_index + 1 < len(pipe_counts) and pipe_counts[line_index + 1] == count
+                and _pipe_only_row(line_records[line_index + 1][0])
+            )
         )
         for cell_text, cell_offset in _split_line_cells(line_text, line_start, table_like):
             matches = list(_NON_WS.finditer(cell_text))

@@ -201,3 +201,48 @@ def test_importing_the_review_core_does_not_load_the_native_image_stack():
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=".")
     assert result.returncode == 0, result.stderr
+
+
+# --- Codex round 2 -------------------------------------------------------------------
+
+def test_scale_word_runs_are_linear_without_money_context():
+    import time
+
+    text = "123 " * 2400 + "nghìn " * 1700
+    assert len(text) <= review_core.REVIEW_TEXT_MAX_CHARS
+    started = time.perf_counter()
+    review_core.extract_critical_spans(text)
+    assert time.perf_counter() - started < 0.25
+
+
+@pytest.mark.parametrize("text, head", [
+    ("Lãi 10 000%", "10"),
+    ("Lãi -10 000 %", "-10"),
+    ("Giá 1 234,56₫", "1"),
+])
+def test_signed_heads_and_attached_units_join_the_grouped_value(text, head):
+    spans = {(text[s.span[0]:s.span[1]], s.kind) for s in review_core.extract_critical_spans(text)}
+    assert any(value == head and kind in {"percent", "money"} for value, kind in spans), spans
+
+
+def test_parenthesized_item_numbers_are_boundaries_and_dates_beat_money_context():
+    spans = _spans("Mục (1) 234,56 đồng")
+    assert ("1", "money") not in spans and ("(1)", "money") not in spans
+    dates = _spans("Ngày (31/12/2026) đồng thời là ngày nghiệm thu")
+    assert ("31/12/2026", "date") in dates
+    assert not any(kind == "money" and "31/12/2026" in text for text, kind in dates)
+
+
+def test_prose_rows_with_confusable_pipe_percentages_are_not_table_cells():
+    text = "Lãi 1|5%\nPhạt 2|5%"
+    spans = _spans(text)
+    assert ("1", "number") not in spans and ("2", "number") not in spans
+    assert _spans("42|43\n44|45") and ("42", "number") in _spans("42|43\n44|45")
+
+
+def test_lazy_ocr_package_dir_has_no_duplicates():
+    import app.extractors.ocr as ocr_pkg
+
+    _ = ocr_pkg.OCRLimits
+    names = dir(ocr_pkg)
+    assert len(names) == len(set(names))
