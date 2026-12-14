@@ -310,3 +310,39 @@ def test_table_evidence_overrides_percentage_protection_but_prose_pairs_stay_who
     assert {("42", "number"), ("44", "number")} <= set(table)
     prose = _spans("Điều 1|5 và điều 2|5")
     assert not any(value in {"1", "2", "5"} and kind == "number" for value, kind in prose)
+
+
+# --- Codex round 5 (P4) --------------------------------------------------------------
+
+def test_semicolon_separates_grouped_amounts_and_opening_wrappers_do_not():
+    assert not any(v == "1" and k == "money" for v, k in _spans("Giá 1; 234 đồng"))
+    assert not any(v == "1" and k == "percent" for v, k in _spans("Giá 1 ;234%"))
+    assert any(v.lstrip("-") == "1" and k == "money" for v, k in _spans("Giá “-1 234,56 đồng”"))
+
+
+@pytest.mark.parametrize("text, unit", [("Lãi (1)%", "%"), ("Lãi (1)‰", "‰")])
+def test_item_marker_pattern_does_not_consume_attached_units(text, unit):
+    spans = _spans(text)
+    assert not any(v.startswith("1)") for v, _ in spans)
+    assert any(k == "percent" for _, k in spans)
+
+
+def test_strict_percentage_grammar_decides_which_pipes_belong_to_the_value():
+    assert {("5%", "percent"), ("10%", "percent")} <= set(_spans("5%|10%\tA"))
+    assert any(k == "percent" and "|5%" in v for v, k in _spans("Lãi (|5%)"))
+    quoted = _spans("A “|1|5%”\tB")
+    assert not any(v.startswith("|") for v, _ in quoted)
+    assert any(k == "percent" and v.endswith("5%") for v, k in quoted)
+
+
+def test_independent_delimiters_in_multiword_headers_are_table_evidence():
+    spans = _spans("Mã hàng|Đơn giá|Số lượng\tGhi chú\n12|15|20\tA")
+    assert {("12", "number"), ("15", "number"), ("20", "number")} <= set(spans)
+    chain = _spans("Mã|Tỷ lệ\tĐiểm\n42|5%\t98\n44|6%\t99")
+    assert {("42", "number"), ("44", "number")} <= set(chain)
+
+
+def test_matching_pipe_counts_alone_never_split_inline_percentages():
+    spans = _spans("Lãi suất\t1|5%\nPhạt chậm trả\t2|5%")
+    assert not any(v in {"1", "2"} and k == "number" for v, k in spans)
+    assert any(v == "1|5%" and k == "percent" for v, k in spans)
