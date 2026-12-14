@@ -246,3 +246,33 @@ def test_lazy_ocr_package_dir_has_no_duplicates():
     _ = ocr_pkg.OCRLimits
     names = dir(ocr_pkg)
     assert len(names) == len(set(names))
+
+
+# --- Codex round 3 (P4) --------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["Mục (1) 234 đồng", "Mục (1) 234 567 đồng"])
+def test_closed_item_markers_never_join_a_following_money_run(text):
+    spans = _spans(text)
+    assert not any(value in {"1", "(1)"} and kind == "money" for value, kind in spans)
+    assert ("(1)", "number") in spans
+
+
+@pytest.mark.parametrize("text, head, kind", [
+    ("Giá (1 234,56 đồng)", "1", "money"),
+    ("Lãi −10 000%;", "10", "percent"),
+    ("Lãi –10 000%", "10", "percent"),
+])
+def test_grouped_heads_match_punctuation_trimmed_views(text, head, kind):
+    assert any(value.lstrip("-+\u2212\u2013\u2014") == head and k == kind for value, k in _spans(text))
+
+
+@pytest.mark.parametrize("text", ["Lãi 1|5%,", "Lãi 1|5% và phạt 2|5‰"])
+def test_inline_percentages_keep_their_pipe_through_outer_punctuation(text):
+    assert not any(value in {"1", "2"} and kind == "number" for value, kind in _spans(text))
+
+
+def test_pipes_in_mixed_tables_are_decided_per_segment():
+    spans = _spans("42|43\t98\n44|45\t99")
+    assert {("42", "number"), ("43", "number"), ("44", "number"), ("45", "number")} <= set(spans)
+    mixed = _spans("A | 1|5%\tB")
+    assert not any(value in {"1", "5"} and kind == "number" for value, kind in mixed)

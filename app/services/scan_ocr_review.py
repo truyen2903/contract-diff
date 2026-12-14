@@ -121,33 +121,78 @@ def _split_lines_with_spans(text: str) -> list[tuple[str, int, int]]:
     return result
 
 
-def _should_split_pipes(segment: str, pipes: list[int]) -> bool:
-    if len(pipes) >= 2:
+_PROTECTED_PERCENT = re.compile(r"[0-9OoIl|SB.,+\-\u2212/]{2,12}[%\u2030]")
+
+
+def _candidate_pipes(segment: str) -> list[int]:
+    """Unescaped pipes that may be delimiters: pipes inside an inline percentage token such as "1|5%"
+    (an OCR confusion for 15%) are protected even when wrapped in outer punctuation."""
+    pipes = [m.start() for m in _UNESCAPED_PIPE.finditer(segment)]
+    if not pipes:
+        return []
+    protected: set[int] = set()
+    punct = _ocr()[0]._PUNCT_STRIP
+    for match in _NON_WS.finditer(segment):
+        token = match.group()
+        if "|" in token and _PROTECTED_PERCENT.fullmatch(token.strip(punct)):
+            protected.update(range(match.start(), match.end()))
+    return [position for position in pipes if position not in protected]
+
+
+def _pipe_only_segment(segment: str, candidates: list[int]) -> bool:
+    """Every token of the segment carries a delimiter candidate (no prose word): cell-structure evidence."""
+    if not candidates:
+        return False
+    marked = set(candidates)
+    return all(any(position in marked for position in range(m.start(), m.end())) for m in _NON_WS.finditer(segment))
+
+
+def _should_split_pipes(segment: str, candidates: list[int], structured_neighbour: bool) -> bool:
+    if len(candidates) >= 2 or structured_neighbour:
         return True
+    if not candidates:
+        return False
     if _STANDALONE_PIPE.search(segment):
         return True
+    marked = set(candidates)
     for match in _NON_WS.finditer(segment):
         tok = match.group()
-        if "|" in tok and not _CONFUSABLE_PIPE_TOKEN.fullmatch(tok):
+        if any(position in marked for position in range(match.start(), match.end())) and not _CONFUSABLE_PIPE_TOKEN.fullmatch(tok):
             return True
     return False
 
 
-def _split_line_cells(line: str, line_offset: int, table_like: bool = False) -> list[tuple[str, int]]:
+def _line_segments(line: str) -> list[tuple[str, int, list[int]]]:
+    """Tab segments of one line: (text, offset inside the line, candidate pipe positions inside the segment)."""
+    segments, start = [], 0
+    for part in line.split("\t"):
+        segments.append((part, start, _candidate_pipes(part)))
+        start += len(part) + 1
+    return segments
+
+
+def _split_line_cells(
+    line: str, line_offset: int, previous_segments=None, next_segments=None,
+) -> list[tuple[str, int]]:
     cells: list[tuple[str, int]] = []
-    tab_start = 0
-    for tab_part in line.split("\t"):
-        seg_offset = line_offset + tab_start
-        pipes = [m.start() for m in _UNESCAPED_PIPE.finditer(tab_part)]
-        if pipes and (table_like or _should_split_pipes(tab_part, pipes)):
+    segments = _line_segments(line)
+    for index, (part, start, candidates) in enumerate(segments):
+        seg_offset = line_offset + start
+        structured = False
+        if candidates and _pipe_only_segment(part, candidates):
+            for neighbour in (previous_segments, next_segments):
+                if neighbour is not None and index < len(neighbour):
+                    other_text, _, other_candidates = neighbour[index]
+                    if len(other_candidates) == len(candidates) and _pipe_only_segment(other_text, other_candidates):
+                        structured = True
+        if candidates and _should_split_pipes(part, candidates, structured):
             prev = 0
-            for idx in pipes:
-                cells.append((tab_part[prev:idx], seg_offset + prev))
+            for idx in candidates:
+                cells.append((part[prev:idx], seg_offset + prev))
                 prev = idx + 1
-            cells.append((tab_part[prev:], seg_offset + prev))
+            cells.append((part[prev:], seg_offset + prev))
         else:
-            cells.append((tab_part, seg_offset))
-        tab_start += len(tab_part) + 1
+            cells.append((part, seg_offset))
     return cells
 
 
@@ -184,37 +229,43 @@ def _trim_critical_span(token: str, token_start: int, critical: str) -> Span | N
     return (token_start + left, token_start + right)
 
 
-_GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*(?:%|‰|₫|đ|đồng|vnd|vnđ)?", re.IGNORECASE)
-_SIGNED_SHORT_DIGITS = re.compile(r"[-+\u2212]?\d{1,3}")
+_GROUP_TAIL = re.compile(r"\d{3}(?:[.,]\d{1,3})*(?:%|\u2030|\u20ab|\u0111|\u0111\u1ed3ng|vnd|vn\u0111)?", re.IGNORECASE)
+_SIGNED_SHORT_DIGITS = re.compile(r"[-+\u2212\u2013\u2014]?\d{1,3}")
+_ITEM_MARKER = re.compile(r"\(\d{1,3}\)[.:;,]?")
+_PLACEHOLDER = "\u00a7"
 
 
-def _refine_review_labels(words: list) -> None:
-    """Review-only refinements on top of the OCR classifier, keeping exact word offsets.
-
-    A bare 1-3 digit head (optionally signed) followed by a grouped tail that the classifier already
-    labelled money or percent belongs to the same value ("1 234,56 đồng", "10 000%", "-10 000 %");
-    an independently parenthesized item number such as "(1)" is a boundary and never joins. A
-    parenthesized date is a date even when contextual money classification claimed it."""
+def _mask_markers(raw_tokens: list[str]) -> tuple[list[str], dict[int, str]]:
+    """Closed item markers "(1)" and parenthesized dates are decided before contextual classification and
+    replaced by a neutral placeholder so that neighbouring amounts cannot absorb them."""
     classify_single_token = _ocr()[0].classify_single_token
-    for word in words:
-        raw = word.text
-        if word.critical in ("number", "money") and len(raw) > 2 and raw[0] == "(" and raw[-1] == ")":
-            if classify_single_token(raw[1:-1])[0] == "date":
-                word.critical = "date"
+    masked, fixed = [], {}
+    for index, token in enumerate(raw_tokens):
+        core = token.rstrip(".:;,")
+        if _ITEM_MARKER.fullmatch(token):
+            masked.append(_PLACEHOLDER)
+            fixed[index] = "number"
+        elif len(core) > 2 and core[0] == "(" and core[-1] == ")" and classify_single_token(core[1:-1])[0] == "date":
+            masked.append(_PLACEHOLDER)
+            fixed[index] = "date"
+        else:
+            masked.append(token)
+    return masked, fixed
+
+
+def _join_grouped_heads(raw_tokens: list[str], words: list, fixed: dict[int, str]) -> None:
+    """A 1-3 digit head (optionally signed, outer punctuation ignored) followed by a grouped tail that the
+    classifier already labelled money or percent belongs to the same value ("1 234,56 đồng", "10 000%",
+    "-10 000 %", "(1 234,56 đồng)"). Matching uses punctuation-trimmed views; offsets stay on the source."""
+    punct = _ocr()[0]._PUNCT_STRIP
     for index in range(len(words) - 1, 0, -1):
         word, head = words[index], words[index - 1]
         if (
-            word.critical in ("money", "percent") and head.critical == "number"
-            and _GROUP_TAIL.fullmatch(word.text) and _SIGNED_SHORT_DIGITS.fullmatch(head.text)
+            word.critical in ("money", "percent") and head.critical == "number" and index - 1 not in fixed
+            and _GROUP_TAIL.fullmatch(raw_tokens[index].strip(punct))
+            and _SIGNED_SHORT_DIGITS.fullmatch(raw_tokens[index - 1].strip(punct))
         ):
             head.critical = word.critical
-
-
-def _pipe_only_row(line: str) -> bool:
-    """Cell-structure evidence beyond matching pipe counts: every token of the row is itself a pipe
-    cell sequence (no prose words) and none is an inline percentage such as "1|5%"."""
-    tokens = line.split()
-    return bool(tokens) and all("|" in tok and "%" not in tok and "‰" not in tok for tok in tokens)
 
 
 def extract_critical_spans(text: str) -> list[CriticalSpan]:
@@ -225,34 +276,23 @@ def extract_critical_spans(text: str) -> list[CriticalSpan]:
     classify_line_words, OCRWord = critical_mod.classify_line_words, models_mod.OCRWord
     found: set[tuple[int, int, str]] = set()
     line_records = _split_lines_with_spans(text)
-    pipe_counts = [len(_UNESCAPED_PIPE.findall(line_text)) for line_text, _, _ in line_records]
+    segments = [_line_segments(line_text) for line_text, _, _ in line_records]
     for line_index, (line_text, line_start, line_end) in enumerate(line_records):
         if line_start == line_end:
             continue
-        count = pipe_counts[line_index]
-        # Consistent pipe structure on adjacent rows resolves an ambiguous lone pipe as a cell delimiter.
-        table_like = count > 0 and _pipe_only_row(line_text) and (
-            (line_index > 0 and pipe_counts[line_index - 1] == count and _pipe_only_row(line_records[line_index - 1][0]))
-            or (
-                line_index + 1 < len(pipe_counts) and pipe_counts[line_index + 1] == count
-                and _pipe_only_row(line_records[line_index + 1][0])
-            )
-        )
-        for cell_text, cell_offset in _split_line_cells(line_text, line_start, table_like):
+        previous_segments = segments[line_index - 1] if line_index > 0 else None
+        next_segments = segments[line_index + 1] if line_index + 1 < len(segments) else None
+        for cell_text, cell_offset in _split_line_cells(line_text, line_start, previous_segments, next_segments):
             matches = list(_NON_WS.finditer(cell_text))
             if not matches:
                 continue
-            words = [
-                OCRWord(
-                    text=m.group(),
-                    bbox=[0.0, 0.0, 0.0, 0.0],
-                    conf=None,
-                    source="OCR",
-                )
-                for m in matches
-            ]
+            raw_tokens = [m.group() for m in matches]
+            masked, fixed = _mask_markers(raw_tokens)
+            words = [OCRWord(text=t, bbox=[0.0, 0.0, 0.0, 0.0], conf=None, source="OCR") for t in masked]
             classify_line_words(words)
-            _refine_review_labels(words)
+            for index, kind in fixed.items():
+                words[index].critical = kind
+            _join_grouped_heads(raw_tokens, words, fixed)
             for match, word in zip(matches, words):
                 if word.critical is None:
                     continue
