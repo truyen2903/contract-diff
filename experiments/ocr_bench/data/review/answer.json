@@ -1,0 +1,803 @@
+{
+  "source": "Văn bản hợp đồng tiếng Việt tự viết (tổng hợp), trang chữ ReportLab và trang quét Pillow.",
+  "limits": "Hai trang mỗi tài liệu, một cột, phông máy. Span là offset ký tự trong trang đáp án. Thay đổi expect=uncompared nằm trên trang quét không đọc được, không thể phát hiện.",
+  "seed": 418607,
+  "documents": 12,
+  "pages": 24,
+  "cases": [
+    {
+      "id": "q-same",
+      "category": "quality",
+      "changes": [],
+      "expected_uncompared": [],
+      "old": {
+        "file": "q-same-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "q-same-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 2.2,
+              "blur": 0.9,
+              "noise": 14,
+              "ink": 58,
+              "paper": 228,
+              "jpeg": 24
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 2.2,
+              "blur": 0.9,
+              "noise": 14,
+              "ink": 58,
+              "paper": 228,
+              "jpeg": 24
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "q-chg",
+      "category": "quality",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "12.500.000 đồng",
+          "new": "125.000.000 đồng",
+          "old_span": [
+            62,
+            77
+          ],
+          "new_span": [
+            62,
+            78
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "accent",
+          "old": "tiền thuê đất",
+          "new": "tiền thuế đất",
+          "old_span": [
+            85,
+            98
+          ],
+          "new_span": [
+            86,
+            99
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "percent",
+          "old": "1,5% mỗi",
+          "new": "15% mỗi",
+          "old_span": [
+            149,
+            157
+          ],
+          "new_span": [
+            150,
+            157
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được cho",
+          "new": "được cho",
+          "old_span": [
+            31,
+            45
+          ],
+          "new_span": [
+            31,
+            39
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "number",
+          "old": "60 ngày",
+          "new": "90 ngày",
+          "old_span": [
+            89,
+            96
+          ],
+          "new_span": [
+            83,
+            90
+          ],
+          "expect": "detect"
+        }
+      ],
+      "expected_uncompared": [],
+      "old": {
+        "file": "q-chg-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "q-chg-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 2.2,
+              "blur": 0.9,
+              "noise": 14,
+              "ink": 58,
+              "paper": 228,
+              "jpeg": 24
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 125.000.000 đồng.\nKhoản tiền thuế đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 15% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 2.2,
+              "blur": 0.9,
+              "noise": 14,
+              "ink": 58,
+              "paper": 228,
+              "jpeg": 24
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 90 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "c-chg",
+      "category": "clean",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "12.500.000 đồng",
+          "new": "125.000.000 đồng",
+          "old_span": [
+            62,
+            77
+          ],
+          "new_span": [
+            62,
+            78
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "accent",
+          "old": "tiền thuê đất",
+          "new": "tiền thuế đất",
+          "old_span": [
+            85,
+            98
+          ],
+          "new_span": [
+            86,
+            99
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "percent",
+          "old": "1,5% mỗi",
+          "new": "15% mỗi",
+          "old_span": [
+            149,
+            157
+          ],
+          "new_span": [
+            150,
+            157
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được cho",
+          "new": "được cho",
+          "old_span": [
+            31,
+            45
+          ],
+          "new_span": [
+            31,
+            39
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "number",
+          "old": "60 ngày",
+          "new": "90 ngày",
+          "old_span": [
+            89,
+            96
+          ],
+          "new_span": [
+            83,
+            90
+          ],
+          "expect": "detect"
+        }
+      ],
+      "expected_uncompared": [],
+      "old": {
+        "file": "c-chg-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "c-chg-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 125.000.000 đồng.\nKhoản tiền thuế đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 15% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "condition": {
+              "dpi": 300,
+              "skew": 0,
+              "blur": 0,
+              "noise": 0,
+              "ink": 24,
+              "paper": 250,
+              "jpeg": null
+            },
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 90 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "d-chg",
+      "category": "digital",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "12.500.000 đồng",
+          "new": "125.000.000 đồng",
+          "old_span": [
+            62,
+            77
+          ],
+          "new_span": [
+            62,
+            78
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "accent",
+          "old": "tiền thuê đất",
+          "new": "tiền thuế đất",
+          "old_span": [
+            85,
+            98
+          ],
+          "new_span": [
+            86,
+            99
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "percent",
+          "old": "1,5% mỗi",
+          "new": "15% mỗi",
+          "old_span": [
+            149,
+            157
+          ],
+          "new_span": [
+            150,
+            157
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được cho",
+          "new": "được cho",
+          "old_span": [
+            31,
+            45
+          ],
+          "new_span": [
+            31,
+            39
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "number",
+          "old": "60 ngày",
+          "new": "90 ngày",
+          "old_span": [
+            89,
+            96
+          ],
+          "new_span": [
+            83,
+            90
+          ],
+          "expect": "detect"
+        }
+      ],
+      "expected_uncompared": [],
+      "old": {
+        "file": "d-chg-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "d-chg-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 125.000.000 đồng.\nKhoản tiền thuế đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 15% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 90 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "h-fail-new",
+      "category": "hybrid-failed",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "12.500.000 đồng",
+          "new": "125.000.000 đồng",
+          "old_span": [
+            62,
+            77
+          ],
+          "new_span": [
+            62,
+            78
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "accent",
+          "old": "tiền thuê đất",
+          "new": "tiền thuế đất",
+          "old_span": [
+            85,
+            98
+          ],
+          "new_span": [
+            86,
+            99
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "percent",
+          "old": "1,5% mỗi",
+          "new": "15% mỗi",
+          "old_span": [
+            149,
+            157
+          ],
+          "new_span": [
+            150,
+            157
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được cho",
+          "new": "được cho",
+          "old_span": [
+            31,
+            45
+          ],
+          "new_span": [
+            31,
+            39
+          ],
+          "expect": "uncompared"
+        },
+        {
+          "page": 2,
+          "label": "number",
+          "old": "60 ngày",
+          "new": "90 ngày",
+          "old_span": [
+            89,
+            96
+          ],
+          "new_span": [
+            83,
+            90
+          ],
+          "expect": "uncompared"
+        }
+      ],
+      "expected_uncompared": [
+        {
+          "failed_side": "new",
+          "pages": [
+            2
+          ]
+        }
+      ],
+      "old": {
+        "file": "h-fail-new-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "h-fail-new-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 125.000.000 đồng.\nKhoản tiền thuế đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 15% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 0,
+              "blur": 3.0,
+              "noise": 0,
+              "ink": 244,
+              "paper": 244,
+              "jpeg": null
+            },
+            "unreadable": true,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 90 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "h-fail-old",
+      "category": "hybrid-failed",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "12.500.000 đồng",
+          "new": "125.000.000 đồng",
+          "old_span": [
+            62,
+            77
+          ],
+          "new_span": [
+            62,
+            78
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "accent",
+          "old": "tiền thuê đất",
+          "new": "tiền thuế đất",
+          "old_span": [
+            85,
+            98
+          ],
+          "new_span": [
+            86,
+            99
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 1,
+          "label": "percent",
+          "old": "1,5% mỗi",
+          "new": "15% mỗi",
+          "old_span": [
+            149,
+            157
+          ],
+          "new_span": [
+            150,
+            157
+          ],
+          "expect": "detect"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được cho",
+          "new": "được cho",
+          "old_span": [
+            31,
+            45
+          ],
+          "new_span": [
+            31,
+            39
+          ],
+          "expect": "uncompared"
+        },
+        {
+          "page": 2,
+          "label": "number",
+          "old": "60 ngày",
+          "new": "90 ngày",
+          "old_span": [
+            89,
+            96
+          ],
+          "new_span": [
+            83,
+            90
+          ],
+          "expect": "uncompared"
+        }
+      ],
+      "expected_uncompared": [
+        {
+          "failed_side": "old",
+          "pages": [
+            2
+          ]
+        }
+      ],
+      "old": {
+        "file": "h-fail-old-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 12.500.000 đồng.\nKhoản tiền thuê đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 1,5% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "condition": {
+              "dpi": 150,
+              "skew": 0,
+              "blur": 3.0,
+              "noise": 0,
+              "ink": 244,
+              "paper": 244,
+              "jpeg": null
+            },
+            "unreadable": true,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B không được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 60 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      },
+      "new": {
+        "file": "h-fail-old-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 1. GIÁ THUÊ VÀ THANH TOÁN\nGiá thuê mặt bằng mỗi tháng là 125.000.000 đồng.\nKhoản tiền thuế đất do Bên A tự kê khai.\nLãi chậm trả được tính ở mức 15% mỗi tháng.\nHai bên đối chiếu công nợ vào cuối mỗi quý."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "condition": null,
+            "unreadable": false,
+            "text": "ĐIỀU 2. NGHĨA VỤ CÁC BÊN\nBên B được cho thuê lại mặt bằng.\nBên A báo trước ít nhất 90 ngày khi chấm dứt.\nBiên bản bàn giao được lập thành hai bản.\nTranh chấp được giải quyết tại tòa án nơi có mặt bằng."
+          }
+        ]
+      }
+    }
+  ]
+}
