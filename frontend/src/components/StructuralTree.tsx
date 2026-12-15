@@ -23,6 +23,11 @@ interface StructuralTreeProps {
   disableKeyboardNav?: boolean
 }
 
+/** A real change; UNCOMPARED rows are "not compared", not changes (same rule as the result header). */
+function isCountedChange(row: AlignmentRow): boolean {
+  return row.category !== 'UNCOMPARED' && rowHasVisibleChange(row)
+}
+
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target.isContentEditable) return true
@@ -112,7 +117,7 @@ export function StructuralTree({
   const changedIndices = useMemo(() => {
     const indices: number[] = []
     for (let index = 0; index < rows.length; index += 1) {
-      if (rowHasVisibleChange(rows[index])) indices.push(index)
+      if (isCountedChange(rows[index])) indices.push(index)
     }
     return indices
   }, [rows])
@@ -136,7 +141,7 @@ export function StructuralTree({
   }, [changedIndices.length, reviewCount, totalRows])
 
   const rowMatchesFilter = useCallback((row: AlignmentRow, mode: TreeFilterMode): boolean => {
-    if (mode === 'changed') return rowHasVisibleChange(row)
+    if (mode === 'changed') return isCountedChange(row)
     if (mode === 'review') return shouldShowRowReview(row, result)
     return true
   }, [result])

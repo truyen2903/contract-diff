@@ -156,6 +156,8 @@ describe('3a: UNCOMPARED rows and OCR_UNAVAILABLE', () => {
     expect(badge).toHaveAttribute('title', 'Chưa so sánh được (trang OCR lỗi, bản cũ trang 2)')
     expect(within(item).getByLabelText('Chưa so sánh được (trang OCR lỗi, bản cũ trang 2)')).toHaveClass('tree-marker-uncompared')
     expect(within(item).queryByLabelText('Đã thêm')).toBeNull()
+    // Not counted as a change in the tree filter (header uses the same rule)
+    expect(screen.getByRole('button', { name: 'Thay đổi (3)' })).toBeInTheDocument()
   })
 
   it('exports the uncompared label and a blocking notice in the report', () => {

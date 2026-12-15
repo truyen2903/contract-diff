@@ -119,7 +119,6 @@
 
 /* Result header line, blocking banner, UNCOMPARED markers */
 .summary-stats { margin: 0; gap: 0 var(--space-1); }
-.summary-stat strong { margin-right: 0.3em; }
 .summary-sep { color: var(--text-muted); font-weight: 700; }
 .summary-stat.is-ocr strong { color: var(--ocr-fg); }
 .summary-stat.is-uncompared strong { color: var(--neutral-fg); }
@@ -141,3 +140,7 @@
 .tree-marker-uncompared { border-radius: var(--radius-sm); color: var(--neutral-fg); background: var(--neutral-bg); outline: 1px dashed var(--neutral-border); }
 .minimap-tick.tick-uncompared { background: repeating-linear-gradient(90deg, var(--neutral-fg) 0 3px, transparent 3px 5px); }
 .summary-stats .summary-stat { padding-inline: var(--space-2); }
+@media (max-width: 768px) {
+  .summary-strip .summary-stats { justify-content: flex-start; column-gap: 0; }
+  .summary-stats .summary-stat { padding-inline: var(--space-1); gap: var(--space-1); }
+}
