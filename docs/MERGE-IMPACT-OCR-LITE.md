@@ -55,20 +55,20 @@ nên KHÔNG thể giữ nguyên. 40 test còn lại của tệp (trích xuất t
 nhau viết khác nhau, thay đổi số luôn hiện) vẫn chạy và áp dụng cho mọi văn bản, kể cả chữ OCR sau khi
 đưa vào so sánh. Phần riêng cho OCR thì không còn test nào trước khi có tệp mới dưới đây.
 
-Đã viết `tests/test_number_safety_current.py` (pass trên mã `242acd6`: 40 pass, 7 xfail strict):
+Đã viết `tests/test_number_safety_current.py`. Trên mã `242acd6`: 40 pass, 7 xfail. Trên backend của agent A (`aedd/bangoc-ocr-fix-a` @ `50773da`): 40 pass, 4 xfail, 3 xpass.
 
 | Thuộc tính của test cũ | Tương đương trong luồng hiện tại | Kết quả |
 |---|---|---|
 | Nhận ra số trần, tiền, %, ngày, phủ định trong chữ OCR | `service.CRITICAL` qua `review_flags`: một từ quan trọng đọc với độ tin cậy < 0,90 làm dòng bị đánh dấu; từ thường thì không | Phủ: số trần, `(500)`, `0`, `1.500.000`, `VNĐ`, `250.000đ`, `10%`, ngày, `không/chưa/chẳng/cấm/trừ` |
-| | `miễn`, `not`, `without`, `void` | **Thiếu** (xfail): không nằm trong `CRITICAL` |
+| | `miễn`, `not`, `without`, `void` | **Thiếu** (xfail strict): không nằm trong `CRITICAL`. Sau khi A sửa, `miễn` nằm trong danh sách cấm `ocr_variant` nhưng vẫn không làm dòng bị đánh dấu |
 | Bảng (TAB/PIPE) và Unicode ngoài BMP | Dòng có tab và emoji không làm lệch từ với độ tin cậy | Phủ |
 | Cảnh báo gốc còn sau khi người dùng xoá hết số | Dòng sửa giữ `ocr_text` gốc, `corrected: true`; kết quả vẫn `needs_review` và có `OCR_PAGES:*` sau khi sửa; số bị xoá vẫn hiện là thay đổi | Phủ (API với OCR giả lập) |
 | Thay đổi số không bị coi là lỗi OCR | `looks_like_misreading` = False cho tiền, ngày, %, thời hạn, phủ định | Phủ |
-| | `1,5%` → `15%`, `1.500` → `1500`, `10%` → `1,0%` | **Lỗi hiện tại** (xfail): chữ số giống nhau sau khi bỏ dấu phân cách nên bị xếp `ocr_variant`. Agent A sửa theo CONTRACT §4/mục 2a |
+| | `1,5%` → `15%`, `1.500` → `1500`, `10%` → `1,0%` | **Lỗi ở `242acd6`** (xfail không strict): chữ số giống nhau sau khi bỏ dấu phân cách nên bị xếp `ocr_variant`. Quy tắc chặt của A sửa lỗi này (XPASS) |
 | Giới hạn 4.096 cụm quan trọng | `MAX_CORRECTION_CHARS` = 4.000, `MAX_CORRECTIONS` = 5.000: dòng 4.500 số bị từ chối (400 `INVALID_OCR_CORRECTIONS`, không crash); kiểm tra dòng 20.000 số chạy tuyến tính | Phủ |
 | (test_text_mapping) offset code point với chữ ngoài BMP và NFD | Thay đổi số trên dòng OCR có emoji/𠀀 và chữ NFD cắt đúng `100→200`, `42→43`; chữ OCR được chuẩn hoá NFC | Phủ |
 
-Các xfail là `strict=True`: khi agent A sửa, chúng sẽ báo XPASS (fail) để người merge bỏ marker.
+Sau khi merge A, nên bỏ marker xfail của `test_moved_decimal_separator_is_a_real_edit` để test này thành test thường. Marker của nhóm `miễn`/tiếng Anh là `strict=True`: nếu ai đó thêm các từ này vào `CRITICAL`, test sẽ báo để bỏ marker.
 
 Ngoài phạm vi số liệu, phần lớn 364 test backend bị xoá kiểm tra hệ thống phiên/cô lập không còn tồn tại,
 nên không có gì tương đương để viết. Khoảng trống đáng chú ý cho luồng hiện tại (chưa có test, chưa sửa):
