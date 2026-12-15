@@ -44,3 +44,9 @@ Không có TP bị gọi là ocr_variant. Holdout-b sau sửa giảm từ 8 FP x
 ## Vòng phản biện tiếp theo
 
 Sau lần đo trên, đã thêm thử nghiệm API cho dấu gạch tách rời, đứng trước ký hiệu tiền hoặc sau số, các ký hiệu tiền Unicode, tên tháng tiếng Anh và phủ định mở rộng. Đã chặn tự đổi từ cần bảo vệ khi nằm trong dấu nháy. Khi so sánh lại trả HTTP 200 nhưng chưa xác nhận đúng dòng và chữ đã sửa, giao diện giữ bản sửa chờ và cho thử lại, kể cả khi không có hàng kết quả. Lần đo lại trên 6e98771 cho điểm TP/FP/FN, CER và số trường đúng như bảng, có 118 dòng cần kiểm tra tự động. Các biến thể tiếng Anh được bổ sung sau lần đo này.
+
+## Điều chỉnh lấy mẫu sau e836d75
+
+Phiên bản cache ocr-lite-11 dùng histogram sau chỉnh nghiêng để chọn ảnh đầu vào khi render trên 200 DPI. Trên nền trắng, trang in dày được làm mượt và tăng độ đậm nét mảnh ở 180 DPI, đối chiếu với ảnh tuyến tính 200 DPI và khi cần thêm ảnh 225 DPI. Với trang thưa không nghiêng, giữ tới 270 DPI khi điểm ảnh xám trung gian nhiều hơn phần lõi nét đen. Hộp chữ ánh xạ theo kích thước thực sau làm tròn trên từng trục.
+
+Các thử nghiệm trên tập bổ sung đã dùng để chọn giải pháp. Không dùng tên tài liệu, nội dung bên đối diện hay danh sách từ thay thế. Áp 270 DPI cho mọi trang thưa nền trắng làm FP trên bộ chính tăng từ 10 lên 15. Mẫu thử phân biệt dấu chấm và dấu hỏi ở cuối từ bằng hình dạng vẫn tạo cảnh báo sai mới và có nguy cơ đổi nghĩa từ được bảo vệ. Cả hai phương án đều đã loại. Các số đo ở đầu tài liệu thuộc phiên bản cũ.

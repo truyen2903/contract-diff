@@ -71,9 +71,11 @@ def normalize_scan(image: Image.Image, dpi: int):
     angle = skew_angle(gray.reduce(2), step=0.125)
     if angle:
         gray = gray.rotate(angle, Image.BICUBIC, fillcolor=255)
-    background = ImageStat.Stat(gray).median[0]
+    histogram = gray.histogram()
+    background = ImageStat.Stat(histogram).median[0]
     noisy = 128 < background < 205
-    def render(target, smooth):
+
+    def render(target, smooth, darken=False):
         factor = min(1.0, target / dpi)
         size = (max(1, round(gray.width * factor)), max(1, round(gray.height * factor)))
         filtered = gray
@@ -83,22 +85,40 @@ def normalize_scan(image: Image.Image, dpi: int):
         scaled = filtered.resize(size, Image.LANCZOS)
         if noisy:
             scaled = scaled.point(lambda v: min(255, max(0, (v - 45) * 2.5)))
-        return scaled, _mapper(image, gray, 1, angle, factor), min(target, dpi)
+        elif darken:
+            scaled = scaled.point(lambda v: round(255 * (v / 255) ** 1.5))
+        # Pillow rounds each dimension separately, notably at fractional DPI ratios.
+        ratios = (scaled.width / gray.width, scaled.height / gray.height)
+        return scaled, _mapper(image, gray, 1, angle, ratios), min(target, dpi)
 
-    yield render(180 if angle else 200, bool(angle))
+    # Dense print on a white background: reinforce fine diacritics after
+    # resampling. Keep a separate unsmoothed, linear grayscale reading.
+    clean = dpi > 200 and background >= 245
+    if clean and sum(histogram[:128]) > gray.width * gray.height * 0.03:
+        yield render(180, True, darken=True)
+        yield render(200, False)
+        yield render(225, True, darken=True)
+        return
+
+    # Sparse antialiased text loses detail on further downsampling when
+    # intermediate tones already outnumber dark stroke cores. Ignore near
+    # whites (paper/JPEG noise). Keep the established path for skewed scans.
+    soft = clean and sum(histogram[32:225]) > sum(histogram[:32])
+    target = 180 if angle else (270 if soft else 200)
+    yield render(target, bool(angle))
     if dpi > 200:
         yield render(225, False)
         yield render(225 if not noisy else 210, True)
 
 
-def _mapper(image, gray, factor, angle, resize=1):
+def _mapper(image, gray, factor, angle, resize=(1, 1)):
     cx, cy = gray.width / 2, gray.height / 2
     radians = math.radians(angle)
     cos, sin = math.cos(radians), math.sin(radians)
 
     def to_source(x: float, y: float) -> tuple[float, float]:
         # Pillow rotates counter-clockwise by ``angle``; undo it, then undo the upscale.
-        dx, dy = x / resize - cx, y / resize - cy
+        dx, dy = x / resize[0] - cx, y / resize[1] - cy
         sx = cx + dx * cos - dy * sin
         sy = cy + dx * sin + dy * cos
         return sx / factor, sy / factor
