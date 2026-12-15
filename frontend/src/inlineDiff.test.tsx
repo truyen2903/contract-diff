@@ -10,6 +10,7 @@ import {
   buildInlineClauseDiff,
   buildInlineTextDiff,
   INLINE_UNAVAILABLE_MESSAGE,
+  mergeChoppyEdits,
 } from './inlineDiff'
 import { makeResult } from './test/fixtures'
 import type {
@@ -303,9 +304,8 @@ describe('buildInlineTextDiff: text add, delete, modify, and code-point offsets 
     if (diff.status !== 'ready') return
     expect(diff.segments).toEqual([
       { kind: 'equal', text: prefix },
-      { kind: 'replace', oldText: 'cũ', newText: 'ước tính' },
-      { kind: 'equal', text: ' ' },
-      { kind: 'replace', oldText: '100', newText: '250' },
+      // The single space between the two replaced words folds into one edit.
+      { kind: 'replace', oldText: 'cũ 100', newText: 'ước tính 250' },
       { kind: 'equal', text: ` ${nfdDong} 📌` },
       { kind: 'insert', newText: ' khẩn cấp' },
       { kind: 'equal', text: '.' },
@@ -931,4 +931,50 @@ it('falls back to Song song if the server span misses an old-side space', async 
   render(<InlineDiffView result={result} row={row} onSwitchToSideBySide={switchMode} />)
   await userEvent.click(screen.getByRole('button', { name: /Song song/ }))
   expect(switchMode).toHaveBeenCalledOnce()
+})
+
+describe('mergeChoppyEdits', () => {
+  it('shows a rewritten sentence as one edit instead of alternating words', () => {
+    const segments = mergeChoppyEdits([
+      { kind: 'equal', text: 'Mở đầu giữ nguyên. ' },
+      { kind: 'delete', oldText: 'Toàn bộ quá trình' },
+      { kind: 'insert', newText: 'Hệ thống' },
+      { kind: 'equal', text: ' và ' },
+      { kind: 'delete', oldText: 'chạy thử hệ thống' },
+      { kind: 'insert', newText: 'đo kiểm cục bộ' },
+      { kind: 'equal', text: ' trên ' },
+      { kind: 'replace', oldText: 'một máy', newText: 'máy x86_64' },
+      { kind: 'equal', text: '. Phần cuối giữ nguyên.' },
+    ])
+    expect(segments).toEqual([
+      { kind: 'equal', text: 'Mở đầu giữ nguyên. ' },
+      {
+        kind: 'replace',
+        oldText: 'Toàn bộ quá trình và chạy thử hệ thống trên một máy',
+        newText: 'Hệ thống và đo kiểm cục bộ trên máy x86_64',
+      },
+      { kind: 'equal', text: '. Phần cuối giữ nguyên.' },
+    ])
+  })
+
+  it('keeps unchanged text that is longer than the edits beside it', () => {
+    const input = [
+      { kind: 'replace' as const, oldText: '30', newText: '45' },
+      { kind: 'equal' as const, text: ' ngày kể từ ngày ký. Phí ' },
+      { kind: 'replace' as const, oldText: '5%', newText: '8%' },
+    ]
+    expect(mergeChoppyEdits(input)).toEqual(input)
+  })
+
+  it('never folds across moved text or a table slot', () => {
+    const input = [
+      { kind: 'delete' as const, oldText: 'abc' },
+      { kind: 'equal' as const, text: 'x', moved: true },
+      { kind: 'insert' as const, newText: 'def' },
+      { kind: 'insert' as const, tableSlot: 0 },
+      { kind: 'equal' as const, text: 'y' },
+      { kind: 'insert' as const, newText: 'ghi' },
+    ]
+    expect(mergeChoppyEdits(input)).toEqual(input)
+  })
 })

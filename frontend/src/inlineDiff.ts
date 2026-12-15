@@ -517,7 +517,90 @@ function mergeOpsInOrder(baseOps: EditOp[], extraOps: EditOp[]): EditOp[] {
   })
 }
 
+const isPlainChange = (seg: InlineDiffSegment) =>
+  (seg.kind === 'insert' || seg.kind === 'delete' || seg.kind === 'replace')
+  && seg.tableSlot === undefined && !seg.moved && !seg.relationMark && !seg.tooltip
+
+const isPlainEqual = (seg: InlineDiffSegment) =>
+  seg.kind === 'equal' && seg.tableSlot === undefined && !seg.moved && !seg.relationMark && !seg.tooltip
+
+/** A rewritten paragraph shares short words ("và", "trên", "32") with its old
+ * form, and marking every one of them as unchanged turns the paragraph into
+ * alternating crossed-out and added words. Like diff-match-patch's semantic
+ * cleanup: fold an unchanged piece into the edits around it when it is at most
+ * half as long as the edits on both of its sides, then show each run of edits as
+ * one deleted block followed by one added block. Text is never dropped: the
+ * old side still reads as the old text and the new side as the new text. */
+export function mergeChoppyEdits(segments: InlineDiffSegment[]): InlineDiffSegment[] {
+  type Edits = { old: string; new: string; source: InlineDiffSegment[]; folded: boolean }
+  type Run = Edits | { equal: InlineDiffSegment } | { fixed: InlineDiffSegment }
+  const runs: Run[] = []
+  for (const seg of segments) {
+    if (isPlainChange(seg)) {
+      const last = runs.at(-1)
+      const target: Edits = last && 'old' in last ? last : { old: '', new: '', source: [], folded: false }
+      if (target !== last) runs.push(target)
+      target.source.push(seg)
+      target.old += seg.kind === 'insert' ? '' : (seg.oldText ?? '')
+      target.new += seg.kind === 'delete' ? '' : (seg.newText ?? '')
+    } else if (isPlainEqual(seg)) {
+      runs.push({ equal: seg })
+    } else {
+      runs.push({ fixed: seg })
+    }
+  }
+
+  const size = (text: string) => [...text].length
+  let changed = true
+  while (changed) {
+    changed = false
+    for (let i = 1; i + 1 < runs.length; i += 1) {
+      const before = runs[i - 1]
+      const middle = runs[i]
+      const after = runs[i + 1]
+      if (!('equal' in middle) || !('old' in before) || !('old' in after)) continue
+      const text = middle.equal.text ?? ''
+      // At most half as long as the edits on each side (spaces at its ends
+      // not counted), so a phrase kept between two small edits still reads
+      // as unchanged.
+      const length = size(text.trim()) * 2
+      if (length > Math.max(size(before.old), size(before.new))) continue
+      if (length > Math.max(size(after.old), size(after.new))) continue
+      runs.splice(i - 1, 3, {
+        old: before.old + text + after.old,
+        new: before.new + text + after.new,
+        source: [],
+        folded: true,
+      })
+      changed = true
+      i -= 1
+    }
+  }
+
+  const merged: InlineDiffSegment[] = []
+  for (const run of runs) {
+    if ('equal' in run) merged.push(run.equal)
+    else if ('fixed' in run) merged.push(run.fixed)
+    else if (!run.folded) merged.push(...run.source)
+    else if (run.old && run.new) merged.push({ kind: 'replace', oldText: run.old, newText: run.new })
+    else if (run.old) merged.push({ kind: 'delete', oldText: run.old })
+    else if (run.new) merged.push({ kind: 'insert', newText: run.new })
+  }
+  return merged
+}
+
 export function buildInlineTextDiff(
+  row: AlignmentRow,
+  oldNode: CompactNode | null,
+  newNode: CompactNode | null,
+  relations: NodeRelation[] = [],
+  tablePlacements: InlineTablePlacement[] = [],
+): InlineTextDiffResult {
+  const result = buildInlineTextDiffExact(row, oldNode, newNode, relations, tablePlacements)
+  return result.status === 'ready' ? { ...result, segments: mergeChoppyEdits(result.segments) } : result
+}
+
+function buildInlineTextDiffExact(
   row: AlignmentRow,
   oldNode: CompactNode | null,
   newNode: CompactNode | null,
