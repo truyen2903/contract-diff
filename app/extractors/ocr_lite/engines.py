@@ -19,21 +19,61 @@ class OcrEngineError(RuntimeError):
     pass
 
 
-class TesseractEngine:
-    """Tesseract 5 through its CLI (TSV output). Apache-2.0; ``vie`` traineddata from tessdata."""
+def otsu_binarize(image_path: str) -> None:
+    """Global Otsu threshold in place (grayscale PNG). Pure Pillow, no numpy."""
+    from PIL import Image
 
-    def __init__(self, lang: str = "vie", psm: int = 6, binary: str | None = None):
+    with Image.open(image_path) as source:
+        image = source.convert("L")
+    histogram = image.histogram()
+    total = sum(histogram)
+    sum_all = sum(index * count for index, count in enumerate(histogram))
+    weight_bg = sum_bg = 0
+    best, threshold = -1.0, 128
+    for index, count in enumerate(histogram):
+        weight_bg += count
+        if weight_bg == 0:
+            continue
+        weight_fg = total - weight_bg
+        if weight_fg == 0:
+            break
+        sum_bg += index * count
+        mean_bg = sum_bg / weight_bg
+        mean_fg = (sum_all - sum_bg) / weight_fg
+        between = weight_bg * weight_fg * (mean_bg - mean_fg) ** 2
+        if between > best:
+            best, threshold = between, index
+    image.point(lambda value: 255 if value > threshold else 0).save(image_path)
+
+
+class TesseractEngine:
+    """Tesseract 5 through its CLI (TSV output). Apache-2.0; ``vie`` traineddata from tessdata.
+
+    ``tessdata_dir`` selects another model set (for example tessdata_best) without touching the system one.
+    """
+
+    def __init__(self, lang: str = "vie", psm: int = 3, binary: str | None = None,
+                 tessdata_dir: str | None = None, binarize: bool = False, label: str | None = None):
         self.lang = lang
         self.psm = psm
         self.binary = binary or os.environ.get("CONTRACTDIFF_TESSERACT", "") or shutil.which("tesseract") or "tesseract"
+        self.tessdata_dir = tessdata_dir
+        self.binarize = binarize
+        self.label = label
 
     @property
     def name(self) -> str:
-        return f"tesseract-{self.lang}-psm{self.psm}"
+        return self.label or f"tesseract-{self.lang}-psm{self.psm}"
+
+    def _base(self) -> list[str]:
+        command = [self.binary]
+        if self.tessdata_dir:
+            command += ["--tessdata-dir", self.tessdata_dir]
+        return command
 
     def available(self) -> bool:
         try:
-            out = subprocess.run([self.binary, "--list-langs"], capture_output=True, text=True, timeout=20)
+            out = subprocess.run(self._base() + ["--list-langs"], capture_output=True, text=True, timeout=20)
         except (OSError, subprocess.SubprocessError):
             return False
         langs = {line.strip() for line in out.stdout.splitlines()[1:]}
@@ -41,10 +81,12 @@ class TesseractEngine:
 
     def recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
         env = dict(os.environ, OMP_THREAD_LIMIT="1")
+        if self.binarize:
+            otsu_binarize(image_path)
         try:
             proc = subprocess.run(
-                [self.binary, image_path, "stdout", "-l", self.lang, "--psm", str(self.psm),
-                 "--dpi", str(dpi), "-c", "preserve_interword_spaces=1", "tsv"],
+                self._base() + [image_path, "stdout", "-l", self.lang, "--psm", str(self.psm),
+                 "--dpi", str(dpi), "-c", "preserve_interword_spaces=1", "-c", "tessedit_create_tsv=1"],
                 capture_output=True, timeout=timeout, env=env,
             )
         except subprocess.TimeoutExpired as error:
@@ -93,9 +135,19 @@ def tsv_lines(tsv: str) -> list[dict]:
     return result
 
 
+def _best_dir() -> str | None:
+    return os.environ.get("CONTRACTDIFF_TESSDATA_BEST") or None
+
+
 ENGINES = {
-    "tesseract": lambda: TesseractEngine("vie", 6),
-    "tesseract-psm3": lambda: TesseractEngine("vie", 3),
+    # System tessdata (Debian/Ubuntu ship tessdata_fast), page segmentation PSM 3.
+    "tesseract": lambda: TesseractEngine("vie", 3),
+    "tesseract-otsu": lambda: TesseractEngine("vie", 3, binarize=True, label="tesseract-vie-psm3-otsu"),
+    "tesseract-psm6": lambda: TesseractEngine("vie", 6),
+    # tessdata_best models in CONTRACTDIFF_TESSDATA_BEST.
+    "tesseract-best": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(), label="tesseract-best-vie-psm3"),
+    "tesseract-best-otsu": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(), binarize=True,
+                                                   label="tesseract-best-vie-psm3-otsu"),
 }
 
 
