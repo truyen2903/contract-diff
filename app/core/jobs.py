@@ -211,7 +211,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
         if source_type == "PDF_DIGITAL":
             from app.extractors.ocr_bridge import digital_image_pages, scanned_page_candidates
 
-            scans[side] = scanned_page_candidates(page_sets[side])
+            scans[side] = scanned_page_candidates(page_sets[side]) if config.ocr_enabled() else []
             digital_images[side] = digital_image_pages(page_sets[side])
             if side == "old":
                 try:

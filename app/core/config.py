@@ -60,6 +60,15 @@ MAX_PDF_XOBJECT_CALLS = 10_000
 # Scanned pages above the cap are rejected with OCR_PAGE_LIMIT_EXCEEDED; OCR beyond the time budget
 # degrades to an explicit OCR_INCOMPLETE warning. The reserve keeps time for parsing/alignment
 # inside the single COMPARISON_TIMEOUT_SECONDS worker budget.
+# OCR of scanned pages in the structured PDF route is off unless CONTRACTDIFF_OCR_ENABLED=1. When off,
+# image-only pages keep the EMPTY_OR_SCANNED_PAGE warning and are compared as empty pages.
+OCR_ENABLED_ENV = "CONTRACTDIFF_OCR_ENABLED"
+
+
+def ocr_enabled() -> bool:
+    return os.environ.get(OCR_ENABLED_ENV) == "1"
+
+
 PDF_SCOPE_NOTICE = "Chỉ so sánh văn bản; hình ảnh, bố cục và nội dung đồ họa cần xem lại trên bản gốc."
 OCR_MAX_PAGES_PER_REQUEST = 20
 OCR_TOTAL_BUDGET_SECONDS = 20.0

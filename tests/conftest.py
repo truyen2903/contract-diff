@@ -5,6 +5,12 @@ import hashlib
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _ocr_on_for_existing_tests(monkeypatch):
+    """OCR ships off; the existing OCR suites exercise it switched on. Tests may override."""
+    monkeypatch.setenv("CONTRACTDIFF_OCR_ENABLED", "1")
+
+
 PASSWORD_PAD = bytes.fromhex(
     "28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A"
 )

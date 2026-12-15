@@ -1086,3 +1086,22 @@ def test_fix2_p2_6_old_structure_error_precedes_new_side_ocr_page_limit(tmp_path
     with pytest.raises(StructureTooLargeError) as exc_b:
         jobs.compare_structured_pdf_files(old_full_raster, two_scans_new)
     assert getattr(exc_b.value, "side", None) == "old"
+
+
+def test_ocr_switched_off_by_default_leaves_scanned_page_flagged_and_never_runs_ocr(tmp_path, monkeypatch):
+    monkeypatch.delenv(config.OCR_ENABLED_ENV, raising=False)
+    hybrid = _write(tmp_path, "hybrid.pdf", [{"lines": ["Preamble digital page", "Second digital line here"]},
+                                             {"image": _scan(LINES_OLD)}])
+    digital = _write(tmp_path, "digital.pdf", [{"lines": ["Preamble digital page", "Second digital line here"]},
+                                               {"lines": LINES_OLD}])
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("OCR must not run while switched off")
+
+    monkeypatch.setattr(ocr_bridge, "apply_ocr", _boom)
+    res = _compare(hybrid, digital)
+    assert "ocr" not in res and "SCANNED_PAGES_OCR" not in res["warnings"]
+    old_doc = res["old_document"]
+    assert "ocr_lines" not in old_doc or not old_doc["ocr_lines"]
+    assert "EMPTY_OR_SCANNED_PAGE" in old_doc["page_warnings"][1]["warnings"]
+    assert any("Preamble digital page" in n["own_text"] for n in old_doc["nodes"])

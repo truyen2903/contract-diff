@@ -32,6 +32,6 @@ Giao diện chạy trên Windows; backend chạy trong WSL để có đủ cơ c
 3. Mỗi lần khởi động WSL, tạo tmpfs riêng (cần sudo):
    `sudo sh -c 'mkdir -p /var/lib/contractdiff-ocr-scratch && mount -t tmpfs -o size=120m,nr_inodes=4096,mode=0700,uid=$(id -u),gid=$(id -g) tmpfs /var/lib/contractdiff-ocr-scratch'`
 4. Chạy `PYTHON=<ENV>/venv314/bin/python scripts/run-backend-wsl.sh <ENV> <thư mục mã nguồn> 18100` trong cùng phiên WSL. Phải giữ phiên này mở: khi không còn tiến trình nào, WSL tự tắt và tmpfs mất theo.
-5. Trên Windows: `cd frontend && CONTRACTDIFF_API_TARGET=http://127.0.0.1:18100 npx vite --host 127.0.0.1 --port 5173`. Tab PDF Scan / OCR bật mặc định (`vite.config.ts`).
+5. Trên Windows: `cd frontend && VITE_OCR_FIRST_CLASS_ENABLED=1 CONTRACTDIFF_API_TARGET=http://127.0.0.1:18100 npx vite --host 127.0.0.1 --port 5173`. OCR đã được tắt khỏi sản phẩm; tab PDF Scan / OCR chỉ hiện khi đặt biến này (dùng cho phát triển OCR). OCR trang quét trong luồng PDF kỹ thuật số cũng tắt, trừ khi backend chạy với `CONTRACTDIFF_OCR_ENABLED=1`.
 
 Script đặt `OCR_FIRST_CLASS_SWAP_ATTESTED=1` và `OCR_FIRST_CLASS_COREDUMP_ATTESTED=1`, vì WSL có swap và chuyển core dump cho `/wsl-capture-crash`. Hai biến này chỉ phù hợp cho máy demo cá nhân dùng dữ liệu mẫu.
