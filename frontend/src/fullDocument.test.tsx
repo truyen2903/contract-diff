@@ -757,7 +757,7 @@ it.each([true, false])('keeps an otherwise collapsible unchanged run visible whe
     fireEvent.click(collapsed!)
   }
   const clause = screen.getByText('Đoạn giữ nguyên 0.').closest('article')
-  const label = 'OCR thử nghiệm (Experimental)'
+  const label = 'Văn bản nhận dạng (OCR)'
   if (withOcr) expect(clause?.querySelector(':scope > .ocr-badge')).toHaveTextContent(label)
   else expect(clause).not.toHaveTextContent(label)
 })
@@ -1240,7 +1240,7 @@ describe('Git-diff document redesign: word-level diff, moved stub + target, tabl
     expect(stubEl).not.toBeNull()
     expect(stubEl.querySelector('.doc-gutter')?.textContent).toBe('↔')
     expect(stubEl.querySelector('.doc-move-stub-preview')?.textContent).toContain(movedSentence)
-    const ocrLabel = 'OCR thử nghiệm (Experimental)'
+    const ocrLabel = 'Văn bản nhận dạng (OCR)'
     if (withOcr) expect(stubEl).toHaveTextContent(ocrLabel)
     else expect(stubEl).not.toHaveTextContent(ocrLabel)
     const a1El = container.querySelector('#full-clause-0')!

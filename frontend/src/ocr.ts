@@ -1,7 +1,7 @@
 import { codePointToUtf16Offsets, exactRawSpan, intersectSpan, ocrSpan, projectOcrBox, sliceCodePoints, validNonEmptySpan, validOcrTransform } from './evidence'
 import type { AlignmentRow, CompactNode, Entity, OcrCriticalKind, OcrPageDetail, OcrPreview, OcrProvenance, OcrRecognition, OcrSideScope, OcrSpan, Span, StructuredResult, TableDiffResult } from './types'
 
-export const OCR_LABEL = 'OCR thử nghiệm (Experimental)'
+export const OCR_LABEL = 'Văn bản nhận dạng (OCR)'
 export const OCR_RELIABILITY_WARNING =
   'Có thể bỏ sót hoặc đọc sai chữ, số và từ phủ định, hoặc báo thay đổi không có thật. Hãy đối chiếu với các trang gốc.'
 
@@ -13,7 +13,7 @@ export type ResultSide = 'old' | 'new'
 export const SOURCE_SIDE_LABELS: Record<ResultSide, string> = { old: 'Bản cũ', new: 'Bản mới' }
 
 export const OCR_SOURCE_LABELS: Record<OcrProvenance, string> = {
-  PDF_TEXT: 'Trích xuất trực tiếp', OCR: 'OCR thử nghiệm', USER_EDITED: 'Đã chỉnh sửa thủ công',
+  PDF_TEXT: 'Trích xuất trực tiếp', OCR: 'Nhận dạng OCR', USER_EDITED: 'Đã chỉnh sửa thủ công',
 }
 
 export const OCR_CRITICAL_LABELS: Record<OcrCriticalKind, string> = {

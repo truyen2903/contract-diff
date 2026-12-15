@@ -444,7 +444,7 @@ describe('scoped OCR HTML', () => {
     expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'))
       .toBe("default-src 'none'; style-src 'unsafe-inline'")
     expect(parsed.querySelector('script, img, link, iframe, object, embed')).toBeNull()
-    expect(parsed.body.textContent).toContain('OCR thử nghiệm (Experimental)')
+    expect(parsed.body.textContent).toContain('Văn bản nhận dạng (OCR)')
     expect(parsed.body.textContent).toContain('Đã chọn trang 3–6')
     expect(parsed.body.textContent).toContain('So sánh trang 4–5')
     expect(parsed.body.textContent).toContain('Đã loại trừ trang 5')
@@ -515,7 +515,7 @@ it('reports source and critical OCR evidence together on the delta', () => {
   }]
   const report = new DOMParser().parseFromString(buildHtmlReport(result), 'text/html')
   const bullet = [...report.querySelectorAll('article li')].find((li) => li.textContent?.includes('Bản cũ · Trang 4 · Phủ định'))
-  expect(bullet?.textContent).toContain('OCR thử nghiệm')
+  expect(bullet?.textContent).toContain('Nhận dạng OCR')
 })
 
 it('includes an unchanged row with only page-level OCR fallback', () => {

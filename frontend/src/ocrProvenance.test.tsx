@@ -91,9 +91,9 @@ it.each([['Toàn văn', full], ['Song song', panes], ['Gộp', inline], ['Cây �
     const { container } = render(view(scanFixture()))
     const old = container.querySelector('[data-provenance-side="old"]')!
     const newer = container.querySelector('[data-provenance-side="new"]')!
-    expect(old).toHaveTextContent(/Bản cũ.*Trang 5.*OCR thử nghiệm.*Đã chỉnh sửa thủ công/u)
+    expect(old).toHaveTextContent(/Bản cũ.*Trang 5.*Nhận dạng OCR.*Đã chỉnh sửa thủ công/u)
     expect(newer).toHaveTextContent(/Bản mới.*Trang 2.*Trích xuất trực tiếp/u)
-    expect(newer).not.toHaveTextContent('OCR thử nghiệm')
+    expect(newer).not.toHaveTextContent('Nhận dạng OCR')
   },
 )
 
@@ -127,7 +127,7 @@ it('keeps a multi-page node’s excerpts separate when raw offsets repeat across
   result.scan_ocr.old.pages[1].provenance_runs = [{ kind: 'USER_EDITED', span: [10, 13] }]
   render(<DiffPane result={result} row={result.alignments[0]} side="old" />)
   fireEvent.click(screen.getByText('Bằng chứng nguồn'))
-  expect(screen.getByText('😀', { selector: 'q' }).closest('details div')).toHaveTextContent(/Trang 5.*OCR thử nghiệm/u)
+  expect(screen.getByText('😀', { selector: 'q' }).closest('details div')).toHaveTextContent(/Trang 5.*Nhận dạng OCR/u)
   expect(screen.getByText('A\tB', { selector: 'q', normalizer: (value) => value }).closest('details div'))
     .toHaveTextContent(/Trang 6.*Đã chỉnh sửa thủ công/u)
 })
@@ -148,7 +148,7 @@ it('scopes table provenance to its grid and resolves the moved destination node'
   const old = container.querySelector('[data-provenance-side="old"]')!
   const newer = container.querySelector('[data-provenance-side="new"]')!
   expect(old).toHaveTextContent(/Bản cũ.*Trang 5.*Đã chỉnh sửa thủ công/u)
-  expect(old).not.toHaveTextContent('OCR thử nghiệm')
+  expect(old).not.toHaveTextContent('Nhận dạng OCR')
   expect(newer).toHaveTextContent(/Bản mới.*Trang 2.*Trích xuất trực tiếp/u)
   expect(newer).not.toHaveTextContent('Trang 3')
   expect(container.querySelector('.source-provenance details')?.textContent).toContain('ranh giới trang')
@@ -165,7 +165,7 @@ it('keeps page evidence for a refused table whose region has a page link but no 
   const { container } = render(tables(result, [{ ...table, rows: [], table_status: 'REFUSED_IRREGULAR' }]))
   const old = container.querySelector('[data-provenance-side="old"]')
   expect(old).toHaveTextContent(/Bản cũ.*Trang 5.*Tham chiếu theo trang/u)
-  expect(old).not.toHaveTextContent('OCR thử nghiệm')
+  expect(old).not.toHaveTextContent('Nhận dạng OCR')
 })
 
 it.each([['Toàn văn', full], ['Gộp', inline], ['Song song', tables]] as const)(

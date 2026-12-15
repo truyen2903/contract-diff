@@ -9,7 +9,7 @@ import { buildHtmlReport } from './report'
 import { makeResult } from './test/fixtures'
 import type { StructuredResult, TableRowDiff } from './types'
 
-const EXPERIMENTAL = 'OCR thử nghiệm (Experimental)'
+const EXPERIMENTAL = 'Văn bản nhận dạng (OCR)'
 const RELIABILITY = 'Có thể bỏ sót hoặc đọc sai chữ, số và từ phủ định, hoặc báo thay đổi không có thật. Hãy đối chiếu với các trang gốc.'
 
 const PDF_SCOPE_NOTICE =

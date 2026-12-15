@@ -307,7 +307,7 @@ export function isOcrDisabled(error: unknown) {
 }
 
 const OCR_ERRORS: Record<string, string> = {
-  OCR_DISABLED: 'OCR thử nghiệm chưa được bật. Hãy dùng chế độ Văn bản hoặc PDF kỹ thuật số.',
+  OCR_DISABLED: 'Chức năng OCR chưa được bật. Hãy dùng chế độ Văn bản hoặc PDF kỹ thuật số.',
   OCR_CONTAINMENT_UNAVAILABLE: 'Môi trường xử lý OCR cục bộ chưa đáp ứng yêu cầu lưu tệp tạm. Hãy kiểm tra cấu hình máy chủ cục bộ.',
   OCR_ENGINE_UNAVAILABLE: 'Công cụ OCR (Tesseract) chưa sẵn sàng. Hãy kiểm tra cài đặt cục bộ rồi thử lại.',
   OCR_ORIGIN_NOT_ALLOWED: 'Máy chủ từ chối địa chỉ mở ứng dụng. Hãy kiểm tra cấu hình máy chủ cục bộ.',

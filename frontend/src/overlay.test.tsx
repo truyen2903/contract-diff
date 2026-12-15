@@ -160,7 +160,7 @@ it('labels the overlay only on the OCR page of the selected version', async () =
   await openOverlay(data)
 
   const controls = document.querySelector('.overlay-controls')
-  const label = 'OCR thử nghiệm (Experimental)'
+  const label = 'Văn bản nhận dạng (OCR)'
   expect(controls).not.toHaveTextContent(label)
   fireEvent.click(screen.getByRole('button', { name: 'Bản mới' }))
   expect(controls).not.toHaveTextContent(label)
@@ -180,7 +180,7 @@ it.each([true, false])('labels digital overlay pages with marks derived from OCR
   expect(await screen.findByRole('button', { name: /Sửa nội dung.*Khoản một/ })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Bản cũ' })).toHaveAttribute('aria-pressed', 'true')
   const controls = document.querySelector('.overlay-controls')
-  const label = 'OCR thử nghiệm (Experimental)'
+  const label = 'Văn bản nhận dạng (OCR)'
   if (withOcr) expect(controls).toHaveTextContent(label)
   else expect(controls).not.toHaveTextContent(label)
 })

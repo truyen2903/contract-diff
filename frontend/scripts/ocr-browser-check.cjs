@@ -467,7 +467,7 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
     await step(`${caseName} — original image, layout, keyboard/IME and provenance`, async () => {
       const section = await review(page, 2);
       const editor = section.getByRole('region', { name: 'Văn bản OCR' });
-      await editor.getByText('OCR thử nghiệm', { exact: true }).first().waitFor();
+      await editor.getByText('Nhận dạng OCR', { exact: true }).first().waitFor();
       await tabTo(page, editor.getByRole('textbox', { name: 'Dòng 1', exact: true }));
       if (mock) await section.getByRole('button', { name: 'Vị trí dòng 1 trên ảnh', exact: true }).waitFor();
       const metrics = await checkLayout(page, mock ? viewports : [viewport], mock ? 'review' : 'live review');
@@ -488,7 +488,7 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
     await step(`${caseName} — warning-bearing standalone text export`, async () => {
       const before = monitor.responses.filter((event) => event.method === 'PUT' && event.path.endsWith('/review')).length;
       const transcript = await download(page, () => button('Tải văn bản (.txt)').click(), directory, `standalone-${newKind}.txt`);
-      assert.match(transcript.text, /^\[CẢNH BÁO: OCR thử nghiệm \(Experimental\)\]/);
+      assert.match(transcript.text, /^\[CẢNH BÁO: Văn bản nhận dạng \(OCR\)\]/);
       assert.match(transcript.text, reliability);
       assert.match(transcript.text, /old-scan\.pdf/);
       assert.match(transcript.text, /--- Trang 2 ---/);
@@ -547,7 +547,7 @@ async function exercise(browser, origin, viewport, mock, backend, newKind, direc
       await fullDocument.locator('[data-provenance-side="old"]').getByText('Đã chỉnh sửa thủ công', { exact: true })
         .filter({ visible: true }).first().waitFor();
       await fullDocument.locator('[data-provenance-side="new"]').getByText(
-        newKind === 'DIGITAL' ? 'Trích xuất trực tiếp' : 'OCR thử nghiệm', { exact: true })
+        newKind === 'DIGITAL' ? 'Trích xuất trực tiếp' : 'Nhận dạng OCR', { exact: true })
         .filter({ visible: true }).first().waitFor();
       const metrics = await checkLayout(page, mock ? viewports : [viewport], 'result');
       await page.setViewportSize({ width: viewport[0], height: viewport[1] });
