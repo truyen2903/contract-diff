@@ -134,7 +134,7 @@ it('shows the PDF-only alert for text comparisons', () => {
 it('draws non-obstructing marks, margin change bars, detail card, and unlocated note pointing to Song song', async () => {
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'Bản mới' })).toHaveAttribute('aria-pressed', 'true')
-  expect(await screen.findByText('2 thay đổi được đánh dấu.')).toBeVisible()
+  expect(await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')).toBeVisible()
   expect(screen.getByText(/1 thay đổi không định vị được trên trang; xem ở chế độ Song song/)).toBeVisible()
   expect(screen.getByLabelText('Vị trí thay đổi')).toHaveTextContent('1/2')
   expect(screen.getByLabelText('Trang hiện tại')).toHaveTextContent('Trang 1/2')
@@ -159,7 +159,7 @@ it('draws non-obstructing marks, margin change bars, detail card, and unlocated 
 it('selects a caret’s row and shows the deleted text inside the detail card without layout-detail bar', async () => {
   const onSelect = vi.fn()
   const { container, rerender } = render(<LayoutView result={result} files={files} selected={0} onSelect={onSelect} />)
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
   await showPage(container, 2)
   const caret = await screen.findByRole('button', { name: 'Xoá: thanh toán' })
   expect(caret).toHaveClass('layout-mark', 'is-gone-delete', 'layout-caret')
@@ -176,7 +176,7 @@ it('selects a caret’s row and shows the deleted text inside the detail card wi
 
 it('keeps both PDFs in memory on side switch and cross-jumps to the SAME change via Đối chiếu / x', async () => {
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
   expect(container.querySelectorAll('[data-page-number]')).toHaveLength(2)
 
   // Step to second mark (r2:w0 caret on page 2) via Next button
@@ -186,7 +186,7 @@ it('keeps both PDFs in memory on side switch and cross-jumps to the SAME change 
   // Press 'x' (or click "Đối chiếu bản cũ") -> switches to old side & matches r2:w0 (index 2/2 on old side)
   fireEvent.keyDown(window, { key: 'x' })
   expect(screen.getByRole('button', { name: 'Bản cũ' })).toHaveAttribute('aria-pressed', 'true')
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
   expect(container.querySelectorAll('[data-page-number]')).toHaveLength(1)
   expect(screen.getByLabelText('Vị trí thay đổi')).toHaveTextContent('2/2')
 
@@ -206,7 +206,7 @@ it('keeps both PDFs in memory on side switch and cross-jumps to the SAME change 
 it('scrolls to the selected row even before its page is rendered', async () => {
   const onSelect = vi.fn()
   const { container, rerender } = render(<LayoutView result={result} files={files} selected={0} onSelect={onSelect} />)
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
   const scroller = screen.getByRole('region', { name: 'Trang PDF' })
   const scrollTo = vi.fn()
   Object.defineProperty(scroller, 'scrollTo', { value: scrollTo })
@@ -222,7 +222,7 @@ it('scrolls to the selected row even before its page is rendered', async () => {
 it('keeps sized placeholders without IntersectionObserver', async () => {
   vi.stubGlobal('IntersectionObserver', undefined)
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
   expect(container.querySelector('[data-page-number="2"] .layout-page')).toHaveStyle({ width: '600px', height: '800px' })
   expect(container.querySelector('canvas')).toBeNull()
 })
@@ -292,7 +292,7 @@ it('renders OCR page statuses, attention bar jump, needs_review toggle, editing,
     />,
   )
 
-  await screen.findByText('2 thay đổi được đánh dấu.')
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
 
   // Page status headers and failed/timeout striped overlay
   expect(screen.getByText(/OCR · 1 dòng cần đối chiếu/)).toBeVisible()
