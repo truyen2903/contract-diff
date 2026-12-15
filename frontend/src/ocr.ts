@@ -1,4 +1,4 @@
-import type { AlignmentRow, CompactDocument, CompactNode, OcrCorrections, OcrLine, OcrPage, StructuredResult } from './types'
+import type { AlignmentRow, CompactDocument, CompactNode, OcrCorrections, OcrLine, OcrPage, OcrReviewItem, StructuredResult } from './types'
 
 export interface OcrAttentionItem {
   side: 'old' | 'new'
@@ -116,7 +116,21 @@ export function nodeHasOcrNeedsReview(node: CompactNode | null, doc: CompactDocu
   return ocrLinesForNode(node, doc).some((line) => line.needs_review)
 }
 
+/** Backend classification of this row's word changes that may come from OCR (accent/case variants, low confidence). */
+export function ocrReviewForRow(row: AlignmentRow, result: StructuredResult): OcrReviewItem[] {
+  if (!result.ocr_review?.length) return []
+  const index = result.alignments.indexOf(row)
+  return index < 0 ? [] : result.ocr_review.filter((item) => item.row === index)
+}
+
+export function ocrReviewReasonLabel(reason: OcrReviewItem['reason']): string {
+  return reason === 'ocr_variant'
+    ? 'Có thể chỉ do OCR đọc khác dấu/chữ hoa/dấu câu'
+    : 'Chữ OCR độ tin cậy thấp ở vị trí thay đổi'
+}
+
 export function rowHasOcrNeedsReview(row: AlignmentRow, result: StructuredResult): boolean {
+  if (ocrReviewForRow(row, result).length > 0) return true
   const oldNode = row.old_node_id
     ? result.old_document.nodes.find((node) => node.node_id === row.old_node_id) ?? null
     : null

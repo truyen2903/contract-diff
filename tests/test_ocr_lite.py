@@ -104,7 +104,8 @@ def test_public_pages_apply_corrections_and_status():
     pages = service.public_ocr_pages(ocr, {})
     assert pages[0]["status"] == "low_confidence" and pages[0]["lines"][0]["needs_review"]
     assert pages[1]["status"] == "timeout" and pages[1]["message"]
-    assert service.ocr_warnings(pages) == ["OCR_PAGES:1,2", "OCR_FAILED_PAGES:2", "OCR_LOW_CONFIDENCE:1"]
+    assert service.ocr_warnings({"old": pages}) == ["OCR_PAGES:old=1,2", "OCR_FAILED_PAGES:old=2", "OCR_LOW_CONFIDENCE:old=1"]
+    assert service.ocr_warnings({"old": pages, "new": pages[:1]})[0] == "OCR_PAGES:old=1,2;new=1"
     fixed = service.public_ocr_pages(ocr, {"p1-l1": "Phí 45 ngày"})
     line = fixed[0]["lines"][0]
     assert line == {"id": "p1-l1", "text": "Phí 45 ngày", "bbox": [1, 2, 3, 4], "confidence": 0.9,
@@ -145,7 +146,7 @@ def test_scanned_pair_compares_with_ocr_and_reports_pages(client):
         pages = body[side]["ocr_pages"]
         assert [p["page_number"] for p in pages] == [1, 2]
         assert all(p["status"] in ("ok", "low_confidence") and p["lines"] for p in pages)
-    assert "OCR_PAGES:1,2" in body["warnings"]
+    assert {"OCR_PAGES:old=1,2", "OCR_PAGES:new=1,2"} <= set(body["warnings"])
     changed = [row for row in body["alignments"] if row["category"] != "UNCHANGED"]
     texts = json.dumps(body["new_document"], ensure_ascii=False)
     assert "15.000.000" in texts

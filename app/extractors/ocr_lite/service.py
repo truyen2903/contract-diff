@@ -231,19 +231,25 @@ def apply_ocr(pages: list[dict], ocr_pages: list[dict]) -> None:
         page["warnings"] = [w for w in page.get("warnings", []) if w != "LINE_GEOMETRY_UNAVAILABLE"]
 
 
-def ocr_warnings(ocr_pages: list[dict]) -> list[str]:
+def ocr_page_lists(ocr_pages: list[dict]) -> dict[str, str]:
+    """Warning kind -> comma-separated page numbers, for one side."""
     def pages_with(predicate):
         return ",".join(str(p["page_number"]) for p in ocr_pages if predicate(p))
 
+    lists = {"OCR_PAGES": pages_with(lambda p: True),
+             "OCR_FAILED_PAGES": pages_with(lambda p: p["status"] in ("failed", "timeout")),
+             "OCR_LOW_CONFIDENCE": pages_with(lambda p: any(line["needs_review"] for line in p["lines"]))}
+    return {kind: pages for kind, pages in lists.items() if pages}
+
+
+def ocr_warnings(by_side: dict[str, list[dict]]) -> list[str]:
+    """Sided warnings in the DIGITAL_IMAGE_PAGES style: ``OCR_PAGES:old=1,2;new=1``."""
+    lists = {side: ocr_page_lists(pages or []) for side, pages in by_side.items()}
     warnings = []
-    if ocr_pages:
-        warnings.append("OCR_PAGES:" + pages_with(lambda p: True))
-    failed = pages_with(lambda p: p["status"] in ("failed", "timeout"))
-    if failed:
-        warnings.append("OCR_FAILED_PAGES:" + failed)
-    low = pages_with(lambda p: any(line["needs_review"] for line in p["lines"]))
-    if low:
-        warnings.append("OCR_LOW_CONFIDENCE:" + low)
+    for kind in ("OCR_PAGES", "OCR_FAILED_PAGES", "OCR_LOW_CONFIDENCE"):
+        parts = [f"{side}={lists[side][kind]}" for side in ("old", "new") if kind in lists.get(side, {})]
+        if parts:
+            warnings.append(f"{kind}:{';'.join(parts)}")
     return warnings
 
 

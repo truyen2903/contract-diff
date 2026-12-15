@@ -25,7 +25,7 @@ import {
   type PageTextItem,
 } from '../layoutMarks'
 import { smoothScrollBehavior } from '../motion'
-import { countCorrections, findOcrPage, summarizeOcrResult, type OcrAttentionItem } from '../ocr'
+import { countCorrections, findOcrPage, ocrReviewForRow, ocrReviewReasonLabel, summarizeOcrResult, type OcrAttentionItem } from '../ocr'
 import type { OverlayFiles } from '../overlay'
 import { loadPdfRenderer, renderPdfPage } from '../pdfRendering'
 import {
@@ -1196,6 +1196,9 @@ function LayoutDetailCard({
   const reviewItems = row && shouldShowRowReview(row, result)
     ? effectiveRowReviewItems(row, result)
     : []
+  const ocrReasons = row
+    ? [...new Set(ocrReviewForRow(row, result).map((item) => ocrReviewReasonLabel(item.reason)))]
+    : []
 
   // Reset expand state when active mark changes
   const markIdentity = activeMark ? `${activeMark.rowIndex}:${activeMark.changeId ?? activeMark.label}` : `row:${selected}`
@@ -1334,11 +1337,12 @@ function LayoutDetailCard({
               </div>
             )}
 
-            {reviewItems.length > 0 && (
+            {(reviewItems.length > 0 || ocrReasons.length > 0) && (
               <div className="detail-review-box">
                 <strong>Lý do cần xem lại</strong>
                 <ul>
                   {reviewItems.map((code) => <li key={code}>{reasonLabel(code)}</li>)}
+                  {ocrReasons.map((label) => <li key={label}>{label}</li>)}
                 </ul>
               </div>
             )}
@@ -1372,6 +1376,9 @@ function LayoutDetailCard({
 
             {ocrLine.ocr_text && ocrLine.ocr_text !== ocrLine.text && (
               <p className="detail-ocr-original">OCR gốc: {ocrLine.ocr_text}</p>
+            )}
+            {ocrLine.second_reading && ocrLine.second_reading !== ocrLine.text && (
+              <p className="detail-ocr-original">Lần đọc lại cho ra: {ocrLine.second_reading}</p>
             )}
 
             <div>

@@ -98,6 +98,7 @@ export interface OcrLine {
   needs_review: boolean
   corrected: boolean
   ocr_text?: string
+  second_reading?: string
 }
 
 export interface OcrPage {
@@ -328,6 +329,12 @@ export interface AlignmentRow {
   evidence_basis?: string | null
 }
 
+export interface OcrReviewItem {
+  row: number
+  change: number
+  reason: 'ocr_variant' | 'ocr_low_confidence'
+}
+
 export interface StructuredResult {
   old_document: CompactDocument
   new_document: CompactDocument
@@ -342,4 +349,5 @@ export interface StructuredResult {
   relations?: NodeRelation[]
   routing_metadata?: RoutingMetadata | null
   scope_notice?: string | null
+  ocr_review?: OcrReviewItem[]
 }

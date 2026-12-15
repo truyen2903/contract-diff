@@ -242,9 +242,11 @@ def _attach_ocr(result, ocr):
             continue
         document = result[side + "_document"]
         document["ocr_pages"] = pages
-        warnings = ocr_warnings(pages)
+        warnings = ocr_warnings({side: pages})
         document["warnings"] = sorted(set(document["warnings"]) | set(warnings))
         document["needs_review"] = True
+        # Each side carries its own sided code (OCR_PAGES:old=1,2); the response schema requires the
+        # top-level list to be exactly the union of the document warnings.
         result["warnings"] = sorted(set(result["warnings"]) | set(warnings))
         result["needs_review"] = True
     review = classify_ocr_changes(result, ocr)
