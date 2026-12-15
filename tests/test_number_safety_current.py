@@ -12,7 +12,7 @@ together with OCR First-Class Lite (``app.services.scan_ocr_review``):
 The current flow has no critical-span list; its equivalent is ``service.CRITICAL`` (via ``review_flags``:
 a critical token read with confidence < CRITICAL_CONF flags the line), ``corrected``/``ocr_text`` on
 corrected lines, ``ocr_review`` reasons and the correction limits. Gaps against the old coverage are kept as
-``xfail(strict=True)`` so a later fix shows up as XPASS (then drop the marker).
+``xfail`` so a later fix shows up as XPASS (then drop the marker).
 """
 
 import io
@@ -93,8 +93,9 @@ def test_number_and_negation_edits_are_not_ocr_variants(removed, added):
 
 
 @pytest.mark.parametrize("removed,added", [("1,5%", "15%"), ("1.500", "1500 "), ("10%", "1,0%")])
-@pytest.mark.xfail(strict=True, reason="242acd6: digits compared without separators, so a moved decimal "
-                                        "separator counts as an OCR variant (CONTRACT §4 / item 2a)")
+@pytest.mark.xfail(strict=False, reason="242acd6: digits compared without separators, so a moved decimal "
+                                         "separator counts as an OCR variant. Fixed by agent A's strict rule "
+                                         "(CONTRACT §4): XPASS after that merge, then drop this marker")
 def test_moved_decimal_separator_is_a_real_edit(removed, added):
     assert service.looks_like_misreading(removed, added) is False
 
@@ -187,7 +188,8 @@ def test_correction_removing_a_value_is_compared_and_keeps_the_result_under_revi
     fixed = body["new_document"]["ocr_pages"][0]["lines"][1]
     assert fixed["corrected"] and fixed["ocr_text"] == BODY[1].format("12.500.000")
     # Every line corrected or not, the result still says it rests on OCR.
-    assert body["needs_review"] and "OCR_PAGES:new=1" in body["warnings"]
+    # Sided ("OCR_PAGES:new=1") or combined ("OCR_PAGES:old=1;new=1", CONTRACT §2) top-level code.
+    assert body["needs_review"] and any(w.startswith("OCR_PAGES:") and "new=1" in w for w in body["warnings"])
 
 
 # --- 4. Bounded input with thousands of numbers ----------------------------------------------------------
