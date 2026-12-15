@@ -709,7 +709,6 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     const tableSlots = tableSlotsByIndex.get(alignmentIndex) ?? []
     const textDiff: InlineTextDiffResult = alignmentIndex < 0
       ? { status: 'unavailable', reason: `${UNALIGNED_CLAUSE_LABEL} cho mục này. Cần kiểm tra thủ công.` }
-      : tableNotesByIndex.has(alignmentIndex) ? { status: 'unavailable', reason: INLINE_UNAVAILABLE_MESSAGE }
       : buildInlineTextDiff(row, oldNode, newNode, relations, tableSlots)
     textDiffByIndex.set(alignmentIndex, textDiff)
   }

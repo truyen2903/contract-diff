@@ -125,6 +125,58 @@ function normalizeWs(value: string): string {
   return value.trim().replace(/\s+/gu, ' ')
 }
 
+const isSpace = (ch: string) => /^\s$/u.test(ch)
+
+// PDF text re-wraps between versions, so one side can hold a line break where
+// the other holds a space. Treat the whitespace kind as equal but keep the
+// count: a separator the server did not report still makes the texts differ.
+function sameUnchangedText(oldText: string, newText: string): boolean {
+  return oldText === newText || oldText.replace(/\s/gu, ' ') === newText.replace(/\s/gu, ' ')
+}
+
+/**
+ * The server's word diff spans tokens only, so a one-sided insert or delete
+ * leaves both of its separating spaces in the text around it. When the span
+ * sits between two whitespace characters (or at the start or end of the text),
+ * move one adjacent separator into the span so the unchanged text matches
+ * exactly again. Whitespace edits that the server did not report still fail
+ * the exact checks in projectOps.
+ */
+function absorbOneSidedSeparators(
+  ops: EditOp[],
+  sliceOld: (start: number, end: number) => string,
+  oldMaxCp: number,
+  sliceNew: (start: number, end: number) => string,
+  newMaxCp: number,
+): void {
+  const taken = (side: 'old' | 'new', pos: number, self: EditOp) => ops.some((other) => {
+    if (other === self) return false
+    const start = side === 'old' ? other.oldStart : other.newStart
+    const end = side === 'old' ? other.oldEnd : other.newEnd
+    return start !== null && end !== null && start <= pos && pos < end
+  })
+  const widen = (op: EditOp, side: 'old' | 'new') => {
+    const slice = side === 'old' ? sliceOld : sliceNew
+    const maxCp = side === 'old' ? oldMaxCp : newMaxCp
+    const start = (side === 'old' ? op.oldStart : op.newStart) as number
+    const end = (side === 'old' ? op.oldEnd : op.newEnd) as number
+    const before = start > 0 ? slice(start - 1, start) : null
+    const after = end < maxCp ? slice(end, end + 1) : null
+    let next: [number, number] | null = null
+    if (after !== null && isSpace(after) && (before === null || isSpace(before)) && !taken(side, end, op)) {
+      next = [start, end + 1]
+    } else if (after === null && before !== null && isSpace(before) && !taken(side, start - 1, op)) {
+      next = [start - 1, end]
+    }
+    if (!next) return
+    if (side === 'old') { op.oldStart = next[0]; op.oldEnd = next[1] } else { op.newStart = next[0]; op.newEnd = next[1] }
+  }
+  for (const op of ops) {
+    if (op.kind === 'insert' && op.oldStart === null && op.newStart !== null) widen(op, 'new')
+    else if (op.kind === 'delete' && op.newStart === null && op.oldStart !== null) widen(op, 'old')
+  }
+}
+
 function countCodePoints(value: string): number {
   let count = 0
   for (const _ch of value) {
@@ -589,6 +641,7 @@ export function buildInlineTextDiff(
     }
     wordOps.push(op)
   }
+  absorbOneSidedSeparators(wordOps, sliceOld, oldMaxCp, sliceNew, newMaxCp)
 
   // Validate label_change spans
   let extraLabelOp: EditOp | null = null
@@ -829,7 +882,7 @@ export function buildInlineTextDiff(
         return current + remaining <= segNewEnd ? [current + remaining] : []
       }
 
-      if (oldUnchangedBefore(segOldEnd) !== newUnchangedBefore(segNewEnd)) {
+      if (!sameUnchangedText(oldUnchangedBefore(segOldEnd), newUnchangedBefore(segNewEnd))) {
         return null
       }
 
@@ -837,7 +890,7 @@ export function buildInlineTextDiff(
       for (const op of subOps) {
         if (op.newStart !== null && op.newEnd !== null) {
           if (op.oldAnchor !== null) {
-            if (oldUnchangedBefore(op.oldAnchor) !== newUnchangedBefore(op.newStart)) {
+            if (!sameUnchangedText(oldUnchangedBefore(op.oldAnchor), newUnchangedBefore(op.newStart))) {
               return null
             }
           }
@@ -852,13 +905,13 @@ export function buildInlineTextDiff(
           let chosenPos: number | null = null
           if (op.newAnchor !== null) {
             if (op.newAnchor < minAllowedNewAnchor) return null
-            if (expectedPrefix !== newUnchangedBefore(op.newAnchor)) return null
+            if (!sameUnchangedText(expectedPrefix, newUnchangedBefore(op.newAnchor))) return null
             chosenPos = op.newAnchor
           } else {
             const targetCp = countCodePoints(expectedPrefix)
             const candidates = newPosForUnchangedCount(targetCp).filter((pos) => pos >= minAllowedNewAnchor)
             for (const cand of candidates) {
-              if (expectedPrefix === newUnchangedBefore(cand)) {
+              if (sameUnchangedText(expectedPrefix, newUnchangedBefore(cand))) {
                 chosenPos = cand
                 break
               }

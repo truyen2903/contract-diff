@@ -503,6 +503,10 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
       blocks.length === 0
       && entry.isMoveSourceStub
       && entry.tableSlots.length > 0
+    // A table that cannot be shown as a card stays in the text above; keep its notes.
+    if (blocks.length && entry.tableNotes.length) {
+      blocks.unshift(...entry.tableNotes.map((note) => <p key={`note-${note}`} className="full-node-notes">{note}</p>))
+    }
     textContent = blocks.length ? blocks : onlyMovedOutTable ? (
       <div className="document-text full-clause-text">
         <p>{entry.heading}</p>

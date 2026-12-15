@@ -102,6 +102,83 @@ async function openResults(payload: StructuredResult) {
   return { user, ...rendered }
 }
 
+describe('buildInlineTextDiff: one-sided spans without their separator (server word diff)', () => {
+  // app/engines/text_diff.py spans tokens only, so an inserted or deleted word
+  // leaves its separating space in the unchanged text of one side.
+  it('renders an inserted phrase whose separator is outside the span', () => {
+    const oldText = 'Bên A dùng Chrome 157 thật cho B.'
+    const newText = 'Bên A dùng Chrome 157 và 158 thật cho B.'
+    const row = makeAlignment({
+      word_changes: [{ type: 'insert', old_span: null, new_span: { start: 22, end: 28 }, old_anchor: 22 }],
+    })
+
+    const diff = buildInlineTextDiff(row, makeNode('n1', oldText), makeNode('n1', newText))
+    expect(diff.status).toBe('ready')
+    if (diff.status !== 'ready') return
+    expect(diff.segments).toEqual([
+      { kind: 'equal', text: 'Bên A dùng Chrome 157 ' },
+      { kind: 'insert', newText: 'và 158 ' },
+      { kind: 'equal', text: 'thật cho B.' },
+    ])
+  })
+
+  it('renders a deleted word whose separator is outside the span', () => {
+    const oldText = 'Bên A phải thanh toán đúng hạn.'
+    const newText = 'Bên A thanh toán đúng hạn.'
+    const row = makeAlignment({
+      word_changes: [{ type: 'delete', old_span: { start: 6, end: 10 }, new_span: null, new_anchor: 6 }],
+    })
+
+    const diff = buildInlineTextDiff(row, makeNode('n1', oldText), makeNode('n1', newText))
+    expect(diff.status).toBe('ready')
+    if (diff.status !== 'ready') return
+    expect(diff.segments.map((s) => s.kind)).toEqual(['equal', 'delete', 'equal'])
+    expect(diff.segments[1]).toMatchObject({ kind: 'delete', oldText: 'phải ' })
+    expect(diff.segments.map((s) => s.text ?? s.newText ?? '').join('')).toBe(newText)
+  })
+
+  it('absorbs the separator of a phrase appended at the end', () => {
+    const row = makeAlignment({
+      word_changes: [{ type: 'insert', old_span: null, new_span: { start: 10, end: 17 }, old_anchor: 9 }],
+    })
+    const diff = buildInlineTextDiff(row, makeNode('n1', 'Bên A trả'), makeNode('n1', 'Bên A trả đủ tiền'))
+    expect(diff.status).toBe('ready')
+    if (diff.status !== 'ready') return
+    expect(diff.segments).toEqual([
+      { kind: 'equal', text: 'Bên A trả' },
+      { kind: 'insert', newText: ' đủ tiền' },
+    ])
+  })
+
+  it('accepts a line break on one side where the other side has a space', () => {
+    const oldText = 'Bên A trả tiền\ncho B.'
+    const newText = 'Bên A trả đủ tiền cho\nB.'
+    const row = makeAlignment({
+      word_changes: [{ type: 'insert', old_span: null, new_span: { start: 10, end: 12 }, old_anchor: 10 }],
+    })
+    const diff = buildInlineTextDiff(row, makeNode('n1', oldText), makeNode('n1', newText))
+    expect(diff.status).toBe('ready')
+    if (diff.status !== 'ready') return
+    expect(diff.segments).toEqual([
+      { kind: 'equal', text: 'Bên A trả ' },
+      { kind: 'insert', newText: 'đủ ' },
+      { kind: 'equal', text: 'tiền cho\nB.' },
+    ])
+  })
+
+  it('still refuses when the unchanged text differs by more than whitespace', () => {
+    const row = makeAlignment({
+      word_changes: [{ type: 'insert', old_span: null, new_span: { start: 22, end: 28 }, old_anchor: 22 }],
+    })
+    const diff = buildInlineTextDiff(
+      row,
+      makeNode('n1', 'Bên A dùng Chrome 157 thật cho B.'),
+      makeNode('n1', 'Bên A dùng Chrome 157 và 158 thật cho C.'),
+    )
+    expect(diff.status).toBe('unavailable')
+  })
+})
+
 describe('buildInlineTextDiff: text add, delete, modify, and code-point offsets (Vietnamese + emoji)', () => {
   it('projects inline insert, delete, and replace segments in place with non-colour markers', () => {
     const oldText = '1. Bên A phải thanh toán 100 triệu đồng.'

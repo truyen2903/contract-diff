@@ -1534,3 +1534,52 @@ describe('Git-diff document redesign: word-level diff, moved stub + target, tabl
     }
   })
 })
+
+it('keeps word marks in Toàn văn when a clause also holds an irregular table', () => {
+  // A report chapter parsed as one block: prose edits plus a table the server refused.
+  const oldText = 'Bảng 4.1 dùng Chrome 157 thật.\nA B C\nD E\nKết quả 68.'
+  const newText = 'Bảng 4.1 dùng Chrome 157 và 158 thật.\nA B C\nD E\nKết quả 69.'
+  const row = makeDocAlignment({
+    category: 'MODIFIED',
+    change_types: ['CONTENT_MODIFIED'],
+    word_changes: [
+      { type: 'insert', old_span: null, new_span: { start: 25, end: 31 }, old_anchor: 25 },
+      { type: 'replace', old_span: { start: 49, end: 51 }, new_span: { start: 56, end: 58 } },
+    ],
+    table_diffs: [{
+      table_index: 0,
+      table_status: 'REFUSED_IRREGULAR',
+      has_header: false,
+      key_columns: [],
+      columns: [],
+      rows: [],
+      review_priority: 'HIGH',
+      warnings: ['IRREGULAR_TABLE_STRUCTURE'],
+      needs_review: true,
+    }],
+  })
+  const base = makeResult()
+  const result = makeResult({
+    old_document: { ...base.old_document, nodes: [makeDocNode('n1', oldText)] },
+    new_document: { ...base.new_document, nodes: [makeDocNode('n1', newText)] },
+    alignments: [row],
+  })
+
+  const [entry] = buildFullDocumentEntries(result)
+  expect(entry.textDiff.status).toBe('ready')
+  expect(entry.tableNotes.length).toBeGreaterThan(0)
+
+  const { container } = render(
+    <FullDocumentView
+      result={result}
+      selected={0}
+      onSelectClause={() => {}}
+      onScrollActiveClause={() => {}}
+      onJumpToRow={() => {}}
+    />,
+  )
+  expect(container).not.toHaveTextContent(FULL_DOCUMENT_FALLBACK)
+  expect([...container.querySelectorAll('ins')].map((el) => el.textContent)).toEqual(['và 158 ', '69'])
+  expect([...container.querySelectorAll('del')].map((el) => el.textContent)).toEqual(['68'])
+  for (const note of entry.tableNotes) expect(container).toHaveTextContent(note)
+})
