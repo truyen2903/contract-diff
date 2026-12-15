@@ -166,17 +166,33 @@ def strip_specks(text: str) -> str:
     return EDGE_SPECK.sub("", text)
 
 
+def _heading_keyword(word: str) -> str | None:
+    """Canonical structure keyword for an OCR reading of it, or None.
+
+    Exact match on the de-accented form, or (for keywords of 4+ letters) one letter off with the same
+    first letter: "ĐIỀỂU" -> "dieeu" -> Điều, "KHOẢNN" -> Khoản. "Mục" needs an exact match ("Mua 2" stays).
+    """
+    form = skeleton(word)
+    if form in HEADING_WORDS:
+        return HEADING_WORDS[form]
+    if not form:
+        return None
+    candidates = [canonical for key, canonical in HEADING_WORDS.items()
+                  if len(key) >= 4 and key[0] == form[0] and _distance_at_most_one(form, key)]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def normalize_heading(text: str) -> str:
-    """Restore the accents of a structure keyword at line start ("ĐIỂU 1." -> "ĐIỀU 1.").
+    """Restore a structure keyword at line start ("ĐIỂU 1." / "ĐIỀỂU 1." -> "ĐIỀU 1.").
 
     Only a keyword followed by a number is touched, so the parser recognizes clause headings that OCR
-    misread by one accent. Body text is never changed.
+    misread by one accent or one letter. Body text is never changed.
     """
     match = HEADING_START.match(text)
     if not match:
         return text
     word = match.group(1)
-    canonical = HEADING_WORDS.get(skeleton(word))
+    canonical = _heading_keyword(word)
     if canonical is None or word in (canonical, canonical.upper()):
         return text
     replacement = canonical.upper() if word.isupper() else canonical
@@ -289,20 +305,77 @@ def _distance_at_most_one(a: str, b: str) -> bool:
     return a[i + 1:] == b[i + 1:] if len(a) == len(b) else a[i:] == b[i + 1:]
 
 
-def looks_like_misreading(removed: str, added: str) -> bool:
-    """OCR-shaped difference: accents/case/punctuation only, one letter off in a word of 3+ letters
-    ("bộ"/"bệ" excluded as too short, "phận"/"ph tận", "lưu"/"1ưu"), or punctuation-only text.
-    Differences with digits on both sides count only when the digits are identical."""
+NUMBER = re.compile(r"\d[\d.,/:%]*")
+
+# Words whose misreading flips the meaning of a contract clause. A difference that adds, drops or changes
+# one of them is never an OCR variant, however OCR-like it looks. Pairs: thuê (rent) / thuế (tax),
+# cấm (forbid) / cầm (hold), trừ (except) / từ (from), lãi (interest) / lại (again), không (not) /
+# khống (blank), phạt (penalty) / phát (issue), tăng (increase) / tầng (floor), bán (sell) / bàn (table),
+# năm (year, five) / nằm (lie). Single words: negation, permission and obligation (được, phải, chưa,
+# chẳng, cấm, miễn) and the words that bound an amount or a period (tối đa / tối thiểu, trước / sau,
+# giảm, mua, nợ, hạn, ngày, tháng).
+DENY_PAIRS = (("thuê", "thuế"), ("cấm", "cầm"), ("trừ", "từ"), ("lãi", "lại"), ("không", "khống"),
+              ("phạt", "phát"), ("tăng", "tầng"), ("bán", "bàn"), ("năm", "nằm"), ("giảm", "giam"),
+              ("mua", "mùa"), ("nợ", "nở"), ("hạn", "hàn"), ("trước", "trược"), ("sau", "sáu"))
+DENY_WORDS = frozenset(word for pair in DENY_PAIRS for word in pair) | frozenset((
+    "được", "phải", "chưa", "chẳng", "miễn", "tối", "đa", "thiểu", "ngày", "tháng", "đã", "sẽ", "chỉ"))
+
+
+def _numbers(text: str) -> list[str]:
+    """Digit runs with their separators ("1,5%", "3/4", "10.000"), trailing sentence punctuation dropped."""
+    return [token.rstrip(".,:/") for token in NUMBER.findall(unicodedata.normalize("NFC", text))]
+
+
+def _words(text: str) -> list[str]:
+    words = []
+    for token in unicodedata.normalize("NFC", text).casefold().split():
+        word = "".join(ch for ch in token if ch.isalnum())
+        if word:
+            words.append(word)
+    return words
+
+
+def _touches_deny_word(removed: str, added: str) -> bool:
+    from collections import Counter
+
+    old, new = Counter(_words(removed)), Counter(_words(added))
+    changed = (old - new) + (new - old)
+    return any(word in DENY_WORDS for word in changed)
+
+
+def _accented(text: str) -> str:
+    """Case- and punctuation-insensitive form that keeps every accent."""
+    return "".join(ch for ch in unicodedata.normalize("NFC", text).casefold() if ch.isalnum())
+
+
+def looks_like_misreading(removed: str, added: str, uncertain: bool = False) -> bool:
+    """True when a difference may be an OCR misreading rather than an edit (reason ``ocr_variant``).
+
+    - No letter or digit on either side (specks, punctuation): variant.
+    - Any digit: the sequence of numbers with their separators (digits and . , / : %) must be identical
+      on both sides, so 1,5% / 15%, 10,5 / 105, 3/4 / 34 and l / 1 are never variants.
+    - A word of the deny-list changed, added or dropped (thuê/thuế, cấm/cầm, trừ/từ, lãi/lại, được, ...):
+      never a variant.
+    - Case or punctuation only: variant.
+    - Accents only ("giãy"/"giấy"), or one letter off in a word of 3+ letters ("phận"/"ph tận"): variant
+      only when the OCR line is ``uncertain`` (flagged for review or read with low confidence); on a
+      line read surely such a difference is treated as a real edit.
+    """
     if not has_content(removed) and not has_content(added):
         return True
     if not removed or not added:
         return False
-    digits = lambda t: "".join(ch for ch in t if ch.isdigit())
+    if any(ch.isdigit() for ch in removed + added) and _numbers(removed) != _numbers(added):
+        return False
+    if _touches_deny_word(removed, added):
+        return False
+    if _accented(removed) == _accented(added):
+        return True
+    if not uncertain:
+        return False
     a, b = skeleton(removed), skeleton(added)
     if a == b:
         return True
-    if digits(removed) != digits(added) and digits(removed) and digits(added):
-        return False
     if not _distance_at_most_one(a, b):
         return False
     # The differing position must sit in a word of 3+ letters: "bên A" -> "bên B" is a real edit.
@@ -316,25 +389,55 @@ def looks_like_misreading(removed: str, added: str) -> bool:
     return False
 
 
-def _fragment_lines(fragment: str, lines: list[dict]) -> list[dict]:
-    fragment = " ".join(fragment.split())
-    if not fragment:
-        return []
-    return [line for line in lines if fragment in " ".join(line["text"].split())]
+def _span_pages(node: dict, start: int, end: int) -> set[int]:
+    pages = set()
+    for seg in node.get("source_segments") or []:
+        if seg["own_start"] < end and start < seg["own_end"]:
+            pages.add(int(seg["page"]))
+    return pages
+
+
+def _touched_lines(node: dict | None, span: dict | None, pages: dict[int, list[dict]]) -> tuple[list[dict], bool]:
+    """OCR lines a change span lies on, and whether part of the span is on OCR text no line accounts for."""
+    if node is None or not span:
+        return [], False
+    fragment = node["own_text"][span["start"]:span["end"]]
+    pieces = [" ".join(piece.split()) for piece in fragment.split("\n")]
+    pieces = [piece for piece in pieces if piece]
+    if not pieces:
+        return [], False
+    on_pages = _span_pages(node, span["start"], span["end"])
+    if node.get("source_segments"):
+        candidates = [line for number in sorted(on_pages) for line in pages.get(number, [])]
+        if not candidates:
+            return [], False
+    else:
+        candidates = [line for lines in pages.values() for line in lines]
+    found, unlocated = [], False
+    for piece in pieces:
+        hits = [line for line in candidates if piece in " ".join(line["text"].split())]
+        if not hits:
+            unlocated = unlocated or bool(node.get("source_segments"))
+        found.extend(line for line in hits if line not in found)
+    return found, unlocated
 
 
 def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
-    """Word changes that touch OCR text and that a person should check against the image.
+    """One ``ocr_review`` item for every word change that touches OCR text (CONTRACT §4).
 
-    ``ocr_variant``: the sides differ only by accents, case or punctuation (typical misreadings such as
-    "giãy"/"giấy" or "1,75%."/"1,75%,"), by one letter in a word ("phận"/"ph tận"), or the text has no
-    letter or digit at all; a change of digits is never a variant.
+    ``ocr_variant``: the difference may be a misreading (``looks_like_misreading``).
     ``ocr_low_confidence``: the changed text lies on a line flagged ``needs_review``.
-    Nothing is hidden: the change stays in the result and the UI labels it "Cần đối chiếu OCR".
+    ``ocr_source``: any other change on OCR text: the text was read by OCR and must be checked against
+    the image. Changes only on lines the user corrected or confirmed are not listed.
+    Nothing is hidden: the change stays in the result.
     """
-    lines = {side: [line for page in (ocr.get(side) or []) for line in page["lines"]] for side in ("old", "new")}
-    if not postprocess() or (not lines["old"] and not lines["new"]):
+    pages = {side: {page["page_number"]: [line for line in page["lines"]]
+                    for page in (ocr.get(side) or []) if page["lines"]}
+             for side in ("old", "new")}
+    if not pages["old"] and not pages["new"]:
         return []
+    variants = postprocess()
+    critical_low = _float_env("CONTRACTDIFF_OCR_CRITICAL_CONF", 0.90)
     nodes = {side: {n["node_id"]: n for n in result[side + "_document"]["nodes"]} for side in ("old", "new")}
     review = []
     for row_index, row in enumerate(result["alignments"]):
@@ -342,17 +445,21 @@ def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
         new = nodes["new"].get(row.get("new_node_id"))
         for change_index, change in enumerate(row.get("word_changes") or []):
             span_o, span_n = change.get("old_span"), change.get("new_span")
+            lines_o, loose_o = _touched_lines(old, span_o, pages["old"])
+            lines_n, loose_n = _touched_lines(new, span_n, pages["new"])
+            touched = lines_o + lines_n
+            open_lines = [line for line in touched if not line.get("corrected")]
+            if not open_lines and not loose_o and not loose_n:
+                continue
             removed = old["own_text"][span_o["start"]:span_o["end"]] if span_o and old else ""
             added = new["own_text"][span_n["start"]:span_n["end"]] if span_n and new else ""
-            on_old = _fragment_lines(removed, lines["old"])
-            on_new = _fragment_lines(added, lines["new"])
-            if not on_old and not on_new:
-                continue
-            if looks_like_misreading(removed, added):
+            flagged = any(line["needs_review"] for line in open_lines)
+            uncertain = flagged or any(line["confidence"] < critical_low for line in open_lines)
+            if variants and looks_like_misreading(removed, added, uncertain):
                 reason = "ocr_variant"
-            elif any(line["needs_review"] for line in on_old + on_new):
+            elif flagged:
                 reason = "ocr_low_confidence"
             else:
-                continue
+                reason = "ocr_source"
             review.append({"row": row_index, "change": change_index, "reason": reason})
     return review

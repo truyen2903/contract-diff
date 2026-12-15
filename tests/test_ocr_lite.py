@@ -233,12 +233,14 @@ def test_clean_page_maps_boxes_back_to_source():
 
 
 @pytest.mark.parametrize("removed, added, expected", [
-    ("giãy", "giấy", True), ("phận", "ph tận", True), ("lưu", "1ưu", True), ("", "|", True),
+    ("giãy", "giấy", True), ("phận", "ph tận", True), ("", "|", True),
+    ("lưu", "1ưu", False),  # a digit appeared: never a variant (strict number rule)
     ("bộ.", "bệ.", False), ("45", "43", False), ("bên A", "bên B", False), ("Điều 5", "Điều 6", False),
     ("không được", "được", False), ("15.000.000", "18.500.000", False), ("giấy", "giấy tờ", False),
 ])
 def test_looks_like_misreading_never_covers_digit_or_short_word_edits(removed, added, expected):
-    assert service.looks_like_misreading(removed, added) is expected
+    # On an uncertain line (the only case where accent/one-letter differences may be variants).
+    assert service.looks_like_misreading(removed, added, uncertain=True) is expected
 
 
 def test_apply_ocr_skips_lines_without_letters_or_digits():

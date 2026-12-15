@@ -1116,7 +1116,7 @@ class SemanticStage(CompactModel):
 class OcrReviewItem(CompactModel):
     row: int = Field(ge=0)
     change: int = Field(ge=0)
-    reason: Literal["ocr_variant", "ocr_low_confidence"]
+    reason: Literal["ocr_variant", "ocr_low_confidence", "ocr_source"]
 
 
 class StructuredComparisonResponse(CompactModel):
