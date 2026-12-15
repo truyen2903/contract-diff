@@ -1013,7 +1013,7 @@ it('keeps unaligned source text visible when there are no alignment rows', async
   const item = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
   await user.click(within(item).getByRole('button'))
   expect(item).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('button', { name: /Cần xem lại 1/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /1 cần xem lại/ })).toBeInTheDocument()
 })
 
 it('preserves a backend-reordered table in Toàn văn', () => {

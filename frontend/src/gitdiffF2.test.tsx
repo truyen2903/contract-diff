@@ -483,14 +483,14 @@ describe('GITDIFF-F2 root-cause regressions', () => {
 
     const { user, container } = await submitAndOpen(unalignedOnlyPayload)
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
+    await user.click(within(summary).getByRole('button', { name: /1 cần xem lại/ }))
     const orphanTreeItem = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
     expect(orphanTreeItem).toHaveAttribute('aria-selected', 'true')
     expect(container.querySelector('.tree-empty-filter')).toBeNull()
     expect(container.querySelector('.diff-pane.old')?.textContent).toContain('2. Mục chưa ghép.')
 
     // Clearing the review filter restores all tree items and displays aligned clause cleanly
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
+    await user.click(within(summary).getByRole('button', { name: /1 cần xem lại/ }))
     const allItems = screen.getAllByRole('treeitem')
     expect(allItems).toHaveLength(2)
     await user.click(within(allItems[0]).getByRole('button'))
@@ -539,7 +539,7 @@ describe('GITDIFF-F2 root-cause regressions', () => {
 
     const { user, container } = await submitAndOpen(payload)
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*2/ }))
+    await user.click(within(summary).getByRole('button', { name: /2 cần xem lại/ }))
 
     // Select the unaligned item under active review filter in Song song
     const orphanItem = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
@@ -582,7 +582,7 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     expect(screen.getByRole('button', { name: 'Song song' })).toHaveAttribute('aria-pressed', 'true')
 
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
+    await user.click(within(summary).getByRole('button', { name: /1 cần xem lại/ }))
 
     expect(container.querySelector('.tree-empty-filter')).toBeNull()
     const itemsFromSbs = screen.getAllByRole('treeitem')

@@ -104,7 +104,7 @@ describe('U1: friendly Vietnamese backend error mapping', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
     const oldInput = screen.getByLabelText(/Phiên bản cũ/i) as HTMLInputElement
     const newInput = screen.getByLabelText(/Phiên bản mới/i) as HTMLInputElement
     await user.upload(oldInput, new File(['bad'], 'corrupt.pdf', { type: 'application/pdf' }))
@@ -191,8 +191,10 @@ describe('U2: Vietnamese display labels in UI and HTML export without raw node I
     expect(within(tree).queryByText('Không đổi')).toBeNull()
     expect(tree.textContent).not.toMatch(/\b(PREAMBLE|CLAUSE|MODIFIED|UNCHANGED|n0001|n0002|n0003)\b/)
 
-    expect(screen.getByText('Tín hiệu')).toBeInTheDocument()
-    expect(screen.getByText('Cần xem lại')).toBeInTheDocument()
+    // One plain header line: "N thay đổi · N cần xem lại" (no separate "Tín hiệu" count)
+    const stats = screen.getByLabelText('Tóm tắt thay đổi')
+    expect(stats).toHaveTextContent(/\d+ thay đổi · \d+ cần xem lại/)
+    expect(screen.queryByText('Tín hiệu')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Song song' }))
     expect(screen.getByText('Thay đổi giá trị tiền tệ trọng yếu')).toBeInTheDocument()
     expect(screen.getByText('Nghiêm trọng')).toHaveAttribute('data-priority', 'CRITICAL')
