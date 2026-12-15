@@ -1,0 +1,8 @@
+{
+  "group": "dev",
+  "engines": [
+    "tess-vie-psm3-otsu",
+    "tess-vie-psm3-sauvola",
+    "viet-transformer"
+  ]
+}

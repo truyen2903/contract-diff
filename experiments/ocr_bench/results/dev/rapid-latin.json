@@ -1,0 +1,2616 @@
+{
+  "group": "dev",
+  "engine": {
+    "id": "rapid-latin",
+    "status": "measured",
+    "license": "Apache-2.0",
+    "options": [],
+    "versions": {
+      "rapidocr": "3.10.1",
+      "onnxruntime": "1.32.0"
+    },
+    "models": [
+      {
+        "file": "ch_PP-OCRv5_det_mobile.onnx",
+        "bytes": 4819576,
+        "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+      },
+      {
+        "file": "latin_PP-OCRv5_rec_mobile.onnx",
+        "bytes": 7904513,
+        "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a"
+      }
+    ]
+  },
+  "truth_sha256": "de9a2a1b1b3d9e98c7543e4d3575e32aa9a76acf94af270665c08105b681a0f2",
+  "pages": [
+    {
+      "id": "dev-01",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.918592,
+      "peak_rss_kib": 649604,
+      "adapter_seconds": 1.835811,
+      "text": "PHU LUC BÁO TRì THIÊT BI\nDon vi vân hành bàn giao hô so truóc ngày 17/04/2027.\nPhí hiu chuãn cúa dgt dâu là 36.999.955 d.\nMúc khãu trù cho vât tu lõi là 5,12%.\nBên nhn không duęc tu ý tháo niêm phong.\nHai bên doi chieu biên nhn tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dú dãu niêm.\nHô so kèm theo duçc luu tai phòng dieu phōi.\nHang muc\nMôc dôi chieu\nDinh múc\nKhãu trù\nDąt thú\n08/03/2027\n8.342.675 VND\n7,47%",
+      "cer_counts": [
+        76,
+        429
+      ],
+      "missing_lines": [
+        0,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "36.999.955 đ",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "36.999.955",
+              "bbox": [
+                224.18115428571429,
+                114.64104,
+                288.84949714285716,
+                129.66528000000002
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                295.3163314285714,
+                114.64104,
+                308.25,
+                129.66528000000002
+              ]
+            }
+          ],
+          "page_text": "36.999.955 d.",
+          "bbox": [
+            223.2,
+            117.84,
+            307.68,
+            127.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                90.321504,
+                171.14520000000002,
+                124.47329400000001,
+                190.41528000000002
+              ]
+            },
+            {
+              "text": "duęc",
+              "bbox": [
+                131.303652,
+                171.14520000000002,
+                158.62508400000002,
+                190.41528000000002
+              ]
+            }
+          ],
+          "page_text": "không duęc",
+          "bbox": [
+            99.6,
+            175.44,
+            170.16,
+            187.68
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-02",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.618622,
+      "peak_rss_kib": 559708,
+      "adapter_seconds": 1.479324,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LUU KHO\nLich kim kê lai dugc ân dinh vào 20/05/2029.\nKhon tam úng chiêm 2,16% giá tr lô hàng.\nPhí bôc xêp dugc ân dinh là 6.807.317 VND.\nBên gúi chua dugc chuyen quyên luu giū.\nHai bên dōi chieu biên nhân tai dia diém bàn giao.\nDai din ký nhân sau khi kim tra dy dú dãu niêm.\nHô so' kèm theo duçc luu tai phòng diu phōi.",
+      "cer_counts": [
+        66,
+        350
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                84.6923076923077,
+                172.08,
+                109.57846153846154,
+                190.8
+              ]
+            },
+            {
+              "text": "dugc",
+              "bbox": [
+                115.8,
+                172.08,
+                140.68615384615384,
+                190.8
+              ]
+            }
+          ],
+          "page_text": "chua dugc",
+          "bbox": [
+            84.96,
+            176.04,
+            144.36,
+            187.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-03",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.266941,
+      "peak_rss_kib": 370408,
+      "adapter_seconds": 1.173184,
+      "text": "THÓA THUÂN VÂN CHUYÉN NI DIA\nBên thuê không chju phí chò ngoài khung gi.\nKë toán ghi nhn khon bão lnh 43.547.759 §.\nTý l phu thu ngày nghi là 0,83%.\nLnh diu xe có hiu Iuc tù 09/10/2027.\nHai bên dōi chiéu biên nhn tai da diém bàn giao.\nDąi din ký nhn sau khi kim tra dy dú du niêm.\nHô so kèm theo duçc luu tąi phòng diu phōi.",
+      "cer_counts": [
+        56,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                93.81209302325581,
+                84.0,
+                126.46325581395348,
+                104.16
+              ]
+            },
+            {
+              "text": "chju",
+              "bbox": [
+                132.993488372093,
+                84.0,
+                159.11441860465115,
+                104.16
+              ]
+            }
+          ],
+          "page_text": "không chju",
+          "bbox": [
+            96.0,
+            88.32,
+            162.24,
+            100.32
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "43.547.759 ₫",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "43.547.759",
+              "bbox": [
+                236.48000000000002,
+                114.24,
+                305.28000000000003,
+                131.52
+              ]
+            },
+            {
+              "text": "§.",
+              "bbox": [
+                312.16,
+                114.24,
+                325.92,
+                131.52
+              ]
+            }
+          ],
+          "page_text": "43.547.759 §.",
+          "bbox": [
+            240.0,
+            118.08,
+            324.48,
+            129.12
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-04",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.266656,
+      "peak_rss_kib": 370180,
+      "adapter_seconds": 1.163726,
+      "text": "DIÊU KHOÁN CHUYÉN GIAO HÔ SO\nBiên nhn din tú ht han vào ngày 04/03/2029.\nCm chuyn giao bn gōc cho don vi khác.\nChi phí sao luc duçc chōt ó múc 57.346.033 d.\nMúc giū lai dé dōi soát là 5,16%.\nHai bên dōi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhân sau khi kiêm tra dy dù dãu niêm.\nHô so kèm theo duçc luu tai phòng diéu phói.",
+      "cer_counts": [
+        63,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Cm",
+              "bbox": [
+                37.44,
+                114.24,
+                51.58054054054054,
+                131.52
+              ]
+            }
+          ],
+          "page_text": "Cm",
+          "bbox": [
+            37.92,
+            117.12,
+            65.76,
+            127.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "57.346.033 đ",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "57.346.033",
+              "bbox": [
+                240.05333333333337,
+                142.08,
+                303.52,
+                160.8
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                309.8666666666667,
+                142.08,
+                322.56,
+                160.8
+              ]
+            }
+          ],
+          "page_text": "57.346.033 d.",
+          "bbox": [
+            236.16,
+            146.88,
+            320.64,
+            156.0
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-05",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.567669,
+      "peak_rss_kib": 559460,
+      "adapter_seconds": 1.446844,
+      "text": "PHU LUC BÁO TRì THIÊT BI\nDon vi vân hành bàn giao hô so truóc ngày 16/10/2029.\nPhí hiu chuân cúa dgt dâu là 47.255.697 VND.\nMúc khãu trù cho vât tu lōi là 3,86%.\nBên nhn không duęc tu y tháo niêm phong.\nHai bên dōi chieu biên nhân tai dia diêm bàn giao.\nDai din ký nhân sau khi kim tra dy dú dãu niêm.\nHō so' kèm theo duęc luu tai phòng diu phöi.",
+      "cer_counts": [
+        63,
+        351
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                84.744,
+                172.44,
+                117.00899999999999,
+                192.96
+              ]
+            },
+            {
+              "text": "duęc",
+              "bbox": [
+                123.46200000000002,
+                172.44,
+                149.274,
+                192.96
+              ]
+            }
+          ],
+          "page_text": "không duęc",
+          "bbox": [
+            93.5552,
+            177.6207,
+            160.3461,
+            190.6612
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-06",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.817865,
+      "peak_rss_kib": 649592,
+      "adapter_seconds": 1.678663,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LUU KHO\nLich kim kê ląi duçc ân dinh vào 27/07/2028.\nKhon tam úng chiêm 4,39% giá tr lô hàng.\nPhí bôc xêp duçc ân dinh là 71.892.362 d.\nBên gúi chua duçc chuyên quyên luu giū.\nHai bên dôi chieu biên nhn tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dú du niêm.\nHô so kèm theo duçc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        66,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "71.892.362 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "71.892.362",
+              "bbox": [
+                219.1515570731707,
+                135.21768,
+                282.4965131707317,
+                162.0
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                288.83100878048776,
+                135.21768,
+                301.5,
+                162.0
+              ]
+            }
+          ],
+          "page_text": "71.892.362 d.",
+          "bbox": [
+            214.4412,
+            145.7117,
+            299.1964,
+            159.4534
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                92.71976615384614,
+                164.61288,
+                118.82964923076922,
+                191.06856000000002
+              ]
+            },
+            {
+              "text": "duçc",
+              "bbox": [
+                125.35712,
+                164.61288,
+                151.46700307692305,
+                191.06856000000002
+              ]
+            }
+          ],
+          "page_text": "chua duçc",
+          "bbox": [
+            92.5414,
+            170.2727,
+            155.2301,
+            183.9634
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-07",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.267257,
+      "peak_rss_kib": 370032,
+      "adapter_seconds": 1.143931,
+      "text": "THÓA THUÂN VÂN CHUYÉN NI DIA\nBên thuê không chiu phí chò ngoài khung giò.\nK toán ghi nhn khoån bão lnh 66.688.599 d.\nTý l phu thu ngày nghi là 3,50%.\nLnh diu xe có hiu luc tù 08/09/2029.\nHai bên dōi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dù du niêm.\nHô so kèm theo duçc luu tai phòng diu phōi.",
+      "cer_counts": [
+        55,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                80.97818181818182,
+                80.64,
+                113.43272727272729,
+                115.2
+              ]
+            },
+            {
+              "text": "chiu",
+              "bbox": [
+                119.92363636363636,
+                80.64,
+                145.88727272727274,
+                115.2
+              ]
+            }
+          ],
+          "page_text": "không chiu",
+          "bbox": [
+            84.3586,
+            93.7446,
+            152.0945,
+            108.7658
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "66.688.599 đ",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "66.688.599",
+              "bbox": [
+                228.1257142857143,
+                109.44,
+                298.18285714285713,
+                143.04
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                305.18857142857144,
+                109.44,
+                319.2,
+                143.04
+              ]
+            }
+          ],
+          "page_text": "66.688.599 d.",
+          "bbox": [
+            232.1406,
+            114.4182,
+            316.957,
+            127.947
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-08",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.567173,
+      "peak_rss_kib": 559580,
+      "adapter_seconds": 1.442067,
+      "text": "DIÊU KHOÁN CHUYÊN GIAO HÔ SO\nBiên nhân din tú hêt han vào ngày 05/02/2028.\nCâm chuyen giao bán gõc cho don vi khác.\nChi phí sao luc duąc chôt δ múc 38.511.043 VND.\nMúc giū lai dê dôi soát là 7,07%.\nHai bên dōi chieu biên nhân tai dia diêm bàn giao.\nDai din ký nhân sau khi kim tra dy dù dãu niêm.\nHô so kèm theo duąc luu tai phòng diu phōi.",
+      "cer_counts": [
+        62,
+        345
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Câm",
+              "bbox": [
+                35.64,
+                113.4,
+                54.054,
+                132.48
+              ]
+            }
+          ],
+          "page_text": "Câm",
+          "bbox": [
+            38.16,
+            117.36,
+            63.36,
+            127.08
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-09",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.818405,
+      "peak_rss_kib": 649360,
+      "adapter_seconds": 1.678484,
+      "text": "PHU LUC BÃO TRì THIÊT B!\nDon v vn hành bàn giao hô so truóc ngày 17/10/2028.\nPhí hiu chuân cúa dąt dâu là 15.361.460 d.\nMúc khãu trù cho vt tu lõi là 4,54%.\nBên nhn không duçc t ý tháo niêm phong.\nHai bên dôi chiu biên nhn tąi da diém bàn giao.\nDąi din ký nhn sau khi kim tra dây dù dãu niêm.\nHô so kèm theo duçc luu tąi phòng diu phôi.",
+      "cer_counts": [
+        62,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "15.361.460 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "15.361.460",
+              "bbox": [
+                223.21683428571427,
+                113.33472,
+                287.8851771428572,
+                131.29848
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                294.35201142857136,
+                113.33472,
+                307.28567999999996,
+                131.29848
+              ]
+            }
+          ],
+          "page_text": "15.361.460 d.",
+          "bbox": [
+            221.28,
+            117.84,
+            305.76,
+            128.88
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                92.49721230769231,
+                171.14520000000002,
+                127.60712000000002,
+                190.41528000000002
+              ]
+            },
+            {
+              "text": "duçc",
+              "bbox": [
+                134.62910153846155,
+                171.14520000000002,
+                162.71702769230774,
+                190.41528000000002
+              ]
+            }
+          ],
+          "page_text": "không duçc",
+          "bbox": [
+            99.36,
+            175.44,
+            169.92,
+            187.44
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-10",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.618185,
+      "peak_rss_kib": 559328,
+      "adapter_seconds": 1.50166,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LUU KHO\nLich kiem kê lai dugc ân dinh vào 20/11/2027.\nKhoån tam úng chiém 6,78% giá tri lô hàng.\nPhí bôc xêp duçc ân dinh là 31.280.387 d.\nBên gúi chua dugc chuyén quyên luu giū.\nHai bên dōi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhân sau khi kiém tra day dú dãu niêm.\nHô so kèm theo duoc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        66,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "31.280.387 đ",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "31.280.387",
+              "bbox": [
+                209.8009756097561,
+                144.0,
+                271.61560975609757,
+                159.48
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                277.7970731707318,
+                144.0,
+                290.16,
+                159.48
+              ]
+            }
+          ],
+          "page_text": "31.280.387 d.",
+          "bbox": [
+            207.0,
+            146.88,
+            289.44,
+            155.88
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                87.24923076923076,
+                173.16,
+                112.87384615384615,
+                189.72
+              ]
+            },
+            {
+              "text": "dugc",
+              "bbox": [
+                119.27999999999999,
+                173.16,
+                144.9046153846154,
+                189.72
+              ]
+            }
+          ],
+          "page_text": "chua dugc",
+          "bbox": [
+            87.84,
+            176.04,
+            149.04,
+            187.56
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-11",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.317973,
+      "peak_rss_kib": 370144,
+      "adapter_seconds": 1.156528,
+      "text": "THÓA THUÂN VÂN CHUYÊN NÔI DIA\nBên thuê không chju phi chò ngoài khung giō.\nKé toán ghi nhân khon bo lnh 18.620.242 VND.\nTy lê phu thu ngày nghi là 2,85%.\nLnh diu xe có hiu Iuc tù 23/06/2029.\nHai bên dōi chiéu biên nhân tai dia diém bàn giao.\nDai din ky nhân sau khi kiêm tra dày dù du niêm.\nHō so kèm theo duroc luru tai phòng diu phōi.",
+      "cer_counts": [
+        59,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                97.2218181818182,
+                75.36,
+                127.76727272727274,
+                106.08
+              ]
+            },
+            {
+              "text": "chju",
+              "bbox": [
+                133.87636363636364,
+                75.36,
+                158.31272727272727,
+                106.08
+              ]
+            }
+          ],
+          "page_text": "không chju",
+          "bbox": [
+            100.0469,
+            82.8852,
+            164.2668,
+            97.1059
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-12",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.81842,
+      "peak_rss_kib": 649516,
+      "adapter_seconds": 1.699792,
+      "text": "DIÊU KHOÁN CHUYÉN GIAO HÔ SO\nBiên nhn din tú hêt han vào ngày 26/03/2028.\nCâm chuyén giao bân gôc cho don vi khác.\nChi phí sao luc duçc chôt δ múc 19.305.795 d.\nMúc giù lai dé dôi soát là 1,89%.\nHai bên döi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dây dù dâu niêm.\nHô so kèm theo duçc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        63,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Câm",
+              "bbox": [
+                26.35704,
+                110.72184,
+                46.269540000000006,
+                141.75
+              ]
+            }
+          ],
+          "page_text": "Câm",
+          "bbox": [
+            29.0893,
+            125.2113,
+            57.1132,
+            136.7253
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "19.305.795 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "19.305.795",
+              "bbox": [
+                230.79994133333332,
+                139.13712,
+                294.085648,
+                170.49192
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                300.4142186666666,
+                139.13712,
+                313.07135999999997,
+                170.49192
+              ]
+            }
+          ],
+          "page_text": "19.305.795 d.",
+          "bbox": [
+            226.7813,
+            144.1278,
+            311.652,
+            157.1639
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-13",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.819485,
+      "peak_rss_kib": 649708,
+      "adapter_seconds": 1.676275,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LUU KHO\nLich kiém kê lai duçc ân dinh vào 03/01/2027.\nKhoàn tam úng chiem 6,69% giá tr lô hàng.\nPhí bôc xêp dugc ân dinh là 13.608.495 d.\nBên gúi chua duçc chuyén quyên luu giū.\nHai bên dōi chieu biên nhn tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dú dãu niêm.\nHô so kèm theo duęc luu tai phòng diêu phöi.",
+      "cer_counts": [
+        66,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "13.608.495 đ",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "13.608.495",
+              "bbox": [
+                214.2439024390244,
+                143.38296,
+                277.9024390243902,
+                160.36704
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                284.2682926829268,
+                143.38296,
+                297.0,
+                160.36704
+              ]
+            }
+          ],
+          "page_text": "13.608.495 d.",
+          "bbox": [
+            210.48,
+            146.88,
+            294.96,
+            156.24
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                88.54117538461539,
+                172.45152,
+                114.65108307692309,
+                189.43560000000002
+              ]
+            },
+            {
+              "text": "duçc",
+              "bbox": [
+                121.17856,
+                172.45152,
+                147.28846769230768,
+                189.43560000000002
+              ]
+            }
+          ],
+          "page_text": "chua duçc",
+          "bbox": [
+            88.56,
+            175.92,
+            150.96,
+            187.44
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-14",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.71852,
+      "peak_rss_kib": 559692,
+      "adapter_seconds": 1.58353,
+      "text": "THÓA THUÂN VÂN CHUYÊN NÔI DIA\nBên thuê không chiu phí chò ngoài khung giò.\nKê toán ghi nhn khon bão lnh 35.204.965 VND.\nTy l phu thu ngày nghi là 7,91%.\nLnh diu xe có hiu luc tù 07/03/2027.\nHai bên dōi chieu biên nhân tai dia diêm bàn giao.\nDai din ký nhn sau khi kim tra dy dú dãu niêm.\nHô so' kèm theo duçc luu tai phòng diu phōi.\nHang muc\nMôc dôi chiêu\nDinh múc\nKhãu trù\nDat thù\n24/05/2029\n4.461.282 d\n7,47%",
+      "cer_counts": [
+        70,
+        421
+      ],
+      "missing_lines": [
+        0,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                89.19818181818181,
+                84.6,
+                119.55272727272728,
+                103.32
+              ]
+            },
+            {
+              "text": "chiu",
+              "bbox": [
+                125.62363636363636,
+                84.6,
+                149.90727272727273,
+                103.32
+              ]
+            }
+          ],
+          "page_text": "không chiu",
+          "bbox": [
+            92.52,
+            88.56,
+            155.88,
+            100.8
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "4.461.282 ₫",
+          "span": [
+            85,
+            87
+          ],
+          "evidence": [
+            {
+              "text": "4.461.282",
+              "bbox": [
+                256.32,
+                358.2,
+                311.1054545454545,
+                375.12
+              ]
+            },
+            {
+              "text": "d",
+              "bbox": [
+                317.19272727272727,
+                358.2,
+                323.28,
+                375.12
+              ]
+            }
+          ],
+          "page_text": "4.461.282 d",
+          "bbox": [
+            258.84,
+            362.16,
+            320.4,
+            372.96
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-15",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.367181,
+      "peak_rss_kib": 370356,
+      "adapter_seconds": 1.229493,
+      "text": "DIÊU KHOÁN CHUYÊN GIAO HÔ SO\nBiên nhn din tù hêt hąn vào ngày 11/06/2028.\nCâm chuyn giao bn gōc cho don v khác.\nChi phí sao luc duçc chôt δ múc 82.732.285 g.\nMúc giū lai dê dōi soát là 0,73%.\nHai bên dōi chiéu biên nhn tąi da diém bàn giao.\nDąi din ký nhn sau khi kim tra dây dû dãu niêm.\nHô so kèm theo duçc luu tąi phòng diu phōi.",
+      "cer_counts": [
+        63,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Câm",
+              "bbox": [
+                36.96,
+                113.76,
+                58.1318918918919,
+                132.48
+              ]
+            }
+          ],
+          "page_text": "Câm",
+          "bbox": [
+            37.92,
+            117.6,
+            64.8,
+            127.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "82.732.285 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "82.732.285",
+              "bbox": [
+                238.144,
+                143.04,
+                300.864,
+                160.32
+              ]
+            },
+            {
+              "text": "g.",
+              "bbox": [
+                307.13599999999997,
+                143.04,
+                319.68,
+                160.32
+              ]
+            }
+          ],
+          "page_text": "82.732.285 g.",
+          "bbox": [
+            233.76,
+            146.88,
+            318.24,
+            157.92
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-16",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.316841,
+      "peak_rss_kib": 369996,
+      "adapter_seconds": 1.204449,
+      "text": "PHU LUC BÁO TRì THIÉT BI\nDon v vân hành bàn giao hô so truóc ngày 08/09/2027.\nPhí hiu chuán cúa dąt dãu là 61.760.556 d.\nMúc khãu trù cho vât tu lōi là 2,03%.\nBên nhân không duoc tu ý tháo niêm phong.\nHai bên dōi chiéu biên nhn tai dja diém bàn giao.\nDai din ký nhân sau khi kiêm tra dy dù dãu niêm.\nHô so kèm theo duçc luu tai phòng diéu phói.",
+      "cer_counts": [
+        62,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "61.760.556 đ",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "61.760.556",
+              "bbox": [
+                224.73142857142855,
+                113.76,
+                289.6457142857143,
+                131.04
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                296.13714285714286,
+                113.76,
+                309.12,
+                131.04
+              ]
+            }
+          ],
+          "page_text": "61.760.556 d.",
+          "bbox": [
+            222.72,
+            118.08,
+            307.2,
+            127.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                95.47317073170731,
+                170.88,
+                128.78048780487805,
+                191.04
+              ]
+            },
+            {
+              "text": "duoc",
+              "bbox": [
+                135.4419512195122,
+                170.88,
+                162.0878048780488,
+                191.04
+              ]
+            }
+          ],
+          "page_text": "không duoc",
+          "bbox": [
+            99.36,
+            175.2,
+            169.92,
+            187.2
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-17",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.567856,
+      "peak_rss_kib": 559704,
+      "adapter_seconds": 1.44354,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LUU KHO\nLich kim kê lai duçc ân dinh vào 26/07/2028.\nKhon tam úng chiem 5,94% giá tr lô hàng.\nPhí bôc xêp duçc ân dinh là 8.450.646 VND.\nBên gúi chua dugc chuyn quyn luu giū.\nHai bên dōi chieu biên nhân tai dia diem bàn giao.\nDai din ký nhân sau khi kim tra dy dú dãu niêm.\nHō so' kèm theo duęc luu tai phòng diu phöi.",
+      "cer_counts": [
+        66,
+        350
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                85.06702702702702,
+                171.36,
+                111.22054054054053,
+                194.4
+              ]
+            },
+            {
+              "text": "dugc",
+              "bbox": [
+                117.75891891891891,
+                171.36,
+                143.91243243243244,
+                194.4
+              ]
+            }
+          ],
+          "page_text": "chua dugc",
+          "bbox": [
+            82.4032,
+            177.9411,
+            141.9889,
+            189.5895
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-18",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.818178,
+      "peak_rss_kib": 649528,
+      "adapter_seconds": 1.727605,
+      "text": "THÓA THUÂN VÂN CHUYÊN NÔI DIA\nBên thuê không chu phí chò ngoài khung giò.\nKê toán ghi nhn khoån bão lnh 70.368.696 d.\nTy l phu thu ngày nghi là 0,85%.\nLnh diu xe có hiu Ic tù 04/09/2027.\nHai bên dôi chieu biên nhn tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dú du niêm.\nHô so kèm theo duçc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        56,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                102.84969488372093,
+                77.08055999999999,
+                135.70268093023256,
+                105.49608
+              ]
+            },
+            {
+              "text": "chu",
+              "bbox": [
+                142.2732781395349,
+                77.08055999999999,
+                161.98506976744187,
+                105.49608
+              ]
+            }
+          ],
+          "page_text": "không chu",
+          "bbox": [
+            104.3811,
+            83.036,
+            171.2226,
+            97.3488
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "70.368.696 ₫",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "70.368.696",
+              "bbox": [
+                247.2683441860465,
+                106.47576000000001,
+                315.4411255813954,
+                134.238
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                322.25840372093023,
+                106.47576000000001,
+                335.89296,
+                134.238
+              ]
+            }
+          ],
+          "page_text": "70.368.696 d.",
+          "bbox": [
+            249.5139,
+            117.8788,
+            334.2691,
+            131.6205
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-19",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.267062,
+      "peak_rss_kib": 369996,
+      "adapter_seconds": 1.137371,
+      "text": "DIÊU KHOÁN CHUYÉN GIAO HÔ SO\nBiên nhn din tù hět han vào ngày 01/06/2029.\nCm chuyén giao bn gōc cho don vi khác.\nChi phí sao luc duçc chôt δ múc 12.316.871 d.\nMúc giū lai dé dōi soát là 0,33%.\nHai bên dōi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhn sau khi kiém tra dy dù du niêm.\nHô so kèm theo duçc luu tai phòng diu phōi.",
+      "cer_counts": [
+        63,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Cm",
+              "bbox": [
+                25.44,
+                110.88,
+                39.334736842105265,
+                144.0
+              ]
+            }
+          ],
+          "page_text": "Cm",
+          "bbox": [
+            27.3861,
+            127.1506,
+            55.7155,
+            138.6738
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "12.316.871 đ",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "12.316.871",
+              "bbox": [
+                231.20000000000002,
+                138.24,
+                295.2,
+                172.8
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                301.59999999999997,
+                138.24,
+                314.4,
+                172.8
+              ]
+            }
+          ],
+          "page_text": "12.316.871 d.",
+          "bbox": [
+            226.9371,
+            143.5304,
+            311.7535,
+            157.0592
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-20",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.567665,
+      "peak_rss_kib": 559648,
+      "adapter_seconds": 1.468493,
+      "text": "PHU LUC BÃO TRì THIÉT BI\nDon vi vân hành bàn giao hô so truóc ngày 26/04/2028.\nPhí hiu chuân cúa dąt du là 65.318.099 VND.\nMúc khãu trù cho vât tu lōi là 5,88%.\nBên nhân không duąc tu y tháo niêm phong.\nHai bên döi chieu biên nhân tai dia dim bàn giao.\nDai din ký nhân sau khi kiêm tra day dú dãu niêm.\nHō so kèm theo duąc luu tai phòng diu phõi.",
+      "cer_counts": [
+        62,
+        351
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                91.50146341463415,
+                171.0,
+                122.93560975609756,
+                190.8
+              ]
+            },
+            {
+              "text": "duąc",
+              "bbox": [
+                129.22243902439024,
+                171.0,
+                154.36975609756098,
+                190.8
+              ]
+            }
+          ],
+          "page_text": "không duąc",
+          "bbox": [
+            96.12,
+            175.68,
+            162.72,
+            187.92
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-21",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.7682,
+      "peak_rss_kib": 649296,
+      "adapter_seconds": 1.66663,
+      "text": "BIÊN BÁN DIÊU CHÍNH PHÍ LU'U KHO\nLch kim kê ląi duçc ân dnh vào 14/11/2029.\nKhon tam úng chiêm 5,88% giá tr lô hàng.\nPhí bôc xp duçc ân dinh là 26.182.577 d.\nBên gúi chua duçc chuyn quyn luu giū.\nHai bên dôi chiu biên nhn tąi da dim bàn giao.\nDąi din ký nhn sau khi kim tra dy dú du niêm.\nHô so kèm theo duçc luu tąi phòng diu phôi.",
+      "cer_counts": [
+        67,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "26.182.577 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "26.182.577",
+              "bbox": [
+                210.873168,
+                142.72992,
+                275.64100799999994,
+                160.69344
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                282.11779199999995,
+                142.72992,
+                295.07135999999997,
+                160.69344
+              ]
+            }
+          ],
+          "page_text": "26.182.577 d.",
+          "bbox": [
+            208.56,
+            146.88,
+            293.04,
+            157.92
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "chưa được",
+          "span": [
+            36,
+            38
+          ],
+          "evidence": [
+            {
+              "text": "chua",
+              "bbox": [
+                91.40743135135136,
+                172.45152,
+                118.78966702702704,
+                189.762
+              ]
+            },
+            {
+              "text": "duçc",
+              "bbox": [
+                125.63522594594596,
+                172.45152,
+                153.01746162162164,
+                189.762
+              ]
+            }
+          ],
+          "page_text": "chua duçc",
+          "bbox": [
+            87.6,
+            175.92,
+            150.0,
+            187.44
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-22",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 1.61791,
+      "peak_rss_kib": 559588,
+      "adapter_seconds": 1.503038,
+      "text": "THÓA THUÂN VÂN CHUYÉN NÔI DIA\nBên thuê không chiu phí chò ngoài khung giò.\nKê toán ghi nhân khoån bão lnh 16.714.560 d.\nTy lê phu thu ngày nghi là 2,26%.\nLênh diêu xe có hiu luc tù 08/08/2029.\nHai bên doi chiéu biên nhân tai dia diém bàn giao.\nDai din ký nhân sau khi kiém tra dây dú dãu niêm.\nHô so kèm theo duąc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        55,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không chịu",
+          "span": [
+            8,
+            10
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                92.84727272727272,
+                85.68,
+                124.42909090909092,
+                101.88
+              ]
+            },
+            {
+              "text": "chiu",
+              "bbox": [
+                130.74545454545455,
+                85.68,
+                156.01090909090908,
+                101.88
+              ]
+            }
+          ],
+          "page_text": "không chiu",
+          "bbox": [
+            95.76,
+            88.56,
+            162.0,
+            100.44
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "16.714.560 đ",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "16.714.560",
+              "bbox": [
+                238.8681818181818,
+                114.84,
+                304.07727272727266,
+                130.32
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                310.59818181818173,
+                114.84,
+                323.64,
+                130.32
+              ]
+            }
+          ],
+          "page_text": "16.714.560 d.",
+          "bbox": [
+            240.12,
+            118.08,
+            322.56,
+            127.08
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-23",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 1.267131,
+      "peak_rss_kib": 370108,
+      "adapter_seconds": 1.15249,
+      "text": "DIÊU KHOÁN CHUYÊN GIAO HÔ SO\nBiên nhân din tù hét han vào ngày 23/04/2028.\nCâm chuyên giao bán gōc cho don vi khác.\nChi phí sao luc dugc chôt δ múc 30.847.173 VND.\nMúc giū lai dé dōi soát là 4,07%.\nHai bên döi chiéu biên nhân tai dja diém bàn giao.\nDai din ký nhân sau khi kiém tra dy dù dãu niêm.\nHō so kèm theo duçe luu tai phòng diu phōi.",
+      "cer_counts": [
+        63,
+        345
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Câm",
+              "bbox": [
+                42.72,
+                106.08,
+                61.187999999999995,
+                133.44
+              ]
+            }
+          ],
+          "page_text": "Câm",
+          "bbox": [
+            44.9186,
+            109.7747,
+            70.6949,
+            120.7364
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-24",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 1.818509,
+      "peak_rss_kib": 649332,
+      "adapter_seconds": 1.716663,
+      "text": "PHU LUC BÃO TRì THIÊT B!\nDon vi vân hành bàn giao hô so truóc ngày 18/10/2027.\nPhí hiu chuân cúa dot dâu là 76.447.532 d.\nMúc khãu trù cho vât tu lôi là 0,64%.\nBên nhân không duąc tu ý tháo niêm phong.\nHai bên döi chiéu biên nhân tai dia diêm bàn giao.\nDai din ký nhn sau khi kiêm tra dây dù dåu niêm.\nHô so kèm theo duçc luu tai phòng diêu phôi.",
+      "cer_counts": [
+        62,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "76.447.532 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "76.447.532",
+              "bbox": [
+                214.21683428571427,
+                111.70152,
+                278.8851771428572,
+                140.44344
+              ]
+            },
+            {
+              "text": "d.",
+              "bbox": [
+                285.35201142857136,
+                111.70152,
+                298.28567999999996,
+                140.44344
+              ]
+            }
+          ],
+          "page_text": "76.447.532 d.",
+          "bbox": [
+            212.3271,
+            115.6912,
+            297.1978,
+            128.7273
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "không được",
+          "span": [
+            37,
+            39
+          ],
+          "evidence": [
+            {
+              "text": "không",
+              "bbox": [
+                89.36496,
+                169.83864,
+                122.76216,
+                198.9072
+              ]
+            },
+            {
+              "text": "duąc",
+              "bbox": [
+                129.4416,
+                169.83864,
+                156.15936,
+                198.9072
+              ]
+            }
+          ],
+          "page_text": "không duąc",
+          "bbox": [
+            93.0252,
+            179.6412,
+            164.0415,
+            194.228
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "cer": {
+      "numerator": 1512,
+      "denominator": 8464,
+      "value": 0.1786389413988658
+    },
+    "wer": {
+      "numerator": 1135,
+      "denominator": 1830,
+      "value": 0.6202185792349727
+    },
+    "critical": {
+      "money": {
+        "numerator": 9,
+        "denominator": 26,
+        "value": 0.34615384615384615,
+        "unexpected": 0
+      },
+      "date": {
+        "numerator": 26,
+        "denominator": 26,
+        "value": 1.0,
+        "unexpected": 0
+      },
+      "percent": {
+        "numerator": 26,
+        "denominator": 26,
+        "value": 1.0,
+        "unexpected": 0
+      },
+      "negation": {
+        "numerator": 0,
+        "denominator": 24,
+        "value": 0.0,
+        "unexpected": 0
+      }
+    },
+    "missing_lines": {
+      "numerator": 0,
+      "denominator": 208,
+      "value": 0.0
+    },
+    "errors": 0,
+    "timeouts": 0,
+    "timing": {
+      "pages": 24,
+      "mean_s": 1.5740956666666666,
+      "median_s": 1.592883,
+      "max_s": 1.918592,
+      "peak_rss_kib": 649708
+    },
+    "timing_300_dpi": {
+      "pages": 8,
+      "mean_s": 1.82470675,
+      "median_s": 1.8184125,
+      "max_s": 1.918592,
+      "peak_rss_kib": 649708
+    }
+  }
+}

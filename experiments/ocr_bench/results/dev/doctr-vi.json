@@ -1,0 +1,11 @@
+{
+  "group": "dev",
+  "engine": {
+    "id": "doctr-vi",
+    "status": "skipped",
+    "version": "python-doctr 1.2.0",
+    "license": "Apache-2.0",
+    "models": [],
+    "reason": "Wheel có vocab tiếng Việt nhưng các checkpoint OCR tích hợp dùng vocab tiếng Pháp. Không có trọng số nhận dạng tiếng Việt tương thích trong wheel để chạy."
+  }
+}
