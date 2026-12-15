@@ -18,6 +18,9 @@ import sys
 import tempfile
 import time
 
+from app.core.config import MAX_PDF_PAGES
+from app.extractors.ocr_lite.limits import RenderLimit, isolate_runner, remaining, render_scale
+
 TEXT_LAYER_MIN_CHARS = 20
 
 
@@ -79,6 +82,8 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
     pages_out = []
     try:
         page_count = len(pdf)
+        if page_count > MAX_PDF_PAGES:
+            raise ValueError("PDF page limit exceeded")
         # Pass 1: which pages need OCR. The plan is written before any page is recognized, so the parent
         # can still report every page that was not read when the whole run times out or crashes.
         planned = []
@@ -118,15 +123,22 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                 continue
             page = pdf[page_number - 1]
             started = time.monotonic()
+            deadline = started + page_timeout
+            bitmap = image = None
             try:
-                bitmap = page.render(scale=dpi / 72.0, grayscale=True, may_draw_forms=True)
+                bitmap = page.render(scale=render_scale(page, dpi), grayscale=True, may_draw_forms=True)
                 image = bitmap.to_pil()
                 with tempfile.TemporaryDirectory(prefix="cdocr-") as tmp:
                     png = os.path.join(tmp, "page.png")
                     image.save(png)
-                    raw_lines = engine.recognize(png, dpi, page_timeout)
-                    checks = (verify_lines(image, raw_lines, second_engine, page_timeout, tmp)
+                    raw_lines = engine.recognize(png, dpi, remaining(deadline))
+                    checks = (verify_lines(image, raw_lines, second_engine, remaining(deadline), tmp)
                               if second_engine is not None else [{"verified": None, "second": None}] * len(raw_lines))
+                    remaining(deadline)
+            except RenderLimit:
+                entry.update(status="failed", message="Kích thước trang vượt giới hạn ảnh OCR")
+                pages_out.append(entry)
+                continue
             except TimeoutError:
                 entry.update(status="timeout", message=f"Hết thời gian nhận dạng chữ trang này ({wait_limit(page_timeout)})")
                 pages_out.append(entry)
@@ -142,6 +154,10 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                 pages_out.append(entry)
                 continue
             finally:
+                if image is not None:
+                    image.close()
+                if bitmap is not None:
+                    bitmap.close()
                 page.close()
             scale = 72.0 / dpi
             for number, (line, check) in enumerate(zip(raw_lines, checks), 1):
@@ -182,6 +198,7 @@ def main(argv=None) -> int:
     parser.add_argument("--plan", default=None, help="write the pages that need OCR here before OCR starts")
     args = parser.parse_args(argv)
     only = {int(p) for p in args.pages.split(",")} if args.pages else None
+    isolate_runner()
     result = run(args.pdf, args.dpi, args.engine, args.page_timeout, args.max_pages, only, args.plan)
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False)

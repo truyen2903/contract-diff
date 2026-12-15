@@ -10,9 +10,12 @@ aligner and diff, and ``public_ocr_pages`` is what the result carries for the B�
 from __future__ import annotations
 
 import hashlib
+from contextlib import contextmanager
+from pathlib import Path
 import functools
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -23,7 +26,13 @@ import threading
 import time
 import unicodedata
 
-OCR_VERSION = "ocr-lite-3"
+from app.core import config
+from app.extractors.ocr_lite.limits import run_isolated
+
+OCR_VERSION = "ocr-lite-4"
+MAX_CACHE_BYTES = 256 << 20
+MAX_CACHE_ENTRIES = 512
+_cache_lock = threading.Lock()
 LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 MAX_CORRECTION_CHARS = 4_000
 MAX_CORRECTIONS = 5_000
@@ -37,7 +46,9 @@ CRITICAL = re.compile(
 
 def _float_env(name, default):
     try:
-        return float(os.environ.get(name, default))
+        value = float(os.environ.get(name, default))
+        maximum = 3600 if name.endswith("_TIMEOUT") else 1
+        return value if math.isfinite(value) and 0 <= value <= maximum else default
     except ValueError:
         return default
 
@@ -56,16 +67,17 @@ def engine_name() -> str:
 
 
 def ocr_dpi() -> int:
-    return int(_float_env("CONTRACTDIFF_OCR_DPI", 300))
+    return config._bounded_int_env("CONTRACTDIFF_OCR_DPI", 300, 72, 600)
 
 
 def cache_dir() -> str:
-    path = os.environ.get("CONTRACTDIFF_OCR_CACHE") or os.path.join(tempfile.gettempdir(), "contractdiff-ocr-cache")
+    base = os.environ.get("CONTRACTDIFF_OCR_CACHE") or os.path.join(os.path.expanduser("~"), ".cache")
+    path = os.path.join(base, "contractdiff-ocr")
     os.makedirs(path, mode=0o700, exist_ok=True)
     return path
 
 
-_ocr_slots = threading.BoundedSemaphore(max(1, int(_float_env("CONTRACTDIFF_OCR_WORKERS", 2))))
+_ocr_slots = threading.BoundedSemaphore(config._bounded_int_env("CONTRACTDIFF_OCR_WORKERS", 2, 1, 4))
 
 
 class OcrUnavailableError(RuntimeError):
@@ -124,7 +136,7 @@ def _model_digest(directory: str | None) -> str:
     path = os.path.join(directory, "vie.traineddata")
     try:
         with open(path, "rb") as handle:
-            return directory + ":" + hashlib.sha256(handle.read()).hexdigest()
+            return directory + ":" + hashlib.file_digest(handle, "sha256").hexdigest()
     except OSError:
         return directory + ":missing"
 
@@ -139,6 +151,7 @@ def cache_key(digest: str, engine: str, dpi: int, max_pages: int) -> str:
     best = os.environ.get("CONTRACTDIFF_TESSDATA_BEST") or ""
     parts = [OCR_VERSION, engine, str(dpi), digest, f"verify={int(verify)}", f"best={_model_digest(best)}",
              f"tesseract={_tesseract_version()}", f"max_pages={max_pages}"]
+    parts += [os.environ.get("CONTRACTDIFF_TESSERACT", ""), _model_digest(os.environ.get("TESSDATA_PREFIX"))]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
 
@@ -150,6 +163,53 @@ def _read_plan(path: str) -> list[dict] | None:
         return None
 
 
+def _read_result(path):
+    with open(path, "rb") as handle:
+        if os.fstat(handle.fileno()).st_size > config.MAX_WORKER_RESULT_BYTES:
+            raise ValueError("OCR output too large")
+        data = json.load(handle)
+    if (not isinstance(data, dict) or not isinstance(data.get("pages"), list)
+            or not isinstance(data.get("page_count"), int)
+            or not len(data["pages"]) <= data["page_count"] <= config.MAX_PDF_PAGES):
+        raise ValueError("Invalid OCR result")
+    return data
+
+
+def _publish(key, data):
+    """Concurrent sides can have identical input. A unique sibling avoids sharing a writer."""
+    directory = cache_dir()
+    fd, tmp = tempfile.mkstemp(dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            json.dump(data, output, ensure_ascii=False)
+        with _cache_lock:
+            os.replace(tmp, os.path.join(directory, key + ".json"))
+            entries = []
+            with os.scandir(directory) as files:
+                for item in files:
+                    if re.fullmatch(r"[0-9a-f]{64}\.json", item.name) and item.is_file(follow_symlinks=False):
+                        stat = item.stat()
+                        entries.append((stat.st_mtime_ns, item.path, stat.st_size))
+            total = 0
+            for index, (_, path, size) in enumerate(sorted(entries, reverse=True)):
+                total += size
+                if index >= MAX_CACHE_ENTRIES or total > MAX_CACHE_BYTES:
+                    os.remove(path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+@contextmanager
+def _runner_slot(timeout, engine):
+    started = time.monotonic()
+    if not _ocr_slots.acquire(timeout=timeout):
+        raise OcrUnavailableError("Hết thời gian chờ bộ nhận dạng chữ", "timeout", None, _engine_label(engine))
+    try:
+        yield max(0, timeout - (time.monotonic() - started))
+    finally:
+        _ocr_slots.release()
+
+
 def ocr_pdf(path: str) -> dict:
     """OCR every page of ``path`` that has no text layer. Returns {"page_count", "pages": [...]}.
 
@@ -158,47 +218,50 @@ def ocr_pdf(path: str) -> dict:
     from app.extractors.ocr_lite.runner import wait_limit
 
     with open(path, "rb") as handle:
-        digest = hashlib.sha256(handle.read()).hexdigest()
+        digest = hashlib.file_digest(handle, "sha256").hexdigest()
     engine, dpi = engine_name(), ocr_dpi()
     page_timeout = _float_env("CONTRACTDIFF_OCR_PAGE_TIMEOUT", 60.0)
-    max_pages = int(_float_env("CONTRACTDIFF_OCR_MAX_PAGES", 30))
+    max_pages = config._bounded_int_env("CONTRACTDIFF_OCR_MAX_PAGES", 30, 0, config.MAX_PDF_PAGES)
     total_timeout = _float_env("CONTRACTDIFF_OCR_TOTAL_TIMEOUT", 600.0)
     key = cache_key(digest, engine, dpi, max_pages)
-    cached = os.path.join(cache_dir(), key + ".json")
-    if os.path.exists(cached):
-        with open(cached, encoding="utf-8") as handle:
-            data = json.load(handle)
+    try:
+        data = _read_result(os.path.join(cache_dir(), key + ".json"))
+    except (OSError, ValueError, RecursionError):
+        pass  # cache unavailable, evicted, or corrupt
+    else:
         data["cached"] = True
         return data
-    with _ocr_slots, tempfile.TemporaryDirectory(prefix="cdocr-run-") as tmp:
+    with _runner_slot(total_timeout, engine) as budget, tempfile.TemporaryDirectory(prefix="cdocr-run-") as tmp:
         out = os.path.join(tmp, "ocr.json")
         plan = os.path.join(tmp, "plan.json")
-        command = [sys.executable, "-m", "app.extractors.ocr_lite.runner", "--pdf", path, "--out", out,
+        command = [sys.executable, "-m", "app.extractors.ocr_lite.runner", "--pdf", os.path.abspath(path), "--out", out,
                    "--dpi", str(dpi), "--engine", engine, "--page-timeout", str(page_timeout),
                    "--max-pages", str(max_pages), "--plan", plan]
         started = time.monotonic()
         try:
-            proc = subprocess.run(command, capture_output=True, timeout=total_timeout,
-                                  cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-                                      os.path.abspath(__file__))))))
+            root = Path(__file__).resolve().parents[3]
+            code = run_isolated(command, root, tmp, budget)
         except subprocess.TimeoutExpired:
             raise OcrUnavailableError(f"Hết thời gian nhận dạng chữ cho cả tệp ({wait_limit(total_timeout)})",
                                       "timeout", _read_plan(plan), _engine_label(engine)) from None
         except (OSError, subprocess.SubprocessError) as error:
             raise OcrUnavailableError("Không chạy được bộ nhận dạng chữ", "failed", None, _engine_label(engine)) from error
-        if proc.returncode != 0 or not os.path.exists(out):
+        if code != 0 or not os.path.exists(out):
             logging.getLogger(__name__).warning(
-                "OCR runner exited with %s: %s", proc.returncode, proc.stderr.decode("utf-8", "replace")[-300:])
+                "OCR runner exited with %s", code)
             raise OcrUnavailableError("Bộ nhận dạng chữ dừng bất thường", "failed", _read_plan(plan), _engine_label(engine))
-        with open(out, encoding="utf-8") as handle:
-            data = json.load(handle)
+        try:
+            data = _read_result(out)
+        except (OSError, ValueError, RecursionError) as error:
+            raise OcrUnavailableError("Kết quả OCR vượt giới hạn hoặc không hợp lệ", "failed",
+                                      _read_plan(plan), _engine_label(engine)) from error
         data["seconds"] = round(time.monotonic() - started, 3)
     # Only cache complete runs: a timed-out page may succeed on the next attempt.
     if all(page.get("status") == "ok" for page in data["pages"]):
-        tmp_path = cached + f".{os.getpid()}.tmp"
-        with open(tmp_path, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, ensure_ascii=False)
-        os.replace(tmp_path, cached)
+        try:
+            _publish(key, data)
+        except OSError:
+            logging.getLogger(__name__).warning("Cannot update OCR cache")
     data["cached"] = False
     return data
 
