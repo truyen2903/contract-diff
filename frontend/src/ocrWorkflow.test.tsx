@@ -96,6 +96,7 @@ function makeOcrComparisonResult(options?: { corrected?: boolean }): StructuredR
       category: 'MODIFIED',
       word_changes: [{ type: 'replace', old_span: { start: 19, end: 29 }, new_span: { start: 19, end: 29 } }],
     }],
+    ocr_review: corrected ? [] : [{ row: 0, change: 0, reason: 'ocr_low_confidence' }],
   }
 }
 
@@ -125,9 +126,12 @@ afterEach(() => {
 
 describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulative re-compare', () => {
   it('translates OCR_PAGES, OCR_FAILED_PAGES, and OCR_LOW_CONFIDENCE warnings to Vietnamese', () => {
-    expect(reasonLabel('OCR_PAGES:old=1,2;new=3')).toBe('Trang đã nhận dạng chữ (OCR) (Cũ: trang 1, 2; Mới: trang 3)')
-    expect(reasonLabel('OCR_FAILED_PAGES:new=2')).toBe('Trang không xử lý được OCR (Mới: trang 2)')
-    expect(reasonLabel('OCR_LOW_CONFIDENCE:old=4')).toBe('Trang OCR độ tin cậy thấp, cần đối chiếu (Cũ: trang 4)')
+    expect(reasonLabel('OCR_PAGES:old=1,2;new=3')).toBe('Chữ được nhận dạng bằng OCR: bản cũ trang 1, 2; bản mới trang 3.')
+    expect(reasonLabel('OCR_FAILED_PAGES:new=2')).toBe('Không nhận dạng được chữ: bản mới trang 2.')
+    expect(reasonLabel('OCR_LOW_CONFIDENCE:old=4')).toBe('Chữ OCR độ tin cậy thấp, cần đối chiếu bản gốc: bản cũ trang 4.')
+    // Combined top-level form from CONTRACT §2 (both sides in one code)
+    expect(reasonLabel('OCR_FAILED_PAGES:old=1;new=2,3')).toBe('Không nhận dạng được chữ: bản cũ trang 1; bản mới trang 2, 3.')
+    expect(reasonLabel('OCR_LOW_CONFIDENCE:old=1,2;new=1')).toBe('Chữ OCR độ tin cậy thấp, cần đối chiếu bản gốc: bản cũ trang 1, 2; bản mới trang 1.')
   })
 
   it('shows only two tabs (Bản gốc, Song song), opens PDF on Bản gốc, shows OCR banner + pill in Song song, and preserves tab & corrections across re-compare', async () => {
@@ -139,7 +143,7 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     vi.stubGlobal('fetch', fetchMock)
 
     render(<App />)
-    fireEvent.click(screen.getByRole('tab', { name: 'PDF kỹ thuật số' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'PDF (kể cả bản scan)' }))
     fireEvent.change(screen.getByLabelText(/Phiên bản cũ/), {
       target: { files: [new File(['old'], 'old.pdf', { type: 'application/pdf' })] },
     })
@@ -163,24 +167,26 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     // Warning menu displays translated OCR warnings
     fireEvent.click(screen.getByRole('button', { name: /cảnh báo/ }))
     const warnList = screen.getByRole('status', { name: 'Danh sách cảnh báo' })
-    expect(warnList).toHaveTextContent('Trang đã nhận dạng chữ (OCR) (Cũ: trang 1; Mới: trang 1, 2)')
-    expect(warnList).toHaveTextContent('Trang không xử lý được OCR (Mới: trang 2)')
-    expect(warnList).toHaveTextContent('Trang OCR độ tin cậy thấp, cần đối chiếu (Mới: trang 1)')
+    expect(warnList).toHaveTextContent('Chữ được nhận dạng bằng OCR: bản cũ trang 1; bản mới trang 1, 2.')
+    expect(warnList).toHaveTextContent('Không nhận dạng được chữ: bản mới trang 2.')
+    expect(warnList).toHaveTextContent('Chữ OCR độ tin cậy thấp, cần đối chiếu bản gốc: bản mới trang 1.')
+    // Blocking warning (OCR failed) comes first
+    expect(within(warnList).getAllByRole('listitem')[0]).toHaveTextContent('Không nhận dạng được chữ')
 
-    // Switch to Song song: OCR summary banner + "Mở trong Bản gốc" + "Cần đối chiếu OCR" pill
+    // Switch to Song song: OCR summary banner + "Mở trong Bản gốc" + per-change OCR count pill
     fireEvent.click(screen.getByRole('button', { name: 'Song song' }))
     const sbsBanner = screen.getByRole('region', { name: 'Tóm tắt OCR' })
     expect(sbsBanner).toHaveTextContent(/2 trang/)
     expect(sbsBanner).toHaveTextContent(/1 trang chưa xử lý được/)
     expect(sbsBanner).toHaveTextContent(/1 dòng cần đối chiếu/)
-    expect(screen.getAllByText('Cần đối chiếu OCR').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('1 thay đổi cần đối chiếu OCR').length).toBeGreaterThan(0)
 
     // Click "Mở trong Bản gốc" returns to Bản gốc
     fireEvent.click(within(sbsBanner).getByRole('button', { name: 'Mở trong Bản gốc' }))
     expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
 
     // Wait for Bản gốc OCR mark to load (located via buildOcrPageTextItems!)
-    await screen.findByText('1 thay đổi được đánh dấu.')
+    await screen.findByText('Đã đánh dấu 1 vị trí trên trang.')
     const textarea = screen.getByLabelText('Sửa chữ nhận dạng') as HTMLTextAreaElement
     expect(textarea.value).toBe('Giá trị dịch vụ là l5.000.000 đồng.')
 

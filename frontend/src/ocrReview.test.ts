@@ -3,7 +3,11 @@ import { ocrReviewForRow, ocrReviewReasonLabel } from './ocr'
 import type { AlignmentRow, StructuredResult } from './types'
 
 describe('ocr_review from the backend', () => {
-  const rows = [{ category: 'MODIFIED' }, { category: 'MODIFIED' }] as unknown as AlignmentRow[]
+  const replace = { type: 'replace', old_span: { start: 0, end: 1 }, new_span: { start: 0, end: 1 } }
+  const rows = [
+    { category: 'MODIFIED', word_changes: [replace] },
+    { category: 'MODIFIED', word_changes: [replace] },
+  ] as unknown as AlignmentRow[]
   const result = {
     alignments: rows,
     ocr_review: [{ row: 1, change: 0, reason: 'ocr_variant' }],

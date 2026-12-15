@@ -244,7 +244,9 @@ describe('Calm UI: word count reduction, plain Vietnamese, deduplicated warnings
     for (const el of sbsClone.querySelectorAll('.mobile-side-tabs, .mobile-tree-toggle, .sr-only')) {
       el.remove()
     }
-    expect(countWords(sbsClone.textContent ?? '')).toBeLessThan(150)
+    // countWords glues adjacent elements ("Thay đổi2Tín hiệu1" counted as 4 tokens); the one-line
+    // header ("2 thay đổi · 1 cần xem lại", 7 real words instead of 10) spaces its numbers, so +1 token.
+    expect(countWords(sbsClone.textContent ?? '')).toBeLessThanOrEqual(150)
 
     const tree = screen.getByRole('tree', { name: 'Cây điều khoản' })
     expect(within(tree).queryByText('Không đổi')).toBeNull()
@@ -261,9 +263,9 @@ describe('Calm UI: word count reduction, plain Vietnamese, deduplicated warnings
     expect(screen.queryByRole('dialog', { name: 'Phím tắt' })).toBeNull()
 
     const warnTrigger = screen.getByRole('button', { name: /1 cảnh báo/ })
-    expect(screen.queryByText(/Cũ trang 3/)).toBeNull()
+    expect(screen.queryByText(/bản cũ trang 3/)).toBeNull()
     await user.click(warnTrigger)
-    expect(screen.getByText(/Lỗi mã hóa ký tự trong trang PDF.*Cũ trang 3/)).toBeInTheDocument()
+    expect(screen.getByText(/Lỗi mã hóa ký tự trong trang PDF: bản cũ trang 3/)).toBeInTheDocument()
     const warnList = screen.getByRole('status', { name: 'Danh sách cảnh báo' })
     expect(warnList.textContent).not.toContain('Phát hiện dòng nghi là tiêu đề/chân trang')
 
@@ -582,8 +584,9 @@ describe('Reviewer Findings 1-8 & Screenshot Issues A-C Regressions', () => {
     expect(screen.getByText('Đổi thứ tự')).toBeInTheDocument()
     unmount()
 
-    render(<ResultSummary result={result} counts={{ changed: 1, semantic: 1, review: 1 }} />)
-    expect(screen.getByText('Tín hiệu')).toBeInTheDocument()
+    render(<ResultSummary result={result} counts={{ changed: 1, review: 1 }} />)
+    expect(screen.getByLabelText('Tóm tắt thay đổi')).toHaveTextContent('1 thay đổi · 1 cần xem lại')
+    expect(screen.queryByText('Tín hiệu')).toBeNull()
     expect(screen.queryByText('Số liệu')).toBeNull()
   })
 
@@ -636,7 +639,7 @@ describe('Reviewer Findings 1-8 & Screenshot Issues A-C Regressions', () => {
         }],
       }],
     }
-    render(<ResultSummary result={irregularOnly} counts={{ changed: 1, semantic: 0, review: 0 }} />)
+    render(<ResultSummary result={irregularOnly} counts={{ changed: 1, review: 0 }} />)
     expect(screen.getByText('Có nội dung cần xem lại')).toBeInTheDocument()
     expect(screen.queryByText(/giới hạn tài nguyên/)).toBeNull()
     expect(screen.getByText(/cấu trúc bảng không đều/i)).toBeInTheDocument()
@@ -1301,7 +1304,7 @@ describe('Round-3 Reviewer Regressions: full own_text in Gộp, distinct counted
     }
 
     const { unmount: unmountRoutingOnly } = render(
-      <ResultSummary result={routingOnlyTableBudget} counts={{ changed: 1, semantic: 0, review: 1 }} />,
+      <ResultSummary result={routingOnlyTableBudget} counts={{ changed: 1, review: 1 }} />,
     )
     await user.click(screen.getByRole('button', { name: /2 cảnh báo/ }))
     expect(screen.getByText('Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý')).toBeInTheDocument()
@@ -1327,11 +1330,11 @@ describe('Round-3 Reviewer Regressions: full own_text in Gộp, distinct counted
     }
 
     const { unmount: unmountDistinct } = render(
-      <ResultSummary result={distinctAndIdentical} counts={{ changed: 1, semantic: 0, review: 1 }} />,
+      <ResultSummary result={distinctAndIdentical} counts={{ changed: 1, review: 1 }} />,
     )
     await user.click(screen.getByRole('button', { name: /3 cảnh báo/ }))
-    expect(screen.getByText('Cũ (Không phân tích cấu trúc 3 bảng do vượt giới hạn xử lý)')).toBeInTheDocument()
-    expect(screen.getByText('Định tuyến (Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý)')).toBeInTheDocument()
+    expect(screen.getByText('Bản cũ: Không phân tích cấu trúc 3 bảng do vượt giới hạn xử lý')).toBeInTheDocument()
+    expect(screen.getByText('Không phân tích cấu trúc 2 bảng do vượt giới hạn xử lý')).toBeInTheDocument()
     expect(screen.getAllByText(/Phục hồi quan hệ dừng sớm do giới hạn xử lý \(4\)/)).toHaveLength(1)
     unmountDistinct()
 
@@ -1349,7 +1352,7 @@ describe('Round-3 Reviewer Regressions: full own_text in Gộp, distinct counted
       routing_metadata: null,
     }
     const { unmount: unmountSame } = render(
-      <ResultSummary result={sameCountBothDocs} counts={{ changed: 1, semantic: 0, review: 1 }} />,
+      <ResultSummary result={sameCountBothDocs} counts={{ changed: 1, review: 1 }} />,
     )
     await user.click(screen.getByRole('button', { name: /1 cảnh báo/ }))
     expect(screen.getAllByText(/Không phân tích cấu trúc 3 bảng do vượt giới hạn xử lý/)).toHaveLength(1)
@@ -1443,11 +1446,11 @@ it('preserves a bare routing warning alongside a counted page warning in the UI 
     new_document: { ...base.new_document, warnings: [], page_warnings: [] },
     routing_metadata: { processing_status: 'PARTIAL', decisions: [], limitations: ['RECOVERY_BUDGET_EXCEEDED'] },
   })
-  render(<ResultSummary result={payload} counts={{ changed: 1, semantic: 0, review: 1 }} />)
+  render(<ResultSummary result={payload} counts={{ changed: 1, review: 1 }} />)
   await userEvent.click(screen.getByRole('button', { name: /2 cảnh báo/ }))
   const warnings = screen.getByRole('status', { name: 'Danh sách cảnh báo' })
-  expect(warnings).toHaveTextContent(/Định tuyến.*Phục hồi quan hệ dừng sớm do giới hạn xử lý/)
-  expect(warnings).toHaveTextContent(/\(4\).*Cũ trang 1/)
+  expect(warnings).toHaveTextContent(/Phục hồi quan hệ dừng sớm do giới hạn xử lý/)
+  expect(warnings).toHaveTextContent(/\(4\): bản cũ trang 1/)
   const html = buildHtmlReport(payload)
   expect(html).toContain('Định tuyến: Phục hồi quan hệ dừng sớm do giới hạn xử lý')
   expect(html).toContain('Phục hồi quan hệ dừng sớm do giới hạn xử lý (4)')

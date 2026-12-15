@@ -109,7 +109,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
 
     const oldInput = screen.getByLabelText(/Phiên bản cũ/i) as HTMLInputElement
     const newInput = screen.getByLabelText(/Phiên bản mới/i) as HTMLInputElement
@@ -163,7 +163,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     )))
 
     render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
     await user.upload(screen.getByLabelText(/Phiên bản cũ/i), new File(['%PDF-1.4'], 'Bản gốc.pdf', { type: 'application/pdf' }))
     await user.upload(screen.getByLabelText(/Phiên bản mới/i), new File(['%PDF-1.4'], 'Hợp đồng 2026 (bản mới).pdf', { type: 'application/pdf' }))
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/i }))
@@ -193,7 +193,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
     const oldInput = screen.getByLabelText(/Phiên bản cũ/i)
     const newInput = screen.getByLabelText(/Phiên bản mới/i)
     await user.upload(oldInput, new File(['%PDF-1.4'], 'clean.pdf', { type: 'application/pdf' }))

@@ -188,7 +188,7 @@ describe('Landing action, upload ergonomics, and top bar navigation', () => {
   it('shows file size and drag-over feedback on PDF slots', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
 
     const oldSlot = container.querySelector('.file-drop[data-side="old"]') as HTMLElement
     const oldLabel = oldSlot.querySelector('.file-drop-inner') as HTMLElement
@@ -335,7 +335,7 @@ describe('Triage filtering, change minimap, on-demand evidence, and mobile side 
 
     // Filter to "Cần xem lại" via triage strip -> only index 1 remains visible
     const triage = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-    await user.click(within(triage).getByRole('button', { name: /Cần xem lại/ }))
+    await user.click(within(triage).getByRole('button', { name: /cần xem lại/ }))
     expect(screen.getAllByRole('treeitem')).toHaveLength(1)
 
     // Jumping via moved_text to UNCHANGED Điều 1 automatically clears filter so target row is reachable

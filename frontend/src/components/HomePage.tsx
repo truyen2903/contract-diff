@@ -46,7 +46,7 @@ export function HomePage({ onStart }: { onStart: () => void }) {
             <a className="button button-secondary" href="#home-steps">Xem cách hoạt động</a>
           </div>
           <ul className="home-facts" aria-label="Đầu vào hỗ trợ">
-            <li><FileSearch size={16} aria-hidden="true" /> Văn bản thuần và PDF có lớp văn bản</li>
+            <li><FileSearch size={16} aria-hidden="true" /> Văn bản thuần và PDF (kể cả bản scan)</li>
             <li><HardDrive size={16} aria-hidden="true" /> Không lưu hợp đồng trên máy chủ</li>
           </ul>
         </div>

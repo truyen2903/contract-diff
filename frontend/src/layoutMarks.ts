@@ -14,7 +14,7 @@ export type LayoutSide = 'old' | 'new'
 /** insert/delete/replace/moved: text present on this side.
  * gone-delete: text deleted from the old version, marked by a caret on the new side.
  * gone-insert: text added in the new version, marked by a caret on the old side. */
-export type LayoutMarkKind = 'insert' | 'delete' | 'replace' | 'moved' | 'gone-delete' | 'gone-insert'
+export type LayoutMarkKind = 'insert' | 'delete' | 'replace' | 'moved' | 'gone-delete' | 'gone-insert' | 'uncompared'
 
 /** A change on one side, in own_text code points of one node. */
 export interface SideChange {
@@ -117,6 +117,7 @@ function labelFor(kind: LayoutMarkKind, text: string, otherText: string | null):
     case 'moved': return `Chuyển: ${shorten(text)}`
     case 'gone-delete': return `Đã xoá tại đây: ${shorten(otherText ?? '')}`
     case 'gone-insert': return `Đã thêm tại đây: ${shorten(otherText ?? '')}`
+    case 'uncompared': return `Chưa so sánh được: ${shorten(text)}`
   }
 }
 
@@ -140,6 +141,12 @@ export function collectSideChanges(result: StructuredResult, side: LayoutSide): 
       chars && span ? chars.slice(span.start, span.end).join('') : null
     const valid = (start: number, end: number) => start >= 0 && end <= own.length && start <= end
 
+    if (row.category === 'UNCOMPARED') {
+      // CONTRACT §3: the other side's page could not be read; never draw this as an insert/delete.
+      const changeId = `r${rowIndex}:uncompared`
+      changes.push({ nodeId, start: 0, end: own.length, kind: 'uncompared', rowIndex, otherText: null, changeId, changeIds: [changeId] })
+      return
+    }
     const whole = side === 'old' ? row.category === 'DELETED' : row.category === 'ADDED'
     if (whole) {
       const changeId = `r${rowIndex}:whole`

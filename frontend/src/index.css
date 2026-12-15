@@ -53,6 +53,12 @@
   --warn-border: #e5c67e;
   --warn-fg: #694108;
 
+  /* OCR verify (violet): fg/bg 7.9:1, line/white 7.1:1 */
+  --ocr-bg: #f3effe;
+  --ocr-border: #b9a3f0;
+  --ocr-fg: #5b21b6;
+  --ocr-line: #6d28d9;
+
   --danger-bg: #fdf0f0;
   --danger-border: #e8a5a8;
   --danger-fg: #881d24;

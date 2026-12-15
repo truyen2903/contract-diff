@@ -1,5 +1,5 @@
 export type NodeType = 'PREAMBLE' | 'PARAGRAPH' | 'ARTICLE' | 'CLAUSE' | 'SIGNATURE' | 'TABLE'
-export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED'
+export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED' | 'UNCOMPARED'
 export type ChangeType =
   | 'ADDED'
   | 'DELETED'
@@ -327,12 +327,22 @@ export interface AlignmentRow {
   cross_type_match?: boolean
   new_node_type?: NodeType | null
   evidence_basis?: string | null
+  /** Set only for category UNCOMPARED: the side whose OCR failed and its failed pages (CONTRACT §3). */
+  uncompared?: UncomparedInfo | null
 }
+
+export interface UncomparedInfo {
+  failed_side: 'old' | 'new'
+  pages: number[]
+}
+
+export type OcrReviewReason = 'ocr_variant' | 'ocr_low_confidence' | 'ocr_source'
 
 export interface OcrReviewItem {
   row: number
+  /** Index into alignments[row].word_changes. */
   change: number
-  reason: 'ocr_variant' | 'ocr_low_confidence'
+  reason: OcrReviewReason
 }
 
 export interface StructuredResult {

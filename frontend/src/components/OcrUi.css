@@ -79,19 +79,28 @@
   width: fit-content;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--warn-bg);
-  border: 1px solid var(--warn-border);
-  color: var(--warn-fg);
+  background: var(--ocr-bg);
+  border: 1px solid var(--ocr-border);
+  color: var(--ocr-fg);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
 }
 
+.ocr-review-pill.is-uncompared {
+  background: var(--neutral-bg);
+  border: 1px dashed var(--neutral-fg);
+  color: var(--neutral-fg);
+}
+
 .ocr-review-pill.is-compact {
   margin-top: 2px;
   padding: 1px 7px;
-  font-size: 13px;
+  font-size: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tree-label-group.has-ocr-pill {
@@ -106,4 +115,32 @@
   gap: var(--space-2);
   width: 100%;
   min-width: 0;
+}
+
+/* Result header line, blocking banner, UNCOMPARED markers */
+.summary-stats { margin: 0; gap: 0 var(--space-1); }
+.summary-sep { color: var(--text-muted); font-weight: 700; }
+.summary-stat.is-ocr strong { color: var(--ocr-fg); }
+.summary-stat.is-uncompared strong { color: var(--neutral-fg); }
+.summary-blocking {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+.summary-blocking svg { flex: none; margin-top: 2px; }
+.summary-blocking p { margin: 0; }
+.tree-marker-uncompared { border-radius: var(--radius-sm); color: var(--neutral-fg); background: var(--neutral-bg); outline: 1px dashed var(--neutral-border); }
+.minimap-tick.tick-uncompared { background: repeating-linear-gradient(90deg, var(--neutral-fg) 0 3px, transparent 3px 5px); }
+.summary-stats .summary-stat { padding-inline: var(--space-2); }
+@media (max-width: 768px) {
+  .summary-strip .summary-stats { justify-content: flex-start; column-gap: 0; }
+  .summary-stats .summary-stat { padding-inline: var(--space-1); gap: var(--space-1); }
 }

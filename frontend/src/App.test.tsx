@@ -27,7 +27,7 @@ describe('ContractDiff shell', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     render(<App />)
     await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/i }))
-    await user.click(screen.getAllByRole('tab', { name: /PDF kỹ thuật số/i })[0])
+    await user.click(screen.getAllByRole('tab', { name: /PDF \(kể cả bản scan\)/i })[0])
     expect(screen.getAllByText('Kéo thả hoặc chọn PDF')).toHaveLength(2)
     expect(fetchSpy).not.toHaveBeenCalled()
   })

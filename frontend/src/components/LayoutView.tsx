@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -25,15 +26,28 @@ import {
   type PageTextItem,
 } from '../layoutMarks'
 import { smoothScrollBehavior } from '../motion'
-import { countCorrections, findOcrPage, ocrReviewForRow, ocrReviewReasonLabel, summarizeOcrResult, type OcrAttentionItem } from '../ocr'
+import {
+  countCorrections,
+  findOcrPage,
+  isOcrVerifyReason,
+  ocrLineCorrectionLabel,
+  ocrReviewForChanges,
+  ocrReviewReasonLabel,
+  summarizeOcrResult,
+  wordChangeIndices,
+  type OcrAttentionItem,
+} from '../ocr'
 import type { OverlayFiles } from '../overlay'
 import { loadPdfRenderer, renderPdfPage } from '../pdfRendering'
 import {
   effectiveRowReviewItems,
   formatNodeLocation,
   indexNodesById,
+  ocrUnavailableSides,
   reasonLabel,
+  sanitizeOcrMessage,
   shouldShowRowReview,
+  uncomparedRowLabel,
 } from '../semanticStage'
 import { diffTextParts } from '../textTokenDiff'
 import type { OcrCorrections, OcrLine, OcrPage, StructuredResult } from '../types'
@@ -143,6 +157,7 @@ function kindDisplayLabel(kind: LayoutMarkKind): string {
     case 'moved': return 'Đã chuyển'
     case 'gone-delete': return 'Vị trí đã xóa'
     case 'gone-insert': return 'Vị trí được thêm'
+    case 'uncompared': return 'Chưa so sánh được'
   }
 }
 
@@ -352,6 +367,13 @@ export default function LayoutView({
     [pendingCorrections, result],
   )
   const pendingCount = countCorrections(pendingCorrections)
+  const unavailableSides = useMemo(() => ocrUnavailableSides(result), [result])
+  // A side without any OCR gets one chip; its per-page "OCR lỗi" chips would only repeat it.
+  const attentionItems = useMemo(
+    () => ocrSummary.attentionItems.filter((item) => item.kind === 'review' || !unavailableSides.includes(item.side)),
+    [ocrSummary.attentionItems, unavailableSides],
+  )
+  const hasUncompared = useMemo(() => result.alignments.some((row) => row.category === 'UNCOMPARED'), [result])
 
   // Stable key for each mark on the current side
   const markEntries = useMemo(() => {
@@ -909,10 +931,20 @@ export default function LayoutView({
           {side === 'new'
             ? <span className="doc-legend-item is-del">▾ Vị trí đã xoá</span>
             : <span className="doc-legend-item is-add">▴ Vị trí được thêm</span>}
+          {ocrSummary.hasOcr && (
+            <span className="doc-legend-item is-ocr-verify" title="Khung chấm tím: chữ OCR cần đối chiếu với ảnh bản gốc">
+              <b aria-hidden="true">⋯</b> Cần đối chiếu bản gốc
+            </span>
+          )}
+          {hasUncompared && (
+            <span className="doc-legend-item is-uncompared" title="Trang tương ứng ở bản kia chưa đọc được chữ">
+              <b aria-hidden="true">?</b> Chưa so sánh được
+            </span>
+          )}
         </div>
         {loaded ? (
           <p className="layout-summary" role="status">
-            <span>{loaded.plan.marks.length} thay đổi được đánh dấu.</span>
+            <span className="sr-only">Đã đánh dấu {loaded.plan.marks.length} vị trí trên trang.</span>
             {loaded.plan.unlocated > 0 && (
               <span>
                 {loaded.plan.unlocated} thay đổi không định vị được trên trang; xem ở chế độ Song song
@@ -934,14 +966,32 @@ export default function LayoutView({
         )}
       </div>
 
-      {ocrSummary.attentionItems.length > 0 && (
+      {(attentionItems.length > 0 || unavailableSides.length > 0) && (
         <div className="layout-ocr-attention" role="region" aria-label="Trang cần xử lý">
           <span className="layout-ocr-attention-title">
             <AlertTriangle size={14} aria-hidden="true" />
             Trang cần xử lý:
           </span>
           <div className="layout-ocr-attention-list">
-            {ocrSummary.attentionItems.map((item) => {
+            {unavailableSides.map((unavailableSide) => {
+              const firstFailed = ocrSummary.failedPages.find((item) => item.side === unavailableSide)
+              const sideText = unavailableSide === 'old' ? 'Bản cũ' : 'Bản mới'
+              return (
+                <button
+                  key={`unavailable-${unavailableSide}`}
+                  type="button"
+                  className="layout-ocr-chip is-failed"
+                  title={`Chưa nhận dạng được chữ cho ${sideText.toLowerCase()}. Kết quả chưa so sánh phần này.`}
+                  onClick={() => {
+                    if (firstFailed) handleJumpAttention(firstFailed)
+                    else if (unavailableSide !== side) handleManualSideSwitch(unavailableSide)
+                  }}
+                >
+                  {sideText} · Chưa nhận dạng được chữ
+                </button>
+              )
+            })}
+            {attentionItems.map((item) => {
               const sideText = item.side === 'old' ? 'Bản cũ' : 'Bản mới'
               const detailText = item.kind === 'failed'
                 ? 'OCR lỗi'
@@ -1032,7 +1082,7 @@ export default function LayoutView({
                           <strong>
                             Chưa xử lý được trang này ({ocrPage.status === 'timeout' ? 'OCR quá thời gian' : 'OCR lỗi'})
                           </strong>
-                          {ocrPage.message && <p>{ocrPage.message}</p>}
+                          {sanitizeOcrMessage(ocrPage.message) && <p>{sanitizeOcrMessage(ocrPage.message)}</p>}
                         </div>
                       </div>
                     )}
@@ -1122,7 +1172,11 @@ function OcrPageStatusBar({
 }) {
   const isFailed = ocrPage.status === 'failed' || ocrPage.status === 'timeout'
   const reviewCount = ocrPage.lines.filter((line) => line.needs_review).length
-  const hasCorrected = ocrPage.lines.some((line) => line.corrected || Object.hasOwn(pendingForSide, line.id))
+  const correctionLabels = new Set(
+    ocrPage.lines
+      .map((line) => ocrLineCorrectionLabel(line, pendingForSide[line.id]))
+      .filter((label): label is string => label !== null),
+  )
   const isAmber = !isFailed && (reviewCount > 0 || ocrPage.status === 'low_confidence')
   const pct = ocrPage.mean_confidence != null ? Math.round(ocrPage.mean_confidence * 100) : null
 
@@ -1148,10 +1202,14 @@ function OcrPageStatusBar({
         {(isFailed || isAmber) && <AlertTriangle size={13} aria-hidden="true" />}
         <span>{statusLabel}</span>
       </span>
-      {hasCorrected && <span className="layout-ocr-corrected-pill">Chữ OCR đã sửa</span>}
+      {[...correctionLabels].map((label) => (
+        <span key={label} className="layout-ocr-corrected-pill">{label}</span>
+      ))}
     </div>
   )
 }
+
+const MAX_VISIBLE_REASONS = 3
 
 function LayoutDetailCard({
   result,
@@ -1182,6 +1240,7 @@ function LayoutDetailCard({
 }) {
   const headingId = useId()
   const [expandedText, setExpandedText] = useState(false)
+  const [showAllReasons, setShowAllReasons] = useState(false)
 
   const rowIndex = activeMark ? activeMark.rowIndex : selected
   const row = result.alignments[rowIndex]
@@ -1191,36 +1250,60 @@ function LayoutDetailCard({
   const newNode = row?.new_node_id ? newNodes.get(row.new_node_id) ?? null : null
   const primaryNode = side === 'new' ? (newNode ?? oldNode) : (oldNode ?? newNode)
   const primaryNodesMap = side === 'new' ? (newNode ? newNodes : oldNodes) : (oldNode ? oldNodes : newNodes)
-  const clauseTitle = primaryNode ? formatNodeLocation(primaryNode, primaryNodesMap) : null
+  const clauseTitle = primaryNode && (activeMark || !activeOcrContext) ? formatNodeLocation(primaryNode, primaryNodesMap) : null
 
   const reviewItems = row && shouldShowRowReview(row, result)
     ? effectiveRowReviewItems(row, result)
     : []
-  const ocrReasons = row
-    ? [...new Set(ocrReviewForRow(row, result).map((item) => ocrReviewReasonLabel(item.reason)))]
+  // OCR reasons belong to the selected change only (ocr_review.change = index in row.word_changes).
+  const changeOcrItems = activeMark
+    ? ocrReviewForChanges(
+      result,
+      activeMark.rowIndex,
+      wordChangeIndices(activeMark.changeIds ?? (activeMark.changeId ? [activeMark.changeId] : []), activeMark.rowIndex),
+    )
     : []
+  const ocrVerifyItems = changeOcrItems.filter((item) => isOcrVerifyReason(item.reason))
+  const changeFromOcr = changeOcrItems.length > 0
+  const needsOcrVerify = ocrVerifyItems.length > 0
+  const reasons = [
+    ...[...new Set(ocrVerifyItems.map((item) => ocrReviewReasonLabel(item.reason)))],
+    ...(row?.category === 'UNCOMPARED' ? [] : reviewItems.map(reasonLabel)),
+  ].filter((label, index, list) => list.indexOf(label) === index)
+  const visibleReasons = showAllReasons ? reasons : reasons.slice(0, MAX_VISIBLE_REASONS)
+  const hiddenReasonCount = reasons.length - visibleReasons.length
 
-  // Reset expand state when active mark changes
+  // Reset per-change UI state when the active mark changes
   const markIdentity = activeMark ? `${activeMark.rowIndex}:${activeMark.changeId ?? activeMark.label}` : `row:${selected}`
+  const ocrIdentity = `${markIdentity}|${activeOcrContext?.line.id ?? ''}`
+  const ocrOpenByDefault = activeMark ? needsOcrVerify : Boolean(activeOcrContext)
   const [prevMarkId, setPrevMarkId] = useState(markIdentity)
+  const [prevOcrId, setPrevOcrId] = useState(ocrIdentity)
+  const [ocrOpen, setOcrOpen] = useState(ocrOpenByDefault)
   if (prevMarkId !== markIdentity) {
     setPrevMarkId(markIdentity)
     setExpandedText(false)
+    setShowAllReasons(false)
+  }
+  if (prevOcrId !== ocrIdentity) {
+    setPrevOcrId(ocrIdentity)
+    setOcrOpen(ocrOpenByDefault)
   }
 
   // OCR textarea draft state tied to active OCR line
   const ocrLine = activeOcrContext?.line ?? null
   const ocrLineKey = ocrLine ? `${side}:${ocrLine.id}` : ''
-  const initialDraft = ocrLine ? (pendingForSide[ocrLine.id] ?? ocrLine.text) : ''
+  const currentLineText = ocrLine ? (pendingForSide[ocrLine.id] ?? ocrLine.text) : ''
   const [draftKey, setDraftKey] = useState(ocrLineKey)
-  const [draftText, setDraftText] = useState(initialDraft)
+  const [draftText, setDraftText] = useState(currentLineText)
   if (draftKey !== ocrLineKey) {
     setDraftKey(ocrLineKey)
-    setDraftText(initialDraft)
+    setDraftText(currentLineText)
   }
 
   const hasPendingEdit = Boolean(ocrLine && Object.hasOwn(pendingForSide, ocrLine.id))
-  const isCorrected = Boolean(ocrLine && (ocrLine.corrected || hasPendingEdit))
+  const correctionLabel = ocrLine ? ocrLineCorrectionLabel(ocrLine, pendingForSide[ocrLine.id]) : null
+  const isEdited = Boolean(ocrLine) && draftText !== currentLineText
 
   // Compute old/new texts for the diff preview
   const diffDisplay = useMemo(() => {
@@ -1250,20 +1333,24 @@ function LayoutDetailCard({
       oldText = ownText
       newText = ownText
       prefix = 'Văn bản đã chuyển vị trí'
+    } else if (activeMark.kind === 'uncompared') {
+      prefix = side === 'new' ? 'Văn bản bản mới (chưa so sánh)' : 'Văn bản bản cũ (chưa so sánh)'
     }
 
-    const totalLen = (oldText?.length ?? 0) + (newText?.length ?? 0)
-    const lineBreaks = ((oldText ?? '') + (newText ?? '')).split('\n').length - 1
+    const plainText = activeMark.kind === 'uncompared' ? ownText : null
+    const totalLen = (oldText?.length ?? 0) + (newText?.length ?? 0) + (plainText?.length ?? 0)
+    const lineBreaks = ((oldText ?? '') + (newText ?? '') + (plainText ?? '')).split('\n').length - 1
     const isLong = totalLen > 220 || lineBreaks >= 5
     const segments = typeof oldText === 'string' && typeof newText === 'string'
       && oldText.length > 0 && newText.length > 0 && activeMark.kind === 'replace'
       ? diffTextParts(oldText, [newText], true)
       : null
 
-    return { oldText, newText, prefix, isLong, segments }
+    return { oldText, newText, plainText, prefix, isLong, segments }
   }, [activeMark, side])
 
   const pageNumber = activeOcrContext?.pageNumber ?? activeMark?.fragments[0]?.pageNumber ?? null
+  const isUncompared = activeMark?.kind === 'uncompared' && row?.category === 'UNCOMPARED'
 
   return (
     <aside
@@ -1272,9 +1359,12 @@ function LayoutDetailCard({
       aria-labelledby={headingId}
     >
       <div className="layout-detail-header">
-        <h2 id={headingId} className="layout-detail-title">
-          {activeOcrContext && !activeMark ? 'Chi tiết dòng OCR' : 'Chi tiết thay đổi'}
-        </h2>
+        <div className="layout-detail-heading">
+          <h2 id={headingId} className="layout-detail-title">
+            {activeOcrContext && !activeMark ? 'Chi tiết dòng OCR' : 'Chi tiết thay đổi'}
+          </h2>
+          {clauseTitle && <div className="detail-clause-ref" title={clauseTitle}>{clauseTitle}</div>}
+        </div>
         <button
           type="button"
           className="layout-detail-collapse-btn"
@@ -1294,17 +1384,20 @@ function LayoutDetailCard({
           <>
             <div className="detail-kind-row">
               <span className={`detail-kind-badge is-${activeMark.kind}`}>
-                {kindDisplayLabel(activeMark.kind)}
+                {isUncompared && row ? uncomparedRowLabel(row) : kindDisplayLabel(activeMark.kind)}
               </span>
               {pageNumber !== null && <span className="detail-page-ref">Trang {pageNumber}</span>}
             </div>
 
-            {clauseTitle && <div className="detail-clause-ref">{clauseTitle}</div>}
-
             {diffDisplay && (
               <div className="detail-diff-box">
                 <span className="detail-diff-label">
-                  {diffDisplay.prefix ?? 'Văn bản cũ → mới'}
+                  <span>{diffDisplay.prefix ?? 'Văn bản cũ → mới'}</span>
+                  {changeFromOcr && (
+                    <span className="detail-ocr-source" title="Chữ lấy từ OCR, cần đối chiếu bản gốc khi có nghi ngờ">
+                      Nguồn: OCR
+                    </span>
+                  )}
                 </span>
                 <div className={`detail-diff-content${diffDisplay.isLong && !expandedText ? ' is-clamped' : ''}`}>
                   {diffDisplay.segments ? (
@@ -1317,6 +1410,8 @@ function LayoutDetailCard({
                       }
                       return <span key={i}>{seg.text}</span>
                     })
+                  ) : diffDisplay.plainText !== null ? (
+                    <span>{diffDisplay.plainText}</span>
                   ) : diffDisplay.oldText && !diffDisplay.newText ? (
                     <del className="detail-diff-del">{diffDisplay.oldText}</del>
                   ) : diffDisplay.newText && !diffDisplay.oldText ? (
@@ -1337,17 +1432,33 @@ function LayoutDetailCard({
               </div>
             )}
 
-            {(reviewItems.length > 0 || ocrReasons.length > 0) && (
-              <div className="detail-review-box">
-                <strong>Lý do cần xem lại</strong>
+            {isUncompared && (
+              <p className="detail-uncompared-note">
+                Trang tương ứng ở bản kia chưa đọc được chữ, nên chưa biết đoạn này có thay đổi hay không.
+                Hãy đối chiếu trực tiếp trên bản gốc.
+              </p>
+            )}
+
+            {reasons.length > 0 && (
+              <div className={`detail-review-box${needsOcrVerify ? ' has-ocr-verify' : ''}`}>
+                <strong>{needsOcrVerify ? 'Cần đối chiếu bản gốc' : 'Vì sao cần xem'}</strong>
                 <ul>
-                  {reviewItems.map((code) => <li key={code}>{reasonLabel(code)}</li>)}
-                  {ocrReasons.map((label) => <li key={label}>{label}</li>)}
+                  {visibleReasons.map((label) => <li key={label}>{label}</li>)}
                 </ul>
+                {(hiddenReasonCount > 0 || showAllReasons) && reasons.length > MAX_VISIBLE_REASONS && (
+                  <button
+                    type="button"
+                    className="detail-expand-btn"
+                    aria-expanded={showAllReasons}
+                    onClick={() => setShowAllReasons((value) => !value)}
+                  >
+                    {showAllReasons ? 'Thu gọn' : `Xem thêm (${hiddenReasonCount})`}
+                  </button>
+                )}
               </div>
             )}
 
-            <div>
+            <div className="detail-actions">
               <button
                 type="button"
                 className="layout-tool-btn"
@@ -1363,16 +1474,21 @@ function LayoutDetailCard({
         ) : null}
 
         {ocrLine && activeOcrContext && (
-          <div className="detail-ocr-box" data-ocr-line-id={ocrLine.id}>
-            <div className="detail-ocr-head">
-              <span>OCR · tin cậy {Math.round(ocrLine.confidence * 100)}%</span>
-              <div>
-                {isCorrected && <span className="layout-ocr-corrected-pill">Chữ OCR đã sửa</span>}
-                {ocrLine.needs_review && !isCorrected && (
-                  <span className="ocr-review-pill is-compact">Cần đối chiếu</span>
+          <details
+            className={`detail-ocr-box${needsOcrVerify || (!activeMark && ocrLine.needs_review && !correctionLabel) ? ' needs-verify' : ''}`}
+            data-ocr-line-id={ocrLine.id}
+            open={ocrOpen}
+            onToggle={(event) => setOcrOpen((event.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary className="detail-ocr-head">
+              <span>Chữ OCR · tin cậy {Math.round(ocrLine.confidence * 100)}%</span>
+              <span className="detail-ocr-head-pills">
+                {correctionLabel && <span className="layout-ocr-corrected-pill">{correctionLabel}</span>}
+                {ocrLine.needs_review && !correctionLabel && (
+                  <span className="ocr-review-pill is-compact">Cần đối chiếu bản gốc</span>
                 )}
-              </div>
-            </div>
+              </span>
+            </summary>
 
             {ocrLine.ocr_text && ocrLine.ocr_text !== ocrLine.text && (
               <p className="detail-ocr-original">OCR gốc: {ocrLine.ocr_text}</p>
@@ -1403,15 +1519,35 @@ function LayoutDetailCard({
             </label>
 
             <div className="detail-ocr-actions">
-              <button
-                type="button"
-                className="layout-tool-btn is-primary"
-                disabled={draftText === (pendingForSide[ocrLine.id] ?? ocrLine.text)}
-                onClick={() => onSaveOcrEdit(ocrLine.id, draftText)}
-              >
-                Lưu sửa
-              </button>
-              {hasPendingEdit && (
+              {isEdited ? (
+                <>
+                  <button
+                    type="button"
+                    className="layout-tool-btn is-primary"
+                    onClick={() => onSaveOcrEdit(ocrLine.id, draftText)}
+                  >
+                    Lưu sửa
+                  </button>
+                  <button
+                    type="button"
+                    className="layout-tool-btn"
+                    onClick={() => setDraftText(currentLineText)}
+                  >
+                    Bỏ thay đổi
+                  </button>
+                </>
+              ) : !correctionLabel ? (
+                <button
+                  type="button"
+                  className="layout-tool-btn"
+                  title="Chữ nhận dạng khớp ảnh bản gốc: đánh dấu là đúng, không cần sửa"
+                  onClick={() => onSaveOcrEdit(ocrLine.id, ocrLine.text)}
+                >
+                  <Check size={14} aria-hidden="true" />
+                  <span>Xác nhận đúng</span>
+                </button>
+              ) : null}
+              {hasPendingEdit && !isEdited && (
                 <button
                   type="button"
                   className="layout-tool-btn"
@@ -1424,7 +1560,7 @@ function LayoutDetailCard({
                 </button>
               )}
             </div>
-          </div>
+          </details>
         )}
       </div>
     </aside>
@@ -1574,7 +1710,7 @@ function LayoutCanvas({
       .map((line) => ({
         line,
         rect: ocrLineRect(line.bbox, page.view, viewport),
-        isCorrected: line.corrected || Object.hasOwn(pendingForSide, line.id),
+        correctionLabel: ocrLineCorrectionLabel(line, pendingForSide[line.id]),
       }))
   }, [ocrPage, page.view, pendingForSide, showOcrReview, viewport])
 
@@ -1595,7 +1731,9 @@ function LayoutCanvas({
         />
       ))}
 
-      {ocrLineBoxes.map(({ line, rect, isCorrected }) => (
+      {ocrLineBoxes.map(({ line, rect, correctionLabel }) => {
+        const isCorrected = correctionLabel !== null
+        return (
         <button
           key={`ocr-${line.id}`}
           type="button"
@@ -1603,10 +1741,11 @@ function LayoutCanvas({
           style={rect}
           aria-label={`Dòng OCR cần đối chiếu (${Math.round(line.confidence * 100)}%): ${line.text}`}
           aria-pressed={activeOcrLineId === line.id}
-          title={`OCR · tin cậy ${Math.round(line.confidence * 100)}%${isCorrected ? ' · Chữ OCR đã sửa' : ' · Cần đối chiếu'}`}
+          title={`OCR · tin cậy ${Math.round(line.confidence * 100)}% · ${correctionLabel ?? 'Cần đối chiếu bản gốc'}`}
           onClick={() => onSelectOcrLine(line)}
         />
-      ))}
+        )
+      })}
 
       {positioned.map(({ mark, key, caret, rect }, index) => {
         const isCurrent = key === currentMarkKey

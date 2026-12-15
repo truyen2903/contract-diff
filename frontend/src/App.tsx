@@ -14,7 +14,7 @@ import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes, type UnalignedDocumentNode } from './fullDocument'
 import { smoothScrollBehavior } from './motion'
-import { mergeCorrections, summarizeOcrResult } from './ocr'
+import { mergeCorrections, summarizeOcrResult, totalOcrVerifyChangeCount } from './ocr'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, nodeTypeLabel, reasonLabel, shouldShowRowReview } from './semanticStage'
@@ -606,13 +606,15 @@ function UnalignedSideBySide({
 }
 
 function summarize(result: StructuredResult) {
-  return result.alignments.reduce(
-    (summary, row) => {
-      if (rowHasVisibleChange(row)) summary.changed += 1
-      summary.semantic += row.entity_deltas.length
-      if (shouldShowRowReview(row, result)) summary.review += 1
-      return summary
+  const summary = result.alignments.reduce(
+    (acc, row) => {
+      if (row.category === 'UNCOMPARED') acc.uncompared += 1
+      else if (rowHasVisibleChange(row)) acc.changed += 1
+      if (shouldShowRowReview(row, result)) acc.review += 1
+      return acc
     },
-    { changed: 0, semantic: 0, review: 0 },
+    { changed: 0, review: 0, uncompared: 0, ocrVerify: 0 },
   )
+  summary.ocrVerify = totalOcrVerifyChangeCount(result)
+  return summary
 }

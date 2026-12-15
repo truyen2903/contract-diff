@@ -33,7 +33,7 @@ const MODE_OPTIONS: readonly SegmentedOption<Mode>[] = [
     controlsId: 'comparison-panel',
     label: (
       <>
-        <FileUp size={16} aria-hidden="true" /> PDF kỹ thuật số
+        <FileUp size={16} aria-hidden="true" /> PDF (kể cả bản scan)
       </>
     ),
   },

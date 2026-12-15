@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { buildEvidenceSegments, evidenceMarkClass } from '../evidence'
 import { smoothScrollBehavior } from '../motion'
-import { nodeHasOcrNeedsReview } from '../ocr'
+import { ocrVerifyBadgeText, ocrVerifyChangeCount } from '../ocr'
 import { nodeFor } from '../report'
 import { incomingTableMovesForRow, nodeTypeLabel, reasonLabel } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
@@ -25,7 +25,9 @@ export function DiffPane({
     ? (node.title || node.number_label || node.section_context || nodeTypeLabel(node.node_type))
     : 'Không có nút tương ứng'
   const incomingTables = side === 'new' ? incomingTableMovesForRow(row, result) : []
-  const hasOcrReview = nodeHasOcrNeedsReview(node, side === 'old' ? result.old_document : result.new_document)
+  // Count only the changes that really need checking (CONTRACT §4), shown once (new side, or old if no new node).
+  const ownsOcrBadge = side === 'new' ? row.new_node_id !== null : row.new_node_id === null
+  const ocrVerifyCount = ownsOcrBadge ? ocrVerifyChangeCount(result, result.alignments.indexOf(row)) : 0
   const footerNotes: string[] = []
   if (node && !node.raw_offsets_exact) footerNotes.push('Tham chiếu theo vùng nguồn')
   if (node?.warnings.length) footerNotes.push(...node.warnings.map(reasonLabel))
@@ -47,7 +49,7 @@ export function DiffPane({
         <div className="pane-heading-group">
           <span className="pane-side-label">{side === 'old' ? 'Bản cũ' : 'Bản mới'}</span>
           <h2>{heading}</h2>
-          {hasOcrReview && <span className="ocr-review-pill">Cần đối chiếu OCR</span>}
+          {ocrVerifyCount > 0 && <span className="ocr-review-pill">{ocrVerifyBadgeText(ocrVerifyCount)}</span>}
         </div>
         <span className="source-pages">
           {node ? sourcePages(node) : '—'}

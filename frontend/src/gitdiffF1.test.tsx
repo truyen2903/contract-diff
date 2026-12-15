@@ -761,7 +761,7 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
     const { user } = await submitAndOpen(payload)
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
     expect(within(summary).getByText('Có nội dung cần xem lại')).toBeInTheDocument()
-    const reviewBtn = within(summary).getByRole('button', { name: /Cần xem lại\s*2/ })
+    const reviewBtn = within(summary).getByRole('button', { name: /2 cần xem lại/ })
     expect(reviewBtn).toBeInTheDocument()
 
     // Filtering Cần xem lại shows both unaligned nodes directly in Song song without full-document
@@ -790,11 +790,11 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
       routing_metadata: null,
     })
 
-    render(<ResultSummary result={payload} counts={{ changed: 1, semantic: 0, review: 1 }} />)
+    render(<ResultSummary result={payload} counts={{ changed: 1, review: 1 }} />)
     await user.click(screen.getByRole('button', { name: /2 cảnh báo/ }))
     const warnPanel = screen.getByRole('status', { name: 'Danh sách cảnh báo' })
-    expect(warnPanel).toHaveTextContent('Tổng hợp (Phục hồi quan hệ dừng sớm do giới hạn xử lý)')
-    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý (4) (Cũ trang 2)')
+    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý')
+    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý (4): bản cũ trang 2')
 
     const html = buildHtmlReport(payload)
     expect(html).toContain('Tổng hợp: Phục hồi quan hệ dừng sớm do giới hạn xử lý')

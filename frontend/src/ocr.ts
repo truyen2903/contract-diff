@@ -1,4 +1,4 @@
-import type { AlignmentRow, CompactDocument, CompactNode, OcrCorrections, OcrLine, OcrPage, OcrReviewItem, StructuredResult } from './types'
+import type { AlignmentRow, CompactDocument, CompactNode, OcrCorrections, OcrLine, OcrPage, OcrReviewItem, OcrReviewReason, StructuredResult } from './types'
 
 export interface OcrAttentionItem {
   side: 'old' | 'new'
@@ -116,29 +116,95 @@ export function nodeHasOcrNeedsReview(node: CompactNode | null, doc: CompactDocu
   return ocrLinesForNode(node, doc).some((line) => line.needs_review)
 }
 
-/** Backend classification of this row's word changes that may come from OCR (accent/case variants, low confidence). */
+/** Backend classification of this row's word changes that touch OCR lines (CONTRACT §4). */
 export function ocrReviewForRow(row: AlignmentRow, result: StructuredResult): OcrReviewItem[] {
   if (!result.ocr_review?.length) return []
   const index = result.alignments.indexOf(row)
-  return index < 0 ? [] : result.ocr_review.filter((item) => item.row === index)
+  return index < 0 ? [] : ocrReviewForRowIndex(result, index)
 }
 
-export function ocrReviewReasonLabel(reason: OcrReviewItem['reason']): string {
-  return reason === 'ocr_variant'
-    ? 'Có thể chỉ do OCR đọc nhầm (khác dấu, chữ hoa, dấu câu hoặc một chữ cái)'
-    : 'Chữ OCR độ tin cậy thấp ở vị trí thay đổi'
+export function ocrReviewForRowIndex(result: StructuredResult, rowIndex: number): OcrReviewItem[] {
+  if (!result.ocr_review?.length) return []
+  const row = result.alignments[rowIndex]
+  if (!row) return []
+  return result.ocr_review.filter((item) => item.row === rowIndex && isPlausibleOcrItem(row, item))
 }
 
+/** Only these two reasons mean "Cần đối chiếu bản gốc"; `ocr_source` is informational. */
+export function isOcrVerifyReason(reason: OcrReviewReason): boolean {
+  return reason === 'ocr_variant' || reason === 'ocr_low_confidence'
+}
+
+/**
+ * Defensive check: an `ocr_variant` ("may be an OCR misreading") only makes sense for a
+ * replacement — a pure insert/delete (e.g. "không" removed) is a real change, never a misreading.
+ * Items pointing at a missing word change are dropped.
+ */
+function isPlausibleOcrItem(row: AlignmentRow, item: OcrReviewItem): boolean {
+  const change = row.word_changes?.[item.change]
+  if (!change) return false
+  if (item.reason === 'ocr_variant') {
+    return change.type === 'replace' && change.old_span !== null && change.new_span !== null
+  }
+  return true
+}
+
+/** Parse word-change indices of a layout mark's change ids ("r3:w1" → row 3, change 1). */
+export function wordChangeIndices(changeIds: readonly string[], rowIndex: number): number[] {
+  const out: number[] = []
+  for (const id of changeIds) {
+    const match = /^r(\d+):w(\d+)$/u.exec(id)
+    if (match && Number(match[1]) === rowIndex) out.push(Number(match[2]))
+  }
+  return out
+}
+
+/** ocr_review items for exactly the given word changes of a row (the selected change). */
+export function ocrReviewForChanges(result: StructuredResult, rowIndex: number, changeIndices: readonly number[]): OcrReviewItem[] {
+  if (changeIndices.length === 0) return []
+  const wanted = new Set(changeIndices)
+  return ocrReviewForRowIndex(result, rowIndex).filter((item) => wanted.has(item.change))
+}
+
+/** Number of word changes in the row that need checking against the original (variant / low confidence). */
+export function ocrVerifyChangeCount(result: StructuredResult, rowIndex: number): number {
+  const changes = new Set<number>()
+  for (const item of ocrReviewForRowIndex(result, rowIndex)) {
+    if (isOcrVerifyReason(item.reason)) changes.add(item.change)
+  }
+  return changes.size
+}
+
+export function totalOcrVerifyChangeCount(result: StructuredResult): number {
+  let total = 0
+  for (let index = 0; index < result.alignments.length; index += 1) total += ocrVerifyChangeCount(result, index)
+  return total
+}
+
+export function ocrReviewReasonLabel(reason: OcrReviewReason): string {
+  switch (reason) {
+    case 'ocr_variant': return 'Có thể chỉ do OCR đọc nhầm (khác dấu, chữ hoa, dấu câu hoặc một chữ cái)'
+    case 'ocr_low_confidence': return 'Chữ OCR độ tin cậy thấp ở vị trí thay đổi'
+    case 'ocr_source': return 'Chữ lấy từ OCR'
+  }
+}
+
+/** Row has at least one change that needs checking against the original image. */
 export function rowHasOcrNeedsReview(row: AlignmentRow, result: StructuredResult): boolean {
-  if (ocrReviewForRow(row, result).length > 0) return true
-  const oldNode = row.old_node_id
-    ? result.old_document.nodes.find((node) => node.node_id === row.old_node_id) ?? null
-    : null
-  const newNode = row.new_node_id
-    ? result.new_document.nodes.find((node) => node.node_id === row.new_node_id) ?? null
-    : null
-  return nodeHasOcrNeedsReview(oldNode, result.old_document)
-    || nodeHasOcrNeedsReview(newNode, result.new_document)
+  const index = result.alignments.indexOf(row)
+  return index >= 0 && ocrVerifyChangeCount(result, index) > 0
+}
+
+export function ocrVerifyBadgeText(count: number): string {
+  return `${count} thay đổi cần đối chiếu OCR`
+}
+
+/** CONTRACT §5: a corrected line whose text equals the OCR text was confirmed, not edited. */
+export function ocrLineCorrectionLabel(line: Pick<OcrLine, 'text' | 'ocr_text' | 'corrected'>, pendingText?: string): string | null {
+  const text = pendingText ?? (line.corrected ? line.text : undefined)
+  if (text === undefined) return null
+  const original = line.ocr_text ?? line.text
+  return text.normalize('NFC') === original.normalize('NFC') ? 'Đã xác nhận' : 'Chữ OCR đã sửa'
 }
 
 export function countCorrections(corrections: OcrCorrections): number {
