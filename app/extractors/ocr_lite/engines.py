@@ -12,7 +12,10 @@ import io
 import os
 import shutil
 import subprocess
+import time
 import unicodedata
+
+from app.extractors.ocr_lite.limits import remaining
 
 
 class OcrEngineError(RuntimeError):
@@ -80,13 +83,14 @@ class TesseractEngine:
 
     def available(self) -> bool:
         try:
-            out = subprocess.run(self._base() + ["--list-langs"], capture_output=True, text=True, timeout=20)
+            out = subprocess.run(self._base() + ["--list-langs"], capture_output=True, encoding="utf-8", errors="replace", timeout=20)
         except (OSError, subprocess.SubprocessError):
             return False
         langs = {line.strip() for line in out.stdout.splitlines()[1:]}
         return all(part in langs for part in self.lang.split("+"))
 
     def recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
+        deadline = time.monotonic() + timeout
         lines = self._recognize(image_path, dpi, timeout)
         if not self.fallback or not weak(lines):
             return lines
@@ -101,7 +105,7 @@ class TesseractEngine:
         cleaned_path = image_path + ".clean.png"
         cleaned.save(cleaned_path)
         try:
-            second = self._recognize(cleaned_path, max(300, dpi), timeout)
+            second = self._recognize(cleaned_path, max(300, dpi), remaining(deadline))
         finally:
             os.remove(cleaned_path)
         for line in second:

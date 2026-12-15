@@ -11,8 +11,7 @@ together with OCR First-Class Lite (``app.services.scan_ocr_review``):
 
 The current flow has no critical-span list; its equivalent is ``service.CRITICAL`` (via ``review_flags``:
 a critical token read with confidence < CRITICAL_CONF flags the line), ``corrected``/``ocr_text`` on
-corrected lines, ``ocr_review`` reasons and the correction limits. Gaps against the old coverage are kept as
-``xfail`` so a later fix shows up as XPASS (then drop the marker).
+corrected lines, ``ocr_review`` reasons and the correction limits.
 """
 
 import io
@@ -55,9 +54,7 @@ def test_critical_token_read_unsurely_flags_the_line(word):
 
 
 @pytest.mark.parametrize("word", ["miễn", "not", "without", "void"])
-@pytest.mark.xfail(strict=True, reason="gap vs removed scan_ocr_review: these negation words are not CRITICAL "
-                                        "in ocr_lite, so a shaky reading of them is not flagged")
-def test_negation_words_outside_current_critical_set(word):
+def test_negation_words_require_review(word):
     text = f"Bên B {word} trách nhiệm"
     assert service.review_flags(line(text, shaky=2))
 
@@ -235,3 +232,22 @@ def test_number_spans_on_ocr_lines_with_astral_and_nfd_text(fake_ocr):
     assert ("100", "200") in pairs and ("42", "43") in pairs, pairs
     page_text = [l["text"] for l in body["old_document"]["ocr_pages"][0]["lines"]]
     assert all(unicodedata.is_normalized("NFC", text) for text in page_text)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("-10.000", "10.000"), ("−50", "+50"), ("(500)", "500"), ("20₫", "20$"),
+    ("25 €", "25 £"), ("50%", "50‰"), ("10/12/2026", "10/11/2026"),
+    ("miễn", "miến"), ("without", "with"), ("not", "now"), ("void", "valid"),
+])
+def test_critical_edits_preserved_through_pdf_api(fake_ocr, old, new):
+    from app.extractors.ocr_lite.critical import critical_tokens
+
+    assert critical_tokens(old) != critical_tokens(new)
+    assert not service.looks_like_misreading(old, new, uncertain=True)
+    for side, value in (("old", old), ("new", new)):
+        fake_ocr[side] = [line(t.format(value)) for t in BODY]
+    with TestClient(app) as client:
+        result = _post(client)
+    assert _changed_text(result)
+    assert result["ocr_review"]
+    assert all(change["reason"] != "ocr_variant" for change in result["ocr_review"])

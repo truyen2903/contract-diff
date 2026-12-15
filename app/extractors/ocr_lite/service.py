@@ -27,6 +27,7 @@ import time
 import unicodedata
 
 from app.core import config
+from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
 OCR_VERSION = "ocr-lite-4"
@@ -36,13 +37,6 @@ _cache_lock = threading.Lock()
 LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 MAX_CORRECTION_CHARS = 4_000
 MAX_CORRECTIONS = 5_000
-
-# Tokens whose misreading changes the meaning of a contract: amounts, dates, rates, negation.
-CRITICAL = re.compile(
-    r"\d|%|\b(?:không|chưa|chẳng|trừ|ngoại trừ|cấm|đồng|vnđ|vnd|usd|ngày|tháng|năm)\b",
-    re.IGNORECASE,
-)
-
 
 def _float_env(name, default):
     try:
@@ -210,6 +204,50 @@ def _runner_slot(timeout, engine):
         _ocr_slots.release()
 
 
+def _recognize_pages(command, root, tmp, plan, engine, page_timeout, max_pages, deadline, total_timeout):
+    """Render each selected page in its own process so a stuck native call is interruptible."""
+    from app.extractors.ocr_lite.runner import wait_limit
+
+    pages = []
+    total_message = f"Hết thời gian nhận dạng chữ cho cả tệp ({wait_limit(total_timeout)})"
+    page_message = f"Hết thời gian nhận dạng chữ trang này ({wait_limit(page_timeout)})"
+    limit = config.MAX_WORKER_RESULT_BYTES
+    for index, geometry in enumerate(plan["pages"]):
+        page_no = geometry["page_number"]
+        entry = dict(geometry, engine=engine, status="failed", lines=[], mean_confidence=None)
+        pages.append(entry)
+        if index >= max_pages:
+            entry["message"] = f"Vượt giới hạn {max_pages} trang OCR, trang này chưa được nhận dạng"
+            continue
+        out = os.path.join(tmp, f"page-{page_no}.json")
+        budget = deadline - time.monotonic()
+        try:
+            if budget <= 0:
+                raise subprocess.TimeoutExpired(command, total_timeout)
+            code = run_isolated(command + ["--pages", str(page_no), "--out", out],
+                                root, tmp, min(page_timeout, budget))
+            if code:
+                entry["message"] = "Bộ nhận dạng chữ dừng bất thường"
+                continue
+            limit -= os.stat(out).st_size
+            if limit < 0:
+                raise ValueError("Aggregate OCR output too large")
+            page, = _read_result(out)["pages"]
+            if page["page_number"] != page_no:
+                raise ValueError("Unexpected OCR page")
+            pages[-1] = page
+        except subprocess.TimeoutExpired:
+            if budget <= page_timeout:
+                if not any(p["status"] == "ok" for p in pages):
+                    raise OcrUnavailableError(total_message, "timeout", plan["pages"], engine) from None
+                entry.update(status="timeout", message=total_message)
+            else:
+                entry.update(status="timeout", message=page_message)
+        except (OSError, ValueError, RecursionError, KeyError, TypeError, subprocess.SubprocessError):
+            entry["message"] = "Kết quả OCR vượt giới hạn hoặc không hợp lệ"
+    return {"pages": pages, "page_count": plan["page_count"]}
+
+
 def ocr_pdf(path: str) -> dict:
     """OCR every page of ``path`` that has no text layer. Returns {"page_count", "pages": [...]}.
 
@@ -234,13 +272,14 @@ def ocr_pdf(path: str) -> dict:
     with _runner_slot(total_timeout, engine) as budget, tempfile.TemporaryDirectory(prefix="cdocr-run-") as tmp:
         out = os.path.join(tmp, "ocr.json")
         plan = os.path.join(tmp, "plan.json")
-        command = [sys.executable, "-m", "app.extractors.ocr_lite.runner", "--pdf", os.path.abspath(path), "--out", out,
-                   "--dpi", str(dpi), "--engine", engine, "--page-timeout", str(page_timeout),
-                   "--max-pages", str(max_pages), "--plan", plan]
+        command = [sys.executable, "-m", "app.extractors.ocr_lite.runner", "--pdf", os.path.abspath(path),
+                   "--dpi", str(dpi), "--engine", engine, "--page-timeout", str(page_timeout)]
         started = time.monotonic()
         try:
             root = Path(__file__).resolve().parents[3]
-            code = run_isolated(command, root, tmp, budget)
+            # A zero-page run writes the plan without allocating any raster.
+            code = run_isolated(command + ["--max-pages", "0", "--plan", plan, "--out", out],
+                                root, tmp, budget)
         except subprocess.TimeoutExpired:
             raise OcrUnavailableError(f"Hết thời gian nhận dạng chữ cho cả tệp ({wait_limit(total_timeout)})",
                                       "timeout", _read_plan(plan), _engine_label(engine)) from None
@@ -251,7 +290,9 @@ def ocr_pdf(path: str) -> dict:
                 "OCR runner exited with %s", code)
             raise OcrUnavailableError("Bộ nhận dạng chữ dừng bất thường", "failed", _read_plan(plan), _engine_label(engine))
         try:
-            data = _read_result(out)
+            geometry = _read_result(plan)
+            data = _recognize_pages(command, root, tmp, geometry, _engine_label(engine),
+                                    page_timeout, max_pages, started + budget, total_timeout)
         except (OSError, ValueError, RecursionError) as error:
             raise OcrUnavailableError("Kết quả OCR vượt giới hạn hoặc không hợp lệ", "failed",
                                       _read_plan(plan), _engine_label(engine)) from error
@@ -634,6 +675,7 @@ def _accented(text: str) -> str:
 def looks_like_misreading(removed: str, added: str, uncertain: bool = False) -> bool:
     """True when a difference may be an OCR misreading rather than an edit (reason ``ocr_variant``).
 
+    - Changes to signed values, currencies, dates, units or negation: never a variant.
     - No letter or digit on either side (specks, punctuation): variant.
     - Any digit: the sequence of numbers with their separators (digits and . , / : %) must be identical
       on both sides, so 1,5% / 15%, 10,5 / 105, 3/4 / 34 and l / 1 are never variants.
@@ -644,6 +686,8 @@ def looks_like_misreading(removed: str, added: str, uncertain: bool = False) -> 
       only when the OCR line is ``uncertain`` (flagged for review or read with low confidence); on a
       line read surely such a difference is treated as a real edit.
     """
+    if critical_tokens(removed) != critical_tokens(added):
+        return False
     if not has_content(removed) and not has_content(added):
         return True
     if not removed or not added:
