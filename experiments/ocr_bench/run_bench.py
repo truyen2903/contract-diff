@@ -69,6 +69,10 @@ ENGINES = {
                              for name in (paddle.DETECTOR, paddle.RECOGNIZER))),
     "viet-transformer": Engine("viet", "viet", "MIT (mã nguồn VietOCR)", ("vietocr", "torch"),
                               (viet.CONFIG.parent / "vgg_transformer.pth", TESSDATA / "vie.traineddata")),
+    # Engine tích hợp trong ứng dụng (cần .venvs/app -> .venv của repo; tessdata_best trong CONTRACTDIFF_TESSDATA_BEST).
+    **{f"app-{name}": Engine("app", "app", "Apache-2.0", options=("--config", name))
+       for name in ("tesseract", "tesseract-otsu", "tesseract-sauvola", "tesseract-best", "tesseract-best-sauvola",
+                    "tesseract-adaptive", "tesseract-best-adaptive")},
     "easy-vi": Engine("easy", "easy", "Apache-2.0 (mã nguồn EasyOCR)", ("easyocr", "torch"),
                       tuple(ROOT / ".models/easy" / name for name in ("craft_mlt_25k.pth", "latin_g2.pth"))),
 }
@@ -262,6 +266,8 @@ def main():
     parser.add_argument("--group", choices=("dev", "holdout"), default="dev")
     parser.add_argument("--engine", choices=ENGINES, nargs="+")
     parser.add_argument("--top", type=int, choices=(2, 3), help="Chốt 2–3 engine từ dev và chạy holdout.")
+    parser.add_argument("--final", choices=ENGINES, nargs="+",
+                        help="Kiểm tra cuối trên holdout cho các cấu hình đã chọn từ dev.")
     parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args()
@@ -269,7 +275,12 @@ def main():
         parser.error("Cần Linux, GNU /usr/bin/time và Tesseract")
     if args.top and (args.group != "holdout" or args.engine):
         parser.error("--top chỉ đi với --group holdout, không dùng cùng --engine")
-    if args.group == "holdout":
+    if args.group == "holdout" and args.final:
+        # Kiểm tra cuối của cấu hình tích hợp: ghi rõ danh sách chọn tay để không lẫn với --top.
+        names = args.final
+        write_json(args.results / "holdout/selection-final.json", {"group": "dev", "engines": names,
+                   "note": "Chọn tay từ kết quả dev cho kiểm tra cuối của engine tích hợp"})
+    elif args.group == "holdout":
         if not args.top:
             parser.error("Dùng --top 2 hoặc --top 3 sau khi chạy xong dev")
         dev = ranked(args.results / "dev")

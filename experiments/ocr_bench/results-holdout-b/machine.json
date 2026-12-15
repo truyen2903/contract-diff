@@ -1,0 +1,10 @@
+{
+  "os": "Ubuntu 26.04.1 LTS",
+  "kernel": "7.0.0-48-generic",
+  "cpu": "AMD Ryzen 7 H 260 w/ Radeon 780M Graphics",
+  "logical_cpus": 16,
+  "python": "3.14.4",
+  "timeout_s": 120,
+  "execution": "serial, CPU only",
+  "threads": "1 Tesseract, 4 learned"
+}

@@ -1,0 +1,11 @@
+{
+  "group": "dev",
+  "engines": [
+    "tess-vie-psm3",
+    "tess-vie-psm3-sauvola",
+    "app-tesseract",
+    "app-tesseract-adaptive",
+    "app-tesseract-best-adaptive"
+  ],
+  "note": "Chọn tay từ kết quả dev cho kiểm tra cuối của engine tích hợp"
+}

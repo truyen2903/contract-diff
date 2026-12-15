@@ -197,3 +197,35 @@ def test_ocr_can_be_switched_off(client, monkeypatch):
     body = client.post(URL, files={"old_file": ("a.pdf", scan, "application/pdf"),
                                    "new_file": ("b.pdf", scan, "application/pdf")}).json()
     assert "ocr_pages" not in body.get("new_document", {})
+
+
+def _noisy_page(tmp_path):
+    from PIL import Image, ImageDraw, ImageFilter
+    image = Image.new("L", (1200, 400), 200)
+    draw = ImageDraw.Draw(image)
+    draw.text((60, 80), "DIEU 1. Gia tri hop dong 45.000.000 dong", fill=90)
+    path = tmp_path / "page.png"
+    image.rotate(2, fillcolor=200).filter(ImageFilter.GaussianBlur(1)).save(path)
+    return path
+
+
+@pytest.mark.parametrize("name", ["tesseract-otsu", "tesseract-adaptive"])
+def test_engines_never_modify_their_input_image(tmp_path, name):
+    from app.extractors.ocr_lite.engines import get_engine
+    engine = get_engine(name)
+    if not engine.available():
+        pytest.skip("tesseract không có trên máy này")
+    path = _noisy_page(tmp_path)
+    before = path.read_bytes()
+    engine.recognize(str(path), 300, 60)
+    assert path.read_bytes() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["page.png"]
+
+
+def test_clean_page_maps_boxes_back_to_source():
+    from PIL import Image
+    from app.extractors.ocr_lite.preprocess import clean_page
+    image = Image.new("L", (600, 300), 255)
+    _, map_box, angle = clean_page(image, 150)
+    assert angle == 0.0
+    assert map_box((0, 0, 600, 300)) == pytest.approx((0, 0, 300, 150), abs=1)

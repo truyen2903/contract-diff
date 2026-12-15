@@ -1,0 +1,709 @@
+{
+  "group": "holdout",
+  "engine": {
+    "id": "tess-vie-psm3-sauvola",
+    "status": "measured",
+    "license": "Apache-2.0",
+    "options": [
+      "--lang",
+      "vie",
+      "--psm",
+      "3",
+      "--preprocess",
+      "sauvola"
+    ],
+    "versions": {
+      "tesseract": "5.5.0"
+    },
+    "models": [
+      {
+        "file": "vie.traineddata",
+        "bytes": 531275,
+        "sha256": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1"
+      }
+    ]
+  },
+  "truth_sha256": "850fbdf224f6d9167988d4c8839a4349ef4b9dc618762b6c6cfcb267a1873c85",
+  "pages": [
+    {
+      "id": "holdout-01",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.615328,
+      "peak_rss_kib": 232188,
+      "adapter_seconds": 0.562893,
+      "text": "PHIẾU XÁC NHẬN NGHIỆM THU ĐỊNH KỲ\nĐối chiếu chỉ số đồng hồ vào buổi sáng 05/01/2029.\nKinh phí thay bộ lọc còn dư 93.629.504 đ.\nSai lệch cho phép ở đầu đo là 0,49%.\nĐội thi công chưa được rút cọc bảo đảm.\nMọi điều chỉnh phải được ghi vào sổ theo đõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.\nHạng mục\nMốc đối chiếu\nĐịnh mức\nKhấu trừ\nĐọt thử\n18/05/2028\n38.742.951 VND\n4,24%",
+      "cer_counts": [
+        2,
+        427
+      ],
+      "missing_lines": [
+        0,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "holdout-02",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.565959,
+      "peak_rss_kib": 225376,
+      "adapter_seconds": 0.49967,
+      "text": "PHỤ TRƯƠNG QUYỀN TRUY CẬP KHO SỐ\nCấm tiết lộ mã khóa cho khách thuê lại.\nMức chia sẻ đoanh thu đề nghị là 7,17%.\nBiểu phí mới bắt đầu áp dụng từ 05/10/2028.\nGiá phục hồi mỗi bản sao là 47.331.715 VND.\nMọi điều chỉnh phải được ghi vào sổ theo đối riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        3,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "holdout-03",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.565512,
+      "peak_rss_kib": 224400,
+      "adapter_seconds": 0.498492,
+      "text": "GIẤY CAM KẾT HOÀN TRẢ VẬT TƯ\nChỉ phí tiêu hủy bao bì là 96.220.274 đ.\nBên xử lý không được gia hạn qua điện thoại.\nTổ giám sát họp lần cuối vào 05/12/2029.\nTỷ suất thu hồi tối thiểu đạt 4,77%.\nMọi điều chỉnh phải được ghi vào sổ theo dõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        2,
+        335
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "96.220.274 ₫",
+          "span": [
+            14,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "96.220.274",
+              "bbox": [
+                187.36303200000003,
+                87.23472,
+                246.72439200000002,
+                111.07679999999999
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                252.66052800000006,
+                87.23472,
+                264.5328,
+                111.07679999999999
+              ]
+            }
+          ],
+          "page_text": "96.220.274 đ.",
+          "bbox": [
+            180.6056,
+            87.885,
+            265.5006,
+            101.1209
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "holdout-04",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.565121,
+      "peak_rss_kib": 225392,
+      "adapter_seconds": 0.504209,
+      "text": "PHIẾU XÁC NHẬN NGHIỆM THU ĐỊNH KỲ\nĐối chiếu chỉ số đồng hồ vào buổi sáng 14/11/2027.\nKinh phí thay bộ lọc còn dư 11.139.757 đ.\nSai lệch cho phép ở đầu đo là 6,16%.\nĐội thi công chưa được rút cọc bảo đảm.\nMọi điều chỉnh phải được ghi vào số theo dõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        4,
+        346
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "41.439.757 đ",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "11.139.757",
+              "bbox": [
+                202.4009385365854,
+                116.86608,
+                262.92861658536583,
+                136.1916
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                268.9813843902439,
+                116.86608,
+                281.08692,
+                136.1916
+              ]
+            }
+          ],
+          "page_text": "11.139.757 đ.",
+          "bbox": [
+            199.3042,
+            117.0767,
+            281.9696,
+            128.5901
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "percent",
+          "error": "wrong",
+          "expected": "6,46%",
+          "span": [
+            34,
+            35
+          ],
+          "evidence": [
+            {
+              "text": "6,16%.",
+              "bbox": [
+                216.45342,
+                145.81980000000001,
+                252.93995999999999,
+                164.97108
+              ]
+            }
+          ],
+          "page_text": "6,16%.",
+          "bbox": [
+            212.7778,
+            147.1026,
+            254.1065,
+            158.4312
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "holdout-05",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.615506,
+      "peak_rss_kib": 231384,
+      "adapter_seconds": 0.540654,
+      "text": "PHỤ TRƯƠNG QUYỀN TRUY CẬP KHO SỐ\nCấm tiết lộ xã khóa cho khách thuê lại.\nMức chia sẻ doanh thu đê nghị là 0,629.\nBiểu phí mới bắt đầu áp dụng từ 11/08/2027.\nGiá phục hồi mỗi bản sao là 57.374.302 VND.\nMọi điều chỉnh phải được ghi vào số theo đối riêng,\nMỗi bên giữ một bản sao có chữ ký xác nhận,\nNgười giám sát lập đanh mục chứng từ đính kèm.",
+      "cer_counts": [
+        9,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "percent",
+          "error": "wrong",
+          "expected": "0,62%",
+          "span": [
+            24,
+            25
+          ],
+          "evidence": [
+            {
+              "text": "0,629.",
+              "bbox": [
+                241.60061538461542,
+                100.14672000000002,
+                276.88272,
+                134.36184
+              ]
+            }
+          ],
+          "page_text": "0,629.",
+          "bbox": [
+            240.0836,
+            117.5534,
+            277.751,
+            130.0938
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "holdout-06",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.565626,
+      "peak_rss_kib": 231748,
+      "adapter_seconds": 0.515818,
+      "text": "PHIẾU XÁC NHẬN NGHIỆM THU ĐỊNH KỲ\nĐối chiếu chỉ số đồng hồ vào buổi sáng 12/08/2029.\nKinh phí thay bộ lọc còn dư 79.586.950 đ.\nSai lệch cho phép ở đầu đo là 0,09%.\nĐội thi công chưa được rút cọc bảo đảm.\nMọi điều chỉnh phải được ghi vào sổ theo dõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        1,
+        346
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "79.586.950 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "79.586.950",
+              "bbox": [
+                210.3980487804878,
+                117.36,
+                271.5687804878049,
+                129.36
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                277.6858536585366,
+                117.36,
+                289.92,
+                129.36
+              ]
+            }
+          ],
+          "page_text": "79.586.950 đ.",
+          "bbox": [
+            206.64,
+            117.84,
+            291.12,
+            128.88
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "holdout-07",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.615588,
+      "peak_rss_kib": 225248,
+      "adapter_seconds": 0.565902,
+      "text": "PHỤ TRƯƠNG QUYỂN TRUY CẬP KHO SỐ\nCấm tiết lộ mã khóa cho khách thuê lại.\nMức chia sẻ doanh thu để nghị là 5,45%.\nBiểu phí mới bắt đầu áp dụng từ 27/09/2028.\nGiá phục hối mỗi bản sao là 26.742.227 đ.\nMọi điều chỉnh phải được ghi vào số theo dõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.\nHạng mục Mốc đối chiếu | Định mức\nKhấu trừ\nĐợt thử 05/02/2027 26.949.871 VND\n7,72%",
+      "cer_counts": [
+        6,
+        422
+      ],
+      "missing_lines": [
+        0,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 2,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "holdout-08",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.566079,
+      "peak_rss_kib": 224148,
+      "adapter_seconds": 0.498562,
+      "text": "GIẤY CAM KẾT HOÀN TRẢ VẬT TƯ\nChỉ phí tiêu hủy bao bì là 90.138.523 VND. _\nBên xử lý không được gia hạn qua điện thoại.\nTổ giám sát họp lần cuối vào 23/05/2028.\nTỷ suất thu hồi tối thiểu đạt 0,53%.\nMọi điều chỉnh phải được ghi vào số theo đõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kẽm.",
+      "cer_counts": [
+        6,
+        337
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "holdout-09",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.56545,
+      "peak_rss_kib": 225288,
+      "adapter_seconds": 0.507232,
+      "text": "PHIẾU XÁC NHẬN NGHIỆM THU ĐỊNH KỲ\nĐôi chiếu chỉ số đồng hồ vào buôi sáng 03/03/2028.\nKinh phí thay bộ lọc còn dư 14.479.187 đ.\nSai lệch cho phép ở đâu đo là 1,86%.\nĐội thi công chưa được rút cọc bảo đâm.\nMọi điều chỉnh phải được ghi vào số theo dõi riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận.\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        6,
+        346
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "14.479.187 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "14.479.187",
+              "bbox": [
+                200.34737560975606,
+                116.96148,
+                260.0560097560975,
+                136.1844
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                266.0268731707317,
+                116.96148,
+                277.9685999999999,
+                136.1844
+              ]
+            }
+          ],
+          "page_text": "14.479.187 đ.",
+          "bbox": [
+            196.4255,
+            117.1646,
+            279.1459,
+            128.678
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "holdout-10",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.615294,
+      "peak_rss_kib": 231544,
+      "adapter_seconds": 0.546366,
+      "text": "PHỤ TRƯỜNG QUYÊN TRUY CẬP KHO SỐ\nCấm tiết lộ mã khóa cho khách thuê lại,\nMức chia sẻ doanh thu để nghị là 4,00%.\nBiểu phí mới bắt đầu áp dụng từ 16/04/2029.\nGiá phục hồi mỗi bản sao là 7.164.425 đ.\nMọi điều chỉnh phải được ghi vào sổ theo đối riêng.\nMỗi bên giữ một bản sao có chữ ký xác nhận. ˆ\nNgười giám sát lập danh mục chứng từ đính kèm.",
+      "cer_counts": [
+        8,
+        340
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    }
+  ],
+  "summary": {
+    "cer": {
+      "numerator": 47,
+      "denominator": 3585,
+      "value": 0.013110181311018132
+    },
+    "wer": {
+      "numerator": 40,
+      "denominator": 782,
+      "value": 0.05115089514066496
+    },
+    "critical": {
+      "money": {
+        "numerator": 8,
+        "denominator": 12,
+        "value": 0.6666666666666666,
+        "unexpected": 0
+      },
+      "date": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1.0,
+        "unexpected": 0
+      },
+      "percent": {
+        "numerator": 10,
+        "denominator": 12,
+        "value": 0.8333333333333334,
+        "unexpected": 0
+      },
+      "negation": {
+        "numerator": 10,
+        "denominator": 10,
+        "value": 1.0,
+        "unexpected": 0
+      }
+    },
+    "missing_lines": {
+      "numerator": 0,
+      "denominator": 96,
+      "value": 0.0
+    },
+    "errors": 0,
+    "timeouts": 0,
+    "timing": {
+      "pages": 10,
+      "mean_s": 0.5855463,
+      "median_s": 0.566019,
+      "max_s": 0.615588,
+      "peak_rss_kib": 232188
+    },
+    "timing_300_dpi": {
+      "pages": 4,
+      "mean_s": 0.6029385,
+      "median_s": 0.6153109999999999,
+      "max_s": 0.615506,
+      "peak_rss_kib": 232188
+    }
+  }
+}

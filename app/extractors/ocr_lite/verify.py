@@ -14,7 +14,7 @@ import re
 import tempfile
 import unicodedata
 
-from app.extractors.ocr_lite.engines import TesseractEngine, otsu_binarize
+from app.extractors.ocr_lite.engines import TesseractEngine
 
 CRITICAL_TOKEN = re.compile(
     r"\d[\d.,/:%-]*\d%?|\d%?|%|"

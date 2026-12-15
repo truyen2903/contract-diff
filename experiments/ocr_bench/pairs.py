@@ -27,6 +27,15 @@ SCAN_VARIANTS = (
     Scan(150, -2.9, .5, 15, 57, 241, 23),
     Scan(200, 1.25, 1.0, 12, 111, 220, 25),
 )
+# Nhóm cặp kiểm tra cuối (--holdout): số liệu, chủ đề, seed nhiễu và chất lượng quét khác nhóm dev;
+# cả hai bên đều là ảnh quét, bên mới dùng các điều kiện khó của corpus HOLDOUT.
+HOLDOUT_VARIANTS = (
+    Scan(200, -1.5, .6, 9, 118, 216, 24),
+    Scan(150, 2.8, .85, 14, 76, 233, 19),
+    Scan(200, 1.75, 1.0, 0, 135, 208),
+    Scan(300, -2.7, .9, 20, 147, 221, 27),
+)
+PROFILE = {"offset": 0, "seed": 713229, "old": Scan(300), "new": SCAN_VARIANTS}
 ADD = "Hai bên phải lập danh mục thiết bị dự phòng."
 DELETE = "Bộ phận vận hành gửi thêm một bản sao giấy."
 
@@ -40,10 +49,11 @@ class Edit:
 
 
 def make_text(index):
-    subject = SUBJECTS[index]
-    amount = f"{15 + index}.000.000 đồng"
-    date = f"{index + 8:02}/07/2028"
-    rate = f"{(index + 1) % 5},75%"
+    shift = PROFILE["offset"]
+    subject = SUBJECTS[(index + shift) % len(SUBJECTS)]
+    amount = f"{15 + index + 3 * shift}.000.000 đồng"
+    date = f"{index + 8:02}/{7 + shift % 5:02}/2028"
+    rate = f"{(index + 1 + shift) % 5},75%"
     pages = [
         ["ĐIỀU 1. PHẠM VI DỊCH VỤ", f"Hợp đồng quy định việc {subject}.",
          f"Giá trọn gói theo biên nhận là {amount}.",
@@ -57,8 +67,8 @@ def make_text(index):
          DELETE, "Biên bản xác nhận được lưu theo quy định nội bộ."],
     ]
     edits = (
-        Edit(1, "money", amount, f"{18 + index}.500.000 đồng"),
-        Edit(1, "date", date, f"{index + 9:02}/08/2028"),
+        Edit(1, "money", amount, f"{18 + index + 3 * PROFILE['offset']}.500.000 đồng"),
+        Edit(1, "date", date, f"{index + 9:02}/{8 + PROFILE['offset'] % 5:02}/2028"),
         Edit(2, "percent", rate, f"{(index + 2) % 5},25%"),
         Edit(2, "negation", "không được", "được"),
         Edit(2, "text", "30 ngày", "45 ngày"),
@@ -118,11 +128,12 @@ def document(path, pages, is_digital, side, index):
         scan_path = Path(directory) / "scan.pdf"
         for i, (lines, digital) in enumerate(zip(pages, is_digital, strict=True)):
             font = FONTS[(index + i) % len(FONTS)]
-            spec = Scan(300) if side == "old" else SCAN_VARIANTS[(index + i) % len(SCAN_VARIANTS)]
+            variants = PROFILE["new"]
+            spec = PROFILE["old"] if side == "old" else variants[(index + i) % len(variants)]
             if digital:
                 data = digital_bytes(lines, font)
             else:
-                image, truth = render(lines, spec, font, 713229 + index * 4 + i * 2 + (side == "new"))
+                image, truth = render(lines, spec, font, PROFILE["seed"] + index * 4 + i * 2 + (side == "new"))
                 write_scan_pdf(scan_path, image, truth)
                 data = scan_path.read_bytes()
             with pymupdf.open(stream=data, filetype="pdf") as page_pdf:
@@ -174,4 +185,9 @@ def generate(root=DATA):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DATA)
-    generate(parser.parse_args().root)
+    parser.add_argument("--holdout", action="store_true",
+                        help="Sinh nhóm cặp kiểm tra cuối (số liệu, seed và chất lượng quét khác dev).")
+    args = parser.parse_args()
+    if args.holdout:
+        PROFILE.update(offset=7, seed=905531, old=Scan(200, .8, .4, 6, 40, 240, 40), new=HOLDOUT_VARIANTS)
+    generate(args.root)

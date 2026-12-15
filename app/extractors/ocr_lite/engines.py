@@ -19,8 +19,8 @@ class OcrEngineError(RuntimeError):
     pass
 
 
-def otsu_binarize(image_path: str) -> None:
-    """Global Otsu threshold in place (grayscale PNG). Pure Pillow, no numpy."""
+def otsu_binarize(image_path: str, out_path: str) -> None:
+    """Global Otsu threshold of a grayscale image into ``out_path``. Pure Pillow, no numpy."""
     from PIL import Image
 
     with Image.open(image_path) as source:
@@ -43,7 +43,7 @@ def otsu_binarize(image_path: str) -> None:
         between = weight_bg * weight_fg * (mean_bg - mean_fg) ** 2
         if between > best:
             best, threshold = between, index
-    image.point(lambda value: 255 if value > threshold else 0).save(image_path)
+    image.point(lambda value: 255 if value > threshold else 0).save(out_path)
 
 
 class TesseractEngine:
@@ -53,13 +53,16 @@ class TesseractEngine:
     """
 
     def __init__(self, lang: str = "vie", psm: int = 3, binary: str | None = None,
-                 tessdata_dir: str | None = None, binarize: bool = False, label: str | None = None):
+                 tessdata_dir: str | None = None, binarize: bool = False, label: str | None = None,
+                 config: tuple[str, ...] = (), fallback: bool = False):
         self.lang = lang
         self.psm = psm
         self.binary = binary or os.environ.get("CONTRACTDIFF_TESSERACT", "") or shutil.which("tesseract") or "tesseract"
         self.tessdata_dir = tessdata_dir
         self.binarize = binarize
         self.label = label
+        self.config = config
+        self.fallback = fallback
 
     @property
     def name(self) -> str:
@@ -80,13 +83,46 @@ class TesseractEngine:
         return all(part in langs for part in self.lang.split("+"))
 
     def recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
+        lines = self._recognize(image_path, dpi, timeout)
+        if not self.fallback or not weak(lines):
+            return lines
+        # Hard scan (noise, low contrast, skew): read a deskewed, Sauvola-binarized copy and keep the better.
+        from PIL import Image
+
+        from app.extractors.ocr_lite.preprocess import clean_page
+
+        with Image.open(image_path) as source:
+            source.load()
+            cleaned, map_box, _ = clean_page(source, dpi)
+        cleaned_path = image_path + ".clean.png"
+        cleaned.save(cleaned_path)
+        try:
+            second = self._recognize(cleaned_path, max(300, dpi), timeout)
+        finally:
+            os.remove(cleaned_path)
+        for line in second:
+            line["bbox"] = [round(v, 2) for v in map_box(line["bbox"])]
+            line["preprocess"] = "sauvola-deskew"
+        return second if score(second) > score(lines) else lines
+
+    def _recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
         env = dict(os.environ, OMP_THREAD_LIMIT="1")
         if self.binarize:
-            otsu_binarize(image_path)
+            # Never modify the caller's image: binarize into a sibling file.
+            binary_path = image_path + ".otsu.png"
+            otsu_binarize(image_path, binary_path)
+            try:
+                return self._run_tesseract(binary_path, dpi, timeout, env)
+            finally:
+                os.remove(binary_path)
+        return self._run_tesseract(image_path, dpi, timeout, env)
+
+    def _run_tesseract(self, image_path: str, dpi: int, timeout: float, env: dict) -> list[dict]:
         try:
             proc = subprocess.run(
                 self._base() + [image_path, "stdout", "-l", self.lang, "--psm", str(self.psm),
-                 "--dpi", str(dpi), "-c", "preserve_interword_spaces=1", "-c", "tessedit_create_tsv=1"],
+                 "--dpi", str(dpi), "-c", "preserve_interword_spaces=1", "-c", "tessedit_create_tsv=1",
+                 *[arg for item in self.config for arg in ("-c", item)]],
                 capture_output=True, timeout=timeout, env=env,
             )
         except subprocess.TimeoutExpired as error:
@@ -96,6 +132,18 @@ class TesseractEngine:
         if proc.returncode != 0:
             raise OcrEngineError(proc.stderr.decode("utf-8", "replace")[-300:])
         return tsv_lines(proc.stdout.decode("utf-8", "replace"))
+
+
+def score(lines: list[dict]) -> float:
+    return sum(len(line["text"]) * line["confidence"] for line in lines)
+
+
+def weak(lines: list[dict]) -> bool:
+    """A reading too poor to trust: almost no text, or text read with low confidence on average."""
+    chars = sum(len(line["text"]) for line in lines)
+    if chars < 40:
+        return True
+    return score(lines) / chars < 0.60
 
 
 def tsv_lines(tsv: str) -> list[dict]:
@@ -142,9 +190,19 @@ def _best_dir() -> str | None:
 ENGINES = {
     # System tessdata (Debian/Ubuntu ship tessdata_fast), page segmentation PSM 3.
     "tesseract": lambda: TesseractEngine("vie", 3),
+    # Same, with the adaptive fallback (deskew + Sauvola) for pages whose plain reading is weak.
+    "tesseract-adaptive": lambda: TesseractEngine("vie", 3, fallback=True, label="tesseract-vie-psm3-adaptive"),
+    "tesseract-best-adaptive": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(), fallback=True,
+                                                       label="tesseract-best-vie-psm3-adaptive"),
     "tesseract-otsu": lambda: TesseractEngine("vie", 3, binarize=True, label="tesseract-vie-psm3-otsu"),
     "tesseract-psm6": lambda: TesseractEngine("vie", 6),
+    # Tesseract's built-in adaptive (Sauvola) thresholding instead of its default global Otsu.
+    "tesseract-sauvola": lambda: TesseractEngine("vie", 3, config=("thresholding_method=2",),
+                                                 label="tesseract-vie-psm3-sauvola"),
     # tessdata_best models in CONTRACTDIFF_TESSDATA_BEST.
+    "tesseract-best-sauvola": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(),
+                                                      config=("thresholding_method=2",),
+                                                      label="tesseract-best-vie-psm3-sauvola"),
     "tesseract-best": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(), label="tesseract-best-vie-psm3"),
     "tesseract-best-otsu": lambda: TesseractEngine("vie", 3, tessdata_dir=_best_dir(), binarize=True,
                                                    label="tesseract-best-vie-psm3-otsu"),
