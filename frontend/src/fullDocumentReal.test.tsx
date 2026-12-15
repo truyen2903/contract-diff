@@ -202,7 +202,7 @@ it('exposes row-shared warnings in the top summary for a long result', () => {
   for (const reason of reasons) expect(reasonLabel(reason)).not.toBe(reason)
   const row = { ...example.alignments[2], warnings: [code], review_reasons: [code], needs_review: true }
   const result = { ...example, warnings: [code], alignments: Array.from({ length: 760 }, () => row) }
-  render(<ResultSummary result={result} counts={{ changed: 760, semantic: 0, review: 760 }} />)
+  render(<ResultSummary result={result} counts={{ changed: 760, review: 760 }} />)
   const trigger = screen.getByRole('button', { name: /1 cảnh báo/ })
   fireEvent.click(trigger)
   expect(screen.getByRole('status', { name: 'Danh sách cảnh báo' })).toHaveTextContent(reasonLabel(code))
@@ -211,7 +211,7 @@ it('exposes row-shared warnings in the top summary for a long result', () => {
 it.each(['contract.docx', 'notes.txt'])('reports %s as an invalid PDF upload', (filename) => {
   const onComplete = vi.fn()
   const { container } = render(<ComparisonForm onComplete={onComplete} />)
-  fireEvent.click(screen.getByRole('tab', { name: 'PDF kỹ thuật số' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'PDF (kể cả bản scan)' }))
   fireEvent.change(container.querySelector('[data-side="old"] input')!, { target: { files: [new File(['doc'], filename)] } })
   fireEvent.change(container.querySelector('[data-side="new"] input')!, { target: { files: [new File(['pdf'], 'new.pdf')] } })
   fireEvent.click(screen.getByRole('button', { name: 'Phân tích phiên bản' }))
