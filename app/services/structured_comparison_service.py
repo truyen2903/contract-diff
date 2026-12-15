@@ -8,6 +8,7 @@ from app.services.document_service import DOCUMENT_ERRORS, document_error, http_
 from pydantic import ValidationError
 
 import functools
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import os
 import shutil
@@ -72,16 +73,24 @@ def run_ocr_stage(streams, raw_corrections):
         return None
     result = {}
     with tempfile.TemporaryDirectory(prefix="cdocr-in-") as tmp:
+        paths = {}
         for side, stream in streams.items():
-            path = os.path.join(tmp, side + ".pdf")
+            paths[side] = os.path.join(tmp, side + ".pdf")
             stream.seek(0)
-            with open(path, "wb") as handle:
+            with open(paths[side], "wb") as handle:
                 shutil.copyfileobj(stream, handle)
             stream.seek(0)
+
+        def run(side):
             try:
-                data = ocr_pdf(path)
+                return ocr_pdf(paths[side])
             except OcrUnavailableError as error:
                 logging.getLogger(__name__).warning("OCR stage failed for %s: %s", side, error)
-                data = None
-            result[side] = public_ocr_pages(data, corrections[side])
+                return None
+
+        # Both sides OCR at the same time; each runner is its own process.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            data = dict(zip(paths, pool.map(run, paths)))
+        for side in paths:
+            result[side] = public_ocr_pages(data[side], corrections[side])
     return result if any(result.values()) else None

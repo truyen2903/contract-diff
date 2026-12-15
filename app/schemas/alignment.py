@@ -285,6 +285,7 @@ class OcrLine(CompactModel):
     needs_review: bool
     corrected: bool
     ocr_text: str | None = None
+    second_reading: str | None = None
 
 
 class OcrPage(CompactModel):
@@ -1112,6 +1113,12 @@ class SemanticStage(CompactModel):
         return self
 
 
+class OcrReviewItem(CompactModel):
+    row: int = Field(ge=0)
+    change: int = Field(ge=0)
+    reason: Literal["ocr_variant", "ocr_low_confidence"]
+
+
 class StructuredComparisonResponse(CompactModel):
     old_document: CompactDocument
     new_document: CompactDocument
@@ -1127,6 +1134,7 @@ class StructuredComparisonResponse(CompactModel):
     relations: list[NodeRelation] = Field(default_factory=list)
     routing_metadata: RoutingMetadata | None = None
     scope_notice: Annotated[str, Field(min_length=1)] | None = None
+    ocr_review: list[OcrReviewItem] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_references(self):
@@ -1216,7 +1224,9 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "layout_boxes",
     "page_dimensions",
     "ocr_pages",
+    "ocr_review",
     "ocr_text",
+    "second_reading",
     "message",
     "paragraph_boundaries",
     "table_grids",

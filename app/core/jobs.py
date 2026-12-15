@@ -234,7 +234,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
 
 
 def _attach_ocr(result, ocr):
-    from app.extractors.ocr_lite.service import ocr_warnings
+    from app.extractors.ocr_lite.service import classify_ocr_changes, ocr_warnings
 
     for side in ("old", "new"):
         pages = ocr.get(side) or []
@@ -247,6 +247,9 @@ def _attach_ocr(result, ocr):
         document["needs_review"] = True
         result["warnings"] = sorted(set(result["warnings"]) | set(warnings))
         result["needs_review"] = True
+    review = classify_ocr_changes(result, ocr)
+    if review:
+        result["ocr_review"] = review
 
 
 def _raise_side_error(error, side):

@@ -20,7 +20,7 @@ import threading
 import time
 import unicodedata
 
-OCR_VERSION = "ocr-lite-1"
+OCR_VERSION = "ocr-lite-2"
 LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 MAX_CORRECTION_CHARS = 4_000
 MAX_CORRECTIONS = 5_000
@@ -37,6 +37,11 @@ def _float_env(name, default):
         return float(os.environ.get(name, default))
     except ValueError:
         return default
+
+
+def postprocess() -> bool:
+    """Heading-keyword repair and OCR-variant labelling (switch off only to measure the raw baseline)."""
+    return os.environ.get("CONTRACTDIFF_OCR_POSTPROCESS", "1") not in ("0", "false", "off")
 
 
 def ocr_enabled() -> bool:
@@ -108,6 +113,8 @@ def ocr_pdf(path: str) -> dict:
 
 def review_flags(line: dict) -> bool:
     """A line needs a person when it reads poorly, or when a critical token reads less than surely."""
+    if line.get("verified") is False:
+        return True
     low = _float_env("CONTRACTDIFF_OCR_LOW_CONF", 0.70)
     critical_low = _float_env("CONTRACTDIFF_OCR_CRITICAL_CONF", 0.90)
     if line["confidence"] < low:
@@ -143,6 +150,27 @@ def parse_corrections(raw: str | None) -> dict[str, dict[str, str]]:
     return result
 
 
+HEADING_WORDS = {"dieu": "Điều", "khoan": "Khoản", "chuong": "Chương", "muc": "Mục", "phuluc": "Phụ lục"}
+HEADING_START = re.compile(r"^(\S+(?: lục)?)(\s+)(\d+|[IVXLC]+)\b", re.IGNORECASE)
+
+
+def normalize_heading(text: str) -> str:
+    """Restore the accents of a structure keyword at line start ("ĐIỂU 1." -> "ĐIỀU 1.").
+
+    Only a keyword followed by a number is touched, so the parser recognizes clause headings that OCR
+    misread by one accent. Body text is never changed.
+    """
+    match = HEADING_START.match(text)
+    if not match:
+        return text
+    word = match.group(1)
+    canonical = HEADING_WORDS.get(skeleton(word))
+    if canonical is None or word in (canonical, canonical.upper()):
+        return text
+    replacement = canonical.upper() if word.isupper() else canonical
+    return replacement + text[len(word):]
+
+
 def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict]:
     """OCR pages as the result carries them (corrections applied, review flags set)."""
     if not ocr:
@@ -152,15 +180,18 @@ def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict
         lines = []
         for line in page["lines"]:
             corrected = line["id"] in corrections
-            text = corrections[line["id"]] if corrected else unicodedata.normalize("NFC", line["text"])
+            raw = unicodedata.normalize("NFC", line["text"])
+            text = corrections[line["id"]] if corrected else (normalize_heading(raw) if postprocess() else raw)
             entry = {
                 "id": line["id"], "text": text, "bbox": line["bbox"],
                 "confidence": float(line["confidence"]),
                 "needs_review": False if corrected else review_flags(line),
                 "corrected": corrected,
             }
-            if corrected:
+            if corrected or text != raw:
                 entry["ocr_text"] = line["text"]
+            elif line.get("second_reading"):
+                entry["second_reading"] = line["second_reading"]
             lines.append(entry)
         status = page["status"]
         if status == "ok":
@@ -214,3 +245,51 @@ def ocr_warnings(ocr_pages: list[dict]) -> list[str]:
     if low:
         warnings.append("OCR_LOW_CONFIDENCE:" + low)
     return warnings
+
+
+def skeleton(text: str) -> str:
+    """Accent-, case- and punctuation-insensitive form, used only to classify a difference as an OCR variant."""
+    decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    letters = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return "".join(ch for ch in letters.casefold() if ch.isalnum())
+
+
+def _fragment_lines(fragment: str, lines: list[dict]) -> list[dict]:
+    fragment = " ".join(fragment.split())
+    if not fragment:
+        return []
+    return [line for line in lines if fragment in " ".join(line["text"].split())]
+
+
+def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
+    """Word changes that touch OCR text and that a person should check against the image.
+
+    ``ocr_variant``: both sides differ only by accents, case or punctuation (typical misreadings such as
+    "giãy"/"giấy" or "1,75%."/"1,75%,"); digits are kept, so an amount change is never a variant.
+    ``ocr_low_confidence``: the changed text lies on a line flagged ``needs_review``.
+    Nothing is hidden: the change stays in the result and the UI labels it "Cần đối chiếu OCR".
+    """
+    lines = {side: [line for page in (ocr.get(side) or []) for line in page["lines"]] for side in ("old", "new")}
+    if not postprocess() or (not lines["old"] and not lines["new"]):
+        return []
+    nodes = {side: {n["node_id"]: n for n in result[side + "_document"]["nodes"]} for side in ("old", "new")}
+    review = []
+    for row_index, row in enumerate(result["alignments"]):
+        old = nodes["old"].get(row.get("old_node_id"))
+        new = nodes["new"].get(row.get("new_node_id"))
+        for change_index, change in enumerate(row.get("word_changes") or []):
+            span_o, span_n = change.get("old_span"), change.get("new_span")
+            removed = old["own_text"][span_o["start"]:span_o["end"]] if span_o and old else ""
+            added = new["own_text"][span_n["start"]:span_n["end"]] if span_n and new else ""
+            on_old = _fragment_lines(removed, lines["old"])
+            on_new = _fragment_lines(added, lines["new"])
+            if not on_old and not on_new:
+                continue
+            if removed and added and skeleton(removed) == skeleton(added):
+                reason = "ocr_variant"
+            elif any(line["needs_review"] for line in on_old + on_new):
+                reason = "ocr_low_confidence"
+            else:
+                continue
+            review.append({"row": row_index, "change": change_index, "reason": reason})
+    return review

@@ -62,7 +62,10 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
 
     from app.extractors.ocr_lite.engines import get_engine
 
+    from app.extractors.ocr_lite.verify import verifier, verify_lines
+
     engine = get_engine(engine_name)
+    second_engine = verifier()
     pdf = pdfium.PdfDocument(pdf_path)
     pages_out = []
     try:
@@ -96,6 +99,8 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                         png = os.path.join(tmp, "page.png")
                         image.save(png)
                         raw_lines = engine.recognize(png, dpi, page_timeout)
+                        checks = (verify_lines(image, raw_lines, second_engine, page_timeout, tmp)
+                                  if second_engine is not None else [{"verified": None, "second": None}] * len(raw_lines))
                 except TimeoutError:
                     entry.update(status="timeout", message=f"OCR quá {int(page_timeout)} giây")
                     pages_out.append(entry)
@@ -105,15 +110,20 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                     pages_out.append(entry)
                     continue
                 scale = 72.0 / dpi
-                for number, line in enumerate(raw_lines, 1):
+                for number, (line, check) in enumerate(zip(raw_lines, checks), 1):
                     x0, y0, x1, y1 = (v * scale for v in line["bbox"])
-                    entry["lines"].append({
+                    item = {
                         "id": f"p{page_number}-l{number}",
                         "text": line["text"],
                         "bbox": _to_unrotated((x0, y0, x1, y1), rotation, width, height),
                         "confidence": line["confidence"],
                         "word_confidences": line.get("word_confidences", []),
-                    })
+                    }
+                    if check["verified"] is not None:
+                        item["verified"] = check["verified"]
+                        if not check["verified"]:
+                            item["second_reading"] = check["second"]
+                    entry["lines"].append(item)
                 confidences = [line["confidence"] for line in entry["lines"]]
                 entry["mean_confidence"] = round(sum(confidences) / len(confidences), 4) if confidences else None
                 entry["status"] = "ok" if entry["lines"] else "failed"
