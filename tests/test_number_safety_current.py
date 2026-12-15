@@ -93,9 +93,6 @@ def test_number_and_negation_edits_are_not_ocr_variants(removed, added):
 
 
 @pytest.mark.parametrize("removed,added", [("1,5%", "15%"), ("1.500", "1500 "), ("10%", "1,0%")])
-@pytest.mark.xfail(strict=False, reason="242acd6: digits compared without separators, so a moved decimal "
-                                         "separator counts as an OCR variant. Fixed by agent A's strict rule "
-                                         "(CONTRACT §4): XPASS after that merge, then drop this marker")
 def test_moved_decimal_separator_is_a_real_edit(removed, added):
     assert service.looks_like_misreading(removed, added) is False
 
