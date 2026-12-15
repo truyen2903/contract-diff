@@ -23,7 +23,7 @@ import type {
   WordChange,
 } from './types'
 
-export type DiffViewMode = 'side-by-side' | 'inline' | 'full-document' | 'overlay'
+export type DiffViewMode = 'side-by-side' | 'inline' | 'full-document' | 'overlay' | 'layout'
 
 export type InlineSegmentKind =
   | 'equal'

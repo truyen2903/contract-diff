@@ -1,0 +1,97 @@
+.layout-view {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.layout-controls, .layout-controls label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.layout-controls { padding: var(--space-3); gap: var(--space-3); }
+.layout-controls select { font: inherit; }
+.layout-legend { padding: 0 var(--space-3) var(--space-2); }
+.layout-summary, .layout-detail {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.layout-summary span + span { margin-inline-start: var(--space-2); }
+.layout-detail { overflow-wrap: anywhere; }
+
+.layout-scroll {
+  position: relative;
+  overflow: auto;
+  max-height: 75vh;
+  padding: var(--space-3);
+  background: var(--bg-subtle);
+}
+
+.layout-page {
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  background: white;
+  box-shadow: var(--shadow-sm);
+}
+.layout-page + .layout-page { margin-top: var(--space-3); }
+.layout-page canvas { display: block; width: 100%; height: 100%; }
+
+.layout-view .is-delete, .layout-view .is-gone-delete {
+  --mark-color: var(--deleted-fg);
+}
+.layout-view .is-insert, .layout-view .is-gone-insert {
+  --mark-color: var(--added-fg);
+}
+.layout-view .is-replace {
+  --mark-color: var(--modified-fg);
+  --legend-bg: var(--modified-bg);
+}
+.layout-view .is-moved {
+  --mark-color: color-mix(in srgb, var(--moved-fg) 15%, var(--renumbered-fg));
+  --legend-bg: color-mix(in srgb, var(--moved-bg) 15%, var(--renumbered-bg));
+}
+.layout-legend :is(.is-replace, .is-moved) { color: var(--mark-color); background: var(--legend-bg); }
+
+.layout-mark {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  color: var(--mark-color);
+  background: color-mix(in srgb, currentColor 25%, transparent);
+  mix-blend-mode: multiply;
+  cursor: pointer;
+}
+.layout-mark.is-insert { background: color-mix(in srgb, var(--added-border) 38%, transparent); }
+.layout-mark.is-delete { background: color-mix(in srgb, var(--deleted-border) 38%, transparent); }
+.layout-mark.is-replace { background: color-mix(in srgb, var(--modified-border) 32%, transparent); }
+.layout-mark.is-moved { border-bottom: 1px dashed currentColor; }
+/* Outline the clicked mark, or a selected clause's marks when there are few of
+   them; a whole report parsed as one clause would otherwise outline every line. */
+.layout-mark.is-current, .layout-mark.is-row-focus, .layout-mark:focus-visible {
+  outline: 2px solid currentColor;
+  z-index: 1;
+}
+
+.layout-mark.layout-caret {
+  width: 16px;
+  transform: translateX(-50%);
+  background: none;
+  font: 700 14px/1 ui-monospace, monospace;
+  z-index: 2;
+}
+.layout-caret::before {
+  content: '';
+  position: absolute;
+  inset: 0 7px;
+  background: currentColor;
+}
+.layout-caret span {
+  position: absolute;
+  inset: -11px 0 auto;
+}
