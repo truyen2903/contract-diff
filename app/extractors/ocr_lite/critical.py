@@ -2,9 +2,17 @@
 import re
 import unicodedata
 
+# Unicode Sc (including full-width and supplementary symbols), plus the
+# Currency Symbols block for signs newer than the runtime Unicode database.
+CURRENCIES = (
+    r"$¢£¤¥֏؋߾߿৲৳৻૱௹฿៛\u20a0-\u20cf꠸﷼﹩＄￠￡￥￦"
+    r"\U00011fdd-\U00011fe0\U0001e2ff\U0001ecb0"
+)
+
 # Include standalone operators: word spans can consist of a sign alone.
 CRITICAL = re.compile(
-    r"—(?=\s*\d)|\d+(?:[.,/:\-]\d+)*|[+−–﹣－%％‰±<>=≤≥()₫$€£¥₹₩฿₽-]|"
+    r"—(?=\s*\d)|\d+(?:[.,/:\-]\d+)*|[+−–﹣－%％‰±<>=≤≥()-]|"
+    rf"[{CURRENCIES}]|"
     r"(?<![^\W\d])(?:đồng|đ|vnđ|vnd|usd|eur|gbp|jpy|cny|aud|cad|chf|sgd|thb)(?![^\W\d])|"
     r"\b(?:không|chưa|chẳng|cấm|trừ|được|phải|miễn|not|without|void|never|no|ngày|tháng|năm|trăm)\b",
     re.IGNORECASE,

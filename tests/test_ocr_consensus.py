@@ -13,6 +13,7 @@ def reading(word):
 
 @pytest.mark.parametrize("first,alternative", [
     ("-30", "30"), ("7,5%", "75%"), ("02/06", "02/07"), ("₫", "đ"),
+    ("“thuê”", "“thuế”"), ("(bán)", "(bàn)"),
     ("không", "khống"), ("miễn", "miến"), ("thuê", "thuế"), ("giá.", "giá,"),
     ("ABC", "ABD"), ("được", "đươc"), ("10 USD", "10 EUR"),
 ])

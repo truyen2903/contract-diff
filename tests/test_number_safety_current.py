@@ -235,6 +235,7 @@ def test_number_spans_on_ocr_lines_with_astral_and_nfd_text(fake_ocr):
 
 
 @pytest.mark.parametrize("old,new", [
+    ("₱500", "500"), ("₿ 500", "500"), ("— 10.000", "10.000"), ("＄20", "20"),
     ("-10.000", "10.000"), ("−50", "+50"), ("(500)", "500"), ("20₫", "20$"),
     ("25 €", "25 £"), ("50%", "50‰"), ("10/12/2026", "10/11/2026"),
     ("miễn", "miến"), ("without", "with"), ("not", "now"), ("void", "valid"),

@@ -1,4 +1,6 @@
 """Cross-check independent rasterizations of one page. Never consult the other document."""
+import re
+
 from app.extractors.ocr_lite.critical import critical_tokens
 
 
@@ -33,7 +35,7 @@ def reconcile(primary, alternate, tie_break):
                 continue
             if critical_tokens(word) or critical_tokens(candidate):
                 continue
-            if any(w.casefold().strip(".,:;!?") in DENY_WORDS for w in (word, candidate)):
+            if any(w.casefold() in DENY_WORDS for w in re.findall(r"[^\W\d_]+", word + " " + candidate)):
                 continue
             if skeleton(word) != skeleton(candidate):
                 continue

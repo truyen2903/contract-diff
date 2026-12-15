@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-6"
+OCR_VERSION = "ocr-lite-7"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -689,6 +689,9 @@ def looks_like_misreading(removed: str, added: str, uncertain: bool = False) -> 
       only when the OCR line is ``uncertain`` (flagged for review or read with low confidence); on a
       line read surely such a difference is treated as a real edit.
     """
+    # A separated minus may be an entire diff span with no adjacent digits.
+    if "—" in removed + added and (not removed.strip() or not added.strip()):
+        return False
     if critical_tokens(removed) != critical_tokens(added):
         return False
     if not has_content(removed) and not has_content(added):
