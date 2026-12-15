@@ -210,7 +210,7 @@ ENGINES = {
 
 
 def get_engine(name: str | None = None):
-    name = name or os.environ.get("CONTRACTDIFF_OCR_ENGINE", "tesseract")
+    name = name or os.environ.get("CONTRACTDIFF_OCR_ENGINE", "tesseract-adaptive")
     try:
         return ENGINES[name]()
     except KeyError:

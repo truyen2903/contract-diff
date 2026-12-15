@@ -1,0 +1,1103 @@
+{
+ "engine": "tesseract",
+ "platform": "linux",
+ "summary": {
+  "auto/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 13,
+   "missed": 1,
+   "false_positives": 11,
+   "false_positives_flagged": 2,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 2.416,
+   "peak_rss_mib_max": 98.5,
+   "errors": 0
+  },
+  "auto/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.619,
+   "peak_rss_mib_max": 90.3,
+   "errors": 0
+  },
+  "auto/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 6,
+   "missed": 0,
+   "false_positives": 4,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "seconds_per_case_mean": 1.589,
+   "peak_rss_mib_max": 94.5,
+   "errors": 0
+  },
+  "auto/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 8,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 2.421,
+   "peak_rss_mib_max": 98.6,
+   "errors": 0
+  },
+  "corrected/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 14,
+   "missed": 0,
+   "false_positives": 9,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 2,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "seconds_per_case_mean": 0.674,
+   "peak_rss_mib_max": 102.2,
+   "errors": 0
+  },
+  "corrected/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.524,
+   "peak_rss_mib_max": 90.7,
+   "errors": 0
+  },
+  "corrected/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 6,
+   "missed": 0,
+   "false_positives": 4,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "seconds_per_case_mean": 0.519,
+   "peak_rss_mib_max": 94.4,
+   "errors": 0
+  },
+  "corrected/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 8,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 0.516,
+   "peak_rss_mib_max": 98.5,
+   "errors": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.396,
+   "peak_rss_kib_children": 99952,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 4,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "1,75%.",
+     "added": "1,75%,",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.439,
+   "peak_rss_kib_children": 100600,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.467,
+   "peak_rss_kib_children": 100996,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "hồi",
+     "added": "hối",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.382,
+   "peak_rss_kib_children": 100412,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.373,
+   "peak_rss_kib_children": 100272,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.463,
+   "peak_rss_kib_children": 100428,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "1,75%.",
+     "added": "1,75%,",
+     "review": null
+    },
+    {
+     "removed": "sao",
+     "added": "Sao",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.468,
+   "peak_rss_kib_children": 100876,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "text"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 4,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "30",
+     "added": "43",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.35,
+   "peak_rss_kib_children": 100440,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.389,
+   "peak_rss_kib_children": 100368,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.455,
+   "peak_rss_kib_children": 100676,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "date",
+    "negation",
+    "text"
+   ],
+   "false_positives": 5,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "vật",
+     "added": "Vật",
+     "review": null
+    },
+    {
+     "removed": "0,75%.",
+     "added": "0,75%,",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.587,
+   "peak_rss_kib_children": 96804,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.579,
+   "peak_rss_kib_children": 96496,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "VI",
+     "added": "VỊ",
+     "review": null
+    },
+    {
+     "removed": "hồ",
+     "added": "hỗ",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.602,
+   "peak_rss_kib_children": 96336,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "3,75%.",
+     "added": "3,75%,",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.61,
+   "peak_rss_kib_children": 92480,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.629,
+   "peak_rss_kib_children": 92256,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.531,
+   "peak_rss_kib_children": 100240,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 4,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "1,75%.",
+     "added": "1,75%,",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.51,
+   "peak_rss_kib_children": 100880,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.511,
+   "peak_rss_kib_children": 100276,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "hồi",
+     "added": "hối",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.513,
+   "peak_rss_kib_children": 100480,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.514,
+   "peak_rss_kib_children": 100000,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.511,
+   "peak_rss_kib_children": 100708,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "1,75%.",
+     "added": "1,75%,",
+     "review": null
+    },
+    {
+     "removed": "sao",
+     "added": "Sao",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 0.995,
+   "peak_rss_kib_children": 103424,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.512,
+   "peak_rss_kib_children": 100588,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.518,
+   "peak_rss_kib_children": 100128,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 0.991,
+   "peak_rss_kib_children": 104604,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "date",
+    "negation",
+    "text"
+   ],
+   "false_positives": 4,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": null
+    },
+    {
+     "removed": "vật",
+     "added": "Vật",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.518,
+   "peak_rss_kib_children": 96672,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.517,
+   "peak_rss_kib_children": 96528,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "VI",
+     "added": "VỊ",
+     "review": null
+    },
+    {
+     "removed": "hồ",
+     "added": "hỗ",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.522,
+   "peak_rss_kib_children": 96352,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "3,75%.",
+     "added": "3,75%,",
+     "review": null
+    },
+    {
+     "removed": "giãy.",
+     "added": "giấy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.529,
+   "peak_rss_kib_children": 92884,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.52,
+   "peak_rss_kib_children": 92660,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  }
+ ]
+}

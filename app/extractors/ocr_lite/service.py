@@ -20,7 +20,7 @@ import threading
 import time
 import unicodedata
 
-OCR_VERSION = "ocr-lite-2"
+OCR_VERSION = "ocr-lite-3"
 LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 MAX_CORRECTION_CHARS = 4_000
 MAX_CORRECTIONS = 5_000
@@ -49,7 +49,7 @@ def ocr_enabled() -> bool:
 
 
 def engine_name() -> str:
-    return os.environ.get("CONTRACTDIFF_OCR_ENGINE", "tesseract")
+    return os.environ.get("CONTRACTDIFF_OCR_ENGINE", "tesseract-adaptive")
 
 
 def ocr_dpi() -> int:

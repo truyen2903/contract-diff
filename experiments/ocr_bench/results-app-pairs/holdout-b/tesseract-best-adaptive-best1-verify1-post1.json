@@ -1,0 +1,1102 @@
+{
+ "engine": "tesseract-best-adaptive",
+ "platform": "linux",
+ "summary": {
+  "auto/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 13,
+   "missed": 1,
+   "false_positives": 11,
+   "false_positives_flagged": 11,
+   "tp_flagged": 6,
+   "corrected_lines": 0,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 21,
+   "seconds_per_case_mean": 3.582,
+   "peak_rss_mib_max": 352.9,
+   "errors": 0
+  },
+  "auto/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.617,
+   "peak_rss_mib_max": 90.6,
+   "errors": 0
+  },
+  "auto/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 5,
+   "missed": 1,
+   "false_positives": 13,
+   "false_positives_flagged": 11,
+   "tp_flagged": 2,
+   "corrected_lines": 0,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 13,
+   "seconds_per_case_mean": 3.077,
+   "peak_rss_mib_max": 343.5,
+   "errors": 0
+  },
+  "auto/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 17,
+   "false_positives_flagged": 13,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 15,
+   "seconds_per_case_mean": 3.774,
+   "peak_rss_mib_max": 352.8,
+   "errors": 0
+  },
+  "corrected/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 14,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 5,
+   "corrected_lines": 9,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 16,
+   "seconds_per_case_mean": 0.86,
+   "peak_rss_mib_max": 125.8,
+   "errors": 0
+  },
+  "corrected/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.526,
+   "peak_rss_mib_max": 90.5,
+   "errors": 0
+  },
+  "corrected/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 6,
+   "missed": 0,
+   "false_positives": 1,
+   "false_positives_flagged": 1,
+   "tp_flagged": 2,
+   "corrected_lines": 14,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 1.043,
+   "peak_rss_mib_max": 119.0,
+   "errors": 0
+  },
+  "corrected/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 13,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 9,
+   "seconds_per_case_mean": 1.002,
+   "peak_rss_mib_max": 126.0,
+   "errors": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.17,
+   "peak_rss_kib_children": 102008,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 4,
+   "false_positives_flagged": 4,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "PHAM",
+     "added": "PHẠM",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "HÔ",
+     "added": "HỒ",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "bổ",
+     "added": "bố",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "phản",
+     "added": "phán",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.007,
+   "peak_rss_kib_children": 100884,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 1,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "PHAM",
+     "added": "PHẠM",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 4.235,
+   "peak_rss_kib_children": 361256,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 3,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "SƠ",
+     "added": "SQ.-\n|",
+     "review": null
+    },
+    {
+     "removed": "0,75%.",
+     "added": "0, 75%..",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "phận",
+     "added": "ph lận",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 5,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 4.683,
+   "peak_rss_kib_children": 350588,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 9,
+   "false_positives_flagged": 7,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "PHAM",
+     "added": "PHẠM",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "",
+     "added": "|",
+     "review": null
+    },
+    {
+     "removed": "",
+     "added": "-",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "",
+     "added": "„",
+     "review": null
+    },
+    {
+     "removed": "Địa",
+     "added": "“Địa",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "",
+     "added": "'",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "HÔ",
+     "added": "HỒ",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "phản",
+     "added": "phần",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.168,
+   "peak_rss_kib_children": 102580,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.001,
+   "peak_rss_kib_children": 99140,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 4.378,
+   "peak_rss_kib_children": 361364,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 4,
+   "false_positives_flagged": 4,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "ba.",
+     "added": "ba,",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "phản",
+     "added": "phán",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "",
+     "added": "|",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "",
+     "added": ".",
+     "review": "ocr_low_confidence"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 4.647,
+   "peak_rss_kib_children": 350580,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "text"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 1,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "đồng.",
+     "added": "đông.",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 5,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.275,
+   "peak_rss_kib_children": 102572,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 2,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "VI",
+     "added": "VỊ",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "kho.",
+     "added": "kho,",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.025,
+   "peak_rss_kib_children": 99004,
+   "expected": 4,
+   "tp": 3,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "money",
+    "negation",
+    "text"
+   ],
+   "false_positives": 4,
+   "false_positives_flagged": 4,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "đồng",
+     "added": "đóng",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "đầu",
+     "added": "đấu",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "17/09/2028.",
+     "added": "18/1 0/2028.",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "HÔ",
+     "added": "HỒ",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.691,
+   "peak_rss_kib_children": 351740,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "percent"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "",
+     "added": "ĐIỀU 2, TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,25%. -\nBên nhận không được chuyển chứng từ cho bên thứ ba. .\n.-Bên giao phải phản hồi trong vòng 30 ngày:\nBộ phận vận hành gửi thêm một bản sao giấy, |\nBiên bản xác nhận được lưu theo quy định nội bộ,",
+     "review": null
+    },
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 6,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 3.483,
+   "peak_rss_kib_children": 350496,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 8,
+   "false_positives_flagged": 8,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "VỊ",
+     "added": "VI",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "VỤ",
+     "added": "VỤ.",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "",
+     "added": "|",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "",
+     "added": "|",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "đầy",
+     "added": "đây",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "chứng",
+     "added": "chúng",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "",
+     "added": "|",
+     "review": "ocr_low_confidence"
+    },
+    {
+     "removed": "hàng.",
+     "added": "hàng:",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.058,
+   "peak_rss_kib_children": 98952,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 3,
+   "false_positives_flagged": 3,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "HÔ",
+     "added": "HỒ",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "thứ",
+     "added": "thử",
+     "review": "ocr_variant"
+    },
+    {
+     "removed": "lưu",
+     "added": "1ưu",
+     "review": "ocr_low_confidence"
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.61,
+   "peak_rss_kib_children": 92736,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.625,
+   "peak_rss_kib_children": 92444,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 4,
+   "seconds": 0.973,
+   "peak_rss_kib_children": 108796,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 0.98,
+   "peak_rss_kib_children": 106484,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 2,
+   "seconds": 1.013,
+   "peak_rss_kib_children": 124728,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "phận",
+     "added": "ph lận",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 6,
+   "seconds": 1.04,
+   "peak_rss_kib_children": 129012,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "",
+     "added": "|",
+     "review": null
+    },
+    {
+     "removed": "",
+     "added": "„",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.52,
+   "peak_rss_kib_children": 102764,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.548,
+   "peak_rss_kib_children": 99072,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 3,
+   "seconds": 1.025,
+   "peak_rss_kib_children": 122792,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 1.061,
+   "peak_rss_kib_children": 128812,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 2,
+   "seconds": 1.014,
+   "peak_rss_kib_children": 110104,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 4,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 3,
+   "seconds": 0.99,
+   "peak_rss_kib_children": 106156,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "date",
+    "negation",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 5,
+   "seconds": 1.063,
+   "peak_rss_kib_children": 120200,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 1,
+   "tp_flagged": 1,
+   "false_positive_examples": [
+    {
+     "removed": "giấy.",
+     "added": "giấy, |",
+     "review": "ocr_variant"
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 6,
+   "seconds": 1.052,
+   "peak_rss_kib_children": 121816,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 3,
+   "seconds": 1.014,
+   "peak_rss_kib_children": 101152,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 1,
+   "false_positive_examples": [],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.527,
+   "peak_rss_kib_children": 92708,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.525,
+   "peak_rss_kib_children": 92576,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  }
+ ]
+}
