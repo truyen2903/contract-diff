@@ -1268,7 +1268,10 @@ function LayoutDetailCard({
   const needsOcrVerify = ocrVerifyItems.length > 0
   const reasons = [
     ...[...new Set(ocrVerifyItems.map((item) => ocrReviewReasonLabel(item.reason)))],
-    ...(row?.category === 'UNCOMPARED' ? [] : reviewItems.map(reasonLabel)),
+    // Row-level reasons come from the whole clause; next to an OCR reason, say so, so that a case-only
+    // OCR difference is not read as "this change is a money/date change".
+    ...(row?.category === 'UNCOMPARED' ? [] : reviewItems.map(reasonLabel)
+      .map((label) => (needsOcrVerify ? `Trong điều khoản: ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label))),
   ].filter((label, index, list) => list.indexOf(label) === index)
   const visibleReasons = showAllReasons ? reasons : reasons.slice(0, MAX_VISIBLE_REASONS)
   const hiddenReasonCount = reasons.length - visibleReasons.length

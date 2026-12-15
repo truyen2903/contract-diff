@@ -57,7 +57,7 @@ async function shot(page, step) {
 async function openBanGoc(page) {
   await page.goto(args.url)
   await page.getByText('Tạo lần so sánh mới').first().click().catch(() => {})
-  await page.getByText('PDF kỹ thuật số').first().click().catch(() => {})
+  await page.getByText(/PDF \(kể cả bản scan\)|PDF kỹ thuật số/).first().click().catch(() => {})
   const inputs = page.locator('input[type=file]')
   await inputs.nth(0).setInputFiles(args.old)
   await inputs.nth(1).setInputFiles(args.new)

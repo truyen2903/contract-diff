@@ -14,7 +14,7 @@ import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes, type UnalignedDocumentNode } from './fullDocument'
 import { smoothScrollBehavior } from './motion'
-import { mergeCorrections, summarizeOcrResult, totalOcrVerifyChangeCount } from './ocr'
+import { mergeCorrections, summarizeOcrResult, ocrVerifyChangeCount } from './ocr'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, nodeTypeLabel, reasonLabel, shouldShowRowReview } from './semanticStage'
@@ -615,6 +615,7 @@ function summarize(result: StructuredResult) {
     },
     { changed: 0, review: 0, uncompared: 0, ocrVerify: 0 },
   )
-  summary.ocrVerify = totalOcrVerifyChangeCount(result)
+  // Same unit as the other header counts: clauses (rows), not individual word changes.
+  summary.ocrVerify = result.alignments.filter((_, index) => ocrVerifyChangeCount(result, index) > 0).length
   return summary
 }
