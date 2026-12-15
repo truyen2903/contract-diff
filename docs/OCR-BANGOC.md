@@ -190,7 +190,7 @@ Kết quả nằm ở:
 
 FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được gắn nhãn cần đối chiếu OCR. "Sau sửa" = sau khi sửa mọi dòng mà app đánh dấu cần đối chiếu hoặc nghi do OCR, bằng chữ đúng của đáp án; đây là mô phỏng người dùng sửa.
 
-**Bộ chấm v2** (`run_app_pairs.py`, `scorer_version: 2`). Các bảng dưới đây được chấm bằng bộ chấm v1 và **đang chạy lại** với v2 sau khi merge backend mới. Thay đổi của v2:
+**Bộ chấm v2** (`run_app_pairs.py`, `scorer_version: 2`). Bảng ngay dưới đây là kết quả cuối, chấm bằng v2. Các bảng sau nó là số cũ chấm bằng v1, giữ lại để tham khảo. Thay đổi của v2:
 - Hàng Thêm/Xoá nguyên khối không còn được tính là "tìm thấy" mọi thay đổi nằm bên trong. Nó chỉ khớp khi chính nó là dòng được thêm/xoá; các trường hợp khác là FP.
 - Hàng `UNCOMPARED` không phải phát hiện, cũng không phải FP; được đếm riêng.
 - So khớp theo token (bỏ dấu câu ở hai đầu), không theo chuỗi con.
@@ -200,7 +200,33 @@ FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được g�
 - Chế độ `corrected` chỉ sửa những dòng mà giao diện hỏi nổi bật.
 - Trên phản hồi đã lưu của cặp dev ở `242acd6`, v1 và v2 cho cùng con số. Trên ca review, v1 tính một hàng Xoá nguyên trang là "tìm thấy" việc bỏ chữ "không"; v2 tính đó là FP.
 
-**Cặp dev — đang chạy lại (bộ chấm v2, backend mới):**
+
+#### Kết quả cuối: trước (242acd6) → sau (nhánh `aedd/bangoc-ocr-fix`), bộ chấm v2
+
+Engine mặc định, cache trống, chạy trên Linux. Kết quả gốc nằm trong `experiments/ocr_bench/results-fix/`.
+
+| Bộ | Chế độ | Tìm đúng | Bỏ sót | FP | FP nhãn nổi | FP chỉ `ocr_source` | FP không nhãn | Hàng Xoá/Thêm nguyên khối giả | Chưa so sánh được | TP gắn `ocr_variant` | TP `ocr_low_confidence` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| dev (15 cặp) | tự động | 23/24 → 23/24 | 1 → 1 | 19 → 19 | 19 → 17 | 0 → 2 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 1 |
+| dev | sau sửa | 24/24 → 24/24 | 0 → 0 | 0 → 2 | 0 → 0 | 0 → 2 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 1 |
+| holdout-b (15 cặp) | tự động | 23/24 → 23/24 | 1 → 1 | 37 → 37 | 36 → 29 | 0 → 8 | 1 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 9 → 9 |
+| holdout-b | sau sửa | 24/24 → 24/24 | 0 → 0 | 1 → 8 | 0 → 0 | 0 → 8 | 1 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 7 → 7 |
+| ca review (6 ca) | tự động | 21/25 → 21/25 | 4 → 4 (*) | 5 → 3 | 3 → 1 | 0 → 2 | 2 → 0 | 2 → 0 | 0 → 2 | **4 → 0** | 0 → 0 |
+| ca review | sau sửa | 21/25 → 21/25 | 4 → 4 (*) | 2 → 2 | 0 → 0 | 0 → 2 | 2 → 0 | 2 → 0 | 0 → 2 | **4 → 0** | 0 → 0 |
+
+(*) Cả 4 thay đổi bỏ sót đều nằm trên trang scan không đọc được của ca `h-fail-*`. Đáp án ghi chúng là "chưa so sánh được". Trước bản sửa, chúng hiện thành 2 hàng Xoá/Thêm nguyên khối giả. Sau bản sửa, chúng là 2 hàng `UNCOMPARED`.
+
+**Đọc bảng:**
+- Thay đổi thật bị gắn "có thể OCR đọc nhầm" giảm từ 4 xuống 0: thuê→thuế và 1,5%→15% trên `q-chg` và `c-chg`.
+- FP không nhãn và hàng Xoá/Thêm giả đều về 0.
+- Đánh đổi:
+  - Sau bản sửa, lỗi chỉ khác dấu thanh trên dòng OCR đọc chắc mang nhãn kín đáo `ocr_source` ("Nguồn: OCR"), không còn nhãn nổi "cần đối chiếu".
+  - Người dùng mô phỏng chỉ sửa dòng có nhãn nổi, nên ở chế độ "sau sửa" còn 2 FP (dev) và 8 FP (holdout-b), tất cả mang `ocr_source`.
+  - Nếu muốn, có thể cho `ocr_source` hiện rõ hơn. Đó là quyết định sản phẩm.
+- Hồi quy PDF số: 44/44 cặp cho phản hồi giống hệt `main` 6daf132, bỏ qua `ocr_pages`/`ocr_review` (`results-fix/digital-regression.json`). Bộ cặp gồm 1 cặp fixtures, dig-01/02 và 41 cặp blitz.
+- Thời gian và RAM: không đổi đáng kể. Cặp quét dev khoảng 2,6 s mỗi cặp 2+2 trang. Holdout-b: RAM đỉnh 360 MiB.
+
+**Cặp dev — số cũ (bộ chấm v1, trước bản sửa review):**
 
 | Cấu hình | Giống nhau: FP | Có thay đổi: tìm / FP | Hỗn hợp: tìm / FP | PDF số | Sau sửa: có thay đổi / hỗn hợp / giống nhau |
 |---|---|---|---|---|---|
@@ -208,7 +234,7 @@ FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được g�
 | Tesseract thô | 8 (0 đánh dấu) | 13/14 / 11 | 6/6 / 4 | 4/4, 0 FP | 14/14, 9 FP / 6/6, 4 FP / 8 FP |
 | **Mới** | 6 (6 đánh dấu) | 13/14 / 9 (9 đánh dấu) | 6/6 / 4 (4 đánh dấu) | 4/4, 0 FP | **14/14, 0 FP / 6/6, 0 FP / 0 FP** |
 
-**Cặp holdout-b (khó hơn) — đang chạy lại (bộ chấm v2, backend mới):**
+**Cặp holdout-b — số cũ (bộ chấm v1, trước bản sửa review):**
 
 | Cấu hình | Trang OCR hỏng | Giống nhau: FP | Có thay đổi: tìm / FP | Hỗn hợp: tìm / FP | Sau sửa: có thay đổi / hỗn hợp / giống nhau |
 |---|---|---|---|---|---|
@@ -255,11 +281,20 @@ Thời gian đo bằng TestClient, mỗi ca một tiến trình, cache OCR trố
 
 ### Kiểm thử đã chạy (Linux)
 
-- Backend `pytest` toàn bộ, lần chạy cuối: 2145 pass, 9 skip, 0 lỗi (sau các thay đổi cuối). Một lần chạy trước đó có 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence`. Chạy riêng test này và chạy lại cả module 3 lần đều pass, nên có vẻ test này nhạy với tải máy.
-- `tests/test_ocr_lite.py`: 17 test.
-- `tests/test_number_safety_current.py`: an toàn số liệu cho luồng OCR hiện tại, thay cho các test bị xoá cùng OCR First-Class Lite (xem `docs/MERGE-IMPACT-OCR-LITE.md`). Trên `242acd6`: 40 pass, 7 xfail.
-- `tests/test_bench_scorer_current.py`: 8 test cho bộ chấm v2.
-- Frontend: typecheck, lint, 251 test và build đều pass.
+- Bản sửa review (nhánh `aedd/bangoc-ocr-fix`):
+  - Backend `pytest` toàn bộ: 2294 pass, 9 skip, 4 xfail, 0 lỗi.
+  - Test mới:
+    - `tests/test_ocr_failures.py`: 9 test API. Gồm timeout tổng, timeout từng trang, thiếu tesseract, MAX_PAGES, runner hỏng, trang scan không đọc được, PDF số giữ nguyên, và xác nhận không sửa.
+    - `tests/test_ocr_review_rules.py`: 89 test.
+    - `tests/test_number_safety_current.py`: 43 pass, 4 xfail. Các xfail là lỗ hổng đã ghi trong `docs/MERGE-IMPACT-OCR-LITE.md`.
+    - `tests/test_bench_scorer_current.py`: 8 test.
+  - Frontend: typecheck, lint, 273 test vitest (28 file) và build đều pass.
+  - E2E Playwright (`experiments/e2e/shoot_bangoc.cjs`) chạy với backend mới:
+    - Luồng đầy đủ ở 1440, 1024 và 390 px: chọn thay đổi → xem bản kia → mở ảnh gốc → sửa OCR → cập nhật so sánh. 0 bước lỗi.
+    - Trang OCR lỗi (ca `h-fail-new`): có hàng "Chưa so sánh được", không có "quá 0 giây", 0 bước lỗi.
+    - Timeout tổng (`CONTRACTDIFF_OCR_TOTAL_TIMEOUT=0.01`): dải chặn đỏ "Chưa nhận dạng được chữ cho bản cũ/mới", 0 bước lỗi.
+    - Ảnh chụp: `docs/screenshots/fix-before-*` và `fix-after-*`.
+  - **Chưa xác minh trên Windows.**
 
 ## 6. Ảnh giao diện
 
