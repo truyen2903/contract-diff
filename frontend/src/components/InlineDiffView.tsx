@@ -6,14 +6,11 @@ import {
   type InlineTableEntry,
 } from '../inlineDiff'
 import { smoothScrollBehavior } from '../motion'
-import { scanSourceEvidence } from '../ocr'
 import { nodeFor } from '../report'
-import { categoryLabel, changeTypeLabel, indexOcrSources } from '../semanticStage'
+import { categoryLabel, changeTypeLabel } from '../semanticStage'
 import { visibleTableHeaderChips } from '../tableDiff'
 import type { AlignmentRow, StructuredResult } from '../types'
-import { OcrBadge } from './OcrBadge'
-import { SourceProvenance } from './SourceProvenance'
-import { TableDiffView, TableSourceEvidence, UnresolvedTableRegions } from './TableDiffView'
+import { TableDiffView } from './TableDiffView'
 import { Alert, Badge, Button, Card } from './ui'
 
 export interface InlineDiffViewProps {
@@ -37,7 +34,6 @@ export function InlineDiffView({
   const extraChangeTypes = row.category === 'UNCHANGED' ? (row.change_types ?? []) : []
   const textUnavailable = inline.textDiff.status === 'unavailable'
   const hasTables = inline.tables.length > 0
-  const usesOcr = useMemo(() => indexOcrSources(result).rowUsesOcr(row), [result, row])
 
   useEffect(() => {
     const container = textRef.current
@@ -55,7 +51,6 @@ export function InlineDiffView({
       <div className="pane-heading-group">
         <span className="pane-side-label">Gộp</span>
         <h2>{inline.heading}</h2>
-        {!result.scan_ocr && usesOcr && <OcrBadge />}
         {row.category !== 'UNCHANGED' && (
           <Badge tone={row.category} data-category={row.category}>
             {categoryLabel(row.category)}
@@ -73,12 +68,7 @@ export function InlineDiffView({
 
   return (
     <article className="diff-pane inline-diff-pane" aria-label={`Đối chiếu gộp: ${inline.heading}`}>
-      {result.scan_ocr ? <>
-        {header}
-        {oldNode && <SourceProvenance side="old" pages={scanSourceEvidence(result.scan_ocr.old, oldNode)} />}
-        {newNode && <SourceProvenance side="new" pages={scanSourceEvidence(result.scan_ocr.new, newNode)} />}
-        <UnresolvedTableRegions scan={result.scan_ocr} />
-      </> : header}
+      {header}
 
       {inline.movedTextLinks.length > 0 && (
         <div className="move-links" data-moved-text="true">
@@ -220,7 +210,6 @@ function InlineTableSection({
         result={result}
         headingLevel="h3"
         onJumpToRow={onJumpToRow}
-        showUnresolved={false}
       />
     )
   }
@@ -234,7 +223,6 @@ function InlineTableSection({
       <header className="table-diff-heading">
         <div className="table-title-line">
           <h3>{view.title}</h3>
-          {view.usesOcr && <OcrBadge />}
           {view.mapping && <span className="table-inline-note">{view.mapping}</span>}
           {tableNotes.map(({ code, label }) => (
             <span key={code} className="table-inline-note is-warning" data-status={code} tabIndex={0}>
@@ -243,7 +231,6 @@ function InlineTableSection({
           ))}
         </div>
       </header>
-      <TableSourceEvidence table={view} />
       {view.movedTo && (
         <div className="move-links">
           <div className="move-link-row" data-moved-table={view.movedTo.nodeId}>

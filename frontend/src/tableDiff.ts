@@ -1,5 +1,4 @@
 import { codePointToUtf16Offsets } from './evidence'
-import { nodeUsesOcr, ocrPages, rowHasOcrWarning, scanTableSourceEvidence, tableHasOcrWarning } from './ocr'
 import { formatNodeLocation, formatNodeShortLabel, indexClauseReferences, priorityLabel, reasonLabel, resolveTableNewNode, shouldShowRowReview } from './semanticStage'
 import type { AlignmentRow, CompactNode, ReviewPriority, Span, StructuredResult, TableCellDiff, TableColumnMapping, TableDiffResult, TableGrid, TableGridCell, TableRowDiff, WordChange } from './types'
 
@@ -175,7 +174,7 @@ function cellView(oldText: string | null, newText: string | null, diff?: TableCe
 
 export interface TableDiffContext {
   row?: (Pick<AlignmentRow, 'old_node_id' | 'new_node_id'> & Partial<Pick<AlignmentRow, 'warnings' | 'review_reasons'>>) | null
-  result?: Pick<StructuredResult, 'old_document' | 'new_document' | 'alignments' | 'ocr' | 'scan_ocr'> | null
+  result?: Pick<StructuredResult, 'old_document' | 'new_document' | 'alignments'> | null
   references?: ReturnType<typeof indexClauseReferences>
 }
 
@@ -400,9 +399,6 @@ export function buildTableViews(
 ) {
   if (!tables?.length) return []
   const readOld = spanReader(oldNode)
-  const oldOcrPages = context?.result ? ocrPages(context.result, 'old') : new Set<number>()
-  const newOcrPages = context?.result ? ocrPages(context.result, 'new') : new Set<number>()
-  const rowOrOldUsesOcr = nodeUsesOcr(oldNode, oldOcrPages) || Boolean(context?.row && rowHasOcrWarning(context.row))
   const references = context?.references ?? (context?.result ? indexClauseReferences(context.result) : null)
   const oldNodesById = references?.oldNodes ?? null
   const newNodesById = references?.newNodes ?? null
@@ -507,16 +503,9 @@ export function buildTableViews(
       })
 
     const shortTitle = `Bảng #${tableIndex + 1}`
-    const scan = context?.result?.scan_ocr
-    const provenance = scan ? {
-      old: scanTableSourceEvidence(scan.old, oldNode, tableIndex),
-      new: scanTableSourceEvidence(scan.new, resolvedNewNode, newIndex),
-    } : undefined
     return {
       shortTitle,
       title,
-      usesOcr: !scan && (rowOrOldUsesOcr || nodeUsesOcr(resolvedNewNode, newOcrPages) || tableHasOcrWarning(table)),
-      provenance,
       summary,
       isUnchanged,
       hasDistinctRowKeyColumn,

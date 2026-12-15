@@ -17,7 +17,6 @@ from app.engines.similarity import (
 from app.engines.table_diff import COLUMN_ALIGNMENT_AMBIGUOUS, TABLE_REVIEW_WARNING_CODES
 from app.engines.text_diff import TEXT_MOVED_ELSEWHERE, normalize_moved_text
 from app.extractors.layout_cleaner import REVIEW_PAGE_WARNINGS
-from app.schemas.scan_ocr import ScanResult, ScanSelection
 
 
 Side = Literal["old", "new"]
@@ -278,57 +277,6 @@ class PageDimensions(CompactModel):
     top: float = Field(default=0, allow_inf_nan=False)
 
 
-# Additive OCR fields (scanned pages). Coordinates: PDF points, top-left origin, same space as layout_bbox.
-class OCRWordOut(CompactModel):
-    text: str
-    x0: float = Field(allow_inf_nan=False)
-    top: float = Field(allow_inf_nan=False)
-    x1: float = Field(allow_inf_nan=False)
-    bottom: float = Field(allow_inf_nan=False)
-    conf: float | None = None
-    source: Literal["PDF_TEXT", "OCR"]
-    critical: Literal["money", "number", "date", "percent", "negation"] | None = None
-
-
-class OCRLineOut(CompactModel):
-    page: int = Field(ge=1)
-    line_index: Offset
-    text: str
-    x0: float = Field(allow_inf_nan=False)
-    top: float = Field(allow_inf_nan=False)
-    x1: float = Field(allow_inf_nan=False)
-    bottom: float = Field(allow_inf_nan=False)
-    source: Literal["PDF_TEXT", "OCR"]
-    conf: float | None = None
-    min_conf: float | None = None
-    words: list[OCRWordOut] = Field(default_factory=list)
-
-
-class OCREvidence(CompactModel):
-    page: int = Field(ge=1)
-    x0: float = Field(allow_inf_nan=False)
-    top: float = Field(allow_inf_nan=False)
-    x1: float = Field(allow_inf_nan=False)
-    bottom: float = Field(allow_inf_nan=False)
-    text: str | None = None
-    critical: Literal["money", "number", "date", "percent", "negation", "table_cell"] | None = None
-    conf: float | None = None
-    warning: str = Field(pattern=r"^OCR_UNVERIFIED ")
-    line_index: Offset | None = None
-    raw_start: Offset | None = None
-    raw_end: Offset | None = None
-    node_id: NodeID | None = None
-
-
-class OCRSummary(CompactModel):
-    processing_status: Literal["COMPLETE", "INCOMPLETE", "FAILED"]
-    old_pages: list[int] = Field(default_factory=list)
-    new_pages: list[int] = Field(default_factory=list)
-    old_low_quality_pages: list[int] = Field(default_factory=list)
-    new_low_quality_pages: list[int] = Field(default_factory=list)
-    review_required: Literal[True] = True
-
-
 class CompactDocument(CompactModel):
     side: Side
     source_type: Literal["PLAIN_TEXT", "PDF_DIGITAL"]
@@ -338,10 +286,6 @@ class CompactDocument(CompactModel):
     needs_review: bool
     nodes: list[CompactNode]
     page_dimensions: list[PageDimensions] = Field(default_factory=list)
-    # Additive OCR fields (omitted when empty)
-    ocr_pages: list[int] = Field(default_factory=list)
-    ocr_lines: list[OCRLineOut] = Field(default_factory=list)
-    ocr_evidence: list[OCREvidence] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_tree(self):
@@ -349,8 +293,6 @@ class CompactDocument(CompactModel):
         review_pages = any(w in REVIEW_PAGE_WARNINGS for p in self.page_warnings for w in p.warnings)
         if self.needs_review != bool(self.warnings or any(n.warnings for n in self.nodes) or review_pages):
             raise ValueError("inconsistent document review status")
-        if self.ocr_pages and ("SCANNED_PAGES_OCR" not in self.warnings or not self.needs_review):
-            raise ValueError("OCR pages require SCANNED_PAGES_OCR and needs_review")
         if len(nodes) != len(self.nodes):
             raise ValueError("duplicate document node")
         if len(self.page_warnings) != self.page_count or any(
@@ -625,8 +567,6 @@ def _validate_digital_image_pages_warning(
     warning: str,
     old_doc: CompactDocument,
     new_doc: CompactDocument,
-    *,
-    scan_ocr: ScanResult | None = None,
 ) -> None:
     match = _DIGITAL_IMAGE_PAGES_RE.match(warning)
     if not match:
@@ -642,140 +582,8 @@ def _validate_digital_image_pages_warning(
         pages = [int(tok) for tok in tokens]
         if pages != sorted(set(pages)) or pages[0] < 1 or pages[-1] > doc.page_count:
             raise ValueError("DIGITAL_IMAGE_PAGES page numbers must be strictly sorted within [1, page_count]")
-        if scan_ocr is None:
-            if doc.source_type != "PDF_DIGITAL":
-                raise ValueError("DIGITAL_IMAGE_PAGES requires PDF_DIGITAL source_type")
-            if set(pages) & set(doc.ocr_pages):
-                raise ValueError("DIGITAL_IMAGE_PAGES cannot include OCR-processed scan pages")
-        else:
-            side_scope = scan_ocr.old if side_name == "old" else scan_ocr.new
-            if doc.source_type == "PDF_DIGITAL":
-                if side_scope.kind != "DIGITAL":
-                    raise ValueError("DIGITAL_IMAGE_PAGES side mismatch with scan_ocr")
-                if any(not (side_scope.range.first_page <= p <= side_scope.range.last_page) for p in pages):
-                    raise ValueError("DIGITAL_IMAGE_PAGES requires included physical scope")
-            else:
-                if (
-                    side_scope.kind != "SCAN"
-                    or not isinstance(side_scope.selection, ScanSelection)
-                    or side_scope.selection.policy != "AUTO_MIXED"
-                ):
-                    raise ValueError("DIGITAL_IMAGE_PAGES on PLAIN_TEXT requires AUTO_MIXED scan_ocr side")
-                eligible = {
-                    cp.page
-                    for cp in side_scope.pages
-                    if cp.review_status != "EXCLUDED" and cp.recognition_source == "PDF_TEXT"
-                }
-                if not set(pages) <= eligible:
-                    raise ValueError(
-                        "DIGITAL_IMAGE_PAGES on PLAIN_TEXT requires included AUTO_MIXED PDF_TEXT pages"
-                    )
-
-
-def _validate_scan_ocr_result(
-    scan_ocr: ScanResult,
-    old_doc: CompactDocument,
-    new_doc: CompactDocument,
-    nodes: dict[str, dict[str, CompactNode]],
-    *,
-    is_v2: bool,
-    ocr: OCRSummary | None,
-    scope_notice: str | None,
-) -> None:
-    if not is_v2:
-        raise ValueError("scan_ocr requires b3-v2 response")
-    if ocr is not None or any(
-        doc.ocr_pages or doc.ocr_lines or doc.ocr_evidence for doc in (old_doc, new_doc)
-    ):
-        raise ValueError("scan_ocr response must omit legacy OCR fields")
-    if not scope_notice:
-        raise ValueError("scan_ocr response requires scope_notice")
-    if scan_ocr.old.kind != "SCAN" and scan_ocr.new.kind != "SCAN":
-        raise ValueError("scan_ocr requires at least one SCAN side")
-    projected_scan_pages = 0
-    for side_name, scope, doc in (("old", scan_ocr.old, old_doc), ("new", scan_ocr.new, new_doc)):
-        if scope.physical_page_count != doc.page_count:
-            raise ValueError("scan_ocr physical_page_count disagrees with document page_count")
-        expected_source = "PLAIN_TEXT" if scope.kind == "SCAN" else "PDF_DIGITAL"
-        if doc.source_type != expected_source:
-            raise ValueError("scan_ocr side kind disagrees with document source_type")
-        if not (1 <= scope.selection.first_page <= scope.selection.last_page <= scope.physical_page_count):
-            raise ValueError("scan_ocr selection out of physical bounds")
-        if not (
-            scope.selection.first_page <= scope.range.first_page <= scope.range.last_page <= scope.selection.last_page
-        ):
-            raise ValueError("scan_ocr range outside selection")
-        expected_pages = list(range(scope.range.first_page, scope.range.last_page + 1))
-        if [cp.page for cp in scope.pages] != expected_pages:
-            raise ValueError("scan_ocr pages must match projected range consecutively")
-        if scope.kind == "SCAN":
-            if not isinstance(scope.selection, ScanSelection):
-                raise ValueError("SCAN side requires ScanSelection")
-            if "OCR_CONTENT_UNVERIFIED" not in doc.warnings or not doc.needs_review:
-                raise ValueError("SCAN document requires OCR_CONTENT_UNVERIFIED and needs_review")
-            projected_scan_pages += len(scope.pages)
-            for cp in scope.pages:
-                if cp.review_status not in ("CHECKED_AGAINST_IMAGE", "CONFIRMED_BLANK", "EXCLUDED"):
-                    raise ValueError("SCAN compared page requires terminal review disposition")
-                if cp.review_status == "EXCLUDED" and (cp.provenance_runs or cp.critical_spans):
-                    raise ValueError("EXCLUDED scan page must not expose active runs or critical spans")
-                for run in cp.provenance_runs:
-                    if run.span[0] < 0 or run.span[1] <= run.span[0]:
-                        raise ValueError("invalid scan provenance run span")
-                    if run.recognition_span is not None:
-                        if run.kind == "USER_EDITED":
-                            raise ValueError("USER_EDITED run cannot carry recognition_span")
-                        rs, re_ = run.recognition_span
-                        if rs < 0 or re_ <= rs or (re_ - rs) != (run.span[1] - run.span[0]):
-                            raise ValueError("invalid scan recognition_span")
-                for cs in cp.critical_spans:
-                    if cs.span[0] < 0 or cs.span[1] <= cs.span[0]:
-                        raise ValueError("invalid scan critical span")
-                for edit in cp.edits:
-                    for sp in (edit.recognition_span, edit.transcript_span):
-                        if sp is not None and (sp[0] < 0 or sp[1] < sp[0]):
-                            raise ValueError("invalid scan edit excerpt span")
-                for tbl in cp.tables:
-                    if tbl.node_id is not None and tbl.node_id not in nodes[side_name]:
-                        raise ValueError("unknown ComparedTable.node_id")
-                    if tbl.table_index is not None:
-                        if tbl.node_id is None or tbl.table_index >= len(nodes[side_name][tbl.node_id].table_grids):
-                            raise ValueError("ComparedTable.table_index out of range")
-                    if tbl.assessment == "STRUCTURED":
-                        if (
-                            tbl.row_count is None
-                            or tbl.column_count is None
-                            or tbl.node_id is None
-                            or tbl.table_index is None
-                        ):
-                            raise ValueError("STRUCTURED ComparedTable requires dimensions and grid reference")
-                    elif "TABLE_REQUIRES_MANUAL_REVIEW" not in tbl.warning_codes:
-                        raise ValueError("UNASSESSED ComparedTable requires TABLE_REQUIRES_MANUAL_REVIEW")
-                    for sp in tbl.transcript_spans:
-                        if sp[0] < 0 or sp[1] <= sp[0]:
-                            raise ValueError("invalid ComparedTable transcript span")
-        else:
-            if isinstance(scope.selection, ScanSelection):
-                raise ValueError("DIGITAL side cannot use ScanSelection")
-            for cp in scope.pages:
-                if (
-                    cp.review_status is not None
-                    or cp.recognition_status is not None
-                    or cp.recognition_revision is not None
-                    or cp.review_revision is not None
-                    or cp.recognition_source is not None
-                    or cp.critical_spans
-                    or cp.excluded_line_ids
-                    or cp.edited_line_count != 0
-                    or cp.edits
-                    or cp.tables
-                ):
-                    raise ValueError("DIGITAL compared page must keep null/empty scan fields")
-                for run in cp.provenance_runs:
-                    if run.kind != "PDF_TEXT" or run.recognition_span is not None or run.span[0] < 0 or run.span[1] <= run.span[0]:
-                        raise ValueError("DIGITAL compared page provenance run must be valid PDF_TEXT")
-    if projected_scan_pages > 20:
-        raise ValueError("scan_ocr combined projected scan pages exceed 20")
+        if doc.source_type != "PDF_DIGITAL":
+            raise ValueError("DIGITAL_IMAGE_PAGES requires PDF_DIGITAL source_type")
 
 
 def validate_edits(old, new, changes):
@@ -1296,9 +1104,7 @@ class StructuredComparisonResponse(CompactModel):
     # Additive b3-v2 optional fields
     relations: list[NodeRelation] = Field(default_factory=list)
     routing_metadata: RoutingMetadata | None = None
-    ocr: OCRSummary | None = None
     scope_notice: Annotated[str, Field(min_length=1)] | None = None
-    scan_ocr: ScanResult | None = None
 
     @model_validator(mode="after")
     def check_references(self):
@@ -1355,16 +1161,6 @@ class StructuredComparisonResponse(CompactModel):
                         moved_to.add(key)
             if moved_from != moved_to:
                 raise ValueError("asymmetric moved_text links across alignments")
-        if self.scan_ocr is not None:
-            _validate_scan_ocr_result(
-                self.scan_ocr,
-                self.old_document,
-                self.new_document,
-                nodes,
-                is_v2=is_v2,
-                ocr=self.ocr,
-                scope_notice=self.scope_notice,
-            )
         expected = set(self.old_document.warnings + self.new_document.warnings)
         expected.update(w for row in self.alignments for w in row.warnings)
         expected.update(w for rel in self.relations for w in rel.warnings)
@@ -1375,7 +1171,7 @@ class StructuredComparisonResponse(CompactModel):
             raise ValueError("duplicate DIGITAL_IMAGE_PAGES warning")
         if img_page_warnings:
             _validate_digital_image_pages_warning(
-                img_page_warnings[0], self.old_document, self.new_document, scan_ocr=self.scan_ocr,
+                img_page_warnings[0], self.old_document, self.new_document,
             )
             expected.add(img_page_warnings[0])
         if self.warnings != sorted(expected) or self.needs_review != bool(
@@ -1415,12 +1211,7 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "routing_metadata",
     "new_node_type",
     "evidence_basis",
-    "ocr_pages",
-    "ocr_lines",
-    "ocr_evidence",
-    "ocr",
     "scope_notice",
-    "scan_ocr",
 })
 
 

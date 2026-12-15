@@ -452,14 +452,6 @@ kbd {
 }
 
 /* Comparison Form */
-.ocr-panel h2, .ocr-panel h3, .ocr-panel h4, .ocr-panel p { margin: 0; }
-.ocr-panel fieldset, .ocr-document, .ocr-page-list li { border: 1px solid var(--border-color); border-radius: var(--radius-md); }
-.ocr-field input, .ocr-field select { min-width: 0; max-width: 100%; padding: var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: inherit; }
-.ocr-panel input, .ocr-panel progress { accent-color: var(--accent); }
-.ocr-panel header p, .ocr-privacy { color: var(--text-secondary); }
-.ocr-actions:empty { display: none; }
-.ocr-intake-entry { display: grid; align-content: start; min-width: 0; gap: var(--space-3); }
-.ocr-intake-entry > .button { justify-self: start; }
 .form-page-header { margin-bottom: var(--space-5); }
 .comparison-form { padding: var(--space-6); }
 .form-controls-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-5); }
@@ -657,8 +649,7 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
   display: flex;
   align-items: center;
   min-height: 40px;
-  /* Rows sit in a scrolling flex column: without this they shrink to 40px and
-     multi-line OCR source labels spill over the next row. */
+  /* Keep each row tall enough for its content inside the scrolling flex column. */
   flex-shrink: 0;
   border-radius: var(--radius-sm);
   transition: background-color var(--duration-fast) var(--ease-out);
@@ -696,8 +687,6 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .tree-content:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
 .tree-label-group { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; flex: 1; overflow: hidden; }
-.tree-label-group:has(> .ocr-badge) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.tree-label-group > .ocr-badge { grid-column: 1 / -1; justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .tree-heading { min-width: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tree-heading-numbered { flex-shrink: 0; overflow: visible; text-overflow: clip; }
 .tree-row.is-changed .tree-heading, .tree-row.selected .tree-heading { color: var(--text-primary); font-weight: 600; }
@@ -866,7 +855,6 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .analysis-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .analysis-bar-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-width: 0; }
 .provenance-line { display: inline-flex; gap: var(--space-1); align-items: center; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.provenance-line:has(> .ocr-badge), .delta-type:has(> .ocr-badge) { flex-wrap: wrap; }
 .details-toggle { min-height: 40px; padding: var(--space-1) var(--space-3); font-size: 14px; }
 
 .delta-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
@@ -1027,7 +1015,6 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .full-clause > .doc-gutter { grid-column: 1; grid-row: 1 / span 8; }
 .full-clause:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .full-clause > :not(.sr-only):not(.doc-gutter) { grid-column: 2; min-width: 0; }
-.full-clause > .ocr-badge { justify-self: start; }
 .doc-gutter {
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; font-weight: 700; color: var(--text-muted); user-select: none;
@@ -1112,7 +1099,6 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
    6. RESPONSIVE
    ========================================================================== */
 @media (pointer: coarse) {
-  .ocr-panel select, .ocr-panel input[type='text'], .ocr-choice { min-height: 44px; }
   .brand, .topnav-btn, .icon-btn, .button, .clear-file, .jump-btn, .details-toggle,
   .warning-trigger, .summary-stat, .segmented-btn, .tree-toggle, .tree-content,
   .doc-changes-switch, .doc-collapsed-btn, .doc-move-label-btn, .doc-move-jump, .cell-notes-trigger {
@@ -1126,9 +1112,6 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 }
 
 @media (max-width: 768px) {
-  .ocr-panel select, .ocr-panel input[type='text'], .ocr-choice { min-height: 44px; }
-  .ocr-mode-options .segmented-btn { padding-inline: var(--space-2); white-space: normal; }
-  .ocr-mode-options .segmented-btn svg { display: none; }
   .topbar { padding: var(--space-2) var(--space-3); gap: var(--space-2); flex-wrap: wrap; }
   .brand, .topnav-btn, .icon-btn, .button, .clear-file, .jump-btn, .details-toggle,
   .warning-trigger, .summary-stat, .segmented-btn, .tree-toggle, .tree-content,

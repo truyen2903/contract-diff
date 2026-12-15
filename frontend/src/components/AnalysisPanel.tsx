@@ -1,7 +1,5 @@
 import { useId, useState } from 'react'
 import { ChevronDown, ExternalLink, ShieldAlert } from 'lucide-react'
-import { OCR_CRITICAL_LABELS, OCR_SOURCE_LABELS, scanEntityEvidence, scanMovedTableTargets, scanRowEvidence,
-  scopedCriticalLabel, SOURCE_SIDE_LABELS, type ScopedEvidence } from '../ocr'
 import { formatEntityValue } from '../entityFormat'
 import {
   ambiguityLabel,
@@ -9,20 +7,17 @@ import {
   formatDeltaSummary,
   incompleteSemanticMessage,
   indexNodesById,
-  indexOcrSources,
   isSemanticIncomplete,
   movedTextItemsForRow,
   priorityLabel,
   reasonLabel,
   resolveTableNewNodeId,
-  scanWarningOrder,
   shouldShowRowReview,
   signalLabel,
 } from '../semanticStage'
 import type { AlignmentRow, CompactNode, EntityDelta, StructuredResult } from '../types'
 import { Disclosure } from './Disclosure'
-import { EvidenceDrawer, type EvidenceImageContext } from './EvidenceDrawer'
-import { OcrBadge } from './OcrBadge'
+import { EvidenceDrawer } from './EvidenceDrawer'
 import { Badge, Button } from './ui'
 
 export function AnalysisPanel({
@@ -30,13 +25,11 @@ export function AnalysisPanel({
   row,
   onJumpToRow,
   hideMovedTextLinks = false,
-  imageContext,
 }: {
   result: StructuredResult
   row: AlignmentRow
   onJumpToRow?: (rowIndex: number) => void
   hideMovedTextLinks?: boolean
-  imageContext?: EvidenceImageContext
 }) {
   const showReview = shouldShowRowReview(row, result)
   const semanticIncomplete = isSemanticIncomplete(result)
@@ -50,20 +43,6 @@ export function AnalysisPanel({
   const movedItems = movedTextItemsForRow(row, result)
   const oldNodes = indexNodesById(result.old_document.nodes)
   const newNodes = indexNodesById(result.new_document.nodes)
-  const usesOcr = indexOcrSources(result, oldNodes, newNodes).rowUsesOcr(row)
-  const scan = result.scan_ocr
-  const scoped = scanRowEvidence(scan, oldNodes.get(row.old_node_id ?? '') ?? null,
-    newNodes.get(row.new_node_id ?? '') ?? null, scan ? scanMovedTableTargets(row, newNodes) : [])
-  const deltaSources = scan ? row.entity_deltas.map((delta) => [
-    ...scanEntityEvidence('old', scan.old, delta.old_entity, oldNodes),
-    ...scanEntityEvidence('new', scan.new, delta.new_entity, newNodes),
-  ]) : undefined
-  const criticalPages = scoped.filter((entry) => entry.critical.length)
-  const scopedWarnings = scoped.flatMap((page) => [
-    ...page.warnings.map((code) => ({ page, code, failed: false })),
-    ...page.failedWarnings.map((code) => ({ page, code, failed: true })),
-  ])
-    .sort((a, b) => scanWarningOrder(a.code) - scanWarningOrder(b.code))
 
   const detailsId = useId()
   const [prevRow, setPrevRow] = useState(row)
@@ -90,13 +69,7 @@ export function AnalysisPanel({
         </div>
       )}
 
-      <section className="analysis-card" aria-label="Phân tích điều khoản" onKeyDown={scan ? (event) => {
-        if (event.key === 'Escape' && detailsOpen) {
-          event.stopPropagation()
-          setDetailsOpen(false)
-          event.currentTarget.querySelector<HTMLButtonElement>('.details-toggle')?.focus()
-        }
-      } : undefined}>
+      <section className="analysis-card" aria-label="Phân tích điều khoản">
         <div className="analysis-bar">
           <div className="analysis-bar-summary">
             <Badge
@@ -106,10 +79,7 @@ export function AnalysisPanel({
               {priorityLabel(row.review_priority)}
             </Badge>
             <span className="provenance-line">
-              <ExternalLink size={14} aria-hidden="true" /> {scan && scoped.length
-                ? scoped.map(({ side, page }) => `${SOURCE_SIDE_LABELS[side]} · Trang ${page}`).join(' · ')
-                : sourcePages(row, oldNodes, newNodes)}
-              {usesOcr && <OcrBadge />}
+              <ExternalLink size={14} aria-hidden="true" /> {sourcePages(row, oldNodes, newNodes)}
             </span>
           </div>
           <Button
@@ -130,29 +100,23 @@ export function AnalysisPanel({
         ) : row.entity_deltas.length > 0 ? (
           <div className="delta-list">
             {row.entity_deltas.map((delta, index) => (
-              <DeltaCard delta={delta} usesOcr={!scan && usesOcr} scoped={deltaSources?.[index]} key={`${delta.signal_type}-${index}`} />
+              <DeltaCard delta={delta} key={`${delta.signal_type}-${index}`} />
             ))}
           </div>
         ) : null}
 
-        {(showReview || criticalPages.length > 0 || scopedWarnings.length > 0) && (
+        {showReview && (
           <div className="review-callout">
             <ShieldAlert size={17} aria-hidden="true" />
             <ul className="review-reasons-list">
-              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) < 2).map(({ page, code, failed }) =>
-                <li key={`${page.side}-${page.page}-${code}-${failed}`}>{scopedWarningLabel(page, code, failed)}</li>)}
-              {criticalPages.map((page) => <li key={`${page.side}-${page.page}`}>{scopedCriticalLabel(page)}</li>)}
-              {scopedWarnings.filter(({ code }) => scanWarningOrder(code) >= 2).map(({ page, code, failed }) =>
-                <li key={`${page.side}-${page.page}-${code}-${failed}`}>{scopedWarningLabel(page, code, failed)}</li>)}
-              {reviewItems.filter((reason) => !scopedWarnings.some(({ code }) => code === reason))
-                .map((reason) => <li key={reason}>{reasonLabel(reason)}</li>)}
-              {!reviewItems.length && !criticalPages.length && !scopedWarnings.length && <li>Cần kiểm tra thủ công.</li>}
+              {reviewItems.map((reason) => <li key={reason}>{reasonLabel(reason)}</li>)}
+              {!reviewItems.length && <li>Cần kiểm tra thủ công.</li>}
             </ul>
           </div>
         )}
 
         <Disclosure id={detailsId} open={detailsOpen}>
-          <EvidenceDrawer row={row} result={result} scoped={scoped} deltaSources={deltaSources?.flat()} imageContext={imageContext} />
+          <EvidenceDrawer row={row} result={result} />
         </Disclosure>
       </section>
     </div>
@@ -168,12 +132,7 @@ export function DeltaBadge({ delta }: { delta: EntityDelta }) {
   return null
 }
 
-function scopedWarningLabel({ side, page }: ScopedEvidence, code: string, failed: boolean) {
-  const attempt = failed ? ' · Lần thử không thành công' : ''
-  return `${SOURCE_SIDE_LABELS[side]} · Trang ${page}${attempt} · ${reasonLabel(code)}`
-}
-
-function DeltaCard({ delta, usesOcr, scoped }: { delta: EntityDelta; usesOcr: boolean; scoped?: ScopedEvidence[] }) {
+function DeltaCard({ delta }: { delta: EntityDelta }) {
   const oldValue = formatEntityValue(delta.old_entity)
   const newValue = formatEntityValue(delta.new_entity)
   const hasEntityValues = Boolean(delta.old_entity || delta.new_entity)
@@ -189,7 +148,6 @@ function DeltaCard({ delta, usesOcr, scoped }: { delta: EntityDelta; usesOcr: bo
       <div className="delta-type">
         <span>{signalLabel(delta.signal_type)}</span>
         <DeltaBadge delta={delta} />
-        {usesOcr && <OcrBadge />}
       </div>
       {hasEntityValues && (
         <div className="delta-values">
@@ -201,23 +159,6 @@ function DeltaCard({ delta, usesOcr, scoped }: { delta: EntityDelta; usesOcr: bo
       {showSummaryNote && delta.summary && (
         <p className="delta-summary-note">{formatDeltaSummary(delta.summary)}</p>
       )}
-      {scoped?.map(({ side, page, excerpts, critical, fallback, warnings, failedWarnings }) => {
-        const sources = [...new Set(excerpts.map(({ kind }) => OCR_SOURCE_LABELS[kind]))]
-        const labels = [...sources, ...critical.map((kind) => `${OCR_CRITICAL_LABELS[kind]} cần đối chiếu`)]
-        if (fallback || !sources.length) labels.push('Tham chiếu theo trang')
-        const pageWarnings = [
-          ...warnings.map((code) => ({ code, failed: false })),
-          ...failedWarnings.map((code) => ({ code, failed: true })),
-        ].sort((a, b) => scanWarningOrder(a.code) - scanWarningOrder(b.code))
-        for (const { code, failed } of pageWarnings) {
-          // The page-wide critical warning does not describe the entity's value.
-          if (code !== 'OCR_CRITICAL_TOKEN_UNVERIFIED' || critical.length) {
-            labels.push(failed ? `Lần thử không thành công · ${reasonLabel(code)}` : reasonLabel(code))
-          }
-        }
-        return <p className="delta-summary-note" key={`${side}-${page}`}>{SOURCE_SIDE_LABELS[side]} · Trang {page} · {labels.join(' · ')}</p>
-      })}
-      {scoped && !scoped.length && hasEntityValues && <p className="delta-summary-note">Chưa xác định vị trí nguồn của giá trị.</p>}
       {ambiguous && (
         <div className="ambiguity">
           <ShieldAlert size={15} aria-hidden="true" />

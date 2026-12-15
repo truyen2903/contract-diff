@@ -142,47 +142,22 @@ and selectable clauses while the document stream remains visible.
   priority `UNASSESSED`. The API also returned irregular table refusals in
   this pair. Use the available text differences to guide manual review.
 
-## COMPLETE vs PARTIAL vs INCOMPLETE
+## COMPLETE and PARTIAL
 
 | Status | Meaning |
 | --- | --- |
-| `routing_metadata.processing_status = COMPLETE` | The structured comparison finished without a routing limitation and the semantic stage completed. Review warnings, individual table refusals and incomplete OCR can still be present. |
+| `routing_metadata.processing_status = COMPLETE` | The structured comparison finished without a routing limitation and the semantic stage completed. Review warnings and individual table refusals can still be present. |
 | `routing_metadata.processing_status = PARTIAL` | The API returned a result with a routing limitation or incomplete semantic analysis. Read the warnings. If the semantic stage is `INCOMPLETE_BUDGET`, changed items can show **Chưa đánh giá** (`UNASSESSED`). Other limitations can affect alignment or diff coverage. |
-| `ocr.processing_status = INCOMPLETE` | **EXPERIMENTAL** OCR left eligible pages unfinished, for example when the OCR budget was exhausted. This can accompany an HTTP 200 comparison marked `COMPLETE`. Under **{N} cảnh báo**, look for **Nhận dạng OCR thử nghiệm (Experimental) chưa hoàn tất do giới hạn thời gian xử lý** and review the flagged originals. OCR can also report `FAILED`. |
 
 The summary **Có nội dung cần xem lại** can appear on a `COMPLETE` result.
-The UI and HTML report label OCR as **OCR thử nghiệm (Experimental)**. OCR
-may miss or misread text, numbers and negations and may report false changes.
-Compare against the original pages.
 All PDF comparisons display **Chỉ so sánh văn bản; hình ảnh, bố cục và nội
 dung đồ họa cần xem lại trên bản gốc.** Hard limits can return an error instead
 of a comparison. See the [product limits](PRODUCT-LIMITS.md).
 
-## What not to demo
+Use the synthetic fixtures linked above for the walkthroughs. Image-only PDFs
+are outside the comparison scope.
 
-- **EXPERIMENTAL OCR as a scan comparison.** The permitted fixture PDFs
-  contain selectable text and no embedded images, so none exercises Option A.
-  The existing measurements on `6223526` report no OCR text from the tested
-  dense Vietnamese scans within the API budget, and any page where the
-  extractor returns non-empty text after NUL removal and whitespace trimming
-  (such as a scan with a text-yielding stale hidden text layer) bypasses OCR
-  (`DIGITAL_IMAGE_PAGES` also requires a detected image and flags image
-  presence without checking image contents). Wherever a comparison
-  depends on scanned or image-based content, inspect the original documents
-  directly rather than relying on flagged pages and values alone.
-- **Re-scans as proof of a real edit.** In the existing re-scan measurements on
-  `6223526`, identical underlying content produced false `MODIFIED` results when
-  both scans returned OCR text.
-- **Third-party documents.** Use only the synthetic files linked above.
-
-See the [EXPERIMENTAL OCR measurements and practical advice](PRODUCT-LIMITS.md#experimental-ocr-measurements-and-practical-advice).
-
-## Verification record
-
-OCR measurements were taken on `6223526`. The Experimental OCR UI label was
-added afterward on `aedd/ocr-label`. Since `6223526`, `app/` is unchanged and
-changes under `frontend/src/` are limited to the label and its tests. The
-release verifier records the commit hash of the label branch tip.
+## Historical verification
 
 Walkthroughs 1–7 were verified against `42e56dc` using the real FastAPI
 multipart route and normal comparison workers through an in-process ASGI

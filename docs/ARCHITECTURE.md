@@ -69,25 +69,14 @@ worker. [Worker](../app/core/worker.py), [limits](../app/core/config.py).
    [review priority](../app/engines/review_priority.py),
    [structural review](../app/engines/structural_review.py).
 
-## EXPERIMENTAL OCR (Option A)
+## PDF text and image scope
 
-When system Tesseract and the Python OCR imports are available, the structured
-PDF job automatically sends only pages with a detected image and empty
-extracted text after NUL removal and whitespace trimming to **EXPERIMENTAL**
-local OCR. Any page where the extractor returns non-empty text after NUL
-removal and whitespace trimming (including a scan with a text-yielding stale
-hidden OCR layer) bypasses **EXPERIMENTAL** OCR and stays on the digital path;
-`DIGITAL_IMAGE_PAGES` lists it only when an image is also detected, without
-inspecting image contents. The **EXPERIMENTAL** OCR bridge applies pair-level
-limits, uses PDFium rendering and Tesseract, and attaches page and
-critical-token review warnings.
-**EXPERIMENTAL** OCR can be incomplete even when the comparison status is
-`COMPLETE`. Scanned evidence requires review, including when OCR passes agree.
-OCR subprocesses have separate containment, including one active child at a
-time and Linux child resource limits. [OCR bridge](../app/extractors/ocr_bridge.py),
-[OCR pipeline](../app/extractors/ocr/pipeline.py),
-[OCR child containment](../app/extractors/ocr/sandbox.py),
-[product limits](PRODUCT-LIMITS.md).
+The structured PDF job compares extracted text. Pages with both extracted text
+and a detected image are listed by side in `DIGITAL_IMAGE_PAGES`. The layout
+cleaner can flag image-only or empty pages as `EMPTY_OR_SCANNED_PAGE`. The
+comparison includes a scope notice directing the user to review images, layout
+and graphics in the originals. [PDF scope](../app/extractors/pdf_scope.py),
+[layout cleaner](../app/extractors/layout_cleaner.py), [product limits](PRODUCT-LIMITS.md).
 
 ## Frontend views
 

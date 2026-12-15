@@ -7,7 +7,6 @@ from app.core.config import MAX_PDF_PAGES, MAX_TEXT_CHARS, MAX_UPLOAD_FILE_BYTES
 from app.core.jobs import PDFResourceLimitError, TextTooLongError, extract_pdf_file
 from app.core.worker import run_in_worker
 from app.extractors.layout_cleaner import CombiningMarkRunError
-from app.extractors.ocr_bridge import OCRPageLimitError
 from app.extractors.pdf_extractor import InvalidPDFError, PDFPageLimitError
 
 # Lỗi do input mà worker trả về; lỗi khác không bị dán nhãn thành lỗi của tệp.
@@ -54,8 +53,6 @@ def validate_pdf_stream(filename, file_stream, side=None):
 
 def document_error(filename, error, side=None):
     prefix = f"{filename}: " if filename else ""
-    if isinstance(error, OCRPageLimitError):
-        return http_error(422, OCRPageLimitError.code, f"{prefix}{error}", side=side)
     if isinstance(error, InvalidPDFError):
         return http_error(400, "INVALID_OR_ENCRYPTED_PDF", f"{prefix}{error}", side=side)
     if isinstance(error, PDFPageLimitError):

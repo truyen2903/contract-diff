@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import re
-import resource
 import subprocess
 import sys
 import time
@@ -395,6 +394,8 @@ def run_job(truth, tree, *, scorer_version=1):
 
 
 def worker(truth_path, tree, scorer_version):
+    import resource  # The bounded benchmark worker requires POSIX resource limits.
+
     resource.setrlimit(resource.RLIMIT_AS, (LIMIT_BYTES, LIMIT_BYTES))
     truth = load_truth(truth_path)
     try:

@@ -1,11 +1,6 @@
 import { formatEntityValue } from './entityFormat'
 import { renderEvidenceHtml, rowHasVisibleChange } from './evidence'
-import {
-  excludedScanPages, hasOcrResult, nodeUsesOcr, OCR_CRITICAL_LABELS, OCR_LABEL, OCR_LANGUAGE_LABELS,
-  OCR_RELIABILITY_WARNING, OCR_SOURCE_LABELS, ocrPages, scanEntityEvidence, scanMovedTableTargets,
-  scanRowEvidence, scopedCriticalLabel, SOURCE_SIDE_LABELS, type ScopedEvidence, type SourcePageEvidence, type ResultSide,
-} from './ocr'
-import { categoryLabel, changeTypeLabel, collectGlobalWarningEntries, documentPageWarnings, effectiveRowReviewItems, formatDeltaSummary, hasResultWarningsOrReview, incomingTableMovesForRow, incompleteSemanticMessage, isSemanticIncomplete, movedTextItemsForRow, nodeTypeLabel, priorityLabel, reasonLabel, scanWarningOrder, shouldShowRowReview, signalLabel } from './semanticStage'
+import { categoryLabel, changeTypeLabel, collectGlobalWarningEntries, documentPageWarnings, effectiveRowReviewItems, formatDeltaSummary, hasResultWarningsOrReview, incomingTableMovesForRow, incompleteSemanticMessage, isSemanticIncomplete, movedTextItemsForRow, nodeTypeLabel, priorityLabel, reasonLabel, shouldShowRowReview, signalLabel } from './semanticStage'
 import { buildTableViews, type TableDiffCellView } from './tableDiff'
 import type { AlignmentRow, CompactNode, EntityDelta, ReviewPriority, StructuredResult } from './types'
 
@@ -52,17 +47,13 @@ function tableDiffsHtml(
   linkableIndices: ReadonlySet<number>,
 ): string {
   return buildTableViews(row.table_diffs, oldNode, newNode, { row, result }).map((table) => {
-    const ocrLabel = table.usesOcr ? `<small><strong class="review-flag">${escapeHtml(OCR_LABEL)}</strong></small>` : ''
-    const heading = `<h3>${escapeHtml(table.title)}</h3>${ocrLabel}${table.mapping ? `<small>${escapeHtml(table.mapping)}</small>` : ''}${tableChipsHtml(table.chips)}`
-    const provenance = table.provenance ? (['old', 'new'] as const).flatMap((side) =>
-      (table.provenance?.[side] ?? []).map((page) =>
-        `<p class="table-provenance">${escapeHtml(scopedPageLabel(page, side))}</p>`)).join('') : ''
+    const heading = `<h3>${escapeHtml(table.title)}</h3>${table.mapping ? `<small>${escapeHtml(table.mapping)}</small>` : ''}${tableChipsHtml(table.chips)}`
     const movedNote = table.movedTo
       ? moveNoteHtml(table.movedTo.text, table.movedTo.shortLabel, table.movedTo.rowIndex, linkableIndices)
       : ''
     const warning = table.warning ? `<p class="warnings" role="status">${escapeHtml(table.warning)}</p>` : ''
     if (!table.rows.length && !table.columns.length) {
-      return `<section class="table-diff">${heading}${provenance}${movedNote}${warning || '<p>Chưa có dữ liệu hàng để hiển thị.</p>'}</section>`
+      return `<section class="table-diff">${heading}${movedNote}${warning || '<p>Chưa có dữ liệu hàng để hiển thị.</p>'}</section>`
     }
     const headers = table.columns.map((column) => {
       const label = column.values.oldText || column.values.newText ? tableValuesHtml(column.values) : escapeHtml(column.label)
@@ -72,7 +63,7 @@ function tableDiffsHtml(
       const label = tableRow.key ? `<strong>${escapeHtml(tableRow.key)}</strong>` : ''
       return `<tr><th scope="row">${label}<small>${escapeHtml(tableRow.mapping)}</small>${tableChipsHtml([tableRow.status, ...tableRow.chips])}</th>${tableRow.cells.map(tableCellHtml).join('')}${table.hasFallback ? tableCellHtml(tableRow.fallback) : ''}</tr>`
     }).join('')
-    return `<section class="table-diff">${heading}${provenance}${movedNote}${warning}<div class="table-scroll"><table aria-label="${escapeHtml(table.shortTitle)}"><thead><tr><th scope="col">Hàng</th>${headers}${table.hasFallback ? '<th scope="col">Nội dung hàng</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></section>`
+    return `<section class="table-diff">${heading}${movedNote}${warning}<div class="table-scroll"><table aria-label="${escapeHtml(table.shortTitle)}"><thead><tr><th scope="col">Hàng</th>${headers}${table.hasFallback ? '<th scope="col">Nội dung hàng</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></section>`
   }).join('')
 }
 
@@ -133,27 +124,16 @@ function rowLabel(node: CompactNode, nodes: Map<string, CompactNode>): string {
   return [section, label === section ? null : label, title].filter(Boolean).join(' · ') || nodeTypeLabel(node.node_type)
 }
 
-function pageLabel(node: CompactNode | null, ocrPageNumbers: ReadonlySet<number>): string {
+function pageLabel(node: CompactNode | null): string {
   if (!node) return 'Không có nguồn tương ứng'
   const pages = [...new Set(node.source_segments.map((segment) => segment.page))]
-  const label = pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
-  return nodeUsesOcr(node, ocrPageNumbers) ? `${label} · ${OCR_LABEL}` : label
+  return pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang nguồn'
 }
 
 export function buildHtmlReport(result: StructuredResult, timestamp = ''): string {
-  const scan = result.scan_ocr
-  const oldOcrPages = ocrPages(result, 'old')
-  const newOcrPages = ocrPages(result, 'new')
   const oldNodes = indexNodes(result.old_document.nodes)
   const newNodes = indexNodes(result.new_document.nodes)
-  const findNode = (nodes: Map<string, CompactNode>, id: string | null) => nodes.get(id ?? '') ?? null
-  const scanRows = new Map<AlignmentRow, ScopedEvidence[]>()
-  if (scan) for (const row of result.alignments) {
-    scanRows.set(row, scanRowEvidence(scan, findNode(oldNodes, row.old_node_id), findNode(newNodes, row.new_node_id),
-      scanMovedTableTargets(row, newNodes)))
-  }
   const reviewRow = (row: AlignmentRow) => shouldShowRowReview(row, result)
-    || Boolean(scanRows.get(row)?.some(({ critical, warnings, failedWarnings }) => critical.length || warnings.length || failedWarnings.length))
   const crossTableDestNewIds = new Set<string>()
   for (const row of result.alignments) {
     for (const td of row.table_diffs ?? []) {
@@ -167,7 +147,6 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
     .filter(({ row }) =>
       rowHasVisibleChange(row)
       || reviewRow(row)
-      || Boolean(scanRows.get(row)?.some(({ fallback, excerpts }) => fallback || excerpts.some(({ kind }) => kind !== 'PDF_TEXT')))
       || Boolean(row.table_diffs?.length)
       || Boolean(row.moved_text?.length)
       || (row.new_node_id !== null && crossTableDestNewIds.has(row.new_node_id)),
@@ -191,14 +170,6 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
   const changedCount = result.alignments.filter((row) => rowHasVisibleChange(row)).length
   const reviewCount = result.alignments.filter(reviewRow).length
   const pageWarnings = documentPageWarnings(result)
-  if (scan) for (const side of ['old', 'new'] as const) {
-    for (const page of scan[side].pages) {
-      const tableCodes = new Set((page.tables ?? []).flatMap((table) => table.warning_codes))
-      const existing = pageWarnings.find((entry) => entry.side === side && entry.page === page.page && !entry.failedAttempt)
-      if (tableCodes.size && existing) existing.warnings = [...new Set([...existing.warnings, ...tableCodes])]
-      else if (tableCodes.size) pageWarnings.push({ side, page: page.page, warnings: [...tableCodes] })
-    }
-  }
   const pageCodeSet = new Set<string>(pageWarnings.flatMap((entry) => entry.warnings))
   const globalEntries = collectGlobalWarningEntries(result, { pageCodes: pageCodeSet })
   const reportSourcePrefix: Record<typeof globalEntries[number]['source'], string> = {
@@ -217,10 +188,8 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
     }),
     ...pageWarnings.map((entry) => `<li>${entry.side === 'old' ? 'Phiên bản cũ' : 'Phiên bản mới'} · Trang ${escapeHtml(String(entry.page))}: ${escapeHtml(entry.warnings.map(reasonLabel).join(' · '))}</li>`),
   ]
-  const warningsHtml = !scan && warningItems.length ? `<section class="warnings"><h2>Cảnh báo tài liệu và trang</h2><ul>${warningItems.join('')}</ul></section>` : ''
-  const emptyListMessage = scan
-    ? '<p>Không có bản ghi điều khoản trong báo cáo. Hãy kiểm tra phạm vi và cảnh báo ở trên.</p>'
-    : hasResultWarningsOrReview(result)
+  const warningsHtml = warningItems.length ? `<section class="warnings"><h2>Cảnh báo tài liệu và trang</h2><ul>${warningItems.join('')}</ul></section>` : ''
+  const emptyListMessage = hasResultWarningsOrReview(result)
     ? warningItems.length > 0
       ? '<p>Không có bản ghi điều khoản để đối chiếu; vui lòng kiểm tra các cảnh báo tài liệu và trang ở trên.</p>'
       : '<p>Không có bản ghi điều khoản để đối chiếu trực tiếp; kết quả cần kiểm tra thủ công.</p>'
@@ -231,11 +200,6 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
     const newNode = row.new_node_id ? newNodes.get(row.new_node_id) ?? null : null
     const showReview = reviewRow(row)
     const reviewItems = showReview ? effectiveRowReviewItems(row, result) : []
-    const scoped = scanRows.get(row) ?? []
-    const sourceHtml = scoped.length
-      ? `<ul aria-label="Bằng chứng nguồn">${scoped.map((page) => `<li>${escapeHtml(scopedPageLabel(page, page.side))}${page.critical.length
-        ? ` <strong class="review-flag">${escapeHtml(scopedCriticalLabel(page))}</strong>` : ''}</li>`).join('')}</ul>`
-      : ''
     const reviewHtml = showReview
       ? `<p class="review-reasons"><strong>Cần xem lại:</strong> ${escapeHtml(reviewItems.length ? reviewItems.map(reasonLabel).join(' · ') : 'Cần kiểm tra thủ công.')}</p>`
       : ''
@@ -253,19 +217,8 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
       : ''
     const articleIdAttr = jumpTargetIndices.has(alignmentIndex) ? ` id="alignment-${alignmentIndex}"` : ''
     const label = oldNode ? rowLabel(oldNode, oldNodes) : newNode ? rowLabel(newNode, newNodes) : nodeTypeLabel(row.node_type)
-    const deltaList = row.entity_deltas.map((delta) => {
-      if (!scan) return deltaHtml(delta)
-      const evidence = [
-        ...scanEntityEvidence('old', scan.old, delta.old_entity, oldNodes),
-        ...scanEntityEvidence('new', scan.new, delta.new_entity, newNodes),
-      ]
-      const labels = evidence.flatMap((page) => [
-        scopedPageLabel(page, page.side),
-        ...(page.critical.length ? [scopedCriticalLabel(page)] : []),
-      ])
-      return deltaHtml(delta, labels)
-    })
-    const html = `<article${articleIdAttr}><h2>${escapeHtml(label)}</h2><p><strong data-category="${escapeHtml(row.category)}"${changeTypeAttr}>${escapeHtml(categoryLabel(row.category) + typeNote)}</strong> · <span data-priority="${escapeHtml(row.review_priority)}">${escapeHtml(priorityLabel(row.review_priority))}</span>${showReview ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}${sourceHtml}${moveNotesHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode, oldOcrPages))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode, newOcrPages))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row, result, oldNode, newNode, renderedIndices)}${deltaList.length ? `<ul>${deltaList.join('')}</ul>` : ''}</article>`
+    const deltaList = row.entity_deltas.map((delta) => deltaHtml(delta))
+    const html = `<article${articleIdAttr}><h2>${escapeHtml(label)}</h2><p><strong data-category="${escapeHtml(row.category)}"${changeTypeAttr}>${escapeHtml(categoryLabel(row.category) + typeNote)}</strong> · <span data-priority="${escapeHtml(row.review_priority)}">${escapeHtml(priorityLabel(row.review_priority))}</span>${showReview ? ' · <span class="review-flag">cần xem lại</span>' : ''}</p>${reviewHtml}${moveNotesHtml}<div class="side-by-side"><section><h3>Phiên bản cũ · ${escapeHtml(pageLabel(oldNode))}</h3><pre>${renderEvidenceHtml(oldNode, 'old', row, result.relations, escapeHtml, newNode)}</pre></section><section><h3>Phiên bản mới · ${escapeHtml(pageLabel(newNode))}</h3><pre>${renderEvidenceHtml(newNode, 'new', row, result.relations, escapeHtml, oldNode)}</pre></section></div>${tableDiffsHtml(row, result, oldNode, newNode, renderedIndices)}${deltaList.length ? `<ul>${deltaList.join('')}</ul>` : ''}</article>`
     return { html, alignmentIndex, bytes: encoder.encode(html).length, priority: row.review_priority, kept: false }
   })
   const tableStatuses = result.alignments.flatMap((r) => (r.table_diffs ?? []).map((td) => td.table_status))
@@ -283,26 +236,10 @@ export function buildHtmlReport(result: StructuredResult, timestamp = ''): strin
         : hasRefusedTable
           ? '<p class="disclaimer">Có bảng chưa đối chiếu đầy đủ do cấu trúc bảng không đều; cần kiểm tra thủ công.</p>'
           : ''
-  const scopeDisclaimer = result.scope_notice ? `<p class="disclaimer">${escapeHtml(scan ? result.scope_notice.slice(0, 2048) : result.scope_notice)}</p>` : ''
-  const ocrDisclaimer = hasOcrResult(result)
-    ? `<p class="disclaimer"><strong>${escapeHtml(OCR_LABEL)}</strong> · ${escapeHtml(OCR_RELIABILITY_WARNING)}</p>`
-    : ''
-  const scopedMetadata = scan ? scanMetadataHtml(scan) : ''
-  const escapedMetadata = (value: string) => escapeHtml(scan ? value.slice(0, 256) : value)
-  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#141d2b}article{border:1px solid #dde3ec;border-radius:10px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#694108;font-weight:600}.disclaimer,.warnings{background:#fef6e6;border:1px solid #e5c67e;color:#694108;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fef6e6;border:1px solid #e5c67e;border-radius:6px;padding:8px 10px;font-size:13px;color:#694108}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #dde3ec;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#141d2b}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fce8e9;color:#881d24;text-decoration:line-through}.diff-mark.inserted{background:#e6f4ea;color:#14532d;border-bottom:1.5px solid #2b8a4b}.diff-mark.modified{background:#fef2d6;color:#694108;border-bottom:1.5px dotted #b8740f}.diff-mark.label{background:#e6f0fb;color:#184575;font-weight:600}.diff-mark.format{background:#edf0f4;color:#3e4c5e;border-bottom:1px dashed #697a91}.diff-mark.move,.diff-mark.split-merge{background:#edeafd;color:#3d2c85}.diff-anchor{display:inline-block;color:#1d56b8;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapedMetadata(result.b3_schema_version)}${timestamp ? ` · ${escapedMetadata(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${scopeDisclaimer}${ocrDisclaimer}${partialDisclaimer}${scopedMetadata}${warningsHtml}`
+  const scopeDisclaimer = result.scope_notice ? `<p class="disclaimer">${escapeHtml(result.scope_notice)}</p>` : ''
+  const escapedMetadata = (value: string) => escapeHtml(value)
+  const prefix = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><title>ContractDiff · Báo cáo so sánh</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#141d2b}article{border:1px solid #dde3ec;border-radius:10px;padding:16px;margin:12px 0;break-inside:avoid}em,.review-flag{color:#694108;font-weight:600}.disclaimer,.warnings{background:#fef6e6;border:1px solid #e5c67e;color:#694108;padding:12px;border-radius:8px;font-size:13px;margin:12px 0}.warnings h2{font-size:14px;margin:0 0 6px}.warnings ul{margin:0;padding-left:18px}.review-reasons{background:#fef6e6;border:1px solid #e5c67e;border-radius:6px;padding:8px 10px;font-size:13px;color:#694108}.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-by-side section{border:1px solid #dde3ec;border-radius:8px;padding:12px}.side-by-side h3{font-size:13px;margin:0 0 8px}.side-by-side pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;margin:0;color:#141d2b}.diff-mark{padding:1px 2px;border-radius:2px}.diff-mark.deleted{background:#fce8e9;color:#881d24;text-decoration:line-through}.diff-mark.inserted{background:#e6f4ea;color:#14532d;border-bottom:1.5px solid #2b8a4b}.diff-mark.modified{background:#fef2d6;color:#694108;border-bottom:1.5px dotted #b8740f}.diff-mark.label{background:#e6f0fb;color:#184575;font-weight:600}.diff-mark.format{background:#edf0f4;color:#3e4c5e;border-bottom:1px dashed #697a91}.diff-mark.move,.diff-mark.split-merge{background:#edeafd;color:#3d2c85}.diff-anchor{display:inline-block;color:#1d56b8;font-weight:700;padding:0 1px}@media(max-width:700px){.side-by-side{grid-template-columns:1fr}}@media print{body{margin:0;max-width:none;padding:0;color:#000}article,.warnings,.disclaimer,.review-reasons{break-inside:avoid}}${tableReportCss}</style></head><body><h1>ContractDiff · Báo cáo so sánh</h1><p>${changedCount} thay đổi · ${reviewCount} cần xem lại · schema ${escapedMetadata(result.b3_schema_version)}${timestamp ? ` · ${escapedMetadata(timestamp)}` : ''}</p><p class="disclaimer">Phân loại review chỉ là tín hiệu kỹ thuật, không phải tư vấn pháp lý.</p>${scopeDisclaimer}${partialDisclaimer}${warningsHtml}`
   const suffix = `<footer><small>Entity rules ${escapedMetadata(result.entity_rules_version)} · Priority rules ${escapedMetadata(result.priority_rules_version)}</small></footer></body></html>`
-  if (scan) {
-    const warnings = [
-      ...globalEntries.flatMap((entry) => entry.codes.map((code) => ({
-        code, location: entry.showSource ? reportSourcePrefix[entry.source] : '',
-      }))),
-      ...pageWarnings.flatMap((entry) => entry.warnings.map((code) => ({
-        code,
-        location: `${SOURCE_SIDE_LABELS[entry.side]} · Trang ${entry.page}${entry.failedAttempt ? ' · Lần thử không thành công' : ''}`,
-      }))),
-    ]
-    return fitScopedReport(scan, prefix, suffix, articleChunks, warnings, emptyListMessage, encoder)
-  }
   return fitArticles(prefix, suffix, articleChunks, emptyListMessage, encoder)
 }
 
@@ -345,122 +282,6 @@ function fitArticles(prefix: string, suffix: string, articleChunks: ReportArticl
     .map(({ html }) => html.replace(/ · <a href="#alignment-(\d+)">[^<]*<\/a>/g, (match, idText) => (keptIndices.has(Number(idText)) ? match : '')))
     .join('')
   return `${prefix}${keptHtml}${truncationNotice()}${suffix}`
-}
-
-function scopedPageLabel(page: SourcePageEvidence, side: ResultSide): string {
-  const sources = [...new Set(page.excerpts.map(({ kind }) => OCR_SOURCE_LABELS[kind]))]
-  if (page.fallback || !sources.length) sources.push('Tham chiếu theo trang')
-  return [SOURCE_SIDE_LABELS[side], `Trang ${page.page}`, ...sources].join(' · ')
-}
-
-type Scan = NonNullable<StructuredResult['scan_ocr']>
-
-const reviewLabels = {
-  CHECKED_AGAINST_IMAGE: 'Đã đối chiếu ảnh gốc',
-  CONFIRMED_BLANK: 'Đã xác nhận trang trống',
-  EXCLUDED: 'Đã loại trừ',
-  UNREVIEWED: 'Chưa đối chiếu',
-}
-const statusLabels = { COMPLETE: 'Hoàn tất', PARTIAL: 'Chưa hoàn tất', FAILED: 'Lỗi', CANCELLED: 'Đã hủy' }
-
-function scanMetadataHtml(scan: Scan): string {
-  const rangeLabel = ({ first_page, last_page }: Scan['old']['range']) =>
-    first_page === last_page ? String(first_page) : `${first_page}–${last_page}`
-  const sides = (['old', 'new'] as const).map((side) => {
-    const { selection, range, physical_page_count, pages, edits_truncated } = scan[side]
-    const excluded = excludedScanPages(scan[side])
-    const edited = pages.reduce((count, page) => count + page.edited_line_count, 0)
-    const language = 'language' in selection ? OCR_LANGUAGE_LABELS[selection.language] : 'PDF kỹ thuật số'
-    const summary = [
-      `Đã chọn trang ${rangeLabel(selection)}`, `So sánh trang ${rangeLabel(range)} / ${physical_page_count}`, language,
-      ...('language' in selection ? [`${edited} dòng đã sửa`] : []),
-      ...(excluded.length ? [`Đã loại trừ trang ${excluded.join(', ')}`] : []),
-    ]
-    const rows = pages.map((page) => {
-      const labels = [
-        page.review_status && reviewLabels[page.review_status],
-        page.recognition_status && statusLabels[page.recognition_status],
-        page.recognition_source && `Nguồn nhận dạng ban đầu · ${OCR_SOURCE_LABELS[page.recognition_source]}`,
-        ...new Set(page.provenance_runs.map(({ kind }) => OCR_SOURCE_LABELS[kind])),
-        page.edited_line_count > 0 && `${page.edited_line_count} dòng đã sửa`,
-        (page.excluded_line_ids?.length ?? 0) > 0 && `${page.excluded_line_ids.length} dòng đã loại trừ`,
-      ].filter(Boolean)
-      const critical = [...new Set((page.critical_spans ?? []).map(({ kind }) => OCR_CRITICAL_LABELS[kind]))]
-      if (critical.length) labels.push(`Cần đối chiếu ${critical.join(', ')} với ảnh gốc`)
-      const tables = page.tables ?? []
-      const unassessed = tables.filter(({ assessment }) => assessment === 'UNASSESSED').length
-      if (unassessed) labels.push(`Vùng bảng chưa đối chiếu · ${unassessed}`)
-      const structured = tables.filter(({ assessment }) => assessment === 'STRUCTURED').length
-      if (structured) labels.push(`Vùng bảng có cấu trúc · ${structured}`)
-      return `<li>Trang ${escapeHtml(String(page.page))}${labels.length ? ` · ${escapeHtml(labels.join(' · '))}` : ''}</li>`
-    })
-    return `<h3>${SOURCE_SIDE_LABELS[side]}</h3><p>${escapeHtml(summary.join(' · '))}</p><ul>${rows.join('')}</ul>${edits_truncated
-      ? '<p class="warnings">Đoạn hiệu đính đã bị lược bớt trong dữ liệu so sánh.</p>' : ''}`
-  })
-  return `<section><h2>Phạm vi so sánh OCR</h2>${scan.processing_status !== 'COMPLETE'
-    ? '<p class="warnings">Nhận dạng OCR chưa hoàn tất.</p>' : ''}${sides.join('')}</section>`
-}
-
-function fitScopedReport(
-  scan: Scan,
-  prefix: string,
-  suffix: string,
-  articles: ReportArticle[],
-  warnings: { code: string; location: string }[],
-  emptyListMessage: string,
-  encoder: TextEncoder,
-): string {
-  const bytes = (value: string) => encoder.encode(value).length
-  const warningsStart = '<section class="warnings"><h2>Cảnh báo tài liệu và trang</h2><ul>'
-  const warningsEnd = '</ul></section>'
-  const warningOmitted = '<li>Một số chi tiết cảnh báo đã bị lược bớt do giới hạn 4 MiB.</li>'
-  const auditStart = '<section><h2>OCR gốc → Đã sửa</h2><ul>'
-  const auditEnd = '</ul></section>'
-  const auditNotice = (count: number) => `<p class="warnings">Đã lược bỏ ${count} đoạn hiệu đính do giới hạn 4 MiB.</p>`
-  const audit = (['old', 'new'] as const).flatMap((side) => scan[side].pages.flatMap((page) =>
-    (page.edits ?? []).map(({ before, after, transcript_span }) => ({
-      side, page: page.page, source: page.recognition_source, before, after, pageOnly: !transcript_span,
-    }))))
-  const reservedAudit = audit.length ? bytes(auditNotice(audit.length)) : 0
-  const availableWarnings = MAX_B3_HTML_BYTES - bytes(prefix + suffix + warningsStart + warningsEnd + warningOmitted)
-    - reservedAudit - bytes(emptyListMessage) - (articles.length ? 1024 : 0)
-  let warningBytes = 0
-  let skippedWarning = false
-  const keptWarnings: string[] = []
-  for (const { code, location } of warnings.sort((a, b) => scanWarningOrder(a.code) - scanWarningOrder(b.code))) {
-    const html = `<li>${escapeHtml(location ? `${location} · ${reasonLabel(code)}` : reasonLabel(code))}</li>`
-    const size = bytes(html)
-    if (warningBytes + size > availableWarnings) {
-      skippedWarning = true
-      continue
-    }
-    warningBytes += size
-    keptWarnings.push(html)
-  }
-  const header = warnings.length && availableWarnings > 0 ? prefix + warningsStart + keptWarnings.join('')
-    + (skippedWarning ? warningOmitted : '') + warningsEnd : prefix
-  // Reserve space for an explicit audit notice before admitting any article.
-  const placeholder = audit.length ? auditNotice(audit.length) : ''
-  const main = fitArticles(header, placeholder + suffix, articles, emptyListMessage, encoder)
-  if (bytes(main) > MAX_B3_HTML_BYTES) {
-    throw new Error('Phạm vi báo cáo OCR vượt quá giới hạn 4 MiB.')
-  }
-  if (!audit.length) return main
-  const body = main.slice(0, -(placeholder.length + suffix.length))
-  let availableAudit = MAX_B3_HTML_BYTES - bytes(main) - bytes(auditStart + auditEnd)
-  const keptAudit: string[] = []
-  for (const { side, page, source, before, after, pageOnly } of audit) {
-    const context = (pageOnly ? ' · Tham chiếu theo trang' : '')
-      + (source === 'PDF_TEXT' ? ' · Nguồn ban đầu trích xuất trực tiếp' : '')
-    const html = `<li>${SOURCE_SIDE_LABELS[side]} · Trang ${escapeHtml(String(page))}${context} <q style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(before || 'Trống')}</q> → <q style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(after || 'Trống')}</q></li>`
-    const size = bytes(html)
-    if (size > availableAudit) continue
-    availableAudit -= size
-    keptAudit.push(html)
-  }
-  const omitted = audit.length - keptAudit.length
-  const auditHtml = keptAudit.length ? auditStart + keptAudit.join('') + auditEnd : ''
-  return body + auditHtml + (omitted ? auditNotice(omitted) : '') + suffix
 }
 
 export function downloadHtmlReport(result: StructuredResult): void {

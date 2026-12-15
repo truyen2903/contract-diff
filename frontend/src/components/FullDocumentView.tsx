@@ -12,11 +12,8 @@ import {
 } from '../fullDocument'
 import { INLINE_UNAVAILABLE_MESSAGE, type InlineDiffSegment } from '../inlineDiff'
 import { smoothScrollBehavior } from '../motion'
-import { OCR_LABEL } from '../ocr'
 import type { StructuredResult } from '../types'
-import { OcrBadge } from './OcrBadge'
-import { SourceProvenance } from './SourceProvenance'
-import { TableCard, UnresolvedTableRegions } from './TableDiffView'
+import { TableCard } from './TableDiffView'
 import { Alert } from './ui'
 
 export interface FullDocumentViewProps {
@@ -279,10 +276,7 @@ export function FullDocumentView({
       className="full-document-view"
       aria-label="Toàn văn tài liệu đối chiếu"
     >
-      {result.scan_ocr ? <>
-        {toolbar}
-        <UnresolvedTableRegions scan={result.scan_ocr} />
-      </> : toolbar}
+      {toolbar}
 
       {streamItems.length === 0 ? (
         <p className="doc-empty-changes muted">Không có chỗ thay đổi.</p>
@@ -294,11 +288,10 @@ export function FullDocumentView({
                 key={item.key}
                 className="doc-page-separator"
                 role="separator"
-                aria-label={`Trang ${item.page}${item.usesOcr ? ` · ${OCR_LABEL}` : ''}`}
+                aria-label={`Trang ${item.page}`}
                 data-page={item.page}
               >
                 <span>Trang {item.page}</span>
-                {item.usesOcr && <OcrBadge />}
               </div>
             )
           }
@@ -363,7 +356,6 @@ const MoveSourceStubLine = memo(function MoveSourceStubLine({
       <span className="sr-only">di chuyển: </span>
       <span>
         <span className="doc-move-stub-preview">{stub.previewText}</span>
-        {stub.usesOcr && <> <OcrBadge /></>}
       </span>
       <button
         type="button"
@@ -590,10 +582,6 @@ const FullDocumentClauseBlock = memo(function FullDocumentClauseBlock({
         </div>
       )}
 
-      {entry.provenance ? <>
-        <SourceProvenance side="old" pages={entry.provenance.old} />
-        <SourceProvenance side="new" pages={entry.provenance.new} />
-      </> : entry.usesOcr && <OcrBadge />}
       {textContent}
 
       {entry.moveToLinks.length > 0 && (

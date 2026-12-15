@@ -55,52 +55,8 @@ MAX_PDF_TOTAL_OPS = 1_500_000
 MAX_PDF_XOBJECT_DEPTH = 16
 MAX_PDF_XOBJECT_CALLS = 10_000
 
-# OCR for scanned pages + Option A/C visual scope notices in the structured PDF route (app/extractors/ocr_bridge.py).
-# Only pages with a reported image and no non-whitespace extracted text (after stripping NULs) are OCR-eligible.
-# Scanned pages above the cap are rejected with OCR_PAGE_LIMIT_EXCEEDED; OCR beyond the time budget
-# degrades to an explicit OCR_INCOMPLETE warning. The reserve keeps time for parsing/alignment
-# inside the single COMPARISON_TIMEOUT_SECONDS worker budget.
-# OCR of scanned pages in the structured PDF route is off unless CONTRACTDIFF_OCR_ENABLED=1. When off,
-# image-only pages keep the EMPTY_OR_SCANNED_PAGE warning and are compared as empty pages.
-OCR_ENABLED_ENV = "CONTRACTDIFF_OCR_ENABLED"
-
-
-def ocr_enabled() -> bool:
-    return os.environ.get(OCR_ENABLED_ENV) == "1"
-
-
+# Visual scope notice in the structured PDF route (app/extractors/pdf_scope.py).
 PDF_SCOPE_NOTICE = "Chỉ so sánh văn bản; hình ảnh, bố cục và nội dung đồ họa cần xem lại trên bản gốc."
-OCR_MAX_PAGES_PER_REQUEST = 20
-OCR_TOTAL_BUDGET_SECONDS = 20.0
-OCR_RESERVE_SECONDS = 5.0
-OCR_MIN_SIDE_BUDGET_SECONDS = 1.0
-# Static up-front OCR cost model (pages + megapixels from page dimensions) used to choose the OCR page set
-# deterministically before any runtime clock is consulted; pages that do not fit are flagged INCOMPLETE.
-OCR_STATIC_BASE_SECONDS_PER_PAGE = 0.8
-OCR_STATIC_SECONDS_PER_MEGAPIXEL = 0.20
-# Hard transfer bounds for Tesseract child pipes; reserved in child_as_limit so parent buffers + child stay bounded.
-OCR_TESSERACT_MAX_STDOUT_BYTES = 8 * 1024 * 1024
-OCR_TESSERACT_MAX_STDERR_BYTES = 256 * 1024
-# OCR child processes (PDFium render child, Tesseract) run one at a time; each child's RLIMIT_AS is
-# min(OCR_CHILD_MAX_AS_BYTES, budget - worker RSS at spawn - transfer reserve), so worker + child stays
-# within the worker RSS budget. Below OCR_CHILD_MIN_AS_BYTES the child is not started (OCR warning instead).
-OCR_CHILD_MEMORY_BUDGET_BYTES = MAX_WORKER_MEMORY_BYTES
-OCR_CHILD_MAX_AS_BYTES = 512 * 1024 * 1024
-OCR_CHILD_MIN_AS_BYTES = 128 * 1024 * 1024
-# Thread pools forced to one thread (SET, overriding inherited values) before the OCR stack is imported in the
-# worker and in every OCR child: inherited OPENBLAS_NUM_THREADS=32 etc. otherwise reserve enough address space
-# per thread to segfault under the worker RLIMIT_AS.
-OCR_THREAD_ENV = {
-    "OMP_NUM_THREADS": "1",
-    "OMP_THREAD_LIMIT": "1",
-    "OPENBLAS_NUM_THREADS": "1",
-    "GOTO_NUM_THREADS": "1",
-    "MKL_NUM_THREADS": "1",
-    "BLIS_NUM_THREADS": "1",
-    "NUMEXPR_NUM_THREADS": "1",
-    "VECLIB_MAXIMUM_THREADS": "1",
-    "OPENCV_FOR_THREADS_NUM": "1",
-}
 
 MAX_STRUCTURE_NODES = 3_000
 MAX_ALIGNMENT_PAIRS = _bounded_int_env("MAX_ALIGNMENT_PAIRS", 50_000, 1, 75_000)

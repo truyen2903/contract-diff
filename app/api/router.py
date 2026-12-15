@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import comparisons, documents, health, scan_ocr, structured
+from app.api.routes import comparisons, documents, health, structured
 
 api_router = APIRouter()
 
@@ -25,5 +25,3 @@ api_router.include_router(
     prefix="/comparisons/structured",
     tags=["Structured comparisons"]
 )
-
-api_router.include_router(scan_ocr.router)

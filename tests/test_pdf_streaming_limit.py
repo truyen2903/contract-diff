@@ -241,12 +241,10 @@ def test_error_contract_non_regression_invalid_pages_and_empty_scanned(make_pdf,
     assert "EMPTY_OR_SCANNED_PAGE" in body["old_document"]["page_warnings"][0]["warnings"]
 
 
-def test_legacy_body_limit_remains_plain_and_scan_neighbor_unscoped(monkeypatch, make_pdf):
+def test_legacy_body_limit_remains_plain(make_pdf):
     import asyncio
     import httpx
     from app.core.config import MAX_REQUEST_BODY_BYTES
-
-    monkeypatch.setenv("OCR_FIRST_CLASS_ENABLED", "1")
 
     async def run():
         async with httpx.AsyncClient(
@@ -256,24 +254,21 @@ def test_legacy_body_limit_remains_plain_and_scan_neighbor_unscoped(monkeypatch,
                 "/api/v1/comparisons/structured/pdf",
                 headers={"Content-Length": str(MAX_REQUEST_BODY_BYTES + 1)},
             )
-            neighbor = await client.get("/api/v1/ocr-copy", headers={"Host": "legacy.example"})
             upload = await client.post(
                 "/api/v1/documents/extract",
                 headers={"Host": "legacy.example", "Origin": "https://legacy.example"},
                 files={"file": ("normal.pdf", make_pdf(["Legacy document"]), "application/pdf")},
             )
-            return legacy, neighbor, upload
+            return legacy, upload
 
-    legacy, neighbor, upload = asyncio.run(run())
+    legacy, upload = asyncio.run(run())
     assert legacy.status_code == 413 and legacy.text == "Content Too Large"
     assert "cache-control" not in legacy.headers
-    assert neighbor.status_code == 404 and neighbor.json() == {"detail": "Not Found"}
     assert upload.status_code == 200
     assert "cache-control" not in upload.headers
 
 
-def test_legacy_upload_with_non_loopback_host_still_works(make_pdf, monkeypatch):
-    monkeypatch.delenv("OCR_FIRST_CLASS_ENABLED", raising=False)
+def test_legacy_upload_with_non_loopback_host_still_works(make_pdf):
     client = TestClient(app)
     response = client.post(
         "/api/v1/documents/extract",

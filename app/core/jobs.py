@@ -163,6 +163,7 @@ def _add_pdf_overlay(document, dimensions, tree):
 def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None):
     from app.engines.compact_alignment import build_result
     from app.extractors.pdf_extractor import extract_pdf_lines
+    from app.extractors.pdf_scope import attach_digital_image_pages_warning, digital_image_pages
     from app.parsers.contract_parser import parse_contract_pages
 
     deadline = _job_deadline()
@@ -170,13 +171,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
     page_sets = {}
     dimensions = {}
     trees = {}
-    ocr_meta = {}
-    # Error precedence as on the candidate: old side (extract, length, parse, node cap) before anything of the new side.
-    # Digital pages (even with embedded images) never run OCR and are parsed immediately.
-    scans = {"old": [], "new": []}
     digital_images = {"old": [], "new": []}
-    pending = []
-    deferred = None
 
     def _check_text_length(side):
         pages = page_sets[side]
@@ -194,6 +189,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
         except Exception as error:
             _raise_side_error(error, side)
 
+    # Error precedence: old side (extract, length, parse, node cap) before anything of the new side.
     for side, value in inputs:
         try:
             if source_type == "PDF_DIGITAL":
@@ -204,49 +200,11 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             else:
                 page_sets[side] = [{"page_number": 1, "text": value}]
         except Exception as error:
-            if pending:
-                deferred = (error, side)
-                break
             _raise_side_error(error, side)
         if source_type == "PDF_DIGITAL":
-            from app.extractors.ocr_bridge import digital_image_pages, scanned_page_candidates
-
-            scans[side] = scanned_page_candidates(page_sets[side]) if config.ocr_enabled() else []
             digital_images[side] = digital_image_pages(page_sets[side])
-            if side == "old":
-                try:
-                    _check_text_length("old")
-                except Exception as error:
-                    _raise_side_error(error, "old")
-            if pending or scans[side]:
-                pending.append(side)
-                continue
         _parse(side)
 
-    if pending:
-        from app.extractors.ocr_bridge import apply_ocr, check_ocr_page_limit
-
-        active_scans = {s: scans[s] for s in pending}
-        if sum(len(v) for v in active_scans.values()) > config.OCR_MAX_PAGES_PER_REQUEST:
-            if "old" in pending and any((p.get("text") or "").replace("\x00", "").strip() for p in page_sets["old"]):
-                _parse("old")
-            check_ocr_page_limit(active_scans)
-
-        ocr_targets = {side: page_sets[side] for side in pending if scans[side]}
-        if ocr_targets:
-            try:
-                ocr_meta = apply_ocr(ocr_targets, dict(inputs), deadline=deadline, max_pages=max_pages)
-            except PDFResourceLimitError:
-                raise
-            except Exception as error:
-                if _has_memory_error(error):
-                    raise PDFResourceLimitError("Tệp PDF vượt quá giới hạn bộ nhớ xử lý") from None
-                raise
-        for side in pending:
-            if side not in trees:
-                _parse(side)
-    if deferred is not None:
-        _raise_side_error(*deferred)
     # Use the shared extraction clock for automatic tiers and reserve time for
     # response serialization and IPC before the outer worker timeout.
     result = build_result(trees["old"], trees["new"], tier_deadline=deadline - 3.0)
@@ -254,13 +212,7 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
     for side, document in (("old", result["old_document"]), ("new", result["new_document"])):
         if side in dimensions:
             _add_pdf_overlay(document, dimensions[side], trees[side])
-    if ocr_meta:
-        from app.extractors.ocr_bridge import attach_ocr_review
-
-        attach_ocr_review(result, ocr_meta)
     if source_type == "PDF_DIGITAL":
-        from app.extractors.ocr_bridge import attach_digital_image_pages_warning
-
         attach_digital_image_pages_warning(result, digital_images)
     try:
         check_compact_size(result)
@@ -284,7 +236,7 @@ def _raise_side_error(error, side):
 
 
 def _tag_side_error(error, side):
-    """Attach the failing side to input errors (same rules as before the OCR split into two loops)."""
+    """Attach the failing side to input errors."""
     if isinstance(error, PDFResourceLimitError):
         error.side = side
         return error
@@ -295,46 +247,6 @@ def _tag_side_error(error, side):
     if isinstance(error, ValueError):
         error.side = side
     return error
-
-
-def fit_scan_compare_size(result: dict) -> dict:
-    """Enforce 8 MiB pickle & JSON limits for scan compare (F-12): drop overlay geometry, then scan edit excerpts."""
-    try:
-        check_compact_size(result)
-        return result
-    except AlignmentResultTooLargeError:
-        pass
-
-    documents = (result["old_document"], result["new_document"])
-    had_overlay = any(
-        "page_dimensions" in doc or any("layout_boxes" in node for node in doc["nodes"])
-        for doc in documents
-    )
-    if had_overlay:
-        for doc in documents:
-            doc.pop("page_dimensions", None)
-            for node in doc["nodes"]:
-                node.pop("layout_boxes", None)
-        try:
-            check_compact_size(result)
-            return result
-        except AlignmentResultTooLargeError:
-            pass
-
-    scan_ocr = result.get("scan_ocr")
-    shed_excerpts = False
-    if isinstance(scan_ocr, dict):
-        for side in ("old", "new"):
-            side_scope = scan_ocr[side]
-            if any(page["edits"] for page in side_scope["pages"]):
-                for page in side_scope["pages"]:
-                    page["edits"] = []
-                side_scope["edits_truncated"] = True
-                shed_excerpts = True
-    if shed_excerpts:
-        check_compact_size(result)
-        return result
-    raise AlignmentResultTooLargeError("compact result exceeds 8 MiB")
 
 
 def compare_structured_texts(old_text, new_text, max_text_chars=config.MAX_TEXT_CHARS):

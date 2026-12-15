@@ -1,12 +1,8 @@
 import { AlertTriangle, ArrowLeftRight } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { projectWithinCellWordChanges, type InlineDiffSegment } from '../inlineDiff'
-import { SOURCE_SIDE_LABELS, unresolvedTableRegions } from '../ocr'
-import { reasonLabel } from '../semanticStage'
 import { buildTableViews, visibleTableHeaderChips, type TableChip, type TableDiffCellView, type TableView } from '../tableDiff'
 import type { AlignmentRow, CompactNode, StructuredResult, TableColumnMapping, TableDiffResult } from '../types'
-import { OcrBadge } from './OcrBadge'
-import { SourceProvenance } from './SourceProvenance'
 import { Tooltip } from './Tooltip'
 import { Alert, Button, Card } from './ui'
 
@@ -20,35 +16,6 @@ interface TableDiffViewProps {
   result?: StructuredResult
   headingLevel?: TableHeadingLevel
   onJumpToRow?: (rowIndex: number) => void
-  showUnresolved?: boolean
-}
-
-export function UnresolvedTableRegions({ scan }: { scan: StructuredResult['scan_ocr'] }) {
-  const regions = unresolvedTableRegions(scan)
-  if (!regions.length) return null
-  return (
-    <section aria-label="Vùng bảng cần kiểm tra thủ công">
-      <Alert>Vùng bảng cần kiểm tra thủ công</Alert>
-      <ul>
-        {regions.map(({ side, page, table_id, warning_codes }) => (
-          <li key={`${side}-${page}-${table_id}`}>
-            {SOURCE_SIDE_LABELS[side]} · Trang {page}
-            {warning_codes.filter((code) => code !== 'TABLE_REQUIRES_MANUAL_REVIEW').map((code) => (
-              <span key={code}>{' · '}{reasonLabel(code)}</span>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-export function TableSourceEvidence({ table }: { table: TableView }) {
-  if (!table.provenance) return null
-  return <>
-    <SourceProvenance side="old" pages={table.provenance.old} />
-    <SourceProvenance side="new" pages={table.provenance.new} />
-  </>
 }
 
 function renderCellSegment(seg: InlineDiffSegment, idx: number, documentMode = false) {
@@ -483,7 +450,6 @@ export function TableCard({
       <Card className="table-diff-card table-unchanged-card">
         <div className="table-unchanged-bar">
           <span className="table-unchanged-label">{table.title} không đổi</span>
-          {table.provenance ? <TableSourceEvidence table={table} /> : table.usesOcr && <OcrBadge />}
           <Button
             type="button"
             variant="ghost"
@@ -510,7 +476,6 @@ export function TableCard({
       <header className="table-diff-heading">
         <div className="table-title-line">
           <HeadingTag id={headingId}>{table.title}</HeadingTag>
-          {table.usesOcr && <OcrBadge />}
           {tableMetaChips.length > 0 && <NoteMarker chips={tableMetaChips} />}
           {headerNotes.map(({ code, label }) => (
             <span key={code} className="table-inline-note is-warning" data-status={code} tabIndex={0}>
@@ -549,7 +514,7 @@ export function TableCard({
         </div>
       </header>
 
-      {table.provenance ? <>{summary}<TableSourceEvidence table={table} /></> : summary}
+      {summary}
 
       {table.movedTo && (
         <div className="move-links">
@@ -647,7 +612,7 @@ export function TableCard({
   )
 }
 
-export function TableDiffView({ tables, oldNode, newNode, row, result, headingLevel = 'h2', onJumpToRow, showUnresolved = true }: TableDiffViewProps) {
+export function TableDiffView({ tables, oldNode, newNode, row, result, headingLevel = 'h2', onJumpToRow }: TableDiffViewProps) {
   const views = useMemo(
     () => buildTableViews(tables, oldNode, newNode, row !== undefined || result !== undefined ? { row, result } : undefined),
     [tables, oldNode, newNode, row, result],
@@ -667,8 +632,5 @@ export function TableDiffView({ tables, oldNode, newNode, row, result, headingLe
       ))}
     </div>
   ) : null
-  return showUnresolved && result?.scan_ocr ? <>
-    <UnresolvedTableRegions scan={result.scan_ocr} />
-    {cards}
-  </> : cards
+  return cards
 }

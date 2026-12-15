@@ -3,22 +3,19 @@ import { Download } from 'lucide-react'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { ComparisonForm } from './components/ComparisonForm'
 import { DiffPane } from './components/DiffPane'
-import type { EvidenceImageContext } from './components/EvidenceDrawer'
 import { FullDocumentView } from './components/FullDocumentView'
 import { HomePage } from './components/HomePage'
 import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
 import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl'
 import { StructuralTree } from './components/StructuralTree'
-import { TableDiffView, UnresolvedTableRegions } from './components/TableDiffView'
+import { TableDiffView } from './components/TableDiffView'
 import { TopBar } from './components/TopBar'
-import { Alert, Button, EmptyState } from './components/ui'
+import { Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes } from './fullDocument'
 import type { DiffViewMode } from './inlineDiff'
 import { smoothScrollBehavior } from './motion'
-import { OCR_OVERLAY_REFUSAL } from './ocr'
-import { useOcrWorkspace, type OcrWorkspaceView } from './ocrWorkspace'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
@@ -43,10 +40,8 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
 ]
 
 export default function App({ initialView = 'new' }: { initialView?: View } = {}) {
-  const ocr = useOcrWorkspace()
-  const [ocrModeActive, setOcrModeActive] = useState(false)
   const [view, setView] = useState<View>(initialView)
-  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null; sessions?: Record<'old' | 'new', string | undefined> } | null>(null)
+  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
   const result = comparison?.result
 
@@ -56,24 +51,10 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
   )
 
   function onComplete(next: StructuredResult, files: OverlayFiles | null) {
-    const { old, new: newer } = ocr.state.documents
-    const sessions = next.scan_ocr ? { old: old.session?.session_id, new: newer.session?.session_id } : undefined
-    setComparison({ result: next, files, sessions })
+    setComparison({ result: next, files })
     setDiffMode('full-document')
     setView('results')
     window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
-  }
-
-  const imageContext: EvidenceImageContext = {}
-  if (result?.scan_ocr && comparison?.sessions) {
-    for (const side of ['old', 'new'] as const) {
-      const { capability, session, pageDetails, needsSync, unavailable } = ocr.state.documents[side]
-      if (capability && session?.kind === 'SCAN' && session.session_id === comparison.sessions[side]
-        && capability.sessionId === session.session_id && session.revision === result.scan_ocr[side].revision
-        && !needsSync && !unavailable && !session.active) {
-        imageContext[side] = { capability, pages: pageDetails, expiresAt: session.expires_at }
-      }
-    }
   }
 
   return (
@@ -88,21 +69,14 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
       />
       <main className="main-content">
         {view === 'home' && <HomePage onStart={() => { setView('new'); window.scrollTo({ top: 0, behavior: smoothScrollBehavior() }) }} />}
-        {view === 'new' && <NewComparison onComplete={onComplete} ocr={ocr}
-          restoreOcrMode={ocrModeActive} onOcrModeChange={setOcrModeActive} />}
+        {view === 'new' && <NewComparison onComplete={onComplete} />}
         {view === 'results' && comparison && (
           <Results
             result={comparison.result}
             files={comparison.files}
-            imageContext={result?.scan_ocr ? imageContext : undefined}
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
             onNew={() => setView('new')}
-            onReturnToOcr={() => {
-              setOcrModeActive(true)
-              setView('new')
-              window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
-            }}
           />
         )}
       </main>
@@ -110,18 +84,15 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
   )
 }
 
-function NewComparison({ onComplete, ocr, restoreOcrMode, onOcrModeChange }: {
+function NewComparison({ onComplete }: {
   onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
-  ocr: OcrWorkspaceView
-  restoreOcrMode: boolean
-  onOcrModeChange: (active: boolean) => void
 }) {
   return (
     <div className="page-wrap form-page">
       <div className="form-page-header">
         <h1>So sánh hợp đồng</h1>
       </div>
-      <ComparisonForm onComplete={onComplete} ocr={ocr} restoreOcrMode={restoreOcrMode} onOcrModeChange={onOcrModeChange} />
+      <ComparisonForm onComplete={onComplete} />
     </div>
   )
 }
@@ -141,24 +112,16 @@ function initialMobileSide(result: StructuredResult, index: number): MobileSide 
 function Results({
   result,
   files,
-  imageContext,
   diffMode,
   onDiffModeChange,
   onNew,
-  onReturnToOcr,
 }: {
   result: StructuredResult
   files: OverlayFiles | null
-  imageContext?: EvidenceImageContext
   diffMode: DiffViewMode
   onDiffModeChange: (mode: DiffViewMode) => void
   onNew: () => void
-  onReturnToOcr: () => void
 }) {
-  const resultHeading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    if (result.scan_ocr) resultHeading.current?.focus()
-  }, [result])
   const [selected, setSelected] = useState(() => firstChangedIndex(result))
   const [filterMode, setFilterMode] = useState<TreeFilterMode>('all')
   const [mobileSide, setMobileSide] = useState<MobileSide>(() =>
@@ -377,11 +340,8 @@ function Results({
   return (
     <div className="results-page">
       <div className="results-toolbar">
-        <h1 ref={resultHeading} tabIndex={result.scan_ocr ? -1 : undefined}>Kết quả phân tích</h1>
+        <h1>Kết quả phân tích</h1>
         <div className="toolbar-actions">
-          {result.scan_ocr && <Button type="button" variant="secondary" onClick={onReturnToOcr}>
-            Quay lại không gian OCR
-          </Button>}
           <SegmentedControl
             containerRef={diffSwitchRef}
             options={DIFF_MODE_OPTIONS}
@@ -417,12 +377,12 @@ function Results({
             followSelectionScroll={diffMode === 'full-document' || diffMode === 'overlay'}
           />
           <section className="workspace-card">
-            {diffMode === 'overlay' ? (result.scan_ocr ? <Alert>{OCR_OVERLAY_REFUSAL}</Alert> : (
+            {diffMode === 'overlay' ? (
               <Suspense fallback={<p role="status" className="overlay-status">Đang mở Overlay…</p>}>
                 <OverlayView result={result} files={files} selected={effectiveSelected}
                   onSelect={(index) => jumpToRow(index, false)} />
               </Suspense>
-            )) : diffMode === 'full-document' ? (
+            ) : diffMode === 'full-document' ? (
               <FullDocumentView
                 result={result}
                 selected={effectiveSelected}
@@ -440,11 +400,11 @@ function Results({
                   onJumpToRow={jumpToRow}
                   onSwitchToSideBySide={handleSwitchFromInlineFallback}
                 />
-                <AnalysisPanel result={result} row={row} imageContext={imageContext} onJumpToRow={jumpToRow} hideMovedTextLinks />
+                <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} hideMovedTextLinks />
               </div>
             ) : (
               <>
-                {row.table_diffs?.length || result.scan_ocr ? (
+                {row.table_diffs?.length ? (
                   <TableDiffView
                     key={`tbl-${effectiveSelected}`}
                     tables={row.table_diffs}
@@ -483,7 +443,7 @@ function Results({
                     />
                   </div>
 
-                  <AnalysisPanel result={result} row={row} imageContext={imageContext} onJumpToRow={jumpToRow} />
+                  <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} />
                 </div>
               </>
             )}
@@ -491,7 +451,6 @@ function Results({
         </div>
       ) : (
         <>
-          {result.scan_ocr && <UnresolvedTableRegions scan={result.scan_ocr} />}
           <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
             Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
           </EmptyState>

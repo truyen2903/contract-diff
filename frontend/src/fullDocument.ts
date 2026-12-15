@@ -6,12 +6,10 @@ import {
   type InlineTablePlacement,
   type InlineTextDiffResult,
 } from './inlineDiff'
-import { nodeUsesOcr, scanSourceEvidence, type SourcePageEvidence } from './ocr'
 import {
   effectiveRowReviewItems,
   formatNodeShortLabel,
   indexClauseReferences,
-  indexOcrSources,
   isSemanticIncomplete,
   nodeTypeLabel,
   reasonLabel,
@@ -63,7 +61,6 @@ export interface FullDocumentMoveStub {
   key: string
   targetAlignmentIndex: number
   previewText: string
-  usesOcr: boolean
   destinationLabel: string
 }
 
@@ -89,9 +86,6 @@ export interface FullDocumentEntry {
   isMovedBlock: boolean
   isMoveSourceStub: boolean
   clauseWarnings: string[]
-  usesOcr: boolean
-  ocrFlowPages: number[]
-  provenance?: { old?: SourcePageEvidence[]; new?: SourcePageEvidence[] }
   moveFromLinks: FullDocumentMoveJump[]
   moveToLinks: FullDocumentMoveJump[]
   moveStubsBefore: FullDocumentMoveStub[]
@@ -108,7 +102,7 @@ export interface FullDocumentEntry {
 }
 
 export type FullDocumentStreamItem =
-  | { kind: 'page'; page: number; key: string; usesOcr: boolean }
+  | { kind: 'page'; page: number; key: string }
   | { kind: 'stub'; stub: FullDocumentMoveStub }
   | { kind: 'entry'; entry: FullDocumentEntry; entryIndex: number }
   | { kind: 'collapsed'; key: string; startIndex: number; endIndex: number; count: number }
@@ -377,7 +371,6 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
     oldRows: alignmentIndexByOldId,
     newRows: alignmentIndexByNewId,
   } = references
-  const { oldOcrPages, newOcrPages, rowUsesOcr } = indexOcrSources(result, oldNodesById, newNodesById)
   const relationsById = new Map((result.relations ?? []).map((relation) => [relation.relation_id, relation]))
 
   const oldOrder = new Map<string, number>()
@@ -601,7 +594,6 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
         key: `stub-${slot.alignmentIndex}`,
         targetAlignmentIndex: slot.alignmentIndex,
         previewText: singleLinePreview(oldNode.own_text),
-        usesOcr: nodeUsesOcr(oldNode, oldOcrPages),
         destinationLabel,
       }
 
@@ -842,21 +834,10 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       gutterMark = '~'
     }
 
-    const usesOcr = rowUsesOcr(row)
-    const scan = result.scan_ocr
-    const provenance = scan ? {
-      old: oldNode ? scanSourceEvidence(scan.old, oldNode) : undefined,
-      new: newNode ? scanSourceEvidence(scan.new, newNode) : undefined,
-    } : undefined
-    const hasScanReview = provenance && [...(provenance.old ?? []), ...(provenance.new ?? [])].some(
-      ({ fallback, excerpts, warnings, failedWarnings }) => fallback || warnings.length || failedWarnings.length || excerpts.some(({ kind }) => kind !== 'PDF_TEXT'),
-    )
     const collapsible =
       !missingAlignment
       && row.category === 'UNCHANGED'
       && !hasChange
-      && !usesOcr
-      && !hasScanReview
       && clauseWarnings.length === 0
       && !isMovedBlock
       && !isMoveSourceStub
@@ -882,9 +863,6 @@ export function buildFullDocumentEntries(result: StructuredResult): FullDocument
       isMovedBlock,
       isMoveSourceStub,
       clauseWarnings,
-      usesOcr,
-      provenance,
-      ocrFlowPages: scan ? [] : flowPages.filter((page) => (hasAnyNewPages ? newOcrPages : oldOcrPages).has(page)),
       moveFromLinks: fromLinks,
       moveToLinks: toLinks,
       moveStubsBefore,
@@ -922,7 +900,7 @@ export function groupFullDocumentStream(
   const emitEntryWithPages = (entry: FullDocumentEntry, entryIndex: number) => {
     const pages = entry.spanningPages
     if (pages.length > 0 && pages[0] !== currentPage) {
-      items.push({ kind: 'page', page: pages[0], key: `p-before-${entry.key}-${pages[0]}`, usesOcr: entry.ocrFlowPages.includes(pages[0]) })
+      items.push({ kind: 'page', page: pages[0], key: `p-before-${entry.key}-${pages[0]}` })
       currentPage = pages[0]
     }
     for (const stub of entry.moveStubsBefore) {
@@ -935,7 +913,7 @@ export function groupFullDocumentStream(
     for (let pIdx = 1; pIdx < pages.length; pIdx += 1) {
       const nextP = pages[pIdx]
       if (nextP !== currentPage) {
-        items.push({ kind: 'page', page: nextP, key: `p-after-${entry.key}-${nextP}`, usesOcr: entry.ocrFlowPages.includes(nextP) })
+        items.push({ kind: 'page', page: nextP, key: `p-after-${entry.key}-${nextP}` })
         currentPage = nextP
       }
     }

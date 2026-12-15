@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { CircleHelp } from 'lucide-react'
 
-export function HelpButton({ ocrReview = false }: { ocrReview?: boolean }) {
+export function HelpButton() {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const label = ocrReview ? 'Phím tắt hiệu đính OCR' : 'Phím tắt'
+  const label = 'Phím tắt'
 
   useEffect(() => {
     if (!open) return
@@ -44,14 +44,9 @@ export function HelpButton({ ocrReview = false }: { ocrReview?: boolean }) {
         <CircleHelp size={18} aria-hidden="true" />
       </button>
       {open && (
-        <div id={panelId} className="popover-card" role={ocrReview ? 'region' : 'dialog'} aria-label={label}>
+        <div id={panelId} className="popover-card" role="dialog" aria-label={label}>
           <h3>{label}</h3>
-          {ocrReview ? <ul className="shortcut-list">
-            <li className="shortcut-row"><span>Chuyển dòng</span><kbd>Alt + ↑ / ↓</kbd></li>
-            <li className="shortcut-row"><span>Chuyển điểm cần xem</span><kbd>Alt + N / P</kbd></li>
-            <li className="shortcut-row"><span>Tách dòng tại con trỏ</span><kbd>Shift + Enter</kbd></li>
-            <li className="shortcut-row"><span>Đưa tiêu điểm về dòng</span><kbd>Esc</kbd></li>
-          </ul> : <ul className="shortcut-list">
+          <ul className="shortcut-list">
             <li className="shortcut-row">
               <span>Thay đổi tiếp theo</span>
               <span className="kbd-group"><kbd>j</kbd><kbd>n</kbd></span>
@@ -68,7 +63,7 @@ export function HelpButton({ ocrReview = false }: { ocrReview?: boolean }) {
               <span>Đóng bảng phụ</span>
               <span className="kbd-group"><kbd>Esc</kbd></span>
             </li>
-          </ul>}
+          </ul>
         </div>
       )}
     </div>

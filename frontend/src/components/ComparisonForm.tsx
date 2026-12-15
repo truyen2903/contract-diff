@@ -1,11 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw, ScanLine } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import { ArrowLeftRight, ArrowRight, FileText, FileUp, LoaderCircle, RotateCcw } from 'lucide-react'
 import { comparePdf, compareText, formatApiError, type ErrorSide, type UserFacingError } from '../api'
 import type { OverlayFiles } from '../overlay'
 import type { StructuredResult } from '../types'
-import type { OcrWorkspaceView } from '../ocrWorkspace'
 import { FileDrop } from './FileDrop'
-import { OcrModeTab } from './OcrModeTab'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 import { Alert, Button, Card } from './ui'
 
@@ -13,13 +11,10 @@ const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_TEXT_CHARS = 500_000
 
 interface ComparisonFormProps {
-  ocr?: OcrWorkspaceView
-  restoreOcrMode?: boolean
-  onOcrModeChange?: (active: boolean) => void
   onComplete: (result: StructuredResult, files: OverlayFiles | null) => void
 }
 
-type Mode = 'text' | 'pdf' | 'ocr'
+type Mode = 'text' | 'pdf'
 
 const MODE_OPTIONS: readonly SegmentedOption<Mode>[] = [
   {
@@ -44,18 +39,8 @@ const MODE_OPTIONS: readonly SegmentedOption<Mode>[] = [
   },
 ]
 
-const OCR_OPTIONS: readonly SegmentedOption<Mode>[] = [
-  ...MODE_OPTIONS,
-  {
-    value: 'ocr', id: 'ocr-tab', controlsId: 'ocr-panel',
-    label: <><ScanLine size={16} aria-hidden="true" /> PDF Scan / OCR</>,
-  },
-]
-
-export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChange }: ComparisonFormProps) {
-  const [chosenMode, setMode] = useState<Mode>(restoreOcrMode ? 'ocr' : 'text')
-  const ocrEnabled = ocr?.state.enabled === true
-  const mode = chosenMode === 'ocr' && !ocrEnabled ? 'text' : chosenMode
+export function ComparisonForm({ onComplete }: ComparisonFormProps) {
+  const [mode, setMode] = useState<Mode>('text')
   const [oldText, setOldText] = useState('')
   const [newText, setNewText] = useState('')
   const [oldFile, setOldFile] = useState<File | null>(null)
@@ -65,12 +50,6 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
   const oldInput = useRef<HTMLInputElement>(null)
   const newInput = useRef<HTMLInputElement>(null)
   const errorId = useId()
-  const modeControl = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (chosenMode === 'ocr' && !ocrEnabled && document.activeElement === document.body) {
-      modeControl.current?.querySelector<HTMLButtonElement>('#text-tab')?.focus()
-    }
-  }, [chosenMode, ocrEnabled])
 
   const validateFile = (file: File | null, label: string): string => {
     if (!file) return `Chọn ${label.toLowerCase()}.`
@@ -146,24 +125,17 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
   return (
     <Card className="comparison-form">
       <div className="form-controls-bar">
-        <fieldset className="contents" disabled={ocr?.state.work?.kind === 'compare'}>
-          <SegmentedControl
-            options={ocrEnabled ? OCR_OPTIONS : MODE_OPTIONS}
-            rovingFocus={ocrEnabled}
-            containerRef={modeControl}
-            value={mode}
-            onChange={(next) => {
-              if (loading && next === 'ocr') return
-              setMode(next)
-              onOcrModeChange?.(next === 'ocr')
-              setError(null)
-            }}
-            ariaLabel="Loại tài liệu"
-            variant="tablist"
-            className={ocrEnabled ? 'ocr-mode-options' : undefined}
-          />
-        </fieldset>
-        {mode !== 'ocr' && hasInput && (
+        <SegmentedControl
+          options={MODE_OPTIONS}
+          value={mode}
+          onChange={(next) => {
+            setMode(next)
+            setError(null)
+          }}
+          ariaLabel="Loại tài liệu"
+          variant="tablist"
+        />
+        {hasInput && (
           <div className="form-quick-actions">
             <Button type="button" variant="ghost" onClick={swapSides} disabled={loading}>
               <ArrowLeftRight size={16} aria-hidden="true" /> Đổi chiều
@@ -175,8 +147,7 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
         )}
       </div>
 
-      {ocr?.state.notice && <Alert tone="warning">{ocr.state.notice}</Alert>}
-      {mode !== 'ocr' && error && (
+      {error && (
         <Alert id={errorId} tone="danger">
           {error.codeDetail ? (
             <>
@@ -187,9 +158,7 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
         </Alert>
       )}
 
-      {mode === 'ocr' && <div id="comparison-panel" hidden />}
-      {ocrEnabled && mode !== 'ocr' && <div id="ocr-panel" hidden />}
-      {mode === 'ocr' && ocr ? <OcrModeTab {...ocr} onComplete={(result) => onComplete(result, null)} /> : <div
+      <div
         id="comparison-panel"
         role="tabpanel"
         aria-labelledby={mode === 'text' ? 'text-tab' : 'pdf-tab'}
@@ -262,9 +231,9 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
             />
           </div>
         )}
-      </div>}
+      </div>
 
-      {mode !== 'ocr' && <div className="form-footer">
+      <div className="form-footer">
         <Button type="button" onClick={submit} disabled={loading}>
           {loading ? (
             <>
@@ -276,7 +245,7 @@ export function ComparisonForm({ onComplete, ocr, restoreOcrMode, onOcrModeChang
             </>
           )}
         </Button>
-      </div>}
+      </div>
     </Card>
   )
 }

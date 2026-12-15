@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Remove OCR, scan intake and their optional configuration. PDF comparison
+  uses the available text layer and still flags image pages for review.
+
 ## v1.0.0-rc.1
 
 This untagged release candidate is pending independent release approval.
@@ -27,7 +32,7 @@ records the commit hash of the label branch tip. See the
   available. The UI and HTML report mark OCR as **OCR thử nghiệm (Experimental)**
   and warn that it can miss or misread text, numbers and negations or report
   false changes. Compare against the original pages.
-  [README](README.md#experimental-ocr-option-a)
+  [Candidate status](experiments/FINAL-CANDIDATE-STATUS.md)
 
 ### Known limits
 

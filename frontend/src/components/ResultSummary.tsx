@@ -1,6 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
 import { AlertTriangle, FileDiff } from 'lucide-react'
-import { excludedScanPages, hasOcrResult, OCR_RELIABILITY_WARNING } from '../ocr'
 import {
   collectGlobalWarningEntries,
   documentPageWarnings,
@@ -9,11 +8,9 @@ import {
   isResultPartial,
   isSemanticIncomplete,
   reasonLabel,
-  scanWarningOrder,
   shouldShowRowReview,
 } from '../semanticStage'
-import type { OcrSideScope, StructuredResult } from '../types'
-import { OcrBadge } from './OcrBadge'
+import type { StructuredResult } from '../types'
 import { WarningMenuPanel, WarningMenuTrigger } from './WarningMenu'
 
 export type TreeFilterMode = 'all' | 'changed' | 'review'
@@ -26,32 +23,11 @@ interface ResultSummaryProps {
   onFilterChange?: (next: TreeFilterMode) => void
 }
 
-const scanLanguageLabels = { vie: 'Tiếng Việt', eng: 'Tiếng Anh', 'vie+eng': 'Tiếng Việt + Tiếng Anh' }
-
-function ScanSideSummary({ label, scope }: { label: string; scope: OcrSideScope }) {
-  const excluded = excludedScanPages(scope)
-  const edited = scope.pages.reduce((count, page) => count + page.edited_line_count, 0)
-  const { selection, range } = scope
-  return (
-    <li>
-      <strong>{label}</strong>{' · '}
-      Trang {range.first_page}–{range.last_page} / {scope.physical_page_count}
-      {(range.first_page !== selection.first_page || range.last_page !== selection.last_page)
-        && ` (đã chọn ${selection.first_page}–${selection.last_page})`}
-      {' · '}{'language' in selection ? scanLanguageLabels[selection.language] : 'PDF kỹ thuật số'}
-      {scope.kind === 'SCAN' && ` · ${edited} dòng đã sửa`}
-      {excluded.length > 0 && ` · Loại trừ trang ${excluded.join(', ')}`}
-      {scope.edits_truncated && ' · Đã lược bớt trích đoạn hiệu đính'}
-    </li>
-  )
-}
-
 export const ResultSummary = memo(function ResultSummary({ result, counts, hasUnaligned = false, activeFilter = 'all', onFilterChange }: ResultSummaryProps) {
   const needsAttention = hasUnaligned || hasResultWarningsOrReview(result)
   const partial = isResultPartial(result)
   const semanticIncomplete = isSemanticIncomplete(result)
   const pageWarnings = documentPageWarnings(result)
-  const scan = result.scan_ocr
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   const warningMenuId = useId()
@@ -97,11 +73,11 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
     : collectGlobalWarningEntries(result, { ...summaryOptions, excludeCodes: pageCodeSet })
 
   const seenMessages = new Set<string>()
-  const warningEntries: { text: string; order: number }[] = []
-  const pushWarning = (msg: string, order: number) => {
+  const warningMessages: string[] = []
+  const pushWarning = (msg: string) => {
     if (!seenMessages.has(msg)) {
       seenMessages.add(msg)
-      warningEntries.push({ text: msg, order })
+      warningMessages.push(msg)
     }
   }
 
@@ -114,20 +90,13 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
   }
 
   for (const entry of globalEntries) {
-    if (scan) {
-      for (const code of entry.codes) {
-        const label = reasonLabel(code)
-        pushWarning(entry.showSource ? `${summarySourcePrefix[entry.source]} (${label})` : label, scanWarningOrder(code))
-      }
-    } else {
-      const body = entry.codes.map(reasonLabel).join(', ')
-      pushWarning(entry.showSource ? `${summarySourcePrefix[entry.source]} (${body})` : body, 0)
-    }
+    const body = entry.codes.map(reasonLabel).join(', ')
+    pushWarning(entry.showSource ? `${summarySourcePrefix[entry.source]} (${body})` : body)
   }
 
   const pageLocationsByCode = new Map<string, string[]>()
   for (const entry of pageWarnings) {
-    const loc = `${entry.side === 'old' ? 'Cũ' : 'Mới'} trang ${entry.page}${entry.failedAttempt ? ' · lần thử lỗi' : ''}`
+    const loc = `${entry.side === 'old' ? 'Cũ' : 'Mới'} trang ${entry.page}`
     for (const code of new Set(entry.warnings)) {
       const list = pageLocationsByCode.get(code)
       if (list) {
@@ -138,11 +107,9 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
     }
   }
   for (const [code, locations] of pageLocationsByCode) {
-    pushWarning(`${reasonLabel(code)} (${locations.join(', ')})`, scanWarningOrder(code))
+    pushWarning(`${reasonLabel(code)} (${locations.join(', ')})`)
   }
 
-  if (scan) warningEntries.sort((a, b) => a.order - b.order)
-  const warningMessages = warningEntries.map(({ text }) => text)
 
   const tableStatuses = result.alignments.flatMap((r) => (r.table_diffs ?? []).map((td) => td.table_status))
   const hasResourcePartial =
@@ -178,9 +145,6 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
           </span>
           <strong className="summary-headline">{statusHeadline}</strong>
           {incompleteNote && <span className="summary-incomplete-pill">{incompleteNote}</span>}
-          {scan && scan.processing_status !== 'COMPLETE' && (
-            <span className="summary-incomplete-pill">Nhận dạng OCR chưa hoàn tất</span>
-          )}
           <WarningMenuTrigger
             triggerRef={triggerRef}
             count={warningMessages.length}
@@ -233,14 +197,7 @@ export const ResultSummary = memo(function ResultSummary({ result, counts, hasUn
       </div>
 
       {result.scope_notice && <p className="summary-scope-notice">{result.scope_notice}</p>}
-      {hasOcrResult(result) && (
-        <p className="summary-scope-notice"><OcrBadge /> {OCR_RELIABILITY_WARNING}</p>
-      )}
-      {scan && <ul className="summary-scope-notice" aria-label="Phạm vi so sánh theo phiên bản">
-        <ScanSideSummary label="Phiên bản cũ" scope={scan.old} />
-        <ScanSideSummary label="Phiên bản mới" scope={scan.new} />
-      </ul>}
-      <WarningMenuPanel id={warningMenuId} open={warningsOpen} warnings={warningMessages} announce={!scan} />
+      <WarningMenuPanel id={warningMenuId} open={warningsOpen} warnings={warningMessages} />
     </section>
   )
 })
