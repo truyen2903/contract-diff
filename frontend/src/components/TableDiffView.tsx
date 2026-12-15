@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowLeftRight } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { projectWithinCellWordChanges, type InlineDiffSegment } from '../inlineDiff'
-import { buildTableViews, visibleTableHeaderChips, type TableChip, type TableDiffCellView, type TableView } from '../tableDiff'
+import { buildTableViews, GENERIC_REVIEW_CODES, visibleTableHeaderChips, type TableChip, type TableDiffCellView, type TableView } from '../tableDiff'
 import type { AlignmentRow, CompactNode, StructuredResult, TableColumnMapping, TableDiffResult } from '../types'
 import { Tooltip } from './Tooltip'
 import { Alert, Button, Card } from './ui'
@@ -294,7 +294,10 @@ function DataRow({
           : undefined
 
   const cellChipCodes = new Set(row.cells.flatMap((c) => c.chips.map((ch) => ch.code)))
-  const rowOnlyChips: TableChip[] = row.chips.filter((ch) => !cellChipCodes.has(ch.code))
+  // A changed row already says how it changed (colour and status); the generic
+  // review flags it inherits from its table add only another warning icon.
+  const rowOnlyChips: TableChip[] = row.chips.filter((ch) => !cellChipCodes.has(ch.code)
+    && !(statusCode !== 'UNCHANGED' && GENERIC_REVIEW_CODES.has(ch.code)))
   if (row.movedPositionNote) {
     rowOnlyChips.push({ code: 'ROW_MOVED_POS', label: row.movedPositionNote, tone: 'moved' })
   }
@@ -445,7 +448,9 @@ export function TableCard({
     }
   }, [expandedStubs, foldUnchangedRuns, table, unchangedExpanded, updateScrollEdges])
 
-  if (table.isUnchanged && !unchangedExpanded && !showAll) {
+  // Content unchanged and nothing left to flag on the card: fold it like any unchanged table.
+  const foldable = table.isUnchanged || (table.contentUnchanged && headerNotes.length === 0)
+  if (foldable && !unchangedExpanded && !showAll) {
     return (
       <Card className="table-diff-card table-unchanged-card">
         <div className="table-unchanged-bar">
@@ -464,10 +469,13 @@ export function TableCard({
   }
 
   const showScrollHint = scrollEdges.left || scrollEdges.right
+  // The source table had no header row; "Cột 1", "Cột 2" would be invented.
+  // Keep it for screen readers only.
+  const hideHeader = table.syntheticHeader && !table.hasDistinctRowKeyColumn && !table.hasFallback && table.columns.length > 0
   const activeFold = foldUnchangedRuns && canFoldLongRuns
 
   const HeadingTag = headingLevel
-  const hasSummary = Boolean(!documentMode && table.summary && !table.isUnchanged)
+  const hasSummary = Boolean(!documentMode && table.summary && !foldable)
   const describedBy = hasSummary ? `${headingId} ${summaryId}` : headingId
   const summary = hasSummary && <p id={summaryId} className="table-summary-line">{table.summary}</p>
 
@@ -501,7 +509,7 @@ export function TableCard({
               {activeFold ? `Hiện tất cả (${table.rows.length} hàng)` : `Ẩn bớt ${foldableRowCount} hàng không đổi`}
             </Button>
           )}
-          {table.isUnchanged && !showAll && (
+          {foldable && !showAll && (
             <Button
               type="button"
               variant="ghost"
@@ -541,7 +549,7 @@ export function TableCard({
           <div className={`table-diff-scroll-shell${scrollEdges.left ? ' has-scroll-left' : ''}${scrollEdges.right ? ' has-scroll-right' : ''}`}>
             <div ref={scrollRef} className="table-diff-scroll" role="region" aria-labelledby={headingId} tabIndex={0} onScroll={updateScrollEdges}>
               <table id={gridId} aria-label={table.shortTitle} aria-describedby={describedBy}>
-                <thead>
+                <thead className={hideHeader ? 'sr-only' : undefined}>
                   <tr>
                     {table.hasDistinctRowKeyColumn && (
                       <th scope="col">Khoản mục</th>

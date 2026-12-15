@@ -234,7 +234,8 @@ function deriveTableTitle(
       }
     } else {
       const loc = formatNodeLocation(primaryNode, lookup)
-      if (loc && loc !== 'Bảng') {
+      // "Đoạn văn" is the label of any unnumbered paragraph: it names nothing.
+      if (loc && loc !== 'Bảng' && loc !== 'Đoạn văn') {
         return `${posLabel} — ${loc}`
       }
     }
@@ -482,15 +483,22 @@ export function buildTableViews(
       : tableWarnings[table.table_status] ?? 'Chưa xác định trạng thái đối chiếu bảng. Cần kiểm tra thủ công.'
     const hasUnverifiedCells = rows.some((row) => row.cells.some((cell) => cell.requiresFallback) || row.fallback.requiresFallback)
     const summary = warning === null && !hasUnverifiedCells ? buildTableSummary(mappedColumns, rows) : null
-    const isUnchanged =
+    const contentUnchanged =
       table.table_status === 'COMPLETE'
       && tableIndex === newIndex
       && movedTo === null
       && warning === null
-      && tableChips.length === 0
       && rows.length > 0
       && mappedColumns.every((c) => !c.values.changed && c.chips.length === 0 && !c.mapping)
+      && rows.every((r) => r.rawStatus === 'UNCHANGED' && !r.fallback.changed && !r.fallback.requiresFallback
+        && r.cells.every((cell) => !cell.changed && !cell.requiresFallback)
+        && r.chips.every((item) => GENERIC_REVIEW_CODES.has(item.code)))
+    const isUnchanged = contentUnchanged
+      && tableChips.length === 0
       && rows.every((r) => !r.interesting)
+    // Header cells the source never had: "Cột 1", "Cột 2"…
+    const syntheticHeader = !table.has_header
+      && mappedColumns.every((c) => c.values.oldText == null && c.values.newText == null && !c.values.changed && !c.mapping)
 
     const hasDistinctRowKeyColumn =
       mappedColumns.length > 0
@@ -508,6 +516,8 @@ export function buildTableViews(
       title,
       summary,
       isUnchanged,
+      contentUnchanged,
+      syntheticHeader,
       hasDistinctRowKeyColumn,
       mapping: tableIndex !== newIndex ? `Đổi vị trí bảng: bảng ${tableIndex + 1} bản cũ sang bảng ${newIndex + 1} bản mới` : null,
       movedTo,
@@ -528,24 +538,32 @@ export function visibleTableHeaderChips(
 ): TableChip[] {
   if (!row) return chips
   const totalTables = Math.max(renderedTableCount, row.table_diffs?.length ?? 0)
-  if (totalTables > 1) return chips
 
   const rowHasReview = result ? shouldShowRowReview(row, result) : row.needs_review
   const rowReasonCodes = new Set([...(row.review_reasons ?? []), ...(row.warnings ?? [])])
+  const shownOnClause = (item: TableChip) =>
+    ((item.code === 'HIGH' || item.code === 'CRITICAL') && item.code === row.review_priority)
+    || (item.code === 'NEEDS_REVIEW' && rowHasReview)
+    || (item.code === 'TABLE_REQUIRES_MANUAL_REVIEW' && rowHasReview && rowReasonCodes.has('TABLE_REQUIRES_MANUAL_REVIEW'))
 
-  return chips.filter((item) => {
-    if ((item.code === 'HIGH' || item.code === 'CRITICAL') && item.code === row.review_priority) {
-      return false
-    }
-    if (item.code === 'NEEDS_REVIEW' && rowHasReview) {
-      return false
-    }
-    if (item.code === 'TABLE_REQUIRES_MANUAL_REVIEW' && rowHasReview && rowReasonCodes.has('TABLE_REQUIRES_MANUAL_REVIEW')) {
-      return false
-    }
-    return true
-  })
+  if (totalTables <= 1) return chips.filter((item) => !shownOnClause(item))
+
+  // Several tables in one clause: a review flag that the clause already shows
+  // and that other tables carry too says nothing about this table, and
+  // repeating it on every card buries the flags that do differ. A flag that
+  // only this table carries (CRITICAL on one of many HIGH tables) stays.
+  const carriers = new Map<string, number>()
+  for (const table of row.table_diffs ?? []) {
+    for (const item of reviewChips(table)) carriers.set(item.code, (carriers.get(item.code) ?? 0) + 1)
+  }
+  const shownOnClauseAny = (item: TableChip) =>
+    shownOnClause(item)
+    || ((item.code === 'HIGH' || item.code === 'CRITICAL') && rowHasReview)
+  return chips.filter((item) => !(GENERIC_REVIEW_CODES.has(item.code) && shownOnClauseAny(item) && (carriers.get(item.code) ?? 0) > 1))
 }
+
+/** Review flags that say "look at this" without saying what changed. */
+export const GENERIC_REVIEW_CODES = new Set(['HIGH', 'CRITICAL', 'NEEDS_REVIEW', 'TABLE_REQUIRES_MANUAL_REVIEW'])
 
 export type TableView = ReturnType<typeof buildTableViews>[number]
 

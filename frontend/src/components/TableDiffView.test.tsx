@@ -221,3 +221,83 @@ it('labels complete cell versions if a word span misses a spacing change', () =>
   expect(container.querySelector('[data-side="new"]')?.textContent).toBe('Phiên bản mớiA|150')
   expect(container.querySelector('del, ins')).toBeNull()
 })
+
+it('keeps cards calm when every table in a report paragraph carries the same review flags', () => {
+  // A report parsed as one paragraph: the backend flags every table for review
+  // because the headings around them differ. The paragraph shows the flags once.
+  const text = 'Giảng viên\tTS. A\nLớp\t63K5\nBaseline\tPhương pháp đối chứng\nFastAPI\tFramework'
+  const grid = (start: number, rows: [number, number, number][]): TableGrid => ({
+    delimiter: 'TAB', span: span(start, rows.at(-1)![2]), col_count: 2,
+    rows: rows.map(([a, b, c], i) => ({
+      row_index: i, span: span(a, c),
+      cells: [{ col_index: 0, span: span(a, b) }, { col_index: 1, span: span(b + 1, c) }],
+    })),
+  })
+  const cover = grid(0, [[0, 10, 16], [17, 20, 25]])
+  const glossary = grid(26, [[26, 34, 56], [57, 64, 74]])
+  const newText = 'Giảng viên\tTS. A\nLớp\t63K5\nFastAPI\tFramework'
+  const newGlossary = grid(26, [[26, 33, 43]])
+  const flagged = { review_priority: 'HIGH' as const, warnings: ['TABLE_REQUIRES_MANUAL_REVIEW'], needs_review: true }
+  const columns = [
+    { old_col: 0, new_col: 0, old_header: null, new_header: null, status: 'MATCHED' as const },
+    { old_col: 1, new_col: 1, old_header: null, new_header: null, status: 'MATCHED' as const },
+  ]
+  const tables = [
+    table({ ...flagged, table_index: 0, columns, rows: [
+      tableRow({ old_row_index: 0, new_row_index: 0, old_row_span: span(0, 16), new_row_span: span(0, 16) }),
+      tableRow({ old_row_index: 1, new_row_index: 1, old_row_span: span(17, 25), new_row_span: span(17, 25) }),
+    ] }),
+    table({ ...flagged, table_index: 1, new_table_index: 1, key_columns: [0], columns, rows: [
+      tableRow({ row_key: 'Baseline', old_row_index: 0, new_row_index: null, old_row_span: span(26, 56), status: 'DELETED', ...flagged }),
+      tableRow({ row_key: 'FastAPI', old_row_index: 1, new_row_index: 0, old_row_span: span(57, 74), new_row_span: span(26, 43) }),
+    ] }),
+  ]
+  const base = makeResult()
+  const asParagraph = (own: string, grids: TableGrid[]) =>
+    ({ ...node(own, grids), node_type: 'PARAGRAPH' as const, number_label: null, title: null, section_context: null, parent_id: null })
+  const paragraph = asParagraph(text, [cover, glossary])
+  const newParagraph = asParagraph(newText, [cover, newGlossary])
+  const row = { ...base.alignments[0], category: 'MODIFIED' as const, review_priority: 'HIGH' as const, needs_review: true,
+    warnings: ['TABLE_REQUIRES_MANUAL_REVIEW'], review_reasons: ['TABLE_REQUIRES_MANUAL_REVIEW'], table_diffs: tables }
+  const result = makeResult({
+    old_document: { ...base.old_document, nodes: [paragraph] },
+    new_document: { ...base.new_document, nodes: [newParagraph] },
+    alignments: [row],
+  })
+
+  render(<TableDiffView tables={tables} oldNode={paragraph} newNode={newParagraph} row={row} result={result} />)
+
+  // The unchanged cover table folds; its only flags are the paragraph's own.
+  expect(screen.getByText('Bảng #1 không đổi')).toBeInTheDocument()
+  // No "— Đoạn văn" suffix, no repeated flags, no invented "Cột 1 / Cột 2" header.
+  const heading = screen.getByRole('heading', { name: 'Bảng #2' })
+  const card = heading.closest('.table-diff-card') as HTMLElement
+  expect(within(card).queryByText('Ưu tiên Cao')).toBeNull()
+  expect(within(card).queryByText('Cần xem lại')).toBeNull()
+  expect(within(card).queryByText('Bảng cần kiểm tra thủ công')).toBeNull()
+  expect(card.querySelector('thead')).toHaveClass('sr-only')
+  // The deleted row still reads as deleted, without an extra warning icon.
+  const deleted = card.querySelector('tr[data-status="DELETED"]') as HTMLElement
+  expect(deleted.querySelector('del')).toHaveTextContent('Baseline')
+  expect(deleted).toHaveTextContent('Đã xóa')
+  expect(deleted.querySelector('.cell-notes-trigger')).toBeNull()
+})
+
+it('still flags the one table whose review flag differs from the others', () => {
+  const columns = [{ old_col: 0, new_col: 0, old_header: 'A', new_header: 'A', status: 'MATCHED' as const }]
+  const rows = [tableRow({ status: 'DELETED', row_key: 'x', new_row_index: null })]
+  const tables = [
+    table({ table_index: 0, has_header: true, columns, rows, review_priority: 'HIGH', warnings: ['TABLE_REQUIRES_MANUAL_REVIEW'], needs_review: true }),
+    table({ table_index: 1, has_header: true, columns, rows, review_priority: 'HIGH', warnings: ['TABLE_REQUIRES_MANUAL_REVIEW'], needs_review: true }),
+    table({ table_index: 2, has_header: true, columns, rows, review_priority: 'CRITICAL', warnings: ['CRITICAL_PRIORITY_CHANGE', 'TABLE_REQUIRES_MANUAL_REVIEW'], needs_review: true }),
+  ]
+  const base = makeResult()
+  const row = { ...base.alignments[0], review_priority: 'CRITICAL' as const, needs_review: true,
+    warnings: ['TABLE_REQUIRES_MANUAL_REVIEW'], review_reasons: ['TABLE_REQUIRES_MANUAL_REVIEW'], table_diffs: tables }
+  const result = makeResult({ alignments: [row] })
+  render(<TableDiffView tables={tables} oldNode={node('x')} newNode={node('x')} row={row} result={result} />)
+
+  const card = (n: number) => screen.getByRole('heading', { name: new RegExp(`^Bảng #${n}`) }).closest('.table-diff-card') as HTMLElement
+  expect(within(card(1)).queryByText('Ưu tiên Cao')).toBeNull()
+  expect(within(card(3)).getByText('Ưu tiên Nghiêm trọng')).toBeInTheDocument()
+})
