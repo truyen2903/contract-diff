@@ -26,13 +26,18 @@ Nhánh: `aedd/bangoc-ocr`. Chưa push, chưa merge vào `main`.
 - Dòng OCR cần đối chiếu được viền riêng. Bấm vào dòng sẽ hiện độ tin cậy, lần đọc lại (nếu khác) và chữ OCR gốc (nếu đã sửa).
 - "Mở vùng ảnh gốc" phóng to đúng vùng ảnh của dòng đó.
 - "Sửa chữ nhận dạng" → "Lưu sửa" → "Cập nhật so sánh (N sửa)" gửi bản sửa lên và so sánh lại. Dòng đã sửa có nhãn "Chữ OCR đã sửa".
-- Thay đổi có thể chỉ do OCR (khác dấu, chữ hoa hoặc dấu câu; hoặc độ tin cậy thấp) vẫn hiện, kèm lý do trong "Lý do cần xem lại" và nhãn "Cần đối chiếu OCR" trên cây điều khoản. Không thay đổi nào bị ẩn.
+- Mọi thay đổi chạm chữ OCR chưa sửa/xác nhận đều có đúng một lý do trong `ocr_review` (quy tắc ở mục 5b):
+  - `ocr_variant` (có thể chỉ do OCR đọc nhầm) và `ocr_low_confidence` (nằm trên dòng cần đối chiếu): nhãn nổi bật "Cần đối chiếu bản gốc";
+  - `ocr_source` (chữ lấy từ OCR, không thuộc hai loại trên): chỉ ghi nguồn "OCR" kín đáo trong ngăn chi tiết.
+  - Không thay đổi nào bị ẩn.
+- Nội dung một bên không có cặp vì trang tương ứng bên kia OCR lỗi hiện là "Chưa so sánh được (trang OCR lỗi, …)" (category `UNCOMPARED`), không phải Thêm/Xoá.
 
 **API (bổ sung, không phá vỡ API cũ):**
 - Form field `ocr_corrections`, dạng `{"old": {"p1-l3": "chữ đúng"}, "new": {...}}`.
 - Response thêm `old_document.ocr_pages` / `new_document.ocr_pages`. Mỗi trang có các trường: `page_number`, `status` (ok | low_confidence | failed | timeout), `engine`, `mean_confidence`, `width`, `height`, `lines` và `message`.
 - Mỗi dòng có: `id`, `text`, `bbox` (pt, gốc trên-trái CropBox, chưa xoay), `confidence`, `needs_review`, `corrected`, `ocr_text`, `second_reading`.
-- Response cũng có `ocr_review` (danh sách `{row, change, reason}`) và các cảnh báo `OCR_PAGES:old=1,2`, `OCR_FAILED_PAGES:new=3`, `OCR_LOW_CONFIDENCE:...`.
+- Response cũng có `ocr_review` (danh sách `{row, change, reason}`, reason `ocr_variant` | `ocr_low_confidence` | `ocr_source`) và các cảnh báo. Ở tài liệu: mã có bên `OCR_PAGES:old=1,2`, `OCR_FAILED_PAGES:new=3`, `OCR_LOW_CONFIDENCE:...`, `OCR_UNAVAILABLE:old|new`; ở top-level: gộp hai bên `OCR_PAGES:old=1,2;new=1`.
+- Hàng `UNCOMPARED` có `uncompared: {failed_side, pages}` và cảnh báo `OCR_PAGE_UNCOMPARED`.
 
 ## 2. Chạy demo (Linux, đã kiểm chứng)
 
@@ -112,6 +117,10 @@ Những điểm cần kiểm chứng khi chạy trên Windows:
 - **holdout-b:** 10 trang mới (seed 904117), chưa dùng để chỉnh gì. Cùng kiểu mẫu tổng hợp với dev.
 - **cặp so sánh dev:** 15 cặp × 2 trang (4 giống nhau, 6 có 14 thay đổi, 3 hỗn hợp có 6 thay đổi, 2 PDF số có 4 thay đổi).
 - **cặp holdout-b** (`pairs.py --holdout`): cùng cấu trúc, nhưng số liệu, chủ đề và seed nhiễu khác. Cả hai bên đều là bản quét, bên mới quét khó hơn.
+- **ca review** (`cases_review.py`, đáp án `data/review/answer.json`): 6 cặp × 2 trang.
+  - `q-same` / `q-chg`: cùng nội dung quét 300 DPI sạch so với 150 DPI nghiêng, mờ, nhiễu, JPEG.
+  - 5 thay đổi dễ bị coi là lỗi OCR: 12.500.000 → 125.000.000 đồng, 1,5% → 15%, bỏ "không", thuê → thuế, 60 → 90 ngày. Có thêm bản quét sạch (`c-chg`) và PDF số (`d-chg`) để đối chứng.
+  - `h-fail-new` / `h-fail-old`: PDF hỗn hợp có một trang quét trắng không đọc được. Thay đổi trên trang đó có `expect: "uncompared"`.
 
 **Giới hạn:**
 - một cột, phông máy;
@@ -121,17 +130,37 @@ Những điểm cần kiểm chứng khi chạy trên Windows:
 **Lệnh chạy:**
 
 ```bash
-bash experiments/ocr_bench/setup.sh                       # venv cho các engine thử
-.venv/bin/python -m experiments.ocr_bench.corpus --group all
-.venv/bin/python -m experiments.ocr_bench.pairs
+bash experiments/ocr_bench/setup.sh                       # venv cho các engine thử + venv sinh dữ liệu (.venvs/bench)
+BENCH=experiments/ocr_bench/.venvs/bench/bin/python       # có pymupdf, reportlab: dùng để SINH dữ liệu
+$BENCH -m experiments.ocr_bench.corpus --group all
+$BENCH -m experiments.ocr_bench.pairs
+$BENCH -m experiments.ocr_bench.cases_review              # ca review -> experiments/ocr_bench/data/review/
 .venv/bin/python -m experiments.ocr_bench.run_bench --group dev
-.venv/bin/python -m experiments.ocr_bench.corpus --group holdout --seed 904117 --root /tmp/holdout-b
+$BENCH -m experiments.ocr_bench.corpus --group holdout --seed 904117 --root /tmp/holdout-b
 .venv/bin/python -m experiments.ocr_bench.run_bench --group holdout --data /tmp/holdout-b \
     --results experiments/ocr_bench/results-holdout-b \
     --final tess-vie-psm3 tess-vie-psm3-sauvola app-tesseract app-tesseract-adaptive app-tesseract-best-adaptive
-.venv/bin/python -m experiments.ocr_bench.pairs --holdout --root /tmp/pairs-b
+$BENCH -m experiments.ocr_bench.pairs --holdout --root /tmp/pairs-b
+# Đo luồng app thật (dùng venv của app). --bodies lưu phản hồi để chấm lại bằng --rescore mà không chạy OCR lại.
 CONTRACTDIFF_OCR_ENGINE=tesseract-adaptive .venv/bin/python -m experiments.ocr_bench.run_app_pairs \
-    --data /tmp/pairs-b/pairs --out out.json
+    --data /tmp/pairs-b/pairs --out out.json --bodies /tmp/bodies-b
+.venv/bin/python -m experiments.ocr_bench.run_app_pairs --data experiments/ocr_bench/data/review \
+    --out review.json
+.venv/bin/python -m experiments.ocr_bench.run_app_pairs --data /tmp/pairs-b/pairs --out out-v2.json \
+    --rescore /tmp/bodies-b
+```
+
+Kiểm tra hồi quy và giao diện:
+
+```bash
+# PDF số: hai phiên bản backend phải trả JSON giống hệt (bỏ qua ocr_pages/ocr_review), 44 cặp
+.venv/bin/python experiments/e2e/digital_regression.py --base-ref main --head-ref HEAD --out /tmp/reg.json
+# Giao diện thật (frontend + backend đang chạy); kịch bản change | failed | timeout
+NODE_PATH=~/.npm/_npx/9833c18b2d85bc59/node_modules \
+CHROME_BIN=~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome \
+node experiments/e2e/shoot_bangoc.cjs --url http://127.0.0.1:5173 \
+    --old experiments/ocr_bench/data/pairs/chg-06-old.pdf --new experiments/ocr_bench/data/pairs/chg-06-new.pdf \
+    --out /tmp/shots/chg06
 ```
 
 Kết quả nằm ở:
@@ -161,7 +190,17 @@ Kết quả nằm ở:
 
 FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được gắn nhãn cần đối chiếu OCR. "Sau sửa" = sau khi sửa mọi dòng mà app đánh dấu cần đối chiếu hoặc nghi do OCR, bằng chữ đúng của đáp án; đây là mô phỏng người dùng sửa.
 
-**Cặp dev:**
+**Bộ chấm v2** (`run_app_pairs.py`, `scorer_version: 2`). Các bảng dưới đây được chấm bằng bộ chấm v1 và **đang chạy lại** với v2 sau khi merge backend mới. Thay đổi của v2:
+- Hàng Thêm/Xoá nguyên khối không còn được tính là "tìm thấy" mọi thay đổi nằm bên trong. Nó chỉ khớp khi chính nó là dòng được thêm/xoá; các trường hợp khác là FP.
+- Hàng `UNCOMPARED` không phải phát hiện, cũng không phải FP; được đếm riêng.
+- So khớp theo token (bỏ dấu câu ở hai đầu), không theo chuỗi con.
+- Mỗi chế độ (`auto`, `corrected`) báo riêng:
+  - FP được đánh dấu nổi bật (`ocr_variant`/`ocr_low_confidence`), FP chỉ có `ocr_source`, FP không nhãn;
+  - "thay đổi thật bị gắn nhãn OCR" = TP có `ocr_variant` (phải bằng 0), và TP có `ocr_low_confidence`.
+- Chế độ `corrected` chỉ sửa những dòng mà giao diện hỏi nổi bật.
+- Trên phản hồi đã lưu của cặp dev ở `242acd6`, v1 và v2 cho cùng con số. Trên ca review, v1 tính một hàng Xoá nguyên trang là "tìm thấy" việc bỏ chữ "không"; v2 tính đó là FP.
+
+**Cặp dev — đang chạy lại (bộ chấm v2, backend mới):**
 
 | Cấu hình | Giống nhau: FP | Có thay đổi: tìm / FP | Hỗn hợp: tìm / FP | PDF số | Sau sửa: có thay đổi / hỗn hợp / giống nhau |
 |---|---|---|---|---|---|
@@ -169,7 +208,7 @@ FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được g�
 | Tesseract thô | 8 (0 đánh dấu) | 13/14 / 11 | 6/6 / 4 | 4/4, 0 FP | 14/14, 9 FP / 6/6, 4 FP / 8 FP |
 | **Mới** | 6 (6 đánh dấu) | 13/14 / 9 (9 đánh dấu) | 6/6 / 4 (4 đánh dấu) | 4/4, 0 FP | **14/14, 0 FP / 6/6, 0 FP / 0 FP** |
 
-**Cặp holdout-b (khó hơn):**
+**Cặp holdout-b (khó hơn) — đang chạy lại (bộ chấm v2, backend mới):**
 
 | Cấu hình | Trang OCR hỏng | Giống nhau: FP | Có thay đổi: tìm / FP | Hỗn hợp: tìm / FP | Sau sửa: có thay đổi / hỗn hợp / giống nhau |
 |---|---|---|---|---|---|
@@ -183,10 +222,17 @@ FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được g�
 **Nhận xét:**
 - Bản mới là cấu hình duy nhất không có trang hỏng trên holdout-b, và sau khi sửa thì tìm đủ 14/14 và 6/6.
 - Điểm yếu thật: chế độ tự động trên bản quét khó còn nhiều thay đổi giả. Ở bản cuối, tất cả đều được đánh dấu trừ 1: "bộ." đọc thành "bệ.", từ quá ngắn nên không được coi là đọc nhầm. Người dùng vẫn phải đối chiếu các trang có nhãn "Cần đối chiếu".
-- Bản cuối thêm hai bước, chỉ áp dụng cho chữ OCR:
-  - Bỏ vết bẩn ở mép dòng ("hàng. -", "lọc. |"); bản đọc gốc vẫn giữ trong `ocr_text`. Dòng không có chữ hay số nào không được đưa vào so sánh, nhưng vẫn hiện trên trang.
-  - Coi khác biệt một chữ cái trong từ từ 3 chữ trở lên là "có thể do OCR đọc nhầm". Thay đổi về số, và các từ ngắn như "bên A" → "bên B", không bao giờ bị xếp vào nhóm này.
-  - Không thay đổi nào bị ẩn. Trên cặp dev, số liệu không đổi.
+- Bản cuối bỏ vết bẩn ở mép dòng, chỉ cho chữ OCR ("hàng. -", "lọc. |"). Bản đọc gốc vẫn giữ trong `ocr_text`. Dòng không có chữ hay số nào không được đưa vào so sánh, nhưng vẫn hiện trên trang.
+- **Quy tắc `ocr_variant` (chặt, CONTRACT §4).** Một thay đổi chỉ được coi là "có thể do OCR đọc nhầm" khi:
+  - hai bên không có chữ hay số nào (vết bẩn, dấu câu); hoặc
+  - có chữ số, nhưng dãy số kèm dấu phân cách (. , / : %) giống hệt hai bên. Vì vậy 1,5% → 15%, 12.500.000 → 125.000.000, 60 → 90 ngày, 10,5 → 105 không bao giờ là variant;
+  - và không thêm, bớt hay đổi từ nào trong danh sách cấm. Danh sách gồm:
+    - cặp dễ đọc nhầm nhưng khác nghĩa: thuê/thuế, cấm/cầm, trừ/từ, lãi/lại, không/khống, phạt/phát, tăng/tầng, bán/bàn, năm/nằm, …;
+    - từ phủ định, cho phép, bắt buộc và giới hạn: được, phải, chưa, chẳng, miễn, tối đa/tối thiểu, ngày, tháng, …
+    - (Danh sách đầy đủ: `DENY_WORDS` trong `app/extractors/ocr_lite/service.py`.)
+  - Trong phạm vi trên: chỉ khác chữ hoa/thường hoặc dấu câu thì là variant. Chỉ khác dấu thanh/dấu mũ, hoặc lệch một chữ cái trong từ từ 3 chữ trở lên, thì là variant CHỈ KHI dòng OCR "không chắc" (cần đối chiếu, hoặc độ tin cậy dòng dưới 0,90). Trên dòng đọc chắc, đó là thay đổi thật.
+  - Bỏ hẳn một từ (ví dụ bỏ "không") không bao giờ là variant.
+  - Thay đổi còn lại chạm chữ OCR có lý do `ocr_low_confidence` hoặc `ocr_source`. Không thay đổi nào bị ẩn.
 - Có một trường hợp bản cũ bỏ sót đã thấy: baseline đọc "45 ngày" thành "43" mà không có cảnh báo. Bộ đọc lại của bản mới đánh dấu được dòng đó.
 
 **Vì sao không chọn best-adaptive làm mặc định:** CER tốt hơn một chút, nhưng phát hiện thay đổi không tốt hơn (bỏ sót 1 thay đổi ở cặp hỗn hợp). Nó cũng cần tải thêm model 50 MB và chậm hơn khoảng 15%. Nó vẫn dùng được qua biến `CONTRACTDIFF_OCR_ENGINE`.
@@ -211,6 +257,8 @@ Thời gian đo bằng TestClient, mỗi ca một tiến trình, cache OCR trố
 
 - Backend `pytest` toàn bộ, lần chạy cuối: 2145 pass, 9 skip, 0 lỗi (sau các thay đổi cuối). Một lần chạy trước đó có 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence`. Chạy riêng test này và chạy lại cả module 3 lần đều pass, nên có vẻ test này nhạy với tải máy.
 - `tests/test_ocr_lite.py`: 17 test.
+- `tests/test_number_safety_current.py`: an toàn số liệu cho luồng OCR hiện tại, thay cho các test bị xoá cùng OCR First-Class Lite (xem `docs/MERGE-IMPACT-OCR-LITE.md`). Trên `242acd6`: 40 pass, 7 xfail.
+- `tests/test_bench_scorer_current.py`: 8 test cho bộ chấm v2.
 - Frontend: typecheck, lint, 251 test và build đều pass.
 
 ## 6. Ảnh giao diện
@@ -238,3 +286,5 @@ Thư mục `docs/screenshots/`:
 - Ký hiệu "₫".
 - Nhãn OCR đã đổi từ "Đã sửa tay" thành "Chữ OCR đã sửa" để khỏi nhầm với nhãn loại thay đổi "Đã sửa".
 - Ở ngăn chi tiết, khi cuộn xuống, tiêu đề điều khoản bị che một phần dưới thanh "Chi tiết thay đổi".
+- Thay đổi giả do OCR đọc nhầm dấu trên dòng đọc chắc (ví dụ "dứt" → "đứt" ở ca review `q-same`) giờ chỉ có lý do `ocr_source` (hiện kín đáo), không có nhãn "Cần đối chiếu bản gốc". Bộ chấm v2 đếm loại này ở `false_positives_ocr_source_only`.
+- Runner OCR render trang theo kích thước trang × DPI và chưa có giới hạn bộ nhớ hay số điểm ảnh (xem `docs/MERGE-IMPACT-OCR-LITE.md`).
