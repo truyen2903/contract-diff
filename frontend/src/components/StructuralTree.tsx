@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rowHasVisibleChange } from '../evidence'
 import { UNALIGNED_CLAUSE_LABEL, type UnalignedDocumentNode } from '../fullDocument'
 import { smoothScrollBehavior } from '../motion'
+import { rowHasOcrNeedsReview } from '../ocr'
 import { categoryLabel, categorySymbol, nodeTypeLabel, shouldShowRowReview, treeNodeLabels } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
 import { ChangeMinimap } from './ChangeMinimap'
@@ -19,6 +20,7 @@ interface StructuralTreeProps {
   filterMode?: TreeFilterMode
   onFilterModeChange?: (mode: TreeFilterMode) => void
   followSelectionScroll?: boolean
+  disableKeyboardNav?: boolean
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -38,6 +40,7 @@ export function StructuralTree({
   filterMode,
   onFilterModeChange,
   followSelectionScroll = false,
+  disableKeyboardNav = false,
 }: StructuralTreeProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [internalFilter, setInternalFilter] = useState<TreeFilterMode>('all')
@@ -155,7 +158,7 @@ export function StructuralTree({
     const list: {
       row: AlignmentRow; index: number; key: string
       oldNode: CompactNode | null; newNode: CompactNode | null
-      showWarning: boolean; showToggle: boolean
+      showWarning: boolean; showOcrReview: boolean; showToggle: boolean
     }[] = []
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]
@@ -168,6 +171,7 @@ export function StructuralTree({
       list.push({
         row, index, key, oldNode, newNode,
         showWarning: shouldShowRowReview(row, result),
+        showOcrReview: rowHasOcrNeedsReview(row, result),
         showToggle: row.node_type === 'ARTICLE' && activeFilter === 'all',
       })
     }
@@ -318,6 +322,7 @@ export function StructuralTree({
   }, [followSelectionScroll, result, selected])
 
   useEffect(() => {
+    if (disableKeyboardNav) return
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (isEditableElement(event.target) || isEditableElement(document.activeElement)) return
@@ -335,7 +340,7 @@ export function StructuralTree({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [navigateToChange, nextChangeIndex, prevChangeIndex])
+  }, [disableKeyboardNav, navigateToChange, nextChangeIndex, prevChangeIndex])
 
   const changeCounterText = changedIndices.length === 0
     ? '0'
@@ -446,6 +451,7 @@ const TreeRow = memo(function TreeRow({
   oldNode,
   newNode,
   showWarning,
+  showOcrReview,
   showToggle,
   selected,
   expanded,
@@ -459,6 +465,7 @@ const TreeRow = memo(function TreeRow({
   oldNode: CompactNode | null
   newNode: CompactNode | null
   showWarning: boolean
+  showOcrReview: boolean
   showToggle: boolean
   selected: boolean
   expanded: boolean
@@ -514,9 +521,21 @@ const TreeRow = memo(function TreeRow({
         <span className="tree-spacer" aria-hidden="true" />
       )}
       <button ref={buttonRef} type="button" className="tree-content" onClick={() => onSelect(index)}>
-        <span className="tree-label-group">
-          <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
-          {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+        <span className={`tree-label-group${showOcrReview ? ' has-ocr-pill' : ''}`}>
+          {showOcrReview ? (
+            <>
+              <span className="tree-label-main">
+                <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
+                {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+              </span>
+              <span className="ocr-review-pill is-compact">Cần đối chiếu OCR</span>
+            </>
+          ) : (
+            <>
+              <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
+              {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+            </>
+          )}
         </span>
         {!markerLabel && (
           <span

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -5,6 +6,7 @@ import { compareText } from './api'
 import App from './App'
 import { FullDocumentView } from './components/FullDocumentView'
 import { InlineDiffView } from './components/InlineDiffView'
+import { StructuralTree } from './components/StructuralTree'
 import { makeResult } from './test/fixtures'
 import type { AlignmentRow, CompactNode, MovedTextLink, StructuredResult } from './types'
 
@@ -484,12 +486,15 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
     const orphanTreeItem = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
     expect(orphanTreeItem).toHaveAttribute('aria-selected', 'true')
-
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
     expect(container.querySelector('.tree-empty-filter')).toBeNull()
-    const sbsItems = screen.getAllByRole('treeitem')
-    expect(sbsItems).toHaveLength(1)
-    expect(sbsItems[0]).toHaveAttribute('aria-selected', 'true')
+    expect(container.querySelector('.diff-pane.old')?.textContent).toContain('2. Mục chưa ghép.')
+
+    // Clearing the review filter restores all tree items and displays aligned clause cleanly
+    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
+    const allItems = screen.getAllByRole('treeitem')
+    expect(allItems).toHaveLength(2)
+    await user.click(within(allItems[0]).getByRole('button'))
+    expect(allItems[0]).toHaveAttribute('aria-selected', 'true')
     expect(container.querySelector('.diff-pane.new')?.textContent).toContain('1. Khoản giữ nguyên.')
   })
 
@@ -536,29 +541,19 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
     await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*2/ }))
 
-    // Select the unaligned item in Toàn văn
+    // Select the unaligned item under active review filter in Song song
     const orphanItem = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
     await user.click(within(orphanItem).getByRole('button'))
     expect(orphanItem).toHaveAttribute('aria-selected', 'true')
+    expect(container.querySelector('.diff-pane.old')?.textContent).toContain('3. Điều khoản cũ chưa đối chiếu.')
 
-    // Switch to Song song with review filter active -> both tree AND panes must select alignment 1 (Mức phạt 15%)
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
+    // Switch back to the aligned review item (Mức phạt 15%) -> tree and panes stay synchronized
     const sbsTreeItems = screen.getAllByRole('treeitem')
-    expect(sbsTreeItems).toHaveLength(1)
+    expect(sbsTreeItems).toHaveLength(2)
+    await user.click(within(sbsTreeItems[0]).getByRole('button'))
     expect(sbsTreeItems[0]).toHaveAttribute('aria-selected', 'true')
     expect(container.querySelector('.diff-pane.new')?.textContent).toContain('2. Mức phạt chậm tiến độ là 15%.')
     expect(container.querySelector('.diff-pane.new')?.textContent).not.toContain('Khoản sửa câu chữ không cần review.')
-
-    // Return to Toàn văn, select unaligned item again, and switch to Gộp -> both tree AND inline pane select alignment 1
-    await user.click(screen.getByRole('button', { name: 'Toàn văn' }))
-    const orphanAgain = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
-    await user.click(within(orphanAgain).getByRole('button'))
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-
-    const inlineTreeItems = screen.getAllByRole('treeitem')
-    expect(inlineTreeItems).toHaveLength(1)
-    expect(inlineTreeItems[0]).toHaveAttribute('aria-selected', 'true')
-    expect(container.querySelector('.inline-diff-pane')?.textContent).toContain('Mức phạt chậm tiến độ là')
   })
 
   it('Probe 6 (P3): makes an unaligned-only review item reachable from "Cần xem lại 1" in Song song and Gộp without opening an empty tree', async () => {
@@ -584,7 +579,7 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     })
 
     const { user, container } = await submitAndOpen(payload)
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
+    expect(screen.getByRole('button', { name: 'Song song' })).toHaveAttribute('aria-pressed', 'true')
 
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
     await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
@@ -595,17 +590,6 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     expect(itemsFromSbs[0]).toHaveTextContent(/Chưa có đối chiếu/)
     expect(itemsFromSbs[0]).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('2. Mục cũ duy nhất cần xem lại.')).toBeInTheDocument()
-
-    // Also verify clicking Cần xem lại 1 from Gộp mode
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ })) // toggle back to all
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-    await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
-
-    expect(container.querySelector('.tree-empty-filter')).toBeNull()
-    const itemsFromInline = screen.getAllByRole('treeitem')
-    expect(itemsFromInline).toHaveLength(1)
-    expect(itemsFromInline[0]).toHaveTextContent(/Chưa có đối chiếu/)
-    expect(itemsFromInline[0]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('Probe 7 (Finding #2 unaligned warning): renders specific warnings on unaligned nodes in Toàn văn instead of returning early', async () => {
@@ -634,7 +618,9 @@ describe('GITDIFF-F2 root-cause regressions', () => {
       ],
     })
 
-    const { container } = await submitAndOpen(payload)
+    const { container } = render(
+      <FullDocumentView result={payload} selected={0} onSelectClause={vi.fn()} onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />,
+    )
     const unalignedClauses = Array.from(container.querySelectorAll<HTMLElement>('article.full-clause.is-unaligned'))
     expect(unalignedClauses).toHaveLength(2)
 
@@ -644,6 +630,13 @@ describe('GITDIFF-F2 root-cause regressions', () => {
     expect(within(warnedCard).getByText('Số liệu thay đổi chưa được giải thích')).toBeInTheDocument()
     // Plain unaligned card keeps its fallback alert without duplicating generic warning pills
     expect(plainCard.querySelector('.doc-clause-warnings')).toBeNull()
+    cleanup()
+
+    // Also verify specific unaligned node warning renders in Song song
+    const { user } = await submitAndOpen(payload)
+    const warnedTreeItem = screen.getAllByRole('treeitem').find((el) => el.textContent?.includes('Khoản 2'))!
+    await user.click(within(warnedTreeItem).getByRole('button'))
+    expect(screen.getByText('Số liệu thay đổi chưa được giải thích')).toBeInTheDocument()
   })
 })
 
@@ -667,9 +660,24 @@ it.each(['click', 'scroll'])('keeps the review clause selected after a document 
       makeDocAlignment({ old_node_id: 'ordinary', new_node_id: 'ordinary' }),
     ],
   })
-  const { user, container } = await submitAndOpen(payload)
-  const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-  await user.click(within(summary).getByRole('button', { name: /Cần xem lại\s*1/ }))
+  function FilteredDocHarness() {
+    const [selected, setSelected] = useState(0)
+    return (
+      <div>
+        <StructuralTree result={payload} selected={selected} onSelect={setSelected} filterMode="review" />
+        <FullDocumentView
+          result={payload}
+          selected={selected}
+          canSelectClause={(index) => index === 0}
+          onSelectClause={setSelected}
+          onScrollActiveClause={setSelected}
+          onJumpToRow={setSelected}
+        />
+      </div>
+    )
+  }
+  const user = userEvent.setup()
+  const { container } = render(<FilteredDocHarness />)
 
   const review = container.querySelector('#full-clause-0') as HTMLElement
   const ordinary = container.querySelector('#full-clause-1') as HTMLElement

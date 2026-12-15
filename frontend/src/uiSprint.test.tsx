@@ -339,12 +339,9 @@ describe('Triage filtering, change minimap, on-demand evidence, and mobile side 
     expect(screen.getAllByRole('treeitem')).toHaveLength(1)
 
     // Jumping via moved_text to UNCHANGED Điều 1 automatically clears filter so target row is reachable
-    await user.click(screen.getByRole('button', { name: 'chuyển đến Điều 1' }))
+    await user.click(screen.getByRole('button', { name: 'Đi tới Điều 1' }))
     expect(screen.getAllByRole('treeitem')).toHaveLength(3)
     expect(screen.getAllByRole('treeitem')[0]).toHaveAttribute('aria-selected', 'true')
-
-    // Switch to Song song to verify mobile side selection on two-pane view
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
 
     // Clicking minimap tick 3 (ADDED row, old_node_id === null) switches mobile active pane to 'new'
     await user.click(within(minimap).getAllByRole('button')[2])

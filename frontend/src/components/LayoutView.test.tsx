@@ -1,38 +1,53 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { LayoutPlan, SideChange } from '../layoutMarks'
 import type { OverlayFiles } from '../overlay'
 import { makeResult } from '../test/fixtures'
+import type { OcrPage } from '../types'
 import LayoutView from './LayoutView'
 
 const pdfJs = vi.hoisted(() => ({ getDocument: vi.fn(), GlobalWorkerOptions: {} }))
 vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => pdfJs)
 
-vi.mock('../layoutMarks', () => ({
-  collectSideChanges: (_result: unknown, side: string): SideChange[] => [{
-    nodeId: side, start: 0, end: 8, rowIndex: 0, kind: 'replace', otherText: null,
-  }],
-  locateChanges: (_nodes: unknown, _pages: unknown, [change]: SideChange[]): LayoutPlan => change.nodeId === 'old' ? {
-    marks: [{
-      kind: 'gone-insert', rowIndex: 2, label: 'Thêm: thanh toán', otherText: 'thanh toán',
-      fragments: [{ pageNumber: 1, item: 0, start: 8, end: 8 }],
+vi.mock('../layoutMarks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../layoutMarks')>()
+  return {
+    ...actual,
+    collectSideChanges: (_result: unknown, side: string): SideChange[] => [{
+      nodeId: side, start: 0, end: 8, rowIndex: 0, kind: 'replace', otherText: null, changeId: 'r0:w0',
     }],
-    unlocated: 0,
-  } : {
-    marks: [
-      {
-        kind: 'replace', rowIndex: 0, label: 'Đổi: thời hạn', otherText: 'kỳ hạn',
-        fragments: [{ pageNumber: 1, item: 0, start: 0, end: 8 }],
-      },
-      {
-        kind: 'gone-delete', rowIndex: 2, label: 'Xoá: thanh toán', otherText: 'thanh toán',
-        fragments: [{ pageNumber: 2, item: 0, start: 8, end: 8 }],
-      },
-    ],
-    unlocated: 1,
-  },
-  fragmentRect: (_item: unknown, start: number, end: number) => [10, 40, start === end ? 10 : 70, 20],
-}))
+    locateChanges: (_nodes: unknown, _pages: unknown, [change]: SideChange[]): LayoutPlan => change.nodeId === 'old' ? {
+      marks: [
+        {
+          kind: 'replace', rowIndex: 0, label: 'Đổi: kỳ hạn', text: 'kỳ hạn', otherText: 'thời hạn',
+          changeId: 'r0:w0', changeIds: ['r0:w0'],
+          fragments: [{ pageNumber: 1, item: 0, start: 0, end: 6 }],
+        },
+        {
+          kind: 'gone-insert', rowIndex: 2, label: 'Thêm: thanh toán', text: '', otherText: 'thanh toán',
+          changeId: 'r2:w0', changeIds: ['r2:w0'],
+          fragments: [{ pageNumber: 1, item: 0, start: 8, end: 8 }],
+        },
+      ],
+      unlocated: 0,
+    } : {
+      marks: [
+        {
+          kind: 'replace', rowIndex: 0, label: 'Đổi: thời hạn', text: 'thời hạn', otherText: 'kỳ hạn',
+          changeId: 'r0:w0', changeIds: ['r0:w0'],
+          fragments: [{ pageNumber: 1, item: 0, start: 0, end: 8 }],
+        },
+        {
+          kind: 'gone-delete', rowIndex: 2, label: 'Xoá: thanh toán', text: '', otherText: 'thanh toán',
+          changeId: 'r2:w0', changeIds: ['r2:w0'],
+          fragments: [{ pageNumber: 2, item: 0, start: 8, end: 8 }],
+        },
+      ],
+      unlocated: 1,
+    },
+    fragmentRect: (_item: unknown, start: number, end: number) => [10, 40, start === end ? 10 : 70, 20],
+  }
+})
 
 const files: OverlayFiles = {
   old: new File(['old'], 'old.pdf', { type: 'application/pdf' }),
@@ -51,6 +66,7 @@ const result = {
 
 function pdfPage() {
   return {
+    view: [0, 0, 600, 800],
     getViewport: ({ scale }: { scale: number }) => ({
       width: 600 * scale,
       height: 800 * scale,
@@ -67,12 +83,15 @@ function pdfPage() {
   }
 }
 
-const newPages = [pdfPage(), pdfPage()]
-const oldPages = [pdfPage()]
+let newPages: ReturnType<typeof pdfPage>[]
+let oldPages: ReturnType<typeof pdfPage>[]
 const observers: { targets: Set<Element>; callback: IntersectionObserverCallback }[] = []
 
-function showPage(container: HTMLElement, page: number) {
+async function showPage(container: HTMLElement, page: number) {
   const target = container.querySelector(`[data-page-number="${page}"]`)!
+  await vi.waitFor(() => {
+    expect(observers.some(({ targets }) => targets.has(target))).toBe(true)
+  })
   const observer = observers.find(({ targets }) => targets.has(target))!
   act(() => observer.callback([{ target, isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
 }
@@ -80,6 +99,8 @@ function showPage(container: HTMLElement, page: number) {
 beforeEach(() => {
   vi.clearAllMocks()
   observers.length = 0
+  newPages = [pdfPage(), pdfPage()]
+  oldPages = [pdfPage()]
   vi.stubGlobal('IntersectionObserver', class {
     targets = new Set<Element>()
     constructor(callback: IntersectionObserverCallback) {
@@ -110,53 +131,75 @@ it('shows the PDF-only alert for text comparisons', () => {
   expect(pdfJs.getDocument).not.toHaveBeenCalled()
 })
 
-it('draws marks only on nearby pages and shows the count and unlocated note', async () => {
+it('draws non-obstructing marks, margin change bars, detail card, and unlocated note pointing to Song song', async () => {
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'Bản mới' })).toHaveAttribute('aria-pressed', 'true')
   expect(await screen.findByText('2 thay đổi được đánh dấu.')).toBeVisible()
-  expect(screen.getByText('1 thay đổi không định vị được trên trang; xem ở chế độ Toàn văn.')).toBeVisible()
+  expect(screen.getByText(/1 thay đổi không định vị được trên trang; xem ở chế độ Song song/)).toBeVisible()
+  expect(screen.getByLabelText('Vị trí thay đổi')).toHaveTextContent('1/2')
+  expect(screen.getByLabelText('Trang hiện tại')).toHaveTextContent('Trang 1/2')
   expect(newPages[1].getTextContent).toHaveBeenCalledTimes(1)
-  showPage(container, 1)
+  await showPage(container, 1)
 
   const mark = await screen.findByRole('button', { name: 'Đổi: thời hạn' })
   expect(mark).toHaveClass('layout-mark', 'is-replace')
   expect(mark).toHaveAttribute('aria-pressed', 'true')
   expect(mark).toHaveAttribute('title', expect.stringContaining('kỳ hạn'))
   expect(mark).toHaveStyle({ left: '10px', top: '20px', width: '60px', height: '20px' })
+  // Word-style clickable margin change bar exists for the line
+  expect(screen.getByRole('button', { name: /Thanh đánh dấu lề: Đổi: thời hạn/ })).toBeInTheDocument()
+  // Detail card renders as accessible region highlighting only the differing tokens (kỳ -> thời)
+  const detailRegion = screen.getByRole('region', { name: 'Chi tiết thay đổi' })
+  expect(detailRegion.querySelector('del')?.textContent).toBe('kỳ')
+  expect(detailRegion.querySelector('ins')?.textContent).toBe('thời')
+  expect(detailRegion).toHaveTextContent('hạn')
   expect(newPages[1].render).not.toHaveBeenCalled()
 })
 
-it('selects a caret’s row and shows the deleted text on click', async () => {
+it('selects a caret’s row and shows the deleted text inside the detail card without layout-detail bar', async () => {
   const onSelect = vi.fn()
   const { container, rerender } = render(<LayoutView result={result} files={files} selected={0} onSelect={onSelect} />)
   await screen.findByText('2 thay đổi được đánh dấu.')
-  showPage(container, 2)
+  await showPage(container, 2)
   const caret = await screen.findByRole('button', { name: 'Xoá: thanh toán' })
-  expect(caret).toHaveClass('layout-mark', 'is-gone-delete')
+  expect(caret).toHaveClass('layout-mark', 'is-gone-delete', 'layout-caret')
   expect(caret).toHaveTextContent('▾')
   fireEvent.click(caret)
   expect(onSelect).toHaveBeenCalledWith(2)
   rerender(<LayoutView result={result} files={files} selected={2} onSelect={onSelect} />)
   expect(caret).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByText('Văn bản đã xoá: thanh toán')).toBeVisible()
+  expect(container.querySelector('.layout-detail')).toBeNull()
+  const detailRegion = screen.getByRole('region', { name: 'Chi tiết thay đổi' })
+  expect(within(detailRegion).getByText('Văn bản đã xoá')).toBeVisible()
+  expect(within(detailRegion).getByText('thanh toán')).toBeVisible()
 })
 
-it('loads each side from its own file and reads each document’s text once', async () => {
+it('keeps both PDFs in memory on side switch and cross-jumps to the SAME change via Đối chiếu / x', async () => {
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
   await screen.findByText('2 thay đổi được đánh dấu.')
   expect(container.querySelectorAll('[data-page-number]')).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: 'Bản cũ' }))
-  await screen.findByText('1 thay đổi được đánh dấu.')
-  expect(container.querySelectorAll('[data-page-number]')).toHaveLength(1)
-  showPage(container, 1)
-  const caret = await screen.findByRole('button', { name: 'Thêm: thanh toán' })
-  expect(caret).toHaveClass('is-gone-insert')
-  expect(caret).toHaveTextContent('▴')
-  fireEvent.click(screen.getByRole('button', { name: 'Bản mới' }))
-  await screen.findByText('2 thay đổi được đánh dấu.')
 
+  // Step to second mark (r2:w0 caret on page 2) via Next button
+  fireEvent.click(screen.getByRole('button', { name: 'Thay đổi sau' }))
+  expect(screen.getByLabelText('Vị trí thay đổi')).toHaveTextContent('2/2')
+
+  // Press 'x' (or click "Đối chiếu bản cũ") -> switches to old side & matches r2:w0 (index 2/2 on old side)
+  fireEvent.keyDown(window, { key: 'x' })
+  expect(screen.getByRole('button', { name: 'Bản cũ' })).toHaveAttribute('aria-pressed', 'true')
+  await screen.findByText('2 thay đổi được đánh dấu.')
+  expect(container.querySelectorAll('[data-page-number]')).toHaveLength(1)
+  expect(screen.getByLabelText('Vị trí thay đổi')).toHaveTextContent('2/2')
+
+  await showPage(container, 1)
+  const caret = await screen.findByRole('button', { name: 'Thêm: thanh toán' })
+  expect(caret).toHaveClass('is-gone-insert', 'is-current')
+  expect(caret).toHaveTextContent('▴')
+
+  // Switching back to Bản mới reuses cached PDF without calling getDocument again!
+  fireEvent.click(screen.getByRole('button', { name: 'Bản mới' }))
+  expect(container.querySelectorAll('[data-page-number]')).toHaveLength(2)
   const requestedFiles = pdfJs.getDocument.mock.calls.map(([{ data }]) => new TextDecoder().decode(data))
-  expect(requestedFiles.slice(0, 2)).toEqual(['new', 'old'])
+  expect(requestedFiles).toEqual(['new', 'old'])
   expect(newPages[0].getTextContent).toHaveBeenCalledTimes(1)
 })
 
@@ -169,10 +212,10 @@ it('scrolls to the selected row even before its page is rendered', async () => {
   Object.defineProperty(scroller, 'scrollTo', { value: scrollTo })
   Object.defineProperty(container.querySelector('[data-page-number="2"]'), 'offsetTop', { value: 824 })
 
-  rerender(<LayoutView result={result} files={files} selected={2} onSelect={onSelect} />)
+  rerender(<LayoutView result={result} files={files} selected={2} selectionSeq={1} onSelect={onSelect} />)
   expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 844 }))
   expect(newPages[1].render).not.toHaveBeenCalled()
-  showPage(container, 2)
+  await showPage(container, 2)
   expect(await screen.findByRole('button', { name: 'Xoá: thanh toán' })).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -180,6 +223,122 @@ it('keeps sized placeholders without IntersectionObserver', async () => {
   vi.stubGlobal('IntersectionObserver', undefined)
   const { container } = render(<LayoutView result={result} files={files} selected={0} onSelect={vi.fn()} />)
   await screen.findByText('2 thay đổi được đánh dấu.')
-  expect(container.querySelector('[data-page-number="2"]')).toHaveStyle({ width: '600px', height: '800px' })
+  expect(container.querySelector('[data-page-number="2"] .layout-page')).toHaveStyle({ width: '600px', height: '800px' })
   expect(container.querySelector('canvas')).toBeNull()
+})
+
+it('renders OCR page statuses, attention bar jump, needs_review toggle, editing, and triggers onRecompare', async () => {
+  const ocrOkPage: OcrPage = {
+    page_number: 1,
+    status: 'low_confidence',
+    engine: 'paddleocr',
+    mean_confidence: 0.79,
+    width: 600,
+    height: 800,
+    lines: [
+      {
+        id: 'p1-l1',
+        text: 'Giá trị dịch vụ là l5.000.000 đồng.',
+        bbox: [40, 120, 320, 140],
+        confidence: 0.62,
+        needs_review: true,
+        corrected: false,
+      },
+    ],
+  }
+  const ocrFailedPage: OcrPage = {
+    page_number: 2,
+    status: 'timeout',
+    engine: 'paddleocr',
+    mean_confidence: null,
+    width: 600,
+    height: 800,
+    lines: [],
+    message: 'Vượt thời gian 30s cho trang mật độ cao.',
+  }
+  const oldOcrPage: OcrPage = {
+    page_number: 1,
+    status: 'ok',
+    engine: 'paddleocr',
+    mean_confidence: 0.95,
+    width: 600,
+    height: 800,
+    lines: [
+      {
+        id: 'old-p1-l1',
+        text: 'Giá trị dịch vụ là 10.000.000 đồng.',
+        bbox: [40, 120, 320, 140],
+        confidence: 0.95,
+        needs_review: false,
+        corrected: true,
+        ocr_text: 'Giá trị dịch vụ là l0.000.000 đồng.',
+      },
+    ],
+  }
+
+  const ocrResult = {
+    ...result,
+    old_document: { ...result.old_document, ocr_pages: [oldOcrPage] },
+    new_document: { ...result.new_document, ocr_pages: [ocrOkPage, ocrFailedPage] },
+  }
+  const onRecompare = vi.fn(async () => true)
+  const { container } = render(
+    <LayoutView
+      result={ocrResult}
+      files={files}
+      selected={0}
+      onSelect={vi.fn()}
+      onRecompare={onRecompare}
+    />,
+  )
+
+  await screen.findByText('2 thay đổi được đánh dấu.')
+
+  // Page status headers and failed/timeout striped overlay
+  expect(screen.getByText(/OCR · 1 dòng cần đối chiếu/)).toBeVisible()
+  expect(screen.getByText('Chưa xử lý được trang này (OCR quá thời gian)')).toBeVisible()
+  expect(screen.getByText('Vượt thời gian 30s cho trang mật độ cao.')).toBeVisible()
+
+  // Attention summary bar lists failed/timeout page and review page
+  const attention = screen.getByRole('region', { name: 'Trang cần xử lý' })
+  expect(within(attention).getByRole('button', { name: /Bản mới · Trang 2 \(Quá thời gian\)/ })).toBeVisible()
+  const reviewJumpBtn = within(attention).getByRole('button', { name: /Bản mới · Trang 1 \(1 dòng cần đối chiếu\)/ })
+  expect(reviewJumpBtn).toBeVisible()
+
+  // Show page 1 and verify amber dotted needs_review line & toggle
+  await showPage(container, 1)
+  const ocrLineBtn = await screen.findByRole('button', { name: /Dòng OCR cần đối chiếu \(62%\)/ })
+  expect(ocrLineBtn).toHaveClass('layout-ocr-line')
+
+  const toggle = screen.getByLabelText('Hiện dòng cần đối chiếu')
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  expect(screen.queryByRole('button', { name: /Dòng OCR cần đối chiếu/ })).toBeNull()
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: /Dòng OCR cần đối chiếu/ })).toBeVisible()
+
+  // Clicking attention chip or OCR line opens OCR edit controls in detail card
+  fireEvent.click(reviewJumpBtn)
+  const textarea = screen.getByLabelText('Sửa chữ nhận dạng') as HTMLTextAreaElement
+  expect(textarea.value).toBe('Giá trị dịch vụ là l5.000.000 đồng.')
+
+  // "Mở vùng ảnh gốc" opens the crop modal
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' }))
+  expect(screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
+  expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
+
+  // Edit OCR text, save, see "Đã sửa tay" pill and "Cập nhật so sánh (1 sửa)" button
+  fireEvent.change(textarea, { target: { value: 'Giá trị dịch vụ là 15.000.000 đồng.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa' }))
+  expect(screen.getAllByText('Đã sửa tay').length).toBeGreaterThan(0)
+
+  const recompareBtn = screen.getByRole('button', { name: 'Cập nhật so sánh (1 sửa)' })
+  await act(async () => {
+    fireEvent.click(recompareBtn)
+  })
+  expect(onRecompare).toHaveBeenCalledWith({
+    old: {},
+    new: { 'p1-l1': 'Giá trị dịch vụ là 15.000.000 đồng.' },
+  })
 })

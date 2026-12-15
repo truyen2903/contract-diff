@@ -1,39 +1,33 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Download } from 'lucide-react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Download, FileScan, LoaderCircle, ShieldAlert } from 'lucide-react'
+import { comparePdf, formatApiError, type UserFacingError } from './api'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { ComparisonForm } from './components/ComparisonForm'
 import { DiffPane } from './components/DiffPane'
-import { FullDocumentView } from './components/FullDocumentView'
 import { HomePage } from './components/HomePage'
-import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
 import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl'
 import { StructuralTree } from './components/StructuralTree'
 import { TableDiffView } from './components/TableDiffView'
 import { TopBar } from './components/TopBar'
-import { Button, EmptyState } from './components/ui'
+import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
-import { unalignedDocumentNodes } from './fullDocument'
-import type { DiffViewMode } from './inlineDiff'
+import { unalignedDocumentNodes, type UnalignedDocumentNode } from './fullDocument'
 import { smoothScrollBehavior } from './motion'
+import { mergeCorrections, summarizeOcrResult } from './ocr'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
-import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
-import type { StructuredResult } from './types'
+import { hasResultWarningsOrReview, nodeTypeLabel, reasonLabel, shouldShowRowReview } from './semanticStage'
+import type { OcrCorrections, StructuredResult } from './types'
+import './components/OcrUi.css'
 
 export type View = 'home' | 'new' | 'results'
+export type ResultDiffMode = 'layout' | 'side-by-side'
 type MobileSide = 'old' | 'new' | 'both'
 
-const OverlayView = lazy(() => import('./components/OverlayView'))
 const LayoutView = lazy(() => import('./components/LayoutView'))
 
-const DIFF_MODE_OPTIONS: readonly SegmentedOption<DiffViewMode>[] = [
-  { value: 'layout', label: 'Bản gốc' },
-  { value: 'side-by-side', label: 'Song song' },
-  { value: 'inline', label: 'Gộp' },
-  { value: 'full-document', label: 'Toàn văn' },
-  { value: 'overlay', label: 'Overlay' },
-]
+const EMPTY_CORRECTIONS: OcrCorrections = { old: {}, new: {} }
 
 const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
   { value: 'old', label: 'Phiên bản cũ' },
@@ -41,10 +35,26 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
   { value: 'both', label: 'Xếp chồng' },
 ]
 
+function isPdfResult(result: StructuredResult, files: OverlayFiles | null): boolean {
+  return Boolean(
+    files
+    && result.old_document.source_type === 'PDF_DIGITAL'
+    && result.new_document.source_type === 'PDF_DIGITAL',
+  )
+}
+
 export default function App({ initialView = 'new' }: { initialView?: View } = {}) {
   const [view, setView] = useState<View>(initialView)
-  const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null } | null>(null)
-  const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
+  const [comparison, setComparison] = useState<{
+    id: number
+    result: StructuredResult
+    files: OverlayFiles | null
+  } | null>(null)
+  const [diffMode, setDiffMode] = useState<ResultDiffMode>('side-by-side')
+  const [ocrCorrections, setOcrCorrections] = useState<OcrCorrections>(EMPTY_CORRECTIONS)
+  const [recomparing, setRecomparing] = useState(false)
+  const [recompareError, setRecompareError] = useState<UserFacingError | null>(null)
+  const comparisonIdRef = useRef(0)
   const result = comparison?.result
 
   const changedCount = useMemo(
@@ -53,13 +63,35 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
   )
 
   function onComplete(next: StructuredResult, files: OverlayFiles | null) {
-    setComparison({ result: next, files })
-    const isPdfComparison = files && next.old_document.source_type === 'PDF_DIGITAL'
-      && next.new_document.source_type === 'PDF_DIGITAL'
-    setDiffMode(isPdfComparison ? 'layout' : 'full-document')
+    comparisonIdRef.current += 1
+    setComparison({ id: comparisonIdRef.current, result: next, files })
+    setOcrCorrections(EMPTY_CORRECTIONS)
+    setRecompareError(null)
+    setDiffMode(isPdfResult(next, files) ? 'layout' : 'side-by-side')
     setView('results')
     window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
   }
+
+  const handleRecompare = useCallback(async (pending: OcrCorrections): Promise<boolean> => {
+    if (!comparison?.files || recomparing) return false
+    const merged = mergeCorrections(ocrCorrections, pending)
+    setRecomparing(true)
+    setRecompareError(null)
+    try {
+      const next = await comparePdf(comparison.files.old, comparison.files.new, undefined, merged)
+      setOcrCorrections(merged)
+      setComparison((current) => (current ? { ...current, result: next } : current))
+      return true
+    } catch (caught) {
+      setRecompareError(formatApiError(caught, {
+        old: comparison.files.old.name,
+        new: comparison.files.new.name,
+      }))
+      return false
+    } finally {
+      setRecomparing(false)
+    }
+  }, [comparison, ocrCorrections, recomparing])
 
   return (
     <div className="app-shell">
@@ -76,10 +108,14 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
         {view === 'new' && <NewComparison onComplete={onComplete} />}
         {view === 'results' && comparison && (
           <Results
+            comparisonId={comparison.id}
             result={comparison.result}
             files={comparison.files}
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
+            onRecompare={handleRecompare}
+            recomparing={recomparing}
+            recompareError={recompareError}
             onNew={() => setView('new')}
           />
         )}
@@ -113,42 +149,92 @@ function initialMobileSide(result: StructuredResult, index: number): MobileSide 
   return 'old'
 }
 
+function preserveSelectionAcrossRecompare(
+  prevResult: StructuredResult,
+  nextResult: StructuredResult,
+  prevSelected: number,
+): number {
+  const prevRow = prevSelected >= 0 ? prevResult.alignments[prevSelected] : undefined
+  if (prevRow) {
+    const exactMatch = nextResult.alignments.findIndex(
+      (r) => r.old_node_id === prevRow.old_node_id && r.new_node_id === prevRow.new_node_id,
+    )
+    if (exactMatch >= 0) return exactMatch
+    if (prevRow.new_node_id) {
+      const newMatch = nextResult.alignments.findIndex((r) => r.new_node_id === prevRow.new_node_id)
+      if (newMatch >= 0) return newMatch
+    }
+    if (prevRow.old_node_id) {
+      const oldMatch = nextResult.alignments.findIndex((r) => r.old_node_id === prevRow.old_node_id)
+      if (oldMatch >= 0) return oldMatch
+    }
+    if (prevSelected < nextResult.alignments.length) return prevSelected
+  }
+  return firstChangedIndex(nextResult)
+}
+
 function Results({
+  comparisonId,
   result,
   files,
   diffMode,
   onDiffModeChange,
+  onRecompare,
+  recomparing,
+  recompareError,
   onNew,
 }: {
+  comparisonId: number
   result: StructuredResult
   files: OverlayFiles | null
-  diffMode: DiffViewMode
-  onDiffModeChange: (mode: DiffViewMode) => void
+  diffMode: ResultDiffMode
+  onDiffModeChange: (mode: ResultDiffMode) => void
+  onRecompare: (pending: OcrCorrections) => Promise<boolean>
+  recomparing: boolean
+  recompareError: UserFacingError | null
   onNew: () => void
 }) {
   const [selected, setSelected] = useState(() => firstChangedIndex(result))
+  const [selectionSeq, setSelectionSeq] = useState(0)
   const [filterMode, setFilterMode] = useState<TreeFilterMode>('all')
   const [mobileSide, setMobileSide] = useState<MobileSide>(() =>
     initialMobileSide(result, firstChangedIndex(result)),
   )
+  const [prevComparisonId, setPrevComparisonId] = useState(comparisonId)
   const [prevResult, setPrevResult] = useState(result)
-  if (prevResult !== result) {
+  if (prevComparisonId !== comparisonId) {
     const initialIdx = firstChangedIndex(result)
+    setPrevComparisonId(comparisonId)
     setPrevResult(result)
     setSelected(initialIdx)
     setFilterMode('all')
     setMobileSide(initialMobileSide(result, initialIdx))
+  } else if (prevResult !== result) {
+    const nextIdx = preserveSelectionAcrossRecompare(prevResult, result, selected)
+    setPrevResult(result)
+    setSelected(nextIdx)
+    setMobileSide(initialMobileSide(result, nextIdx))
   }
 
   const [focusRequest, setFocusRequest] = useState<{ index: number; seq: number } | null>(null)
-  const [scrollRequest, setScrollRequest] = useState<{ index: number; seq: number } | null>(null)
-  const [modeFocusSeq, setModeFocusSeq] = useState(0)
   const diffSwitchRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (modeFocusSeq === 0 || diffMode !== 'side-by-side') return
-    diffSwitchRef.current?.querySelector<HTMLButtonElement>('button.active')?.focus()
-  }, [diffMode, modeFocusSeq])
+  const canUseLayout = isPdfResult(result, files)
+  const activeDiffMode: ResultDiffMode = canUseLayout ? diffMode : 'side-by-side'
+
+  const diffModeOptions = useMemo<readonly SegmentedOption<ResultDiffMode>[]>(() => [
+    {
+      value: 'layout',
+      label: 'Bản gốc',
+      disabled: !canUseLayout,
+      title: canUseLayout ? 'Xem trên trang PDF gốc' : 'Bản gốc chỉ khả dụng khi so sánh hai tệp PDF',
+    },
+    {
+      value: 'side-by-side',
+      label: 'Song song',
+      title: 'Đối chiếu văn bản hai cột',
+    },
+  ], [canUseLayout])
 
   const applyMobileSideForIndex = useCallback((targetIndex: number) => {
     const side = initialMobileSide(result, targetIndex)
@@ -161,13 +247,20 @@ function Results({
   const selectRow = useCallback((targetIndex: number) => {
     applyMobileSideForIndex(targetIndex)
     setSelected(targetIndex)
-    setScrollRequest((prev) => ({ index: targetIndex, seq: (prev?.seq ?? 0) + 1 }))
+    setSelectionSeq((seq) => seq + 1)
   }, [applyMobileSideForIndex])
 
-  const selectFromDocument = useCallback((targetIndex: number) => {
+  const selectFromLayout = useCallback((targetIndex: number) => {
+    const target = result.alignments[targetIndex]
+    if (!target) return
+    setFilterMode((current) => {
+      if ((current === 'changed' && !rowHasVisibleChange(target))
+        || (current === 'review' && !shouldShowRowReview(target, result))) return 'all'
+      return current
+    })
     applyMobileSideForIndex(targetIndex)
     setSelected(targetIndex)
-  }, [applyMobileSideForIndex])
+  }, [applyMobileSideForIndex, result])
 
   const jumpToRow = useCallback((targetIndex: number, focus = true) => {
     const target = result.alignments[targetIndex]
@@ -182,8 +275,7 @@ function Results({
   }, [result, selectRow])
 
   const unaligned = useMemo(() => unalignedDocumentNodes(result), [result])
-  const unalignedIndices = useMemo(() => new Set(unaligned.map(({ index }) => index)), [unaligned])
-  const visibleUnaligned = diffMode === 'full-document' ? unaligned : undefined
+  const unalignedByIndex = useMemo(() => new Map(unaligned.map((item) => [item.index, item])), [unaligned])
 
   const firstMatchingAlignmentIndex = useCallback((mode: TreeFilterMode): number => {
     if (result.alignments.length === 0) return -1
@@ -197,61 +289,38 @@ function Results({
   }, [result])
 
   const selectionMatchesFilter = useCallback(
-    (idx: number, mode: TreeFilterMode, viewMode: DiffViewMode): boolean => {
+    (idx: number, mode: TreeFilterMode): boolean => {
       if (mode === 'all') {
-        if (viewMode === 'full-document') {
-          return (idx >= 0 && idx < result.alignments.length) || unalignedIndices.has(idx)
-        }
-        return idx >= 0 && idx < result.alignments.length
+        return (idx >= 0 && idx < result.alignments.length) || unalignedByIndex.has(idx)
       }
       if (mode === 'review') {
         if (idx >= 0 && idx < result.alignments.length) {
           return shouldShowRowReview(result.alignments[idx], result)
         }
-        return viewMode === 'full-document' && unalignedIndices.has(idx)
+        return unalignedByIndex.has(idx)
       }
       return idx >= 0 && idx < result.alignments.length && rowHasVisibleChange(result.alignments[idx])
     },
-    [result, unalignedIndices],
-  )
-
-  const canSelectDocumentClause = useCallback(
-    (index: number) => selectionMatchesFilter(index, filterMode, 'full-document'),
-    [filterMode, selectionMatchesFilter],
+    [result, unalignedByIndex],
   )
 
   const effectiveSelected = useMemo(() => {
-    if (diffMode === 'full-document') return selected
-    if (selectionMatchesFilter(selected, filterMode, diffMode)) return selected
+    if (selectionMatchesFilter(selected, filterMode)) return selected
     const matchIdx = firstMatchingAlignmentIndex(filterMode)
-    return matchIdx >= 0 ? matchIdx : 0
-  }, [diffMode, filterMode, firstMatchingAlignmentIndex, selected, selectionMatchesFilter])
+    if (matchIdx >= 0) return matchIdx
+    if (filterMode === 'review' && unaligned.length > 0) return unaligned[0].index
+    if (filterMode === 'all' && unaligned.length > 0 && result.alignments.length === 0) return unaligned[0].index
+    return 0
+  }, [filterMode, firstMatchingAlignmentIndex, result.alignments.length, selected, selectionMatchesFilter, unaligned])
 
   const handleFilterModeChange = useCallback((nextFilter: TreeFilterMode) => {
-    if (nextFilter === 'review' && diffMode !== 'full-document') {
-      const firstRev = firstMatchingAlignmentIndex('review')
-      if (firstRev >= 0) {
-        setFilterMode('review')
-        if (!selectionMatchesFilter(selected, 'review', diffMode)) {
-          selectRow(firstRev)
-        }
-        return
-      }
-      if (unaligned.length > 0) {
-        setFilterMode('review')
-        onDiffModeChange('full-document')
-        selectRow(unaligned[0].index)
-        return
-      }
-    }
-
     setFilterMode(nextFilter)
-    if (!selectionMatchesFilter(selected, nextFilter, diffMode)) {
+    if (!selectionMatchesFilter(selected, nextFilter)) {
       if (nextFilter === 'review') {
         const firstRev = firstMatchingAlignmentIndex('review')
         if (firstRev >= 0) {
           selectRow(firstRev)
-        } else if (diffMode === 'full-document' && unaligned.length > 0) {
+        } else if (unaligned.length > 0) {
           selectRow(unaligned[0].index)
         }
       } else if (nextFilter === 'changed') {
@@ -259,14 +328,14 @@ function Results({
         if (firstChg >= 0) {
           selectRow(firstChg)
         }
-      } else if (diffMode !== 'full-document' && result.alignments.length > 0) {
+      } else if (result.alignments.length > 0) {
         selectRow(0)
+      } else if (unaligned.length > 0) {
+        selectRow(unaligned[0].index)
       }
     }
   }, [
-    diffMode,
     firstMatchingAlignmentIndex,
-    onDiffModeChange,
     result.alignments.length,
     selectRow,
     selected,
@@ -274,63 +343,21 @@ function Results({
     unaligned,
   ])
 
-  const handleDiffModeChange = useCallback((nextMode: DiffViewMode) => {
-    if (nextMode !== 'full-document') {
-      if (!selectionMatchesFilter(selected, filterMode, nextMode)) {
-        const matchIdx = firstMatchingAlignmentIndex(filterMode)
-        if (matchIdx >= 0) {
-          applyMobileSideForIndex(matchIdx)
-          setSelected(matchIdx)
-        } else {
-          setFilterMode('all')
-          const fallbackIdx = firstChangedIndex(result)
-          if (result.alignments.length > 0) {
-            applyMobileSideForIndex(fallbackIdx)
-          }
-          setSelected(fallbackIdx)
-        }
-      }
-    } else if (!selectionMatchesFilter(selected, filterMode, 'full-document')) {
-      if (filterMode === 'review') {
-        const matchIdx = firstMatchingAlignmentIndex('review')
-        if (matchIdx >= 0) {
-          setSelected(matchIdx)
-        } else if (unaligned.length > 0) {
-          setSelected(unaligned[0].index)
-        }
-      } else if (filterMode === 'changed') {
-        const matchIdx = firstMatchingAlignmentIndex('changed')
-        if (matchIdx >= 0) {
-          setSelected(matchIdx)
-        }
-      }
-    }
+  const handleDiffModeChange = useCallback((nextMode: ResultDiffMode) => {
+    if (nextMode === 'layout' && !canUseLayout) return
     onDiffModeChange(nextMode)
-  }, [
-    applyMobileSideForIndex,
-    filterMode,
-    firstMatchingAlignmentIndex,
-    onDiffModeChange,
-    result,
-    selected,
-    selectionMatchesFilter,
-    unaligned,
-  ])
+  }, [canUseLayout, onDiffModeChange])
 
-  function handleSwitchFromInlineFallback() {
-    handleDiffModeChange('side-by-side')
-    setModeFocusSeq((seq) => seq + 1)
-  }
-
-  const row = result.alignments[effectiveSelected] ?? result.alignments[0]
+  const selectedUnaligned = unalignedByIndex.get(effectiveSelected) ?? null
+  const row = effectiveSelected >= 0 ? (result.alignments[effectiveSelected] ?? result.alignments[0]) : undefined
   const counts = useMemo(() => {
     const summary = summarize(result)
     return { ...summary, review: summary.review + unaligned.length }
   }, [result, unaligned])
+  const ocrSummary = useMemo(() => summarizeOcrResult(result), [result])
   const hasAlerts = useMemo(() => hasResultWarningsOrReview(result), [result])
   const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
-  const isPdfView = diffMode === 'layout' || diffMode === 'overlay'
-  const showWorkspace = row || isPdfView || (diffMode === 'full-document' && hasDocument)
+  const showWorkspace = Boolean(row || selectedUnaligned || activeDiffMode === 'layout')
 
   if (!showWorkspace && !hasAlerts && !hasDocument) {
     return (
@@ -347,19 +374,37 @@ function Results({
       <div className="results-toolbar">
         <h1>Kết quả phân tích</h1>
         <div className="toolbar-actions">
-          <SegmentedControl
-            containerRef={diffSwitchRef}
-            options={DIFF_MODE_OPTIONS}
-            value={diffMode}
-            onChange={handleDiffModeChange}
-            ariaLabel="Chế độ hiển thị"
-            className="diff-mode-switch"
-          />
+          <div className="diff-mode-group">
+            <SegmentedControl
+              containerRef={diffSwitchRef}
+              options={diffModeOptions}
+              value={activeDiffMode}
+              onChange={handleDiffModeChange}
+              ariaLabel="Chế độ hiển thị"
+              className="diff-mode-switch"
+            />
+            {!canUseLayout && (
+              <span className="diff-mode-hint">Bản gốc: chỉ cho PDF</span>
+            )}
+          </div>
           <Button type="button" variant="secondary" onClick={() => downloadHtmlReport(result)}>
             <Download size={16} aria-hidden="true" /> Xuất báo cáo
           </Button>
         </div>
       </div>
+
+      {recomparing && (
+        <div className="recompare-banner" role="status" aria-live="polite">
+          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          <span>Đang cập nhật so sánh với các nội dung OCR đã sửa…</span>
+        </div>
+      )}
+
+      {recompareError && (
+        <Alert tone="danger">
+          {recompareError.message}
+        </Alert>
+      )}
 
       <ResultSummary
         result={result}
@@ -375,98 +420,188 @@ function Results({
             result={result}
             selected={effectiveSelected}
             onSelect={selectRow}
-            unaligned={visibleUnaligned}
+            unaligned={unaligned}
             focusRequest={focusRequest}
             filterMode={filterMode}
             onFilterModeChange={handleFilterModeChange}
-            followSelectionScroll={diffMode === 'full-document' || isPdfView}
+            followSelectionScroll={activeDiffMode === 'layout'}
+            disableKeyboardNav={activeDiffMode === 'layout'}
           />
           <section className="workspace-card">
-            {diffMode === 'layout' ? (
+            {activeDiffMode === 'layout' ? (
               <Suspense fallback={<p role="status">Đang mở Bản gốc…</p>}>
-                <LayoutView result={result} files={files} selected={effectiveSelected}
-                  onSelect={(index) => jumpToRow(index, false)} />
-              </Suspense>
-            ) : diffMode === 'overlay' ? (
-              <Suspense fallback={<p role="status" className="overlay-status">Đang mở Overlay…</p>}>
-                <OverlayView result={result} files={files} selected={effectiveSelected}
-                  onSelect={(index) => jumpToRow(index, false)} />
-              </Suspense>
-            ) : diffMode === 'full-document' ? (
-              <FullDocumentView
-                result={result}
-                selected={effectiveSelected}
-                scrollRequest={scrollRequest}
-                canSelectClause={filterMode === 'all' ? undefined : canSelectDocumentClause}
-                onSelectClause={selectFromDocument}
-                onScrollActiveClause={selectFromDocument}
-                onJumpToRow={jumpToRow}
-              />
-            ) : !row ? null : diffMode === 'inline' ? (
-              <div key={`inline-${effectiveSelected}`} className="clause-stage">
-                <InlineDiffView
+                <LayoutView
                   result={result}
-                  row={row}
-                  onJumpToRow={jumpToRow}
-                  onSwitchToSideBySide={handleSwitchFromInlineFallback}
+                  files={files}
+                  selected={effectiveSelected}
+                  selectionSeq={selectionSeq}
+                  onSelect={selectFromLayout}
+                  onSwitchToSideBySide={() => handleDiffModeChange('side-by-side')}
+                  onRecompare={onRecompare}
+                  recomparing={recomparing}
                 />
-                <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} hideMovedTextLinks />
-              </div>
+              </Suspense>
             ) : (
               <>
-                {row.table_diffs?.length ? (
-                  <TableDiffView
-                    key={`tbl-${effectiveSelected}`}
-                    tables={row.table_diffs}
-                    oldNode={nodeFor(row, 'old', result)}
-                    newNode={nodeFor(row, 'new', result)}
-                    row={row}
-                    result={result}
-                    onJumpToRow={jumpToRow}
-                  />
-                ) : null}
-
-                <SegmentedControl
-                  options={MOBILE_SIDE_OPTIONS}
-                  value={mobileSide}
-                  onChange={setMobileSide}
-                  ariaLabel="Chọn phiên bản hiển thị"
-                  className="mobile-side-tabs"
-                />
-
-                <div key={`sbs-${effectiveSelected}`} className="clause-stage">
-                  <div className="comparison-panes">
-                    <DiffPane
-                      result={result}
-                      row={row}
-                      side="old"
-                      mobileActive={mobileSide === 'old' || mobileSide === 'both'}
-                      onJumpToRow={jumpToRow}
-                    />
-                    <div className="pane-divider" aria-hidden="true" />
-                    <DiffPane
-                      result={result}
-                      row={row}
-                      side="new"
-                      mobileActive={mobileSide === 'new' || mobileSide === 'both'}
-                      onJumpToRow={jumpToRow}
-                    />
+                {ocrSummary.hasOcr && (
+                  <div className="ocr-sbs-banner" role="region" aria-label="Tóm tắt OCR">
+                    <div className="ocr-sbs-banner-body">
+                      <span className="ocr-sbs-banner-icon" aria-hidden="true">
+                        {ocrSummary.failedPages.length > 0 || ocrSummary.totalReviewLines > 0
+                          ? <AlertTriangle size={16} />
+                          : <FileScan size={16} />}
+                      </span>
+                      <div className="ocr-sbs-banner-text">
+                        <strong>Tài liệu có trang nhận dạng OCR ({ocrSummary.totalOcrPages} trang)</strong>
+                        <span>
+                          {ocrSummary.failedPages.length > 0 && `${ocrSummary.failedPages.length} trang chưa xử lý được`}
+                          {ocrSummary.failedPages.length > 0 && ocrSummary.totalReviewLines > 0 && ' · '}
+                          {ocrSummary.totalReviewLines > 0 && `${ocrSummary.totalReviewLines} dòng cần đối chiếu`}
+                          {ocrSummary.failedPages.length === 0 && ocrSummary.totalReviewLines === 0 && 'Chưa phát hiện dòng OCR cần đối chiếu.'}
+                        </span>
+                      </div>
+                    </div>
+                    {canUseLayout && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="ocr-sbs-open-btn"
+                        onClick={() => handleDiffModeChange('layout')}
+                      >
+                        Mở trong Bản gốc
+                      </Button>
+                    )}
                   </div>
+                )}
 
-                  <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} />
-                </div>
+                {selectedUnaligned ? (
+                  <UnalignedSideBySide item={selectedUnaligned} mobileSide={mobileSide} onMobileSideChange={setMobileSide} />
+                ) : row ? (
+                  <>
+                    {row.table_diffs?.length ? (
+                      <TableDiffView
+                        key={`tbl-${effectiveSelected}`}
+                        tables={row.table_diffs}
+                        oldNode={nodeFor(row, 'old', result)}
+                        newNode={nodeFor(row, 'new', result)}
+                        row={row}
+                        result={result}
+                        onJumpToRow={jumpToRow}
+                      />
+                    ) : null}
+
+                    <SegmentedControl
+                      options={MOBILE_SIDE_OPTIONS}
+                      value={mobileSide}
+                      onChange={setMobileSide}
+                      ariaLabel="Chọn phiên bản hiển thị"
+                      className="mobile-side-tabs"
+                    />
+
+                    <div key={`sbs-${effectiveSelected}`} className="clause-stage">
+                      <div className="comparison-panes">
+                        <DiffPane
+                          result={result}
+                          row={row}
+                          side="old"
+                          mobileActive={mobileSide === 'old' || mobileSide === 'both'}
+                          onJumpToRow={jumpToRow}
+                        />
+                        <div className="pane-divider" aria-hidden="true" />
+                        <DiffPane
+                          result={result}
+                          row={row}
+                          side="new"
+                          mobileActive={mobileSide === 'new' || mobileSide === 'both'}
+                          onJumpToRow={jumpToRow}
+                        />
+                      </div>
+
+                      <AnalysisPanel result={result} row={row} onJumpToRow={jumpToRow} />
+                    </div>
+                  </>
+                ) : null}
               </>
             )}
           </section>
         </div>
       ) : (
-        <>
-          <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
-            Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
-          </EmptyState>
-        </>
+        <EmptyState title="Không có điều khoản để đối chiếu" action={<Button onClick={onNew}>So sánh tài liệu khác</Button>}>
+          Không có mục cấu trúc để hiển thị trực tiếp. Mở cảnh báo ở trên hoặc xuất báo cáo HTML để xem chi tiết.
+        </EmptyState>
       )}
     </div>
+  )
+}
+
+function UnalignedSideBySide({
+  item,
+  mobileSide,
+  onMobileSideChange,
+}: {
+  item: UnalignedDocumentNode
+  mobileSide: MobileSide
+  onMobileSideChange: (next: MobileSide) => void
+}) {
+  const { node, side } = item
+  const pages = [...new Set(node.source_segments.map((seg) => seg.page))]
+  const pageText = pages.length ? `Trang ${pages.join(', ')}` : 'Không có trang'
+  const heading = node.title || node.number_label || node.section_context || nodeTypeLabel(node.node_type)
+  const warnings = node.warnings.length > 0
+    ? node.warnings.map(reasonLabel)
+    : ['Chưa có đối chiếu cho mục này. Cần kiểm tra thủ công.']
+
+  return (
+    <>
+      <SegmentedControl
+        options={MOBILE_SIDE_OPTIONS}
+        value={mobileSide}
+        onChange={onMobileSideChange}
+        ariaLabel="Chọn phiên bản hiển thị"
+        className="mobile-side-tabs"
+      />
+      <div className="clause-stage">
+        <div className="comparison-panes">
+          <article className={`diff-pane old ${mobileSide === 'old' || mobileSide === 'both' ? '' : 'mobile-inactive'}`.trim()}>
+            <header>
+              <div className="pane-heading-group">
+                <span className="pane-side-label">Bản cũ</span>
+                <h2>{side === 'old' ? heading : 'Chưa có đối chiếu'}</h2>
+              </div>
+              <span className="source-pages">{side === 'old' ? pageText : '—'}</span>
+            </header>
+            {side === 'old' ? (
+              <div className="document-text"><p>{node.own_text}</p></div>
+            ) : (
+              <div className="missing-node">Mục này chưa có bản ghi đối chiếu ở phiên bản cũ.</div>
+            )}
+          </article>
+          <div className="pane-divider" aria-hidden="true" />
+          <article className={`diff-pane new ${mobileSide === 'new' || mobileSide === 'both' ? '' : 'mobile-inactive'}`.trim()}>
+            <header>
+              <div className="pane-heading-group">
+                <span className="pane-side-label">Bản mới</span>
+                <h2>{side === 'new' ? heading : 'Chưa có đối chiếu'}</h2>
+              </div>
+              <span className="source-pages">{side === 'new' ? pageText : '—'}</span>
+            </header>
+            {side === 'new' ? (
+              <div className="document-text"><p>{node.own_text}</p></div>
+            ) : (
+              <div className="missing-node">Mục này chưa có bản ghi đối chiếu ở phiên bản mới.</div>
+            )}
+          </article>
+        </div>
+        <section className="analysis-card" aria-label="Phân tích điều khoản chưa đối chiếu">
+          <div className="review-callout">
+            <ShieldAlert size={17} aria-hidden="true" />
+            <ul className="review-reasons-list">
+              {warnings.map((msg) => <li key={msg}>{msg}</li>)}
+            </ul>
+          </div>
+        </section>
+      </div>
+    </>
   )
 }
 
