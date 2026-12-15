@@ -5,6 +5,7 @@ import { ComparisonForm } from './components/ComparisonForm'
 import { DiffPane } from './components/DiffPane'
 import type { EvidenceImageContext } from './components/EvidenceDrawer'
 import { FullDocumentView } from './components/FullDocumentView'
+import { HomePage } from './components/HomePage'
 import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary, type TreeFilterMode } from './components/ResultSummary'
 import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl'
@@ -23,7 +24,7 @@ import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, shouldShowRowReview } from './semanticStage'
 import type { StructuredResult } from './types'
 
-type View = 'new' | 'results'
+export type View = 'home' | 'new' | 'results'
 type MobileSide = 'old' | 'new' | 'both'
 
 const OverlayView = lazy(() => import('./components/OverlayView'))
@@ -41,10 +42,10 @@ const MOBILE_SIDE_OPTIONS: readonly SegmentedOption<MobileSide>[] = [
   { value: 'both', label: 'Xếp chồng' },
 ]
 
-export default function App() {
+export default function App({ initialView = 'new' }: { initialView?: View } = {}) {
   const ocr = useOcrWorkspace()
   const [ocrModeActive, setOcrModeActive] = useState(false)
-  const [view, setView] = useState<View>('new')
+  const [view, setView] = useState<View>(initialView)
   const [comparison, setComparison] = useState<{ result: StructuredResult; files: OverlayFiles | null; sessions?: Record<'old' | 'new', string | undefined> } | null>(null)
   const [diffMode, setDiffMode] = useState<DiffViewMode>('full-document')
   const result = comparison?.result
@@ -81,10 +82,12 @@ export default function App() {
         view={view}
         hasResult={Boolean(result)}
         changedCount={changedCount}
+        onHome={() => setView('home')}
         onNew={() => setView('new')}
         onResults={() => result && setView('results')}
       />
       <main className="main-content">
+        {view === 'home' && <HomePage onStart={() => { setView('new'); window.scrollTo({ top: 0, behavior: smoothScrollBehavior() }) }} />}
         {view === 'new' && <NewComparison onComplete={onComplete} ocr={ocr}
           restoreOcrMode={ocrModeActive} onOcrModeChange={setOcrModeActive} />}
         {view === 'results' && comparison && (
