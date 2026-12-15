@@ -1,0 +1,931 @@
+{
+  "source": "Văn bản hợp đồng tiếng Việt tự viết, trang chữ ReportLab và trang quét Pillow.",
+  "limits": "Hai trang mỗi tài liệu, một cột, phông địa phương. Span là offset ký tự trong trang đáp án.",
+  "documents": 30,
+  "pages": 60,
+  "cases": [
+    {
+      "id": "same-01",
+      "category": "same",
+      "changes": [],
+      "old": {
+        "file": "same-01-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thẩm định giá.\nGiá trọn gói theo biên nhận là 15.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 08/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "same-01-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thẩm định giá.\nGiá trọn gói theo biên nhận là 15.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 08/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-02",
+      "category": "same",
+      "changes": [],
+      "old": {
+        "file": "same-02-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc bàn giao tủ điện.\nGiá trọn gói theo biên nhận là 16.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 09/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "same-02-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc bàn giao tủ điện.\nGiá trọn gói theo biên nhận là 16.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 09/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-03",
+      "category": "same",
+      "changes": [],
+      "old": {
+        "file": "same-03-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm toán kho.\nGiá trọn gói theo biên nhận là 17.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 10/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "same-03-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm toán kho.\nGiá trọn gói theo biên nhận là 17.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 10/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-04",
+      "category": "same",
+      "changes": [],
+      "old": {
+        "file": "same-04-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc cho thuê mặt bằng.\nGiá trọn gói theo biên nhận là 18.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 11/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "same-04-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc cho thuê mặt bằng.\nGiá trọn gói theo biên nhận là 18.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 11/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-01",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "19.000.000 đồng",
+          "new": "22.500.000 đồng",
+          "old_span": [
+            99,
+            114
+          ],
+          "new_span": [
+            99,
+            114
+          ]
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "0,75%",
+          "new": "1,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ]
+        }
+      ],
+      "old": {
+        "file": "chg-01-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc vệ sinh công nghiệp.\nGiá trọn gói theo biên nhận là 19.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 12/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-01-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc vệ sinh công nghiệp.\nGiá trọn gói theo biên nhận là 22.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 12/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,25%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-02",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "13/07/2028",
+          "new": "14/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ]
+        }
+      ],
+      "old": {
+        "file": "chg-02-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc hiệu chuẩn cân.\nGiá trọn gói theo biên nhận là 20.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 13/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-02-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc hiệu chuẩn cân.\nGiá trọn gói theo biên nhận là 20.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 14/08/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-03",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "21.000.000 đồng",
+          "new": "24.500.000 đồng",
+          "old_span": [
+            95,
+            110
+          ],
+          "new_span": [
+            95,
+            110
+          ]
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_span": [
+            155,
+            162
+          ],
+          "new_span": [
+            155,
+            162
+          ]
+        }
+      ],
+      "old": {
+        "file": "chg-03-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc bảo trì máy bơm.\nGiá trọn gói theo biên nhận là 21.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 14/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-03-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc bảo trì máy bơm.\nGiá trọn gói theo biên nhận là 24.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 14/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 45 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-04",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "15/07/2028",
+          "new": "16/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "Bộ phận vận hành gửi thêm một bản sao giấy.",
+          "new": "",
+          "old_span": [
+            164,
+            207
+          ],
+          "new_span": null
+        }
+      ],
+      "old": {
+        "file": "chg-04-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm tra rò rỉ.\nGiá trọn gói theo biên nhận là 22.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 15/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-04-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm tra rò rỉ.\nGiá trọn gói theo biên nhận là 22.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 16/08/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-05",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "4,75%",
+          "new": "0,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ]
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "",
+          "new": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": [
+            257,
+            301
+          ]
+        }
+      ],
+      "old": {
+        "file": "chg-05-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm định hệ thống.\nGiá trọn gói theo biên nhận là 23.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 16/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-05-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc kiểm định hệ thống.\nGiá trọn gói theo biên nhận là 23.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 16/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,25%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.\nHai bên phải lập danh mục thiết bị dự phòng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "chg-06",
+      "category": "chg",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "24.000.000 đồng",
+          "new": "27.500.000 đồng",
+          "old_span": [
+            94,
+            109
+          ],
+          "new_span": [
+            94,
+            109
+          ]
+        },
+        {
+          "page": 1,
+          "label": "date",
+          "old": "17/07/2028",
+          "new": "18/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ]
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "",
+          "new": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": [
+            251,
+            295
+          ]
+        }
+      ],
+      "old": {
+        "file": "chg-06-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thu hồi vật tư.\nGiá trọn gói theo biên nhận là 24.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 17/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "chg-06-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thu hồi vật tư.\nGiá trọn gói theo biên nhận là 27.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 18/08/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 150,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.\nHai bên phải lập danh mục thiết bị dự phòng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "hyb-01",
+      "category": "hyb",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "25.000.000 đồng",
+          "new": "28.500.000 đồng",
+          "old_span": [
+            91,
+            106
+          ],
+          "new_span": [
+            91,
+            106
+          ]
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "1,75%",
+          "new": "2,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ]
+        }
+      ],
+      "old": {
+        "file": "hyb-01-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thay bộ lọc.\nGiá trọn gói theo biên nhận là 25.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 18/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "hyb-01-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc thay bộ lọc.\nGiá trọn gói theo biên nhận là 28.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 18/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,25%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "hyb-02",
+      "category": "hyb",
+      "changes": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "19/07/2028",
+          "new": "20/08/2028",
+          "old_span": [
+            149,
+            159
+          ],
+          "new_span": [
+            149,
+            159
+          ]
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ]
+        }
+      ],
+      "old": {
+        "file": "hyb-02-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc lưu trữ hồ sơ.\nGiá trọn gói theo biên nhận là 26.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 19/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "hyb-02-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc lưu trữ hồ sơ.\nGiá trọn gói theo biên nhận là 26.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 20/08/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 2,75%.\nBên nhận được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "hyb-03",
+      "category": "hyb",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "27.000.000 đồng",
+          "new": "30.500.000 đồng",
+          "old_span": [
+            97,
+            112
+          ],
+          "new_span": [
+            97,
+            112
+          ]
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_span": [
+            155,
+            162
+          ],
+          "new_span": [
+            155,
+            162
+          ]
+        }
+      ],
+      "old": {
+        "file": "hyb-03-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc đối chiếu công nợ.\nGiá trọn gói theo biên nhận là 27.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 20/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 300,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "hyb-03-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc đối chiếu công nợ.\nGiá trọn gói theo biên nhận là 30.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 20/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "scan",
+            "dpi": 200,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 45 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dig-01",
+      "category": "dig",
+      "changes": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "28.000.000 đồng",
+          "new": "31.500.000 đồng",
+          "old_span": [
+            92,
+            107
+          ],
+          "new_span": [
+            92,
+            107
+          ]
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "4,75%",
+          "new": "0,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ]
+        }
+      ],
+      "old": {
+        "file": "dig-01-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc điều phối xe.\nGiá trọn gói theo biên nhận là 28.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 21/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "dig-01-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc điều phối xe.\nGiá trọn gói theo biên nhận là 31.500.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 21/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,25%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dig-02",
+      "category": "dig",
+      "changes": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "22/07/2028",
+          "new": "23/08/2028",
+          "old_span": [
+            154,
+            164
+          ],
+          "new_span": [
+            154,
+            164
+          ]
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ]
+        }
+      ],
+      "old": {
+        "file": "dig-02-old.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc sửa chữa đường ống.\nGiá trọn gói theo biên nhận là 29.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 22/07/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      },
+      "new": {
+        "file": "dig-02-new.pdf",
+        "pages": [
+          {
+            "page": 1,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc sửa chữa đường ống.\nGiá trọn gói theo biên nhận là 29.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 23/08/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng."
+          },
+          {
+            "page": 2,
+            "source": "digital",
+            "dpi": null,
+            "text": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ."
+          }
+        ]
+      }
+    }
+  ]
+}

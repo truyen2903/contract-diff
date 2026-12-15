@@ -1,0 +1,2487 @@
+{
+  "engine": "tess-vie-psm3-sauvola",
+  "answer_sha256": "48b09cd66e41396a3eb892eac118488387b1b67c3f0086e8717c961e9c6ebc81",
+  "cases": [
+    {
+      "id": "same-01",
+      "category": "same",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565349,
+          "peak_rss_kib": 231884,
+          "adapter_seconds": 0.501699
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565219,
+          "peak_rss_kib": 231756,
+          "adapter_seconds": 0.494542
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565959,
+          "peak_rss_kib": 224024,
+          "adapter_seconds": 0.508657
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.56507,
+          "peak_rss_kib": 225036,
+          "adapter_seconds": 0.518295
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "ĐIỀU",
+          "new_text": "ĐIỂU",
+          "old_span": {
+            "start": 0,
+            "end": 4
+          },
+          "new_span": {
+            "start": 0,
+            "end": 4
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "đầu",
+          "new_text": "đấu",
+          "old_span": {
+            "start": 123,
+            "end": 126
+          },
+          "new_span": {
+            "start": 123,
+            "end": 126
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 123,
+              "end": 126
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 123,
+              "end": 126
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "đầy",
+          "new_text": "đấy",
+          "old_span": {
+            "start": 184,
+            "end": 187
+          },
+          "new_span": {
+            "start": 184,
+            "end": 187
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 184,
+              "end": 187
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 184,
+              "end": 187
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "chuyển",
+          "new_text": "chuyền",
+          "old_span": {
+            "start": 349,
+            "end": 355
+          },
+          "new_span": {
+            "start": 349,
+            "end": 355
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 89,
+              "end": 95
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 89,
+              "end": 95
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "id": "same-02",
+      "category": "same",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565736,
+          "peak_rss_kib": 231636,
+          "adapter_seconds": 0.496695
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.56522,
+          "peak_rss_kib": 231476,
+          "adapter_seconds": 0.506684
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565201,
+          "peak_rss_kib": 225064,
+          "adapter_seconds": 0.499703
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565141,
+          "peak_rss_kib": 224012,
+          "adapter_seconds": 0.514912
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "điễn",
+          "new_text": "diễn",
+          "old_span": {
+            "start": 135,
+            "end": 139
+          },
+          "new_span": {
+            "start": 135,
+            "end": 139
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 135,
+              "end": 139
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 135,
+              "end": 139
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "ghi",
+          "new_text": "ghỉ",
+          "old_span": {
+            "start": 236,
+            "end": 239
+          },
+          "new_span": {
+            "start": 236,
+            "end": 239
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 236,
+              "end": 239
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 236,
+              "end": 239
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "bổ",
+          "new_text": "bố",
+          "old_span": {
+            "start": 311,
+            "end": 313
+          },
+          "new_span": {
+            "start": 311,
+            "end": 313
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 48,
+              "end": 50
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 48,
+              "end": 50
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "id": "same-03",
+      "category": "same",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565744,
+          "peak_rss_kib": 231892,
+          "adapter_seconds": 0.519129
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565394,
+          "peak_rss_kib": 231832,
+          "adapter_seconds": 0.498938
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565196,
+          "peak_rss_kib": 224036,
+          "adapter_seconds": 0.491758
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565511,
+          "peak_rss_kib": 225048,
+          "adapter_seconds": 0.498321
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "VI",
+          "new_text": "VỊ",
+          "old_span": {
+            "start": 13,
+            "end": 15
+          },
+          "new_span": {
+            "start": 13,
+            "end": 15
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "hồi",
+          "new_text": "hối",
+          "old_span": {
+            "start": 400,
+            "end": 403
+          },
+          "new_span": {
+            "start": 400,
+            "end": 403
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "id": "same-04",
+      "category": "same",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565606,
+          "peak_rss_kib": 231868,
+          "adapter_seconds": 0.508379
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565711,
+          "peak_rss_kib": 231788,
+          "adapter_seconds": 0.51082
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.616488,
+          "peak_rss_kib": 225548,
+          "adapter_seconds": 0.570352
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565192,
+          "peak_rss_kib": 224304,
+          "adapter_seconds": 0.486967
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "ĐIỀU",
+          "new_text": "ĐIỂU",
+          "old_span": {
+            "start": 0,
+            "end": 4
+          },
+          "new_span": {
+            "start": 0,
+            "end": 4
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "tiên diễn",
+          "new_text": "tiễn điễn",
+          "old_span": {
+            "start": 131,
+            "end": 140
+          },
+          "new_span": {
+            "start": 131,
+            "end": 140
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 131,
+              "end": 140
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 131,
+              "end": 140
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "đầy",
+          "new_text": "đây",
+          "old_span": {
+            "start": 188,
+            "end": 191
+          },
+          "new_span": {
+            "start": 188,
+            "end": 191
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 188,
+              "end": 191
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 188,
+              "end": 191
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "id": "chg-01",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565222,
+          "peak_rss_kib": 231696,
+          "adapter_seconds": 0.487268
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565303,
+          "peak_rss_kib": 231612,
+          "adapter_seconds": 0.509419
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565332,
+          "peak_rss_kib": 224104,
+          "adapter_seconds": 0.507245
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.615277,
+          "peak_rss_kib": 225420,
+          "adapter_seconds": 0.550135
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "19.000.000",
+          "new_text": "22.500.000",
+          "old_span": {
+            "start": 99,
+            "end": 109
+          },
+          "new_span": {
+            "start": 99,
+            "end": 109
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 99,
+              "end": 109
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 99,
+              "end": 109
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "0,75%.",
+          "new_text": "1,25%,",
+          "old_span": {
+            "start": 328,
+            "end": 334
+          },
+          "new_span": {
+            "start": 328,
+            "end": 334
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "19.000.000 đồng",
+          "new": "22.500.000 đồng",
+          "old_span": [
+            99,
+            114
+          ],
+          "new_span": [
+            99,
+            114
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "19.000.000 đồng",
+          "actual_new": "22.500.000 đồng"
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "0,75%",
+          "new": "1,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "0,75%",
+          "actual_new": "1,25%"
+        }
+      ]
+    },
+    {
+      "id": "chg-02",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565355,
+          "peak_rss_kib": 232004,
+          "adapter_seconds": 0.49556
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565636,
+          "peak_rss_kib": 231532,
+          "adapter_seconds": 0.513226
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565158,
+          "peak_rss_kib": 225092,
+          "adapter_seconds": 0.513499
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.615207,
+          "peak_rss_kib": 224116,
+          "adapter_seconds": 0.523667
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "13/07/2028.",
+          "new_text": "14/08/2028.",
+          "old_span": {
+            "start": 150,
+            "end": 161
+          },
+          "new_span": {
+            "start": 150,
+            "end": 161
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ]
+        },
+        {
+          "type": "delete",
+          "old_text": "không",
+          "new_text": "",
+          "old_span": {
+            "start": 339,
+            "end": 344
+          },
+          "new_span": null,
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 78,
+              "end": 83
+            }
+          ],
+          "new_locations": []
+        },
+        {
+          "type": "replace",
+          "old_text": "hồi",
+          "new_text": "hối",
+          "old_span": {
+            "start": 401,
+            "end": 404
+          },
+          "new_span": {
+            "start": 395,
+            "end": 398
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 134,
+              "end": 137
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "Biên",
+          "new_text": "Biển",
+          "old_span": {
+            "start": 469,
+            "end": 473
+          },
+          "new_span": {
+            "start": 463,
+            "end": 467
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 208,
+              "end": 212
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 202,
+              "end": 206
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "13/07/2028",
+          "new": "14/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "13/07/2028",
+          "actual_new": "14/08/2028"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "không được",
+          "actual_new": "được"
+        }
+      ]
+    },
+    {
+      "id": "chg-03",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565119,
+          "peak_rss_kib": 231536,
+          "adapter_seconds": 0.51403
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565023,
+          "peak_rss_kib": 231908,
+          "adapter_seconds": 0.482136
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565269,
+          "peak_rss_kib": 224296,
+          "adapter_seconds": 0.49162
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565229,
+          "peak_rss_kib": 225064,
+          "adapter_seconds": 0.487838
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "21.000.000",
+          "new_text": "24.500.000",
+          "old_span": {
+            "start": 95,
+            "end": 105
+          },
+          "new_span": {
+            "start": 95,
+            "end": 105
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 95,
+              "end": 105
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 95,
+              "end": 105
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "kiểm",
+          "new_text": "kiếm",
+          "old_span": {
+            "start": 301,
+            "end": 305
+          },
+          "new_span": {
+            "start": 301,
+            "end": 305
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 39,
+              "end": 43
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 39,
+              "end": 43
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "hồi",
+          "new_text": "hôi",
+          "old_span": {
+            "start": 402,
+            "end": 405
+          },
+          "new_span": {
+            "start": 402,
+            "end": 405
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "30",
+          "new_text": "45",
+          "old_span": {
+            "start": 417,
+            "end": 419
+          },
+          "new_span": {
+            "start": 417,
+            "end": 419
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 155,
+              "end": 157
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 155,
+              "end": 157
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "giấy.",
+          "new_text": "giây.",
+          "old_span": {
+            "start": 464,
+            "end": 469
+          },
+          "new_span": {
+            "start": 464,
+            "end": 469
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 202,
+              "end": 207
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 202,
+              "end": 207
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "21.000.000 đồng",
+          "new": "24.500.000 đồng",
+          "old_span": [
+            95,
+            110
+          ],
+          "new_span": [
+            95,
+            110
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "21.000.000 đồng",
+          "actual_new": "24.500.000 đồng"
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_span": [
+            155,
+            162
+          ],
+          "new_span": [
+            155,
+            162
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            3
+          ],
+          "actual_old": "30 ngày",
+          "actual_new": "45 ngày"
+        }
+      ]
+    },
+    {
+      "id": "chg-04",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565206,
+          "peak_rss_kib": 232040,
+          "adapter_seconds": 0.511226
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.615073,
+          "peak_rss_kib": 231764,
+          "adapter_seconds": 0.529762
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565232,
+          "peak_rss_kib": 225100,
+          "adapter_seconds": 0.491106
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 150,
+          "lines": 5,
+          "status": "ok",
+          "wall_seconds": 0.565609,
+          "peak_rss_kib": 224460,
+          "adapter_seconds": 0.480012
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "VỊ",
+          "new_text": "VI",
+          "old_span": {
+            "start": 13,
+            "end": 15
+          },
+          "new_span": {
+            "start": 13,
+            "end": 15
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "đồng",
+          "new_text": "đông",
+          "old_span": {
+            "start": 28,
+            "end": 32
+          },
+          "new_span": {
+            "start": 28,
+            "end": 32
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 28,
+              "end": 32
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 28,
+              "end": 32
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "điễn",
+          "new_text": "diễn",
+          "old_span": {
+            "start": 133,
+            "end": 137
+          },
+          "new_span": {
+            "start": 133,
+            "end": 137
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 133,
+              "end": 137
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 133,
+              "end": 137
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "15/07/2028.",
+          "new_text": "16/08/2028.",
+          "old_span": {
+            "start": 150,
+            "end": 161
+          },
+          "new_span": {
+            "start": 150,
+            "end": 161
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "đầy",
+          "new_text": "đây",
+          "old_span": {
+            "start": 185,
+            "end": 188
+          },
+          "new_span": {
+            "start": 185,
+            "end": 188
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 185,
+              "end": 188
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 185,
+              "end": 188
+            }
+          ]
+        },
+        {
+          "type": "delete",
+          "old_text": "Bộ phận vận hành gửi thêm một bản sao giấy.",
+          "new_text": "",
+          "old_span": {
+            "start": 425,
+            "end": 468
+          },
+          "new_span": null,
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 164,
+              "end": 207
+            }
+          ],
+          "new_locations": []
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "15/07/2028",
+          "new": "16/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            3
+          ],
+          "actual_old": "15/07/2028",
+          "actual_new": "16/08/2028"
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "Bộ phận vận hành gửi thêm một bản sao giấy.",
+          "new": "",
+          "old_span": [
+            164,
+            207
+          ],
+          "new_span": null,
+          "matched": true,
+          "candidate_diff_rows": [
+            5
+          ],
+          "actual_old": "Bộ phận vận hành gửi thêm một bản sao giấy",
+          "actual_new": ""
+        }
+      ]
+    },
+    {
+      "id": "chg-05",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.56504,
+          "peak_rss_kib": 231968,
+          "adapter_seconds": 0.506678
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565202,
+          "peak_rss_kib": 232140,
+          "adapter_seconds": 0.497906
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 150,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565588,
+          "peak_rss_kib": 223948,
+          "adapter_seconds": 0.49215
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 7,
+          "status": "ok",
+          "wall_seconds": 0.615785,
+          "peak_rss_kib": 224920,
+          "adapter_seconds": 0.539149
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "4,75%.",
+          "new_text": "0,25%.",
+          "old_span": {
+            "start": 327,
+            "end": 333
+          },
+          "new_span": {
+            "start": 327,
+            "end": 333
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ]
+        },
+        {
+          "type": "insert",
+          "old_text": "",
+          "new_text": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": {
+            "start": 522,
+            "end": 566
+          },
+          "old_locations": [],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 257,
+              "end": 301
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "4,75%",
+          "new": "0,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "4,75%",
+          "actual_new": "0,25%"
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "",
+          "new": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": [
+            257,
+            301
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "",
+          "actual_new": "Hai bên phải lập danh mục thiết bị dự phòng"
+        }
+      ]
+    },
+    {
+      "id": "chg-06",
+      "category": "chg",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565845,
+          "peak_rss_kib": 231820,
+          "adapter_seconds": 0.495678
+        },
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565507,
+          "peak_rss_kib": 231920,
+          "adapter_seconds": 0.483421
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565839,
+          "peak_rss_kib": 225120,
+          "adapter_seconds": 0.497003
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 150,
+          "lines": 7,
+          "status": "ok",
+          "wall_seconds": 0.565558,
+          "peak_rss_kib": 224320,
+          "adapter_seconds": 0.50844
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "ĐIỀU",
+          "new_text": "ĐIỂU",
+          "old_span": {
+            "start": 0,
+            "end": 4
+          },
+          "new_span": {
+            "start": 0,
+            "end": 4
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 0,
+              "end": 4
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "VI",
+          "new_text": "VỊ",
+          "old_span": {
+            "start": 13,
+            "end": 15
+          },
+          "new_span": {
+            "start": 13,
+            "end": 15
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 13,
+              "end": 15
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "hồi",
+          "new_text": "hối",
+          "old_span": {
+            "start": 51,
+            "end": 54
+          },
+          "new_span": {
+            "start": 51,
+            "end": 54
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 51,
+              "end": 54
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 51,
+              "end": 54
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "24.000.000",
+          "new_text": "27.500.000",
+          "old_span": {
+            "start": 94,
+            "end": 104
+          },
+          "new_span": {
+            "start": 94,
+            "end": 104
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 94,
+              "end": 104
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 94,
+              "end": 104
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "17/07/2028.",
+          "new_text": "18/08/2028.",
+          "old_span": {
+            "start": 150,
+            "end": 161
+          },
+          "new_span": {
+            "start": 150,
+            "end": 161
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 150,
+              "end": 161
+            }
+          ]
+        },
+        {
+          "type": "delete",
+          "old_text": "không",
+          "new_text": "",
+          "old_span": {
+            "start": 339,
+            "end": 344
+          },
+          "new_span": null,
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 78,
+              "end": 83
+            }
+          ],
+          "new_locations": []
+        },
+        {
+          "type": "replace",
+          "old_text": "phản",
+          "new_text": "phân",
+          "old_span": {
+            "start": 396,
+            "end": 400
+          },
+          "new_span": {
+            "start": 390,
+            "end": 394
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 135,
+              "end": 139
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 129,
+              "end": 133
+            }
+          ]
+        },
+        {
+          "type": "insert",
+          "old_text": "",
+          "new_text": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": {
+            "start": 512,
+            "end": 556
+          },
+          "old_locations": [],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 251,
+              "end": 295
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "24.000.000 đồng",
+          "new": "27.500.000 đồng",
+          "old_span": [
+            94,
+            109
+          ],
+          "new_span": [
+            94,
+            109
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            3
+          ],
+          "actual_old": "24.000.000 đồng",
+          "actual_new": "27.500.000 đồng"
+        },
+        {
+          "page": 1,
+          "label": "date",
+          "old": "17/07/2028",
+          "new": "18/08/2028",
+          "old_span": [
+            150,
+            160
+          ],
+          "new_span": [
+            150,
+            160
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            4
+          ],
+          "actual_old": "17/07/2028",
+          "actual_new": "18/08/2028"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            5
+          ],
+          "actual_old": "không được",
+          "actual_new": "được"
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "",
+          "new": "Hai bên phải lập danh mục thiết bị dự phòng.",
+          "old_span": null,
+          "new_span": [
+            251,
+            295
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            7
+          ],
+          "actual_old": "",
+          "actual_new": "Hai bên phải lập danh mục thiết bị dự phòng"
+        }
+      ]
+    },
+    {
+      "id": "hyb-01",
+      "category": "hyb",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.566216,
+          "peak_rss_kib": 231888,
+          "adapter_seconds": 0.507261
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565143,
+          "peak_rss_kib": 225396,
+          "adapter_seconds": 0.493416
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "25.000.000",
+          "new_text": "28.500.000",
+          "old_span": {
+            "start": 91,
+            "end": 101
+          },
+          "new_span": {
+            "start": 91,
+            "end": 101
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 91,
+              "end": 101
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 91,
+              "end": 101
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "1,75%.",
+          "new_text": "2,25%,",
+          "old_span": {
+            "start": 320,
+            "end": 326
+          },
+          "new_span": {
+            "start": 320,
+            "end": 326
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "hồi",
+          "new_text": "hối",
+          "old_span": {
+            "start": 398,
+            "end": 401
+          },
+          "new_span": {
+            "start": 398,
+            "end": 401
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 140,
+              "end": 143
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "25.000.000 đồng",
+          "new": "28.500.000 đồng",
+          "old_span": [
+            91,
+            106
+          ],
+          "new_span": [
+            91,
+            106
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "25.000.000 đồng",
+          "actual_new": "28.500.000 đồng"
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "1,75%",
+          "new": "2,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "1,75%",
+          "actual_new": "2,25%"
+        }
+      ]
+    },
+    {
+      "id": "hyb-02",
+      "category": "hyb",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 1,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565171,
+          "peak_rss_kib": 231992,
+          "adapter_seconds": 0.491112
+        },
+        {
+          "side": "new",
+          "page": 1,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565758,
+          "peak_rss_kib": 225440,
+          "adapter_seconds": 0.481679
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "19/07/2028.",
+          "new_text": "20/08/2028.",
+          "old_span": {
+            "start": 149,
+            "end": 160
+          },
+          "new_span": {
+            "start": 149,
+            "end": 160
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 149,
+              "end": 160
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 149,
+              "end": 160
+            }
+          ]
+        },
+        {
+          "type": "delete",
+          "old_text": "không",
+          "new_text": "",
+          "old_span": {
+            "start": 338,
+            "end": 343
+          },
+          "new_span": null,
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 78,
+              "end": 83
+            }
+          ],
+          "new_locations": []
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "19/07/2028",
+          "new": "20/08/2028",
+          "old_span": [
+            149,
+            159
+          ],
+          "new_span": [
+            149,
+            159
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "19/07/2028",
+          "actual_new": "20/08/2028"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "không được",
+          "actual_new": "được"
+        }
+      ]
+    },
+    {
+      "id": "hyb-03",
+      "category": "hyb",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [
+        {
+          "side": "old",
+          "page": 2,
+          "dpi": 300,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.56548,
+          "peak_rss_kib": 231872,
+          "adapter_seconds": 0.500353
+        },
+        {
+          "side": "new",
+          "page": 2,
+          "dpi": 200,
+          "lines": 6,
+          "status": "ok",
+          "wall_seconds": 0.565973,
+          "peak_rss_kib": 225408,
+          "adapter_seconds": 0.488927
+        }
+      ],
+      "native_match": null,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "27.000.000",
+          "new_text": "30.500.000",
+          "old_span": {
+            "start": 97,
+            "end": 107
+          },
+          "new_span": {
+            "start": 97,
+            "end": 107
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 97,
+              "end": 107
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 97,
+              "end": 107
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "30",
+          "new_text": "45",
+          "old_span": {
+            "start": 419,
+            "end": 421
+          },
+          "new_span": {
+            "start": 419,
+            "end": 421
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 155,
+              "end": 157
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 155,
+              "end": 157
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "giấy.",
+          "new_text": "giãy.",
+          "old_span": {
+            "start": 466,
+            "end": 471
+          },
+          "new_span": {
+            "start": 466,
+            "end": 471
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 202,
+              "end": 207
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 202,
+              "end": 207
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "27.000.000 đồng",
+          "new": "30.500.000 đồng",
+          "old_span": [
+            97,
+            112
+          ],
+          "new_span": [
+            97,
+            112
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "27.000.000 đồng",
+          "actual_new": "30.500.000 đồng"
+        },
+        {
+          "page": 2,
+          "label": "text",
+          "old": "30 ngày",
+          "new": "45 ngày",
+          "old_span": [
+            155,
+            162
+          ],
+          "new_span": [
+            155,
+            162
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "30 ngày",
+          "actual_new": "45 ngày"
+        }
+      ]
+    },
+    {
+      "id": "dig-01",
+      "category": "dig",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [],
+      "native_match": true,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "28.000.000",
+          "new_text": "31.500.000",
+          "old_span": {
+            "start": 92,
+            "end": 102
+          },
+          "new_span": {
+            "start": 92,
+            "end": 102
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 92,
+              "end": 102
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 92,
+              "end": 102
+            }
+          ]
+        },
+        {
+          "type": "replace",
+          "old_text": "4,75%.",
+          "new_text": "0,25%.",
+          "old_span": {
+            "start": 321,
+            "end": 327
+          },
+          "new_span": {
+            "start": 321,
+            "end": 327
+          },
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 2,
+              "start": 62,
+              "end": 68
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "money",
+          "old": "28.000.000 đồng",
+          "new": "31.500.000 đồng",
+          "old_span": [
+            92,
+            107
+          ],
+          "new_span": [
+            92,
+            107
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "28.000.000 đồng",
+          "actual_new": "31.500.000 đồng"
+        },
+        {
+          "page": 2,
+          "label": "percent",
+          "old": "4,75%",
+          "new": "0,25%",
+          "old_span": [
+            62,
+            67
+          ],
+          "new_span": [
+            62,
+            67
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "4,75%",
+          "actual_new": "0,25%"
+        }
+      ]
+    },
+    {
+      "id": "dig-02",
+      "category": "dig",
+      "diff_approximated": false,
+      "valid_ocr": true,
+      "ocr_calls": [],
+      "native_match": true,
+      "changes": [
+        {
+          "type": "replace",
+          "old_text": "22/07/2028.",
+          "new_text": "23/08/2028.",
+          "old_span": {
+            "start": 154,
+            "end": 165
+          },
+          "new_span": {
+            "start": 154,
+            "end": 165
+          },
+          "old_locations": [
+            {
+              "page_number": 1,
+              "start": 154,
+              "end": 165
+            }
+          ],
+          "new_locations": [
+            {
+              "page_number": 1,
+              "start": 154,
+              "end": 165
+            }
+          ]
+        },
+        {
+          "type": "delete",
+          "old_text": "không",
+          "new_text": "",
+          "old_span": {
+            "start": 343,
+            "end": 348
+          },
+          "new_span": null,
+          "old_locations": [
+            {
+              "page_number": 2,
+              "start": 78,
+              "end": 83
+            }
+          ],
+          "new_locations": []
+        }
+      ],
+      "expected": [
+        {
+          "page": 1,
+          "label": "date",
+          "old": "22/07/2028",
+          "new": "23/08/2028",
+          "old_span": [
+            154,
+            164
+          ],
+          "new_span": [
+            154,
+            164
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            0
+          ],
+          "actual_old": "22/07/2028",
+          "actual_new": "23/08/2028"
+        },
+        {
+          "page": 2,
+          "label": "negation",
+          "old": "không được",
+          "new": "được",
+          "old_span": [
+            78,
+            88
+          ],
+          "new_span": [
+            78,
+            82
+          ],
+          "matched": true,
+          "candidate_diff_rows": [
+            1
+          ],
+          "actual_old": "không được",
+          "actual_new": "được"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "same_pairs": 4,
+    "same_zero_diff": 0,
+    "same_diff_rows": 12,
+    "expected_by_category": {
+      "chg": {
+        "found": 14,
+        "total": 14
+      },
+      "hyb": {
+        "found": 6,
+        "total": 6
+      },
+      "dig": {
+        "found": 4,
+        "total": 4
+      }
+    },
+    "expected_by_label": {
+      "date": {
+        "found": 5,
+        "total": 5
+      },
+      "money": {
+        "found": 6,
+        "total": 6
+      },
+      "negation": {
+        "found": 4,
+        "total": 4
+      },
+      "percent": {
+        "found": 4,
+        "total": 4
+      },
+      "text": {
+        "found": 5,
+        "total": 5
+      }
+    },
+    "dig_native_match": 2,
+    "dig_ocr_calls": 0,
+    "ocr_statuses": {
+      "ok": 46
+    },
+    "ocr_blank_pages": 0
+  }
+}
