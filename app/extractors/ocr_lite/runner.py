@@ -56,11 +56,20 @@ def _to_unrotated(box_pt, rotation, width, height):
     return [round(min(xs), 2), round(min(ys), 2), round(max(xs), 2), round(max(ys), 2)]
 
 
+def wait_limit(seconds: float) -> str:
+    """"quá N giây" with N rounded up; never "quá 0 giây" (sub-second limits read "quá giới hạn thời gian")."""
+    import math
+
+    if not math.isfinite(seconds) or seconds < 1:
+        return "quá giới hạn thời gian"
+    return f"quá {math.ceil(seconds)} giây"
+
+
 def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_pages: int,
-        only_pages: set[int] | None = None) -> dict:
+        only_pages: set[int] | None = None, plan_path: str | None = None) -> dict:
     import pypdfium2 as pdfium
 
-    from app.extractors.ocr_lite.engines import get_engine
+    from app.extractors.ocr_lite.engines import OcrEngineMissingError, get_engine
 
     from app.extractors.ocr_lite.verify import verifier, verify_lines
 
@@ -70,7 +79,9 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
     pages_out = []
     try:
         page_count = len(pdf)
-        ocr_done = 0
+        # Pass 1: which pages need OCR. The plan is written before any page is recognized, so the parent
+        # can still report every page that was not read when the whole run times out or crashes.
+        planned = []
         for index in range(page_count):
             page_number = index + 1
             if only_pages is not None and page_number not in only_pages:
@@ -80,59 +91,80 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                 if not _page_needs_ocr(page):
                     continue
                 left, bottom, right, top = page.get_cropbox()
-                width, height = right - left, top - bottom
-                rotation = page.get_rotation() % 360
-                entry = {
-                    "page_number": page_number, "engine": engine.name, "width": round(width, 3),
-                    "height": round(height, 3), "rotation": rotation, "lines": [], "mean_confidence": None,
-                }
-                if ocr_done >= max_pages:
-                    entry.update(status="failed", message=f"Vượt giới hạn {max_pages} trang OCR mỗi tài liệu")
-                    pages_out.append(entry)
-                    continue
-                ocr_done += 1
-                started = time.monotonic()
-                try:
-                    bitmap = page.render(scale=dpi / 72.0, grayscale=True, may_draw_forms=True)
-                    image = bitmap.to_pil()
-                    with tempfile.TemporaryDirectory(prefix="cdocr-") as tmp:
-                        png = os.path.join(tmp, "page.png")
-                        image.save(png)
-                        raw_lines = engine.recognize(png, dpi, page_timeout)
-                        checks = (verify_lines(image, raw_lines, second_engine, page_timeout, tmp)
-                                  if second_engine is not None else [{"verified": None, "second": None}] * len(raw_lines))
-                except TimeoutError:
-                    entry.update(status="timeout", message=f"OCR quá {int(page_timeout)} giây")
-                    pages_out.append(entry)
-                    continue
-                except Exception as error:  # engine or renderer failure: report the page, keep the document
-                    entry.update(status="failed", message=f"OCR lỗi: {type(error).__name__}")
-                    pages_out.append(entry)
-                    continue
-                scale = 72.0 / dpi
-                for number, (line, check) in enumerate(zip(raw_lines, checks), 1):
-                    x0, y0, x1, y1 = (v * scale for v in line["bbox"])
-                    item = {
-                        "id": f"p{page_number}-l{number}",
-                        "text": line["text"],
-                        "bbox": _to_unrotated((x0, y0, x1, y1), rotation, width, height),
-                        "confidence": line["confidence"],
-                        "word_confidences": line.get("word_confidences", []),
-                    }
-                    if check["verified"] is not None:
-                        item["verified"] = check["verified"]
-                        if not check["verified"]:
-                            item["second_reading"] = check["second"]
-                    entry["lines"].append(item)
-                confidences = [line["confidence"] for line in entry["lines"]]
-                entry["mean_confidence"] = round(sum(confidences) / len(confidences), 4) if confidences else None
-                entry["status"] = "ok" if entry["lines"] else "failed"
-                if not entry["lines"]:
-                    entry["message"] = "Không nhận dạng được chữ nào trên trang"
-                entry["seconds"] = round(time.monotonic() - started, 3)
-                pages_out.append(entry)
+                planned.append({"page_number": page_number, "width": round(right - left, 3),
+                                "height": round(top - bottom, 3), "rotation": page.get_rotation() % 360})
             finally:
                 page.close()
+        if plan_path:
+            with open(plan_path + ".tmp", "w", encoding="utf-8") as handle:
+                json.dump({"page_count": page_count, "pages": planned}, handle)
+            os.replace(plan_path + ".tmp", plan_path)
+        engine_missing = None
+        for ocr_done, plan in enumerate(planned):
+            page_number = plan["page_number"]
+            width, height, rotation = plan["width"], plan["height"], plan["rotation"]
+            entry = {
+                "page_number": page_number, "engine": engine.name, "width": width,
+                "height": height, "rotation": rotation, "lines": [], "mean_confidence": None,
+            }
+            if ocr_done >= max_pages:
+                entry.update(status="failed",
+                             message=f"Vượt giới hạn {max_pages} trang OCR, trang này chưa được nhận dạng")
+                pages_out.append(entry)
+                continue
+            if engine_missing:
+                entry.update(status="failed", message=engine_missing)
+                pages_out.append(entry)
+                continue
+            page = pdf[page_number - 1]
+            started = time.monotonic()
+            try:
+                bitmap = page.render(scale=dpi / 72.0, grayscale=True, may_draw_forms=True)
+                image = bitmap.to_pil()
+                with tempfile.TemporaryDirectory(prefix="cdocr-") as tmp:
+                    png = os.path.join(tmp, "page.png")
+                    image.save(png)
+                    raw_lines = engine.recognize(png, dpi, page_timeout)
+                    checks = (verify_lines(image, raw_lines, second_engine, page_timeout, tmp)
+                              if second_engine is not None else [{"verified": None, "second": None}] * len(raw_lines))
+            except TimeoutError:
+                entry.update(status="timeout", message=f"Hết thời gian nhận dạng chữ trang này ({wait_limit(page_timeout)})")
+                pages_out.append(entry)
+                continue
+            except OcrEngineMissingError:
+                # Same cause for every page: do not try the engine again.
+                engine_missing = "Không tìm thấy Tesseract trên máy"
+                entry.update(status="failed", message=engine_missing)
+                pages_out.append(entry)
+                continue
+            except Exception as error:  # engine or renderer failure: report the page, keep the document
+                entry.update(status="failed", message=f"OCR lỗi: {type(error).__name__}")
+                pages_out.append(entry)
+                continue
+            finally:
+                page.close()
+            scale = 72.0 / dpi
+            for number, (line, check) in enumerate(zip(raw_lines, checks), 1):
+                x0, y0, x1, y1 = (v * scale for v in line["bbox"])
+                item = {
+                    "id": f"p{page_number}-l{number}",
+                    "text": line["text"],
+                    "bbox": _to_unrotated((x0, y0, x1, y1), rotation, width, height),
+                    "confidence": line["confidence"],
+                    "word_confidences": line.get("word_confidences", []),
+                }
+                if check["verified"] is not None:
+                    item["verified"] = check["verified"]
+                    if not check["verified"]:
+                        item["second_reading"] = check["second"]
+                entry["lines"].append(item)
+            confidences = [line["confidence"] for line in entry["lines"]]
+            entry["mean_confidence"] = round(sum(confidences) / len(confidences), 4) if confidences else None
+            entry["status"] = "ok" if entry["lines"] else "failed"
+            if not entry["lines"]:
+                entry["message"] = "Không nhận dạng được chữ nào trên trang"
+            entry["seconds"] = round(time.monotonic() - started, 3)
+            pages_out.append(entry)
     finally:
         pdf.close()
     return {"page_count": page_count, "pages": pages_out}
@@ -147,9 +179,10 @@ def main(argv=None) -> int:
     parser.add_argument("--page-timeout", type=float, default=60.0)
     parser.add_argument("--max-pages", type=int, default=30)
     parser.add_argument("--pages", default=None, help="comma-separated page numbers")
+    parser.add_argument("--plan", default=None, help="write the pages that need OCR here before OCR starts")
     args = parser.parse_args(argv)
     only = {int(p) for p in args.pages.split(",")} if args.pages else None
-    result = run(args.pdf, args.dpi, args.engine, args.page_timeout, args.max_pages, only)
+    result = run(args.pdf, args.dpi, args.engine, args.page_timeout, args.max_pages, only, args.plan)
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False)
     return 0

@@ -86,11 +86,23 @@ def run_ocr_stage(streams, raw_corrections):
                 return ocr_pdf(paths[side])
             except OcrUnavailableError as error:
                 logging.getLogger(__name__).warning("OCR stage failed for %s: %s", side, error)
-                return None
+                return error
 
         # Both sides OCR at the same time; each runner is its own process.
         with ThreadPoolExecutor(max_workers=2) as pool:
             data = dict(zip(paths, pool.map(run, paths)))
+        unavailable = {}
         for side in paths:
-            result[side] = public_ocr_pages(data[side], corrections[side])
+            if isinstance(data[side], OcrUnavailableError):
+                marker = data[side].marker()
+                result[side] = []
+                # The runner's plan says no page needed OCR: nothing was lost, the result stays as it is.
+                if marker["pages"] != []:
+                    unavailable[side] = marker
+            else:
+                result[side] = public_ocr_pages(data[side], corrections[side])
+    # A side whose OCR could not run is carried as a marker: the comparison job reports every page that
+    # needed OCR as failed (OCR_UNAVAILABLE) instead of returning a clean comparison.
+    if unavailable:
+        result["unavailable"] = unavailable
     return result if any(result.values()) else None

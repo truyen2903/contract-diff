@@ -33,7 +33,9 @@ Stage = Literal[
     "STAGE3_RECOVERY",
     "UNMATCHED",
 ]
-Category = Literal["ADDED", "DELETED", "UNCHANGED", "MODIFIED", "MOVED", "MOVED_AND_MODIFIED", "RENUMBERED"]
+# UNCOMPARED: a one-sided row whose counterpart may sit on a page OCR could not read (CONTRACT §3).
+Category = Literal["ADDED", "DELETED", "UNCHANGED", "MODIFIED", "MOVED", "MOVED_AND_MODIFIED", "RENUMBERED",
+                   "UNCOMPARED"]
 ChangeType = Literal[
     "ADDED",
     "DELETED",
@@ -548,6 +550,17 @@ class MovedTextLink(CompactModel):
         return self
 
 
+class Uncompared(CompactModel):
+    failed_side: Side
+    pages: list[int] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_pages(self):
+        if any(p < 1 for p in self.pages) or self.pages != sorted(set(self.pages)):
+            raise ValueError("uncompared pages must be sorted unique page numbers")
+        return self
+
+
 class AlignedPair(CompactModel):
     old_node_id: NodeID | None
     new_node_id: NodeID | None
@@ -578,6 +591,7 @@ class AlignedPair(CompactModel):
     table_diffs: list[TableDiffResult] = Field(default_factory=list)
     moved_text: list[MovedTextLink] = Field(default_factory=list)
     evidence_basis: str | None = None
+    uncompared: Uncompared | None = None
 
 
 TOKEN = re.compile(r"\S+")
@@ -607,6 +621,66 @@ def _validate_digital_image_pages_warning(
             raise ValueError("DIGITAL_IMAGE_PAGES page numbers must be strictly sorted within [1, page_count]")
         if doc.source_type != "PDF_DIGITAL":
             raise ValueError("DIGITAL_IMAGE_PAGES requires PDF_DIGITAL source_type")
+
+
+OCR_PAGE_UNCOMPARED = "OCR_PAGE_UNCOMPARED"
+OCR_LIST_KINDS = ("OCR_PAGES", "OCR_FAILED_PAGES", "OCR_LOW_CONFIDENCE")
+_OCR_SIDED_RE = re.compile(r"^(OCR_PAGES|OCR_FAILED_PAGES|OCR_LOW_CONFIDENCE):(old|new)=([1-9]\d*(?:,[1-9]\d*)*)$")
+_OCR_FAILED = ("failed", "timeout")
+
+
+def _ocr_lists(doc: CompactDocument) -> dict[str, str]:
+    """The OCR page lists a document must carry, computed from its ocr_pages."""
+    def numbers(predicate):
+        return ",".join(str(p.page_number) for p in doc.ocr_pages if predicate(p))
+
+    lists = {"OCR_PAGES": numbers(lambda p: True),
+             "OCR_FAILED_PAGES": numbers(lambda p: p.status in _OCR_FAILED),
+             "OCR_LOW_CONFIDENCE": numbers(lambda p: any(line.needs_review for line in p.lines))}
+    return {kind: pages for kind, pages in lists.items() if pages}
+
+
+def _combined_ocr_warnings(old_doc: CompactDocument, new_doc: CompactDocument) -> set[str]:
+    """Check each document's sided OCR codes against its ocr_pages; return the combined top-level codes."""
+    parts: dict[str, list[str]] = {}
+    for doc in (old_doc, new_doc):
+        sided = {}
+        for warning in doc.warnings:
+            match = _OCR_SIDED_RE.match(warning)
+            if match:
+                kind, side, pages = match.groups()
+                if side != doc.side or kind in sided:
+                    raise ValueError("OCR page warning on the wrong document or repeated")
+                sided[kind] = pages
+            elif warning.startswith(OCR_LIST_KINDS):
+                raise ValueError("invalid OCR page warning format")
+        if sided != _ocr_lists(doc):
+            raise ValueError("OCR page warnings disagree with ocr_pages")
+        unavailable = f"OCR_UNAVAILABLE:{doc.side}"
+        other = "OCR_UNAVAILABLE:" + ("new" if doc.side == "old" else "old")
+        if other in doc.warnings:
+            raise ValueError("OCR_UNAVAILABLE on the wrong document")
+        if unavailable in doc.warnings and (
+                not doc.ocr_pages or any(p.status not in _OCR_FAILED or p.lines for p in doc.ocr_pages)):
+            raise ValueError("OCR_UNAVAILABLE requires every OCR page failed")
+        for kind, pages in sided.items():
+            parts.setdefault(kind, []).append(f"{doc.side}={pages}")
+    return {f"{kind}:{';'.join(values)}" for kind, values in parts.items()}
+
+
+def _validate_ocr_rows(response) -> None:
+    docs = {"old": response.old_document, "new": response.new_document}
+    failed = {side: {p.page_number for p in doc.ocr_pages if p.status in _OCR_FAILED} for side, doc in docs.items()}
+    for row in response.alignments:
+        if row.uncompared is not None and not set(row.uncompared.pages) <= failed[row.uncompared.failed_side]:
+            raise ValueError("UNCOMPARED pages must be failed OCR pages of failed_side")
+    seen = set()
+    for item in response.ocr_review:
+        if item.row >= len(response.alignments) or item.change >= len(response.alignments[item.row].word_changes):
+            raise ValueError("ocr_review refers to a missing word change")
+        if (item.row, item.change) in seen:
+            raise ValueError("duplicate ocr_review item")
+        seen.add((item.row, item.change))
 
 
 def validate_edits(old, new, changes):
@@ -684,6 +758,10 @@ def _validate_v2_truth_table(row, old, new, row_relations, incomplete):
     if not paired:
         if row.label_change is not None:
             raise ValueError("unpaired row cannot carry label_change")
+        if row.category == "UNCOMPARED":
+            if ct_set:
+                raise ValueError("UNCOMPARED row cannot carry change_types")
+            return
         expected_base = {"ADDED"} if row.category == "ADDED" else {"DELETED"}
         if non_rel != expected_base:
             raise ValueError("unpaired change_types inconsistent with category")
@@ -787,7 +865,19 @@ def validate_pair(row, nodes, parents, paired_parents, *, is_v2=False, row_relat
         raise ValueError("invalid anchor score")
     if row.node_type not in ("ARTICLE", "CLAUSE") and row.category in ("MOVED", "MOVED_AND_MODIFIED"):
         raise ValueError("block outside move convention")
-    if ((old is None) != (row.category == "ADDED") or (new is None) != (row.category == "DELETED")
+    uncompared = row.category == "UNCOMPARED"
+    if (row.uncompared is not None) != uncompared:
+        raise ValueError("uncompared detail requires the UNCOMPARED category")
+    if uncompared:
+        # One-sided row; the missing endpoint is the side whose OCR page failed.
+        if (paired or (old is None) == (new is None)
+                or row.uncompared.failed_side != ("old" if old is None else "new")
+                or row.alignment_stage != "UNMATCHED"):
+            raise ValueError("UNCOMPARED row must be one-sided with the missing side as failed_side")
+        if (row.word_changes or row.moved_text or row.relation_ids or row.entity_deltas
+                or OCR_PAGE_UNCOMPARED not in row.warnings or OCR_PAGE_UNCOMPARED not in row.review_reasons):
+            raise ValueError("UNCOMPARED row must carry OCR_PAGE_UNCOMPARED and no changes")
+    elif ((old is None) != (row.category == "ADDED") or (new is None) != (row.category == "DELETED")
             or paired == (row.alignment_stage == "UNMATCHED")):
         raise ValueError("category or stage inconsistent with endpoints")
     # Cross-type match validation (b3-v2, N4-2: parent_status is None when cross_type_match)
@@ -939,7 +1029,8 @@ def validate_pair(row, nodes, parents, paired_parents, *, is_v2=False, row_relat
         if row.moved_text and not incomplete:
             if TEXT_MOVED_ELSEWHERE not in row.warnings or TEXT_MOVED_ELSEWHERE not in row.review_reasons:
                 raise ValueError("TEXT_MOVED_ELSEWHERE must propagate to moved_text alignment warnings and review_reasons")
-    validate_edits(old, new, row.word_changes)
+    if not uncompared:
+        validate_edits(old, new, row.word_changes)
 
 
 def _validate_relations(relations: list[NodeRelation], alignments: list[AlignedPair], nodes: dict[str, dict[str, CompactNode]]):
@@ -1196,6 +1287,11 @@ class StructuredComparisonResponse(CompactModel):
         expected.update(w for rel in self.relations for w in rel.warnings)
         if incomplete:
             expected.add("SEMANTIC_ANALYSIS_INCOMPLETE")
+        # Sided OCR page lists of the documents are combined into one top-level code per kind.
+        sided_ocr = {w for w in expected if _OCR_SIDED_RE.match(w)}
+        expected -= sided_ocr
+        expected.update(_combined_ocr_warnings(self.old_document, self.new_document))
+        _validate_ocr_rows(self)
         img_page_warnings = [w for w in self.warnings if w.startswith("DIGITAL_IMAGE_PAGES")]
         if len(img_page_warnings) > 1:
             raise ValueError("duplicate DIGITAL_IMAGE_PAGES warning")
@@ -1247,6 +1343,7 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "new_node_type",
     "evidence_basis",
     "scope_notice",
+    "uncompared",
 })
 
 

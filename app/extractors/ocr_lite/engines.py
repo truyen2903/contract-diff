@@ -19,6 +19,10 @@ class OcrEngineError(RuntimeError):
     pass
 
 
+class OcrEngineMissingError(OcrEngineError):
+    """The engine binary cannot be started (not installed, wrong CONTRACTDIFF_TESSERACT path)."""
+
+
 def otsu_binarize(image_path: str, out_path: str) -> None:
     """Global Otsu threshold of a grayscale image into ``out_path``. Pure Pillow, no numpy."""
     from PIL import Image
@@ -128,7 +132,7 @@ class TesseractEngine:
         except subprocess.TimeoutExpired as error:
             raise TimeoutError("tesseract timeout") from error
         except OSError as error:
-            raise OcrEngineError(f"cannot run tesseract: {error}") from error
+            raise OcrEngineMissingError(f"cannot run tesseract: {error}") from error
         if proc.returncode != 0:
             raise OcrEngineError(proc.stderr.decode("utf-8", "replace")[-300:])
         return tsv_lines(proc.stdout.decode("utf-8", "replace"))

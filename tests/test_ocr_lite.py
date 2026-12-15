@@ -146,7 +146,9 @@ def test_scanned_pair_compares_with_ocr_and_reports_pages(client):
         pages = body[side]["ocr_pages"]
         assert [p["page_number"] for p in pages] == [1, 2]
         assert all(p["status"] in ("ok", "low_confidence") and p["lines"] for p in pages)
-    assert {"OCR_PAGES:old=1,2", "OCR_PAGES:new=1,2"} <= set(body["warnings"])
+    assert "OCR_PAGES:old=1,2;new=1,2" in body["warnings"]
+    assert "OCR_PAGES:old=1,2" in body["old_document"]["warnings"]
+    assert "OCR_PAGES:new=1,2" in body["new_document"]["warnings"]
     changed = [row for row in body["alignments"] if row["category"] != "UNCHANGED"]
     texts = json.dumps(body["new_document"], ensure_ascii=False)
     assert "15.000.000" in texts

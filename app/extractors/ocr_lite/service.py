@@ -10,9 +10,12 @@ aligner and diff, and ``public_ocr_pages`` is what the result carries for the B�
 from __future__ import annotations
 
 import hashlib
+import functools
 import json
+import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,38 +69,127 @@ _ocr_slots = threading.BoundedSemaphore(max(1, int(_float_env("CONTRACTDIFF_OCR_
 
 
 class OcrUnavailableError(RuntimeError):
-    pass
+    """OCR could not run for a whole file (total timeout, runner crash, subprocess error).
+
+    ``status`` is "timeout" or "failed"; ``message`` is the Vietnamese reason shown per page; ``pages`` is
+    the runner's plan ([{page_number, width, height}] of every page that needed OCR) when the runner got
+    that far, else None (the comparison job then finds those pages from the extracted text layer).
+    """
+
+    def __init__(self, message: str, status: str = "failed", pages: list[dict] | None = None, engine: str = ""):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+        self.pages = pages
+        self.engine = engine
+
+    def marker(self) -> dict:
+        return {"status": self.status, "message": self.message, "pages": self.pages, "engine": self.engine}
+
+
+def _tesseract_version() -> str:
+    """First line of ``tesseract --version`` (part of the cache key); "" when it cannot run."""
+    from app.extractors.ocr_lite.engines import TesseractEngine
+
+    binary = TesseractEngine().binary
+    try:
+        stamp = os.stat(shutil.which(binary) or binary).st_mtime_ns
+    except (OSError, TypeError):
+        return ""
+    return _version_of(binary, stamp)
+
+
+@functools.lru_cache(maxsize=8)
+def _version_of(binary: str, _stamp: int) -> str:
+    try:
+        out = subprocess.run([binary, "--version"], capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    text = (out.stdout or out.stderr or b"").decode("utf-8", "replace").strip()
+    return text.splitlines()[0] if text else ""
+
+
+def _engine_label(name: str) -> str:
+    from app.extractors.ocr_lite.engines import OcrEngineError, get_engine
+
+    try:
+        return get_engine(name).name
+    except OcrEngineError:
+        return name
+
+
+def _model_digest(directory: str | None) -> str:
+    if not directory:
+        return ""
+    path = os.path.join(directory, "vie.traineddata")
+    try:
+        with open(path, "rb") as handle:
+            return directory + ":" + hashlib.sha256(handle.read()).hexdigest()
+    except OSError:
+        return directory + ":missing"
+
+
+def cache_key(digest: str, engine: str, dpi: int, max_pages: int) -> str:
+    """Everything that changes the cached runner output (CONTRACT §6).
+
+    The LOW_CONF / CRITICAL_CONF thresholds are not part of it: they are applied after the cache, in
+    ``review_flags`` and ``public_ocr_pages``, so cached data does not depend on them.
+    """
+    verify = os.environ.get("CONTRACTDIFF_OCR_VERIFY", "1") not in ("0", "false", "off")
+    best = os.environ.get("CONTRACTDIFF_TESSDATA_BEST") or ""
+    parts = [OCR_VERSION, engine, str(dpi), digest, f"verify={int(verify)}", f"best={_model_digest(best)}",
+             f"tesseract={_tesseract_version()}", f"max_pages={max_pages}"]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+def _read_plan(path: str) -> list[dict] | None:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)["pages"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def ocr_pdf(path: str) -> dict:
-    """OCR every page of ``path`` that has no text layer. Returns {"page_count", "pages": [...]}."""
+    """OCR every page of ``path`` that has no text layer. Returns {"page_count", "pages": [...]}.
+
+    Raises ``OcrUnavailableError`` when the runner cannot finish for the whole file.
+    """
+    from app.extractors.ocr_lite.runner import wait_limit
+
     with open(path, "rb") as handle:
         digest = hashlib.sha256(handle.read()).hexdigest()
     engine, dpi = engine_name(), ocr_dpi()
-    key = hashlib.sha256(f"{OCR_VERSION}|{engine}|{dpi}|{digest}".encode()).hexdigest()
+    page_timeout = _float_env("CONTRACTDIFF_OCR_PAGE_TIMEOUT", 60.0)
+    max_pages = int(_float_env("CONTRACTDIFF_OCR_MAX_PAGES", 30))
+    total_timeout = _float_env("CONTRACTDIFF_OCR_TOTAL_TIMEOUT", 600.0)
+    key = cache_key(digest, engine, dpi, max_pages)
     cached = os.path.join(cache_dir(), key + ".json")
     if os.path.exists(cached):
         with open(cached, encoding="utf-8") as handle:
             data = json.load(handle)
         data["cached"] = True
         return data
-    page_timeout = _float_env("CONTRACTDIFF_OCR_PAGE_TIMEOUT", 60.0)
-    max_pages = int(_float_env("CONTRACTDIFF_OCR_MAX_PAGES", 30))
-    total_timeout = _float_env("CONTRACTDIFF_OCR_TOTAL_TIMEOUT", 600.0)
     with _ocr_slots, tempfile.TemporaryDirectory(prefix="cdocr-run-") as tmp:
         out = os.path.join(tmp, "ocr.json")
+        plan = os.path.join(tmp, "plan.json")
         command = [sys.executable, "-m", "app.extractors.ocr_lite.runner", "--pdf", path, "--out", out,
                    "--dpi", str(dpi), "--engine", engine, "--page-timeout", str(page_timeout),
-                   "--max-pages", str(max_pages)]
+                   "--max-pages", str(max_pages), "--plan", plan]
         started = time.monotonic()
         try:
             proc = subprocess.run(command, capture_output=True, timeout=total_timeout,
                                   cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
                                       os.path.abspath(__file__))))))
         except subprocess.TimeoutExpired:
-            raise OcrUnavailableError("OCR quá thời gian cho cả tài liệu") from None
+            raise OcrUnavailableError(f"Hết thời gian nhận dạng chữ cho cả tệp ({wait_limit(total_timeout)})",
+                                      "timeout", _read_plan(plan), _engine_label(engine)) from None
+        except (OSError, subprocess.SubprocessError) as error:
+            raise OcrUnavailableError("Không chạy được bộ nhận dạng chữ", "failed", None, _engine_label(engine)) from error
         if proc.returncode != 0 or not os.path.exists(out):
-            raise OcrUnavailableError("OCR không chạy được: " + proc.stderr.decode("utf-8", "replace")[-200:])
+            logging.getLogger(__name__).warning(
+                "OCR runner exited with %s: %s", proc.returncode, proc.stderr.decode("utf-8", "replace")[-300:])
+            raise OcrUnavailableError("Bộ nhận dạng chữ dừng bất thường", "failed", _read_plan(plan), _engine_label(engine))
         with open(out, encoding="utf-8") as handle:
             data = json.load(handle)
         data["seconds"] = round(time.monotonic() - started, 3)
@@ -281,6 +373,134 @@ def ocr_warnings(by_side: dict[str, list[dict]]) -> list[str]:
         if parts:
             warnings.append(f"{kind}:{';'.join(parts)}")
     return warnings
+
+
+OCR_UNAVAILABLE = "OCR_UNAVAILABLE"
+OCR_PAGE_UNCOMPARED = "OCR_PAGE_UNCOMPARED"
+FAILED_STATUSES = ("failed", "timeout")
+TEXT_LAYER_MIN_CHARS = 20  # same rule as the runner's _page_needs_ocr
+
+
+def ocr_unavailable_warning(side: str) -> str:
+    return f"{OCR_UNAVAILABLE}:{side}"
+
+
+def unavailable_pages(pages: list[dict], marker: dict) -> list[dict]:
+    """One failed/timeout OCR page per page that needed OCR, when OCR could not run for the whole file.
+
+    Pages come from the runner's plan when it was written; otherwise from the extracted text layer
+    (an image and fewer than 20 non-space characters, the runner's own rule).
+    """
+    by_number = {int(page["page_number"]): page for page in pages if not page.get("scoped_placeholder")}
+    if marker.get("pages") is not None:
+        planned = [(int(p["page_number"]), p.get("width"), p.get("height")) for p in marker["pages"]
+                   if int(p["page_number"]) in by_number]
+    else:
+        planned = []
+        for number, page in sorted(by_number.items()):
+            text = "".join((page.get("text") or "").replace("\x00", "").split())
+            has_image = (bool(page["has_images"]) if page.get("has_images") is not None
+                         else float(page.get("image_coverage") or 0.0) > 0.0)
+            if has_image and len(text) < TEXT_LAYER_MIN_CHARS:
+                planned.append((number, page.get("width"), page.get("height")))
+    result = []
+    for number, width, height in planned:
+        page = by_number[number]
+        width = width if _positive(width) else page.get("width")
+        height = height if _positive(height) else page.get("height")
+        result.append({
+            "page_number": number, "status": marker.get("status") or "failed",
+            "engine": marker.get("engine") or engine_name(), "mean_confidence": None,
+            "width": float(width) if _positive(width) else 595.0,
+            "height": float(height) if _positive(height) else 842.0,
+            "lines": [], "message": marker.get("message") or "Bộ nhận dạng chữ dừng bất thường",
+        })
+    return result
+
+
+def _positive(value) -> bool:
+    try:
+        return float(value) > 0 and float(value) < float("inf")
+    except (TypeError, ValueError):
+        return False
+
+
+def _node_pages(node: dict) -> list[int]:
+    return sorted({int(seg["page"]) for seg in node.get("source_segments") or []})
+
+
+def mark_uncompared_rows(result: dict, by_side: dict[str, list[dict]]) -> set[str]:
+    """ADDED/DELETED rows whose counterpart may sit on a page OCR could not read become UNCOMPARED.
+
+    A row is one-sided because its node has no match; when the other side has failed/timeout OCR pages
+    in the stretch of the document where the match would be, "added"/"deleted" is not known. That
+    stretch runs from the counterpart page of the nearest matched node before this one to the
+    counterpart page of the nearest matched node after it (the start/end of the other document when
+    there is none). A row is UNCOMPARED when a failed page lies in it; ``pages`` lists those pages.
+    Rows tied to a relation or a text move keep their category (they were matched elsewhere).
+    Returns the row warning codes added.
+    """
+    failed = {side: sorted(p["page_number"] for p in by_side.get(side) or [] if p["status"] in FAILED_STATUSES)
+              for side in ("old", "new")}
+    if not failed["old"] and not failed["new"]:
+        return set()
+    docs = {side: result[side + "_document"] for side in ("old", "new")}
+    nodes = {side: {n["node_id"]: n for n in docs[side]["nodes"]} for side in docs}
+    partner = {"old": {}, "new": {}}
+    for row in result["alignments"]:
+        if row.get("old_node_id") is not None and row.get("new_node_id") is not None:
+            partner["old"][row["old_node_id"]] = row["new_node_id"]
+            partner["new"][row["new_node_id"]] = row["old_node_id"]
+    order = {side: [n["node_id"] for n in docs[side]["nodes"]] for side in docs}
+    position = {side: {node_id: i for i, node_id in enumerate(order[side])} for side in docs}
+
+    def window(own_side, node_id, other_side):
+        index = position[own_side][node_id]
+        low, high = 1, max(1, int(docs[other_side].get("page_count") or 1))
+        for previous in reversed(order[own_side][:index]):
+            match = partner[own_side].get(previous)
+            pages = _node_pages(nodes[other_side][match]) if match is not None else []
+            if pages:
+                low = pages[-1]
+                break
+        for following in order[own_side][index + 1:]:
+            match = partner[own_side].get(following)
+            pages = _node_pages(nodes[other_side][match]) if match is not None else []
+            if pages:
+                high = pages[0]
+                break
+        return low, high
+
+    added = set()
+    for row in result["alignments"]:
+        if row.get("moved_text") or row.get("relation_ids"):
+            continue
+        if row["category"] == "ADDED" and row.get("old_node_id") is None:
+            own_side, other_side, node_id = "new", "old", row.get("new_node_id")
+        elif row["category"] == "DELETED" and row.get("new_node_id") is None:
+            own_side, other_side, node_id = "old", "new", row.get("old_node_id")
+        else:
+            continue
+        if not failed[other_side] or node_id not in position[own_side]:
+            continue
+        low, high = window(own_side, node_id, other_side)
+        pages = [p for p in failed[other_side] if low <= p <= high]
+        if not pages:
+            continue
+        row["category"] = "UNCOMPARED"
+        row["uncompared"] = {"failed_side": other_side, "pages": pages}
+        row["word_changes"] = []
+        row["change_types"] = []
+        row["entity_deltas"] = []
+        row["semantic_signals"] = []
+        row["warnings"] = sorted(set(row.get("warnings") or []) | {OCR_PAGE_UNCOMPARED})
+        reasons = list(row.get("review_reasons") or [])
+        if OCR_PAGE_UNCOMPARED not in reasons:
+            reasons.append(OCR_PAGE_UNCOMPARED)
+        row["review_reasons"] = reasons
+        row["needs_review"] = True
+        added.add(OCR_PAGE_UNCOMPARED)
+    return added
 
 
 def skeleton(text: str) -> str:

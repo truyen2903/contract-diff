@@ -1,9 +1,20 @@
-"""OCR review rules: strict variant labelling (item 2a), heading keyword repair (item 6), ocr_source
-(CONTRACT §4). No Tesseract needed."""
+"""OCR review rules: strict variant labelling (item 2a), heading keyword repair (item 6), ocr_source,
+UNCOMPARED rows and OCR warning validators (CONTRACT §2-§4, §6). No Tesseract needed."""
 
+import copy
+import io
+from pathlib import Path
+
+import pypdfium2 as pdfium
 import pytest
+from pydantic import ValidationError
 
+from app.core import jobs
 from app.extractors.ocr_lite import service
+from app.extractors.ocr_lite.runner import wait_limit
+from app.schemas.alignment import StructuredComparisonResponse, serialize_structured_response
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 # ── looks_like_misreading ────────────────────────────────────────────────
@@ -119,3 +130,142 @@ def test_change_spanning_two_ocr_lines_is_still_listed():
         {"id": "p1-l1", "text": "Giá thuế", "confidence": 0.97, "needs_review": False, "corrected": False},
         {"id": "p1-l2", "text": "là 10 triệu", "confidence": 0.97, "needs_review": False, "corrected": False}]}]}
     assert service.classify_ocr_changes(result, ocr) == [{"row": 0, "change": 0, "reason": "ocr_source"}]
+
+
+# ── cache key (CONTRACT §6) and messages ─────────────────────────────────
+
+def test_cache_key_covers_everything_that_changes_cached_data(monkeypatch, tmp_path):
+    monkeypatch.setattr(service, "_tesseract_version", lambda: "tesseract 5.5.0")
+    monkeypatch.delenv("CONTRACTDIFF_OCR_VERIFY", raising=False)
+    monkeypatch.delenv("CONTRACTDIFF_TESSDATA_BEST", raising=False)
+    base = service.cache_key("sha", "tesseract-adaptive", 300, 30)
+    assert service.cache_key("sha", "tesseract-adaptive", 300, 30) == base
+    variants = {service.cache_key("sha2", "tesseract-adaptive", 300, 30),
+                service.cache_key("sha", "tesseract", 300, 30),
+                service.cache_key("sha", "tesseract-adaptive", 200, 30),
+                service.cache_key("sha", "tesseract-adaptive", 300, 5)}
+    monkeypatch.setenv("CONTRACTDIFF_OCR_VERIFY", "0")
+    variants.add(service.cache_key("sha", "tesseract-adaptive", 300, 30))
+    monkeypatch.delenv("CONTRACTDIFF_OCR_VERIFY")
+    best = tmp_path / "best"
+    best.mkdir()
+    (best / "vie.traineddata").write_bytes(b"model-a")
+    monkeypatch.setenv("CONTRACTDIFF_TESSDATA_BEST", str(best))
+    variants.add(with_a := service.cache_key("sha", "tesseract-adaptive", 300, 30))
+    (best / "vie.traineddata").write_bytes(b"model-b")
+    variants.add(service.cache_key("sha", "tesseract-adaptive", 300, 30))
+    monkeypatch.delenv("CONTRACTDIFF_TESSDATA_BEST")
+    monkeypatch.setattr(service, "_tesseract_version", lambda: "tesseract 5.6.0")
+    variants.add(service.cache_key("sha", "tesseract-adaptive", 300, 30))
+    assert with_a and base not in variants and len(variants) == 8
+
+
+@pytest.mark.parametrize("seconds, text", [(0.5, "quá giới hạn thời gian"), (0.0, "quá giới hạn thời gian"),
+                                           (1.2, "quá 2 giây"), (60, "quá 60 giây"), (600.0, "quá 600 giây")])
+def test_wait_limit_never_says_zero_seconds(seconds, text):
+    assert wait_limit(seconds) == text
+
+
+# ── UNCOMPARED rows and OCR warning validators (no Tesseract: synthetic OCR data) ──
+
+def _with_blank_page_two(source: Path, path: Path) -> str:
+    src = pdfium.PdfDocument(str(source))
+    out = pdfium.PdfDocument.new()
+    out.import_pages(src, [0])
+    width, height = src[0].get_size()
+    out.new_page(width, height)
+    buffer = io.BytesIO()
+    out.save(buffer)
+    path.write_bytes(buffer.getvalue())
+    return str(path)
+
+
+def _failed_page(number, status="failed", message="Không nhận dạng được chữ nào trên trang"):
+    return {"page_number": number, "status": status, "engine": "e", "mean_confidence": None,
+            "width": 504.0, "height": 648.0, "lines": [], "message": message}
+
+
+@pytest.fixture
+def uncompared_result(tmp_path):
+    new = _with_blank_page_two(FIXTURES / "contract_new.pdf", tmp_path / "new.pdf")
+    result = jobs.compare_structured_pdf_files(str(FIXTURES / "contract_old.pdf"), new,
+                                               ocr={"old": [], "new": [_failed_page(2)]})
+    StructuredComparisonResponse.model_validate(result)
+    return result
+
+
+def test_rows_facing_a_failed_page_are_uncompared(uncompared_result):
+    rows = [row for row in uncompared_result["alignments"] if row["category"] == "UNCOMPARED"]
+    assert rows
+    assert not [row for row in uncompared_result["alignments"] if row["category"] == "DELETED"]
+    for row in rows:
+        assert row["uncompared"] == {"failed_side": "new", "pages": [2]}
+        assert row["word_changes"] == [] and row["change_types"] == [] and row["needs_review"]
+        assert "OCR_PAGE_UNCOMPARED" in row["warnings"] and "OCR_PAGE_UNCOMPARED" in row["review_reasons"]
+    assert "OCR_FAILED_PAGES:new=2" in uncompared_result["warnings"]
+    wire = serialize_structured_response(uncompared_result).decode()
+    assert '"uncompared":{"failed_side":"new","pages":[2]}' in wire
+
+
+def test_unavailable_marker_without_plan_uses_text_layer(tmp_path):
+    # An image-only page 2 that OCR never read (runner crashed before its plan).
+    from PIL import Image
+    scan = io.BytesIO()
+    Image.new("L", (700, 900), 255).save(scan, "PDF", resolution=100)
+    src = pdfium.PdfDocument(str(FIXTURES / "contract_new.pdf"))
+    out = pdfium.PdfDocument.new()
+    out.import_pages(src, [0])
+    out.import_pages(pdfium.PdfDocument(scan.getvalue()), [0])
+    buffer = io.BytesIO()
+    out.save(buffer)
+    (tmp_path / "new.pdf").write_bytes(buffer.getvalue())
+    marker = {"status": "failed", "message": "Bộ nhận dạng chữ dừng bất thường", "pages": None, "engine": "e"}
+    result = jobs.compare_structured_pdf_files(str(FIXTURES / "contract_old.pdf"), str(tmp_path / "new.pdf"),
+                                               ocr={"old": [], "new": [], "unavailable": {"new": marker}})
+    StructuredComparisonResponse.model_validate(result)
+    pages = result["new_document"]["ocr_pages"]
+    assert [(p["page_number"], p["status"], p["message"]) for p in pages] == [
+        (2, "failed", "Bộ nhận dạng chữ dừng bất thường")]
+    assert "OCR_UNAVAILABLE:new" in result["warnings"] and result["needs_review"]
+    assert any(row["category"] == "UNCOMPARED" for row in result["alignments"])
+
+
+def _rejects(result, mutate):
+    broken = copy.deepcopy(result)
+    mutate(broken)
+    with pytest.raises(ValidationError):
+        StructuredComparisonResponse.model_validate(broken)
+
+
+def test_validators_reject_inconsistent_ocr_data(uncompared_result):
+    row_index = next(i for i, row in enumerate(uncompared_result["alignments"]) if row["category"] == "UNCOMPARED")
+
+    def sided_top_level(r):
+        # The documents' sided codes copied to the top level instead of the combined form.
+        r["warnings"] = sorted(set(r["warnings"]) | {"OCR_PAGES:old=9"})
+
+    def wrong_pages(r):
+        r["alignments"][row_index]["uncompared"]["pages"] = [1]
+
+    def no_detail(r):
+        r["alignments"][row_index].pop("uncompared")
+
+    def wrong_side(r):
+        r["alignments"][row_index]["uncompared"]["failed_side"] = "old"
+
+    def back_to_deleted(r):
+        r["alignments"][row_index]["category"] = "DELETED"
+
+    def missing_warning(r):
+        r["new_document"]["warnings"] = [w for w in r["new_document"]["warnings"] if not w.startswith("OCR_FAILED")]
+
+    def bad_review(r):
+        r["ocr_review"] = [{"row": row_index, "change": 0, "reason": "ocr_source"}]
+
+    for mutate in (sided_top_level, wrong_pages, no_detail, wrong_side, back_to_deleted, missing_warning, bad_review):
+        _rejects(uncompared_result, mutate)
+
+
+def test_top_level_ocr_warnings_are_combined_per_kind():
+    pages = {"old": [_failed_page(1)], "new": [_failed_page(1), _failed_page(2, "timeout")]}
+    assert service.ocr_warnings(pages) == ["OCR_PAGES:old=1;new=1,2", "OCR_FAILED_PAGES:old=1;new=1,2"]
