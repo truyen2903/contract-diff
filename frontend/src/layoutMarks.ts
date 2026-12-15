@@ -7,7 +7,7 @@
 // each change into fragments of pdf.js text items, so the view can draw a box
 // on the exact words. Nothing here touches the comparison itself.
 
-import type { CompactNode, StructuredResult } from './types'
+import type { CompactNode, OcrPage, StructuredResult } from './types'
 
 export type LayoutSide = 'old' | 'new'
 
@@ -26,6 +26,10 @@ export interface SideChange {
   rowIndex: number
   /** Text on the other side: replaced, deleted or inserted words. Null when none. */
   otherText: string | null
+  /** Stable identifier shared by the corresponding change on old and new sides. */
+  changeId?: string
+  /** All changeIds merged into this span. */
+  changeIds?: string[]
 }
 
 /** One pdf.js text item, as returned by page.getTextContent(). */
@@ -34,6 +38,8 @@ export interface PageTextItem {
   transform: number[]
   width: number
   height: number
+  fontName?: string
+  ocrLineId?: string
 }
 
 export interface PageText {
@@ -54,8 +60,35 @@ export interface LayoutMark {
   rowIndex: number
   /** Short Vietnamese description for title/aria-label, e.g. "Thêm: và 158". */
   label: string
+  /** Matched text on this side (empty string for gone-* carets). */
+  text?: string
   otherText: string | null
+  /** Stable identifier(s) shared with the opposite side for cross-side jump. */
+  changeId?: string
+  changeIds?: string[]
   fragments: PageFragment[]
+}
+
+/** Builds pdf.js-compatible text items from OCR lines on a scanned page.
+ *  bbox is [x0, top, x1, bottom] in PDF points from TOP-LEFT of CropBox (unrotated). */
+export function buildOcrPageTextItems(
+  ocrPage: OcrPage,
+  view: readonly [number, number, number, number],
+): (PageTextItem & { fontName: string; ocrLineId: string })[] {
+  const [vx0, , , vy1] = view
+  return ocrPage.lines.map((line) => {
+    const [x0, top, x1, bottom] = line.bbox
+    const h = Math.max(1, bottom - top)
+    const width = Math.max(0, x1 - x0)
+    return {
+      str: line.text,
+      transform: [h, 0, 0, h, vx0 + x0, vy1 - bottom],
+      width,
+      height: h,
+      fontName: 'ocr',
+      ocrLineId: line.id,
+    }
+  })
 }
 
 export interface LayoutPlan {
@@ -109,37 +142,41 @@ export function collectSideChanges(result: StructuredResult, side: LayoutSide): 
 
     const whole = side === 'old' ? row.category === 'DELETED' : row.category === 'ADDED'
     if (whole) {
-      changes.push({ nodeId, start: 0, end: own.length, kind: side === 'old' ? 'delete' : 'insert', rowIndex, otherText: null })
+      const changeId = `r${rowIndex}:whole`
+      changes.push({ nodeId, start: 0, end: own.length, kind: side === 'old' ? 'delete' : 'insert', rowIndex, otherText: null, changeId, changeIds: [changeId] })
       return
     }
     if (row.category === 'MOVED' && !(row.word_changes ?? []).length) {
-      changes.push({ nodeId, start: 0, end: own.length, kind: 'moved', rowIndex, otherText: null })
+      const changeId = `r${rowIndex}:moved`
+      changes.push({ nodeId, start: 0, end: own.length, kind: 'moved', rowIndex, otherText: null, changeId, changeIds: [changeId] })
       return
     }
 
     const local: SideChange[] = []
-    for (const change of row.word_changes ?? []) {
+    ;(row.word_changes ?? []).forEach((change, wordIndex) => {
       const mine = side === 'old' ? change.old_span : change.new_span
       const theirs = side === 'old' ? change.new_span : change.old_span
       const anchor = side === 'old' ? change.old_anchor : change.new_anchor
+      const changeId = `r${rowIndex}:w${wordIndex}`
       if (mine) {
-        if (!valid(mine.start, mine.end) || mine.start === mine.end) continue
+        if (!valid(mine.start, mine.end) || mine.start === mine.end) return
         const kind: LayoutMarkKind = change.type === 'replace' ? 'replace' : side === 'old' ? 'delete' : 'insert'
-        local.push({ nodeId, start: mine.start, end: mine.end, kind, rowIndex, otherText: slice(other, theirs) })
+        local.push({ nodeId, start: mine.start, end: mine.end, kind, rowIndex, otherText: slice(other, theirs), changeId, changeIds: [changeId] })
       } else if (anchor != null && theirs && valid(anchor, anchor)) {
         const kind: LayoutMarkKind = side === 'old' ? 'gone-insert' : 'gone-delete'
-        local.push({ nodeId, start: anchor, end: anchor, kind, rowIndex, otherText: slice(other, theirs) })
+        local.push({ nodeId, start: anchor, end: anchor, kind, rowIndex, otherText: slice(other, theirs), changeId, changeIds: [changeId] })
       }
-    }
-    for (const table of row.table_diffs ?? []) {
-      for (const tableRow of table.rows ?? []) {
+    })
+    ;(row.table_diffs ?? []).forEach((table, tableIndex) => {
+      ;(table.rows ?? []).forEach((tableRow, tableRowIndex) => {
         const span = side === 'old' ? tableRow.old_row_span : tableRow.new_row_span
         const gone = side === 'old' ? tableRow.status === 'DELETED' : tableRow.status === 'ADDED'
         if (gone && span && valid(span.start, span.end) && span.start < span.end) {
-          local.push({ nodeId, start: span.start, end: span.end, kind: side === 'old' ? 'delete' : 'insert', rowIndex, otherText: null })
+          const changeId = `r${rowIndex}:t${tableIndex}:${tableRowIndex}`
+          local.push({ nodeId, start: span.start, end: span.end, kind: side === 'old' ? 'delete' : 'insert', rowIndex, otherText: null, changeId, changeIds: [changeId] })
         }
-      }
-    }
+      })
+    })
     changes.push(...mergeNearby(local, own))
   })
   return changes
@@ -152,15 +189,23 @@ function mergeNearby(changes: SideChange[], own: string[]): SideChange[] {
   const merged: SideChange[] = []
   for (const change of sorted) {
     const last = merged.at(-1)
-    if (last && last.start === change.start && last.end === change.end && last.kind === change.kind) continue
+    if (last && last.start === change.start && last.end === change.end && last.kind === change.kind) {
+      if (change.changeIds?.length) {
+        last.changeIds = [...new Set([...(last.changeIds ?? []), ...change.changeIds])]
+      }
+      continue
+    }
     const gap = last ? own.slice(last.end, change.start).join('') : null
     if (last && last.kind === change.kind && change.start > last.start && last.end <= change.start
       && last.start !== last.end && change.start !== change.end && gap !== null && !gap.trim()) {
       last.end = change.end
       last.otherText = [last.otherText, change.otherText].filter(Boolean).join(' ') || null
+      if (change.changeIds?.length) {
+        last.changeIds = [...new Set([...(last.changeIds ?? []), ...change.changeIds])]
+      }
       continue
     }
-    merged.push({ ...change })
+    merged.push({ ...change, changeIds: change.changeIds ? [...change.changeIds] : undefined })
   }
   return merged
 }
@@ -302,7 +347,10 @@ export function locateChanges(nodes: CompactNode[], pages: PageText[], changes: 
       kind: change.kind,
       rowIndex: change.rowIndex,
       label: labelFor(change.kind, text, change.otherText),
+      text,
       otherText: change.otherText,
+      changeId: change.changeId,
+      changeIds: change.changeIds,
       fragments,
     })
   }

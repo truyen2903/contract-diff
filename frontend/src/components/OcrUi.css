@@ -1,0 +1,109 @@
+/* Mode hint, OCR summary banner & pills */
+.diff-mode-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.diff-mode-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.recompare-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ocr-sbs-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-fg);
+}
+
+.ocr-sbs-banner-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.ocr-sbs-banner-icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.ocr-sbs-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.ocr-sbs-banner-text strong {
+  font-weight: 600;
+}
+
+.ocr-sbs-banner-text span {
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+.ocr-sbs-open-btn {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  font-size: 14px;
+}
+
+.ocr-review-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ocr-review-pill.is-compact {
+  margin-top: 2px;
+  padding: 1px 7px;
+  font-size: 13px;
+}
+
+.tree-label-group.has-ocr-pill {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.tree-label-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}

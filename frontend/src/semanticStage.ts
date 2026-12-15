@@ -3,6 +3,7 @@ import type { AlignmentRow, ChangeCategory, ChangeType, CompactNode, EntityDelta
 
 export const tableParseBudgetWarning = /^TABLE_PARSE_BUDGET_EXCEEDED:([1-9][0-9]*)$/
 const digitalImagePagesWarning = /^DIGITAL_IMAGE_PAGES:(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$/
+const ocrSidePagesWarning = /^(OCR_PAGES|OCR_FAILED_PAGES|OCR_LOW_CONFIDENCE):(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$/
 
 export const incompleteSemanticMessage = 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý. Kết quả thay đổi văn bản vẫn đầy đủ.'
 
@@ -195,6 +196,19 @@ function formatReasonLabel(reason: string): string {
     if (newCsv) parts.push(`Mới: trang ${newCsv.split(',').join(', ')}`)
     return `Trang có hình ảnh: hãy xem lại trên bản gốc (${parts.join('; ')})`
   }
+  const ocrPagesMatch = ocrSidePagesWarning.exec(reason)
+  if (ocrPagesMatch) {
+    const kind = ocrPagesMatch[1]
+    const oldCsv = ocrPagesMatch[2]
+    const newCsv = ocrPagesMatch[3] ?? ocrPagesMatch[4]
+    const parts: string[] = []
+    if (oldCsv) parts.push(`Cũ: trang ${oldCsv.split(',').join(', ')}`)
+    if (newCsv) parts.push(`Mới: trang ${newCsv.split(',').join(', ')}`)
+    const suffix = `(${parts.join('; ')})`
+    if (kind === 'OCR_PAGES') return `Trang đã nhận dạng chữ (OCR) ${suffix}`
+    if (kind === 'OCR_FAILED_PAGES') return `Trang không xử lý được OCR ${suffix}`
+    return `Trang OCR độ tin cậy thấp, cần đối chiếu ${suffix}`
+  }
   switch (reason) {
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
@@ -244,6 +258,9 @@ function formatReasonLabel(reason: string): string {
     case 'NO_STRUCTURE_DETECTED': return 'Không nhận diện được cấu trúc điều khoản'
     case 'ALL_CONTENT_MASKED': return 'Toàn bộ nội dung bị che bởi bộ lọc bố cục'
     case 'EMPTY_OR_SCANNED_PAGE': return 'Trang trống hoặc PDF scan không có text đọc được'
+    case 'OCR_PAGES': return 'Trang đã nhận dạng chữ (OCR)'
+    case 'OCR_FAILED_PAGES': return 'Trang không xử lý được OCR'
+    case 'OCR_LOW_CONFIDENCE': return 'Trang OCR độ tin cậy thấp, cần đối chiếu'
     case 'GARBLED_TEXT_ENCODING': return 'Lỗi mã hóa ký tự trong trang PDF'
     case 'LINE_GEOMETRY_UNAVAILABLE': return 'Thiếu tọa độ dòng trên trang PDF'
     case 'LAYOUT_CANDIDATE': return 'Phát hiện dòng nghi là tiêu đề/chân trang'

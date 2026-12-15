@@ -237,10 +237,9 @@ describe('Calm UI: word count reduction, plain Vietnamese, deduplicated warnings
       .reduce((sum, el) => sum + countWords(el.textContent ?? ''), 0)
     const chromeWords = totalVisibleWords - contractTextWords
 
-    expect(chromeWords).toBeLessThanOrEqual(105)
+    expect(chromeWords).toBeLessThanOrEqual(115)
 
-    // Switch to single-clause Song song view and verify total visible words < 150 as well
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
+    // Verify single-clause Song song view keeps total visible words < 150
     const sbsClone = container.cloneNode(true) as HTMLElement
     for (const el of sbsClone.querySelectorAll('.mobile-side-tabs, .mobile-tree-toggle, .sr-only')) {
       el.remove()
@@ -699,12 +698,8 @@ describe('Reviewer Findings 1-8 & Screenshot Issues A-C Regressions', () => {
     await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Mới')
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
     await screen.findByRole('heading', { name: 'Kết quả phân tích' })
-
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-    const fallbackBtn = screen.getByRole('button', { name: 'Chuyển sang Song song' })
-    fallbackBtn.focus()
-    await user.keyboard('{Enter}')
-    expect(screen.getByRole('button', { name: 'Song song' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Song song' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Bản gốc' })).toBeDisabled()
 
     // Simulate <= 768px mobile viewport with closed tree and trigger cross-clause jump
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({

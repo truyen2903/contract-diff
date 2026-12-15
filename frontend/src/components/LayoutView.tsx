@@ -1,13 +1,42 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Image as ImageIcon,
+  LoaderCircle,
+  X,
+} from 'lucide-react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import {
-  collectSideChanges, fragmentRect, locateChanges,
-  type LayoutMark, type LayoutPlan, type LayoutSide, type PageFragment, type PageText,
+  buildOcrPageTextItems,
+  collectSideChanges,
+  fragmentRect,
+  locateChanges,
+  type LayoutMark,
+  type LayoutMarkKind,
+  type LayoutPlan,
+  type LayoutSide,
+  type PageFragment,
+  type PageText,
+  type PageTextItem,
 } from '../layoutMarks'
 import { smoothScrollBehavior } from '../motion'
+import { countCorrections, findOcrPage, summarizeOcrResult, type OcrAttentionItem } from '../ocr'
 import type { OverlayFiles } from '../overlay'
 import { loadPdfRenderer, renderPdfPage } from '../pdfRendering'
-import type { StructuredResult } from '../types'
+import {
+  effectiveRowReviewItems,
+  formatNodeLocation,
+  indexNodesById,
+  reasonLabel,
+  shouldShowRowReview,
+} from '../semanticStage'
+import { diffTextParts } from '../textTokenDiff'
+import type { OcrCorrections, OcrLine, OcrPage, StructuredResult } from '../types'
 import { SegmentedControl } from './SegmentedControl'
 import { Alert } from './ui'
 import './LayoutView.css'
@@ -16,22 +45,50 @@ const SIDES = [
   { value: 'old', label: 'Bản cũ' },
   { value: 'new', label: 'Bản mới' },
 ] as const
-const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
+type ZoomSetting = 'fit' | number
 
 interface Props {
   result: StructuredResult
   files: OverlayFiles | null
   selected: number
+  selectionSeq?: number
   onSelect: (index: number) => void
+  onSwitchToSideBySide?: () => void
+  onRecompare?: (corrections: OcrCorrections) => Promise<boolean>
+  recomparing?: boolean
 }
 
 type PdfText = Awaited<ReturnType<PDFPageProxy['getTextContent']>>
-type TextItem = Extract<PdfText['items'][number], { str: string }>
+type RawTextItem = Extract<PdfText['items'][number], { str: string }>
 
-interface PdfTextPage extends PageText {
-  items: TextItem[]
+interface CachedPdfPage {
+  pageNumber: number
+  rawItems: RawTextItem[]
   styles: PdfText['styles']
   viewport: ReturnType<PDFPageProxy['getViewport']>
+  view: [number, number, number, number]
+}
+
+interface PdfTextPage extends PageText {
+  items: PageTextItem[]
+  styles: PdfText['styles']
+  viewport: ReturnType<PDFPageProxy['getViewport']>
+  view: [number, number, number, number]
+}
+
+interface CachedSidePdf {
+  file: File
+  task: PDFDocumentLoadingTask
+  pdf: PDFDocumentProxy
+  rawPages: CachedPdfPage[]
+}
+
+interface LoadedSide {
+  pdf: PDFDocumentProxy
+  pages: PdfTextPage[]
+  plan: LayoutPlan
 }
 
 interface MarkFragment {
@@ -39,117 +96,275 @@ interface MarkFragment {
   fragment: PageFragment
 }
 
-interface LoadedLayout {
-  pdf: PDFDocumentProxy
-  pages: PdfTextPage[]
-  plan: LayoutPlan
-}
-
-export default function LayoutView({ result, files, selected, onSelect }: Props) {
-  const [side, setSide] = useState<LayoutSide>('new')
-  const [zoom, setZoom] = useState(1)
-  const [textCache] = useState(() => new WeakMap<File, PdfTextPage[]>())
-  if (!files || result.old_document.source_type !== 'PDF_DIGITAL' || result.new_document.source_type !== 'PDF_DIGITAL') {
-    return <Alert>Chế độ Bản gốc chỉ dùng cho hai tệp PDF.</Alert>
-  }
-  return (
-    <div className="layout-view">
-      <div className="layout-controls">
-        <SegmentedControl options={SIDES} value={side} ariaLabel="Phiên bản PDF" onChange={setSide} />
-        <label>Thu phóng
-          <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-            {ZOOM_LEVELS.map((scale) => <option key={scale} value={scale}>{scale * 100}%</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="doc-diff-legend layout-legend" aria-label="Chú giải thay đổi">
-        <span className="doc-legend-item is-del"><b aria-hidden="true">−</b> Xoá</span>
-        <span className="doc-legend-item is-add"><b aria-hidden="true">+</b> Thêm</span>
-        <span className="doc-legend-item is-replace"><b aria-hidden="true">~</b> Đổi</span>
-        <span className="doc-legend-item is-moved"><b aria-hidden="true">↔</b> Chuyển</span>
-        {side === 'new'
-          ? <span className="doc-legend-item is-del">▾ Vị trí đã xoá</span>
-          : <span className="doc-legend-item is-add">▴ Vị trí được thêm</span>}
-      </div>
-      <LayoutDocument key={side} file={files[side]} side={side} result={result} textCache={textCache}
-        zoom={zoom} selected={selected} onSelect={onSelect} />
-    </div>
-  )
-}
-
-function LayoutDocument({ file, side, result, textCache, zoom, selected, onSelect }: Omit<Props, 'files'> & {
-  file: File
+interface ActiveOcrSelection {
   side: LayoutSide
-  textCache: WeakMap<File, PdfTextPage[]>
-  zoom: number
-}) {
-  const source = side === 'old' ? result.old_document : result.new_document
-  const [loaded, setLoaded] = useState<LoadedLayout | 'error' | null>(null)
+  pageNumber: number
+  lineId: string
+}
+
+interface CrossJumpIntent {
+  targetSide: LayoutSide
+  changeIds: string[]
+  rowIndex: number
+  pageNumber?: number
+  ocrLineId?: string
+}
+
+interface CropModalState {
+  side: LayoutSide
+  pageNumber: number
+  line: OcrLine
+  imageUrl: string | null
+  loading: boolean
+  error: string | null
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+}
+
+function defaultPageView(page: PDFPageProxy, viewport: ReturnType<PDFPageProxy['getViewport']>): [number, number, number, number] {
+  const maybeView = (page as unknown as { view?: number[] }).view
+  if (Array.isArray(maybeView) && maybeView.length === 4 && maybeView.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+    return [maybeView[0], maybeView[1], maybeView[2], maybeView[3]]
+  }
+  return [0, 0, viewport.width, viewport.height]
+}
+
+function kindDisplayLabel(kind: LayoutMarkKind): string {
+  switch (kind) {
+    case 'insert': return 'Đã thêm'
+    case 'delete': return 'Đã xóa'
+    case 'replace': return 'Đã sửa'
+    case 'moved': return 'Đã chuyển'
+    case 'gone-delete': return 'Vị trí đã xóa'
+    case 'gone-insert': return 'Vị trí được thêm'
+  }
+}
+
+function ocrLineRect(
+  bbox: [number, number, number, number],
+  view: readonly [number, number, number, number],
+  viewport: PdfTextPage['viewport'],
+) {
+  const [x0, top, x1, bottom] = bbox
+  const [vx0, , , vy1] = view
+  const [px0, py0] = viewport.convertToViewportPoint(vx0 + x0, vy1 - top)
+  const [px1, py1] = viewport.convertToViewportPoint(vx0 + x1, vy1 - bottom)
+  return {
+    left: Math.min(px0, px1),
+    top: Math.min(py0, py1),
+    width: Math.max(4, Math.abs(px1 - px0)),
+    height: Math.max(8, Math.abs(py1 - py0)),
+  }
+}
+
+export default function LayoutView({
+  result,
+  files,
+  selected,
+  selectionSeq = 0,
+  onSelect,
+  onSwitchToSideBySide,
+  onRecompare,
+  recomparing = false,
+}: Props) {
+  const [side, setSide] = useState<LayoutSide>('new')
+  const [zoomSetting, setZoomSetting] = useState<ZoomSetting>('fit')
+  const [scrollWidth, setScrollWidth] = useState(0)
+  const [showOcrReview, setShowOcrReview] = useState(true)
+  const [pendingCorrections, setPendingCorrections] = useState<OcrCorrections>({ old: {}, new: {} })
+  const [loadedSides, setLoadedSides] = useState<Partial<Record<LayoutSide, CachedSidePdf>>>({})
+  const [errorSides, setErrorSides] = useState<Partial<Record<LayoutSide, boolean>>>({})
+  const [activeMarkKey, setActiveMarkKey] = useState<string | null>(null)
+  const [activeOcr, setActiveOcr] = useState<ActiveOcrSelection | null>(null)
+  const [pulseMarkKey, setPulseMarkKey] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [sheetCollapsed, setSheetCollapsed] = useState(false)
+  const [cropModal, setCropModal] = useState<CropModalState | null>(null)
+  const [pendingJump, setPendingJump] = useState<CrossJumpIntent | null>(null)
+  const [scrollGoal, setScrollGoal] = useState<
+    | { kind: 'mark'; markKey: string; pulse: boolean; seq: number }
+    | { kind: 'page'; pageNumber: number; seq: number }
+    | null
+  >(null)
+  const [prevExternalSel, setPrevExternalSel] = useState<{ selected: number; seq: number }>({
+    selected,
+    seq: selectionSeq,
+  })
+
+  const cacheRef = useRef<Partial<Record<LayoutSide, CachedSidePdf>>>({})
+  const loadingRef = useRef<Partial<Record<LayoutSide, File>>>({})
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollPosRef = useRef<Record<LayoutSide, { top: number; left: number }>>({
+    old: { top: 0, left: 0 },
+    new: { top: 0, left: 0 },
+  })
+  const pulseTimerRef = useRef<number | null>(null)
+  const lastExecutedGoalRef = useRef<number>(0)
+
+  const isPdf = Boolean(
+    files
+    && result.old_document.source_type === 'PDF_DIGITAL'
+    && result.new_document.source_type === 'PDF_DIGITAL',
+  )
+
+  // Clean up cached PDF tasks when files change or component unmounts
   useEffect(() => {
+    const cache = cacheRef.current
+    const loading = loadingRef.current
+    for (const s of ['old', 'new'] as const) {
+      const entry = cache[s]
+      if (entry && entry.file !== files?.[s]) {
+        void entry.task.destroy().catch(() => {})
+        delete cache[s]
+        delete loading[s]
+      }
+    }
+  }, [files])
+
+  useEffect(() => {
+    const cache = cacheRef.current
+    return () => {
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+      for (const s of ['old', 'new'] as const) {
+        const entry = cache[s]
+        if (entry) {
+          void entry.task.destroy().catch(() => {})
+          delete cache[s]
+        }
+      }
+    }
+  }, [])
+
+  // Load the active side's PDF once and keep both sides cached in memory
+  useEffect(() => {
+    if (!isPdf || !files) return
+    const cache = cacheRef.current
+    const loading = loadingRef.current
+    const targetFile = files[side]
+    if (cache[side]?.file === targetFile) return
+    if (loading[side] === targetFile) return
+
     let active = true
     let task: PDFDocumentLoadingTask | undefined
+    loading[side] = targetFile
 
-    async function readDocument() {
+    async function readSide() {
       const openPdf = await loadPdfRenderer()
       if (!active) return
-      const data = await file.arrayBuffer()
+      const data = await targetFile.arrayBuffer()
       if (!active) return
       task = openPdf(data)
       const pdf = await task.promise
-      if (!active) return
-
-      const pages = textCache.get(file) ?? []
-      textCache.set(file, pages)
-      for (let pageNumber = pages.length + 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      if (!active) {
+        void task.destroy().catch(() => {})
+        return
+      }
+      const rawPages: CachedPdfPage[] = []
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber)
-        if (!active) return
+        if (!active) {
+          void task.destroy().catch(() => {})
+          return
+        }
         const { items, styles } = await page.getTextContent()
-        if (!active) return
-        pages.push({
-          pageNumber, items: items.filter((item): item is TextItem => 'str' in item), styles,
-          viewport: page.getViewport({ scale: 1 }),
+        if (!active) {
+          void task.destroy().catch(() => {})
+          return
+        }
+        const viewport = page.getViewport({ scale: 1 })
+        const view = defaultPageView(page, viewport)
+        rawPages.push({
+          pageNumber,
+          rawItems: items.filter((item): item is RawTextItem => 'str' in item),
+          styles,
+          viewport,
+          view,
         })
       }
-      const changes = collectSideChanges(result, side)
-      const plan = locateChanges(source.nodes, pages, changes)
-      setLoaded({ pdf, pages, plan })
+      const entry: CachedSidePdf = { file: targetFile, task, pdf, rawPages }
+      cache[side] = entry
+      delete loading[side]
+      setErrorSides((prev) => (prev[side] ? { ...prev, [side]: false } : prev))
+      setLoadedSides((prev) => ({ ...prev, [side]: entry }))
     }
 
-    function dispose() {
-      active = false
-      const currentTask = task
-      task = undefined
-      if (currentTask) void currentTask.destroy().catch(() => {})
-    }
-
-    void readDocument().catch(() => {
-      if (active) setLoaded('error')
-      dispose()
+    void readSide().catch(() => {
+      if (loading[side] === targetFile) delete loading[side]
+      if (task) void task.destroy().catch(() => {})
+      if (active) setErrorSides((prev) => ({ ...prev, [side]: true }))
     })
-    return dispose
-  }, [file, result, side, source.nodes, textCache])
 
-  if (loaded === 'error') return <Alert>Không đọc được nội dung PDF.</Alert>
-  return <LayoutPages source={source} loaded={loaded} zoom={zoom} selected={selected} onSelect={onSelect} />
-}
+    return () => {
+      active = false
+      // Only cancel if still in-flight (not yet cached)
+      if (!cache[side]) {
+        if (loading[side] === targetFile) delete loading[side]
+        if (task) void task.destroy().catch(() => {})
+      }
+    }
+  }, [files, isPdf, side])
 
-function LayoutPages({ source, loaded, zoom, selected, onSelect }: {
-  source: StructuredResult['old_document']
-  loaded: LoadedLayout | null
-  zoom: number
-  selected: number
-  onSelect: Props['onSelect']
-}) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [nearby, setNearby] = useState<Set<number>>(() => new Set())
-  const [detail, setDetail] = useState<LayoutMark | null>(null)
-  const rowMarkCount = useMemo(
-    () => (loaded?.plan.marks ?? []).filter((mark) => mark.rowIndex === selected).length,
-    [loaded, selected],
+  // Filter loadedSides to entries matching the current files
+  const loadedBySide = useMemo<Partial<Record<LayoutSide, LoadedSide>>>(() => {
+    const out: Partial<Record<LayoutSide, LoadedSide>> = {}
+    for (const s of ['old', 'new'] as const) {
+      const cached = loadedSides[s]
+      if (!cached || cached.file !== files?.[s]) continue
+      const doc = s === 'old' ? result.old_document : result.new_document
+      const pages: PdfTextPage[] = cached.rawPages.map((raw) => {
+        const ocrPage = findOcrPage(doc, raw.pageNumber)
+        if (ocrPage && ocrPage.lines.length > 0) {
+          return {
+            pageNumber: raw.pageNumber,
+            items: buildOcrPageTextItems(ocrPage, raw.view),
+            styles: { ...raw.styles, ocr: { fontFamily: 'sans-serif', ascent: 0.85, descent: -0.15, vertical: false } },
+            viewport: raw.viewport,
+            view: raw.view,
+          }
+        }
+        return {
+          pageNumber: raw.pageNumber,
+          items: raw.rawItems,
+          styles: raw.styles,
+          viewport: raw.viewport,
+          view: raw.view,
+        }
+      })
+      const changes = collectSideChanges(result, s)
+      const plan = locateChanges(doc.nodes, pages, changes)
+      out[s] = { pdf: cached.pdf, pages, plan }
+    }
+    return out
+  }, [files, loadedSides, result])
+
+  const source = side === 'old' ? result.old_document : result.new_document
+  const loaded = loadedBySide[side] ?? null
+  const loadError = Boolean(errorSides[side])
+
+  const ocrSummary = useMemo(
+    () => summarizeOcrResult(result, pendingCorrections),
+    [pendingCorrections, result],
   )
+  const pendingCount = countCorrections(pendingCorrections)
+
+  // Stable key for each mark on the current side
+  const markEntries = useMemo(() => {
+    return (loaded?.plan.marks ?? []).map((mark, idx) => ({
+      key: `${side}:${mark.changeId ?? `r${mark.rowIndex}`}:${idx}`,
+      mark,
+      index: idx,
+    }))
+  }, [loaded, side])
+
   const byPage = useMemo(() => {
     const fragments = new Map<number, MarkFragment[]>()
-    for (const mark of loaded?.plan.marks ?? []) {
+    for (const { mark } of markEntries) {
       for (const fragment of mark.fragments) {
         const group = fragments.get(fragment.pageNumber)
         if (group) group.push({ mark, fragment })
@@ -157,9 +372,171 @@ function LayoutPages({ source, loaded, zoom, selected, onSelect }: {
       }
     }
     return fragments
-  }, [loaded])
+  }, [markEntries])
 
+  const activeEntry = useMemo(() => {
+    if (activeMarkKey) {
+      const exact = markEntries.find((entry) => entry.key === activeMarkKey)
+      if (exact) return exact
+    }
+    const forRow = markEntries.find((entry) => entry.mark.rowIndex === selected)
+    return forRow ?? markEntries[0] ?? null
+  }, [activeMarkKey, markEntries, selected])
+
+  const activeMark = activeEntry?.mark ?? null
+  const activeMarkIndex = activeEntry ? activeEntry.index : -1
+
+  // Compute effective zoom (default: fit container width)
   const canObserve = typeof IntersectionObserver !== 'undefined'
+  const dimensions = loaded?.pages.map(({ pageNumber, viewport }) => ({
+    page_number: pageNumber, width: viewport.width, height: viewport.height,
+  }))
+  const pagesList = canObserve ? dimensions ?? source.page_dimensions : source.page_dimensions ?? dimensions
+  const totalPages = pagesList?.length ?? source.page_count ?? 0
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const update = () => setScrollWidth(el.clientWidth)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [isPdf])
+
+  const effectiveZoom = useMemo(() => {
+    if (zoomSetting !== 'fit') return zoomSetting
+    const baseWidth = pagesList?.[0]?.width ?? 0
+    if (scrollWidth > 120 && baseWidth > 0) {
+      const fit = (scrollWidth - 48) / baseWidth
+      return Math.min(2, Math.max(0.4, Math.round(fit * 100) / 100))
+    }
+    return 1
+  }, [pagesList, scrollWidth, zoomSetting])
+
+  const triggerPulse = useCallback((key: string) => {
+    if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+    setPulseMarkKey(key)
+    pulseTimerRef.current = window.setTimeout(() => {
+      setPulseMarkKey((current) => (current === key ? null : current))
+    }, 850)
+  }, [])
+
+  const scrollToMarkDom = useCallback((
+    targetMark: LayoutMark,
+    targetSideLoaded: LoadedSide,
+    targetZoom: number,
+  ) => {
+    const root = scrollRef.current
+    const firstFragment = targetMark.fragments[0]
+    if (!firstFragment || !root?.scrollTo) return
+    const page = targetSideLoaded.pages[firstFragment.pageNumber - 1]
+    const box = root.querySelector<HTMLElement>(`[data-page-number="${firstFragment.pageNumber}"]`)
+    if (!page || !box) return
+    const rect = positionFragment(firstFragment, page, page.viewport)
+    root.scrollTo({
+      top: Math.max(0, box.offsetTop + rect.top * targetZoom - root.clientHeight / 2),
+      left: Math.max(0, box.offsetLeft + rect.left * targetZoom - root.clientWidth / 2),
+      behavior: smoothScrollBehavior(),
+    })
+  }, [])
+
+  const scrollToPageDom = useCallback((pageNumber: number) => {
+    const root = scrollRef.current
+    if (!root?.scrollTo) return
+    const box = root.querySelector<HTMLElement>(`[data-page-number="${pageNumber}"]`)
+    if (!box) return
+    root.scrollTo({
+      top: Math.max(0, box.offsetTop - 16),
+      behavior: smoothScrollBehavior(),
+    })
+  }, [])
+
+  // Resolve pending cross-side or OCR attention jumps during render once the target side is loaded
+  if (pendingJump && pendingJump.targetSide === side && loaded) {
+    const intent = pendingJump
+    const nextSeq = (scrollGoal?.seq ?? 0) + 1
+    setPendingJump(null)
+
+    if (intent.ocrLineId && intent.pageNumber) {
+      setActiveOcr({ side, pageNumber: intent.pageNumber, lineId: intent.ocrLineId })
+      setCurrentPage(intent.pageNumber)
+      setScrollGoal({ kind: 'page', pageNumber: intent.pageNumber, seq: nextSeq })
+    } else if (intent.pageNumber && intent.changeIds.length === 0 && intent.rowIndex < 0) {
+      setCurrentPage(intent.pageNumber)
+      setScrollGoal({ kind: 'page', pageNumber: intent.pageNumber, seq: nextSeq })
+    } else {
+      const wantedIds = new Set(intent.changeIds)
+      const matched = (wantedIds.size > 0
+        ? markEntries.find(({ mark }) => {
+            const ids = mark.changeIds ?? (mark.changeId ? [mark.changeId] : [])
+            return ids.some((id) => wantedIds.has(id))
+          })
+        : undefined)
+        ?? markEntries.find(({ mark }) => mark.rowIndex === intent.rowIndex)
+
+      if (matched) {
+        setActiveOcr(null)
+        setActiveMarkKey(matched.key)
+        const pageNum = matched.mark.fragments[0]?.pageNumber
+        if (pageNum) setCurrentPage(pageNum)
+        setScrollGoal({ kind: 'mark', markKey: matched.key, pulse: true, seq: nextSeq })
+      } else if (intent.pageNumber) {
+        setCurrentPage(intent.pageNumber)
+        setScrollGoal({ kind: 'page', pageNumber: intent.pageNumber, seq: nextSeq })
+      }
+    }
+  }
+
+  // Sync external `selected` / `selectionSeq` changes (e.g. clicking StructuralTree) during render
+  if (prevExternalSel.selected !== selected || prevExternalSel.seq !== selectionSeq) {
+    const seqChanged = prevExternalSel.seq !== selectionSeq
+    setPrevExternalSel({ selected, seq: selectionSeq })
+    const alreadyOnRow = activeEntry && activeEntry.mark.rowIndex === selected
+    if (seqChanged || !alreadyOnRow) {
+      const target = markEntries.find(({ mark }) => mark.rowIndex === selected)
+      if (target) {
+        setActiveOcr(null)
+        setActiveMarkKey(target.key)
+        const pageNum = target.mark.fragments[0]?.pageNumber
+        if (pageNum) setCurrentPage(pageNum)
+        setScrollGoal({ kind: 'mark', markKey: target.key, pulse: true, seq: (scrollGoal?.seq ?? 0) + 1 })
+      }
+    }
+  }
+
+  // Execute DOM scrolling for pending scrollGoal
+  useEffect(() => {
+    if (!loaded || !canObserve || !scrollGoal) return
+    if (lastExecutedGoalRef.current === scrollGoal.seq) return
+    lastExecutedGoalRef.current = scrollGoal.seq
+    if (scrollGoal.kind === 'page') {
+      scrollToPageDom(scrollGoal.pageNumber)
+      return
+    }
+    const target = markEntries.find((entry) => entry.key === scrollGoal.markKey)
+    if (target) {
+      scrollToMarkDom(target.mark, loaded, effectiveZoom)
+      if (scrollGoal.pulse) {
+        const key = target.key
+        window.requestAnimationFrame(() => triggerPulse(key))
+      }
+    }
+  }, [canObserve, effectiveZoom, loaded, markEntries, scrollGoal, scrollToMarkDom, scrollToPageDom, triggerPulse])
+
+  // Initial scroll when first loaded (DOM side-effect only)
+  const initialScrolledRef = useRef(false)
+  useEffect(() => {
+    if (!loaded || !canObserve || initialScrolledRef.current) return
+    initialScrolledRef.current = true
+    const target = markEntries.find(({ mark }) => mark.rowIndex === selected) ?? markEntries[0]
+    if (target) {
+      scrollToMarkDom(target.mark, loaded, effectiveZoom)
+    }
+  }, [canObserve, effectiveZoom, loaded, markEntries, scrollToMarkDom, selected])
+
+  // Nearby pages IntersectionObserver + current visible page tracking
+  const [nearby, setNearby] = useState<Set<number>>(() => new Set())
   useEffect(() => {
     const root = scrollRef.current
     if (!loaded || !root || !canObserve) return
@@ -176,62 +553,874 @@ function LayoutPages({ source, loaded, zoom, selected, onSelect }: {
     }, { root, rootMargin: '400px 0px' })
     root.querySelectorAll('[data-page-number]').forEach((page) => observer.observe(page))
     return () => observer.disconnect()
-  }, [canObserve, loaded])
+  }, [canObserve, loaded, side])
 
-  useEffect(() => {
+  const handleScroll = useCallback(() => {
     const root = scrollRef.current
-    if (!canObserve || !loaded || !root?.scrollTo) return
-    for (const page of loaded.pages) {
-      const first = byPage.get(page.pageNumber)?.find(({ mark }) => mark.rowIndex === selected)
-      if (!first) continue
-      const box = root.querySelector<HTMLElement>(`[data-page-number="${page.pageNumber}"]`)
-      if (!box) return
-      // The page can be outside the observer's range. Use its text and viewport before a canvas exists.
-      const rect = positionFragment(first.fragment, page, page.viewport)
-      root.scrollTo({
-        top: box.offsetTop + rect.top * zoom - root.clientHeight / 2,
-        left: box.offsetLeft + rect.left * zoom - root.clientWidth / 2,
-        behavior: smoothScrollBehavior(),
+    if (!root) return
+    scrollPosRef.current[side] = { top: root.scrollTop, left: root.scrollLeft }
+    const center = root.scrollTop + root.clientHeight * 0.35
+    const pageEls = root.querySelectorAll<HTMLElement>('[data-page-number]')
+    let bestPage = 1
+    let bestDist = Infinity
+    pageEls.forEach((el) => {
+      const pageNum = Number(el.getAttribute('data-page-number'))
+      const mid = el.offsetTop + el.offsetHeight / 2
+      const dist = Math.abs(mid - center)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestPage = pageNum
+      }
+    })
+    setCurrentPage(bestPage)
+  }, [side])
+
+  // Manual toggle [Bản cũ | Bản mới] preserves scroll position without remounting
+  const handleManualSideSwitch = useCallback((nextSide: LayoutSide) => {
+    if (nextSide === side) return
+    if (scrollRef.current) {
+      scrollPosRef.current[side] = {
+        top: scrollRef.current.scrollTop,
+        left: scrollRef.current.scrollLeft,
+      }
+    }
+    setSide(nextSide)
+    setActiveOcr(null)
+    window.requestAnimationFrame(() => {
+      const root = scrollRef.current
+      const saved = scrollPosRef.current[nextSide]
+      if (root?.scrollTo && saved) {
+        root.scrollTo({ top: saved.top, left: saved.left })
+      }
+    })
+  }, [side])
+
+  // "Đối chiếu bản cũ/mới" (shortcut X): switch side & jump+pulse to the SAME change
+  const handleCrossCompare = useCallback(() => {
+    const nextSide: LayoutSide = side === 'new' ? 'old' : 'new'
+    const changeIds = activeMark
+      ? (activeMark.changeIds ?? (activeMark.changeId ? [activeMark.changeId] : []))
+      : []
+    const rowIndex = activeMark ? activeMark.rowIndex : selected
+    setSide(nextSide)
+    setActiveOcr(null)
+    setPendingJump({
+      targetSide: nextSide,
+      changeIds,
+      rowIndex,
+    })
+  }, [activeMark, selected, side])
+
+  const activateMark = useCallback((mark: LayoutMark, key: string, shouldScroll: boolean) => {
+    setActiveOcr(null)
+    setActiveMarkKey(key)
+    setSheetCollapsed(false)
+    const pageNum = mark.fragments[0]?.pageNumber
+    if (pageNum) setCurrentPage(pageNum)
+    if (mark.rowIndex !== selected) {
+      onSelect(mark.rowIndex)
+    }
+    if (shouldScroll && loaded) {
+      scrollToMarkDom(mark, loaded, effectiveZoom)
+    }
+    triggerPulse(key)
+  }, [effectiveZoom, loaded, onSelect, scrollToMarkDom, selected, triggerPulse])
+
+  const stepChange = useCallback((delta: -1 | 1) => {
+    if (markEntries.length === 0) return
+    const currentIdx = activeMarkIndex >= 0 ? activeMarkIndex : 0
+    const nextIdx = Math.max(0, Math.min(markEntries.length - 1, currentIdx + delta))
+    const entry = markEntries[nextIdx]
+    if (!entry) return
+    activateMark(entry.mark, entry.key, true)
+  }, [activateMark, activeMarkIndex, markEntries])
+
+  const handleJumpAttention = useCallback((item: OcrAttentionItem) => {
+    const targetDoc = item.side === 'old' ? result.old_document : result.new_document
+    const targetOcrPage = findOcrPage(targetDoc, item.pageNumber)
+    const firstReviewLine = targetOcrPage?.lines.find((line) => line.needs_review)
+    setSheetCollapsed(false)
+    if (item.side !== side) {
+      setSide(item.side)
+      setPendingJump({
+        targetSide: item.side,
+        changeIds: [],
+        rowIndex: -1,
+        pageNumber: item.pageNumber,
+        ocrLineId: firstReviewLine?.id,
       })
+    } else {
+      if (firstReviewLine) {
+        setActiveOcr({ side: item.side, pageNumber: item.pageNumber, lineId: firstReviewLine.id })
+      } else {
+        setActiveOcr(null)
+      }
+      setCurrentPage(item.pageNumber)
+      scrollToPageDom(item.pageNumber)
+    }
+  }, [result.new_document, result.old_document, scrollToPageDom, side])
+
+  // Keyboard shortcuts: j (next), k (prev), x (cross-compare), Escape (close crop modal)
+  useEffect(() => {
+    if (!isPdf) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && cropModal) {
+        event.preventDefault()
+        setCropModal(null)
+        return
+      }
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      if (isEditableElement(event.target) || isEditableElement(document.activeElement)) return
+      if (event.key === 'j' || event.key === 'J') {
+        event.preventDefault()
+        stepChange(1)
+      } else if (event.key === 'k' || event.key === 'K') {
+        event.preventDefault()
+        stepChange(-1)
+      } else if (event.key === 'x' || event.key === 'X') {
+        event.preventDefault()
+        handleCrossCompare()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [cropModal, handleCrossCompare, isPdf, stepChange])
+
+  // Determine which OCR line (if any) corresponds to the active selection
+  let activeOcrContext: { pageNumber: number; line: OcrLine; ocrPage: OcrPage } | null = null
+  if (activeOcr && activeOcr.side === side) {
+    const ocrPage = findOcrPage(source, activeOcr.pageNumber)
+    const line = ocrPage?.lines.find((l) => l.id === activeOcr.lineId)
+    if (ocrPage && line) activeOcrContext = { pageNumber: activeOcr.pageNumber, line, ocrPage }
+  } else if (activeMark && loaded) {
+    for (const fragment of activeMark.fragments) {
+      const page = loaded.pages[fragment.pageNumber - 1]
+      const item = page?.items[fragment.item]
+      if (item?.ocrLineId) {
+        const ocrPage = findOcrPage(source, fragment.pageNumber)
+        const line = ocrPage?.lines.find((l) => l.id === item.ocrLineId)
+        if (ocrPage && line) {
+          activeOcrContext = { pageNumber: fragment.pageNumber, line, ocrPage }
+          break
+        }
+      }
+    }
+  }
+
+  const handleSaveOcrEdit = useCallback((editSide: LayoutSide, lineId: string, nextText: string) => {
+    setPendingCorrections((current) => ({
+      ...current,
+      [editSide]: { ...current[editSide], [lineId]: nextText },
+    }))
+  }, [])
+
+  const handleRevertOcrEdit = useCallback((editSide: LayoutSide, lineId: string) => {
+    setPendingCorrections((current) => {
+      const sideCopy = { ...current[editSide] }
+      delete sideCopy[lineId]
+      return { ...current, [editSide]: sideCopy }
+    })
+  }, [])
+
+  const handleTriggerRecompare = useCallback(async () => {
+    if (!onRecompare || pendingCount === 0 || recomparing) return
+    const ok = await onRecompare(pendingCorrections)
+    if (ok) {
+      setPendingCorrections({ old: {}, new: {} })
+    }
+  }, [onRecompare, pendingCorrections, pendingCount, recomparing])
+
+  // Open high-resolution cropped image for an OCR line
+  const handleOpenCrop = useCallback(async (pageNumber: number, line: OcrLine) => {
+    setCropModal({ side, pageNumber, line, imageUrl: null, loading: true, error: null })
+    if (!loaded) {
+      setCropModal({ side, pageNumber, line, imageUrl: null, loading: false, error: 'Trang PDF chưa sẵn sàng.' })
       return
     }
-  }, [byPage, canObserve, loaded, selected, zoom])
+    try {
+      const pdfPage = await loaded.pdf.getPage(pageNumber)
+      const highScale = 2.5
+      const viewport = pdfPage.getViewport({ scale: highScale })
+      const view = defaultPageView(pdfPage, pdfPage.getViewport({ scale: 1 }))
 
-  const dimensions = loaded?.pages.map(({ pageNumber, viewport }) => ({
-    page_number: pageNumber, width: viewport.width, height: viewport.height,
-  }))
-  const pages = canObserve ? dimensions ?? source.page_dimensions : source.page_dimensions ?? dimensions
+      const fullCanvas = document.createElement('canvas')
+      const fullCtx = fullCanvas.getContext('2d')
+      if (!fullCtx) {
+        setCropModal({
+          side, pageNumber, line, imageUrl: null, loading: false,
+          error: 'Trình duyệt hiện tại không hỗ trợ cắt ảnh canvas.',
+        })
+        return
+      }
+      fullCanvas.width = Math.max(1, Math.floor(viewport.width))
+      fullCanvas.height = Math.max(1, Math.floor(viewport.height))
+      await pdfPage.render({ canvas: fullCanvas, viewport }).promise
+
+      const rect = ocrLineRect(line.bbox, view, viewport)
+      const padX = 28 * highScale
+      const padY = 20 * highScale
+      const sx = Math.max(0, Math.floor(rect.left - padX))
+      const sy = Math.max(0, Math.floor(rect.top - padY))
+      const sw = Math.min(fullCanvas.width - sx, Math.ceil(rect.width + padX * 2))
+      const sh = Math.min(fullCanvas.height - sy, Math.ceil(rect.height + padY * 2))
+
+      const cropCanvas = document.createElement('canvas')
+      cropCanvas.width = Math.max(1, sw)
+      cropCanvas.height = Math.max(1, sh)
+      const cropCtx = cropCanvas.getContext('2d')
+      if (!cropCtx) {
+        setCropModal({
+          side, pageNumber, line, imageUrl: null, loading: false,
+          error: 'Không tạo được vùng ảnh cắt.',
+        })
+        return
+      }
+      cropCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh)
+      // Highlight the exact line bbox gently on the crop
+      cropCtx.strokeStyle = '#b45309'
+      cropCtx.lineWidth = 2
+      cropCtx.setLineDash([4, 3])
+      cropCtx.strokeRect(rect.left - sx, rect.top - sy, rect.width, rect.height)
+
+      const url = cropCanvas.toDataURL('image/png')
+      fullCanvas.width = 0
+      fullCanvas.height = 0
+      pdfPage.cleanup()
+      setCropModal({ side, pageNumber, line, imageUrl: url, loading: false, error: null })
+    } catch {
+      setCropModal({
+        side, pageNumber, line, imageUrl: null, loading: false,
+        error: 'Không cắt được vùng ảnh gốc cho dòng này.',
+      })
+    }
+  }, [loaded, side])
+
+  const rowMarkCount = useMemo(
+    () => markEntries.filter(({ mark }) => mark.rowIndex === selected).length,
+    [markEntries, selected],
+  )
+
+  if (!isPdf) {
+    return <Alert>Chế độ Bản gốc chỉ dùng cho hai tệp PDF.</Alert>
+  }
 
   return (
-    <>
-      {loaded ? (
-        <p className="layout-summary" role="status">
-          <span>{loaded.plan.marks.length} thay đổi được đánh dấu.</span>
-          {loaded.plan.unlocated > 0 && (
-            <span>{loaded.plan.unlocated} thay đổi không định vị được trên trang; xem ở chế độ Toàn văn.</span>
-          )}
-        </p>
-      ) : <p className="layout-summary" role="status">Đang đọc chữ trên trang…</p>}
-      {detail?.rowIndex === selected && (detail.otherText || detail.kind !== 'moved') && (
-        <p className="layout-detail" role="status">{otherTextLabel(detail, source.side)}</p>
-      )}
-      <div className="layout-scroll" ref={scrollRef} role="region" aria-label="Trang PDF" tabIndex={0}>
-        {pages?.map(({ page_number, width, height }) => (
-          <div className="layout-page" key={page_number} data-page-number={page_number}
-            style={{ width: width * zoom, height: height * zoom }}>
-            {canObserve && loaded && nearby.has(page_number) && (
-              <LayoutCanvas key={zoom} pdf={loaded.pdf} page={loaded.pages[page_number - 1]}
-                marks={byPage.get(page_number) ?? []} zoom={zoom} selected={selected} side={source.side}
-                current={detail} outlineRow={rowMarkCount <= 30}
-                onActivate={(mark) => {
-                  setDetail(mark)
-                  onSelect(mark.rowIndex)
-                }} />
-            )}
+    <div className="layout-view">
+      <div className="layout-toolbar" role="toolbar" aria-label="Điều khiển Bản gốc">
+        <div className="layout-toolbar-group">
+          <SegmentedControl
+            options={SIDES}
+            value={side}
+            ariaLabel="Phiên bản PDF"
+            onChange={handleManualSideSwitch}
+          />
+          <button
+            type="button"
+            className="layout-tool-btn"
+            onClick={handleCrossCompare}
+            title="Đối chiếu vị trí tương ứng ở bản kia (phím X)"
+          >
+            <ArrowLeftRight size={15} aria-hidden="true" />
+            <span>{side === 'new' ? 'Đối chiếu bản cũ' : 'Đối chiếu bản mới'}</span>
+            <kbd className="layout-kbd" aria-hidden="true">X</kbd>
+          </button>
+        </div>
+
+        <div className="layout-toolbar-group">
+          <div className="layout-nav-cluster" role="group" aria-label="Chuyển thay đổi">
+            <button
+              type="button"
+              className="layout-tool-btn is-icon"
+              aria-label="Thay đổi trước"
+              title="Thay đổi trước (phím K)"
+              disabled={markEntries.length === 0 || activeMarkIndex <= 0}
+              onClick={() => stepChange(-1)}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <span className="layout-counter tabular" aria-label="Vị trí thay đổi">
+              {markEntries.length > 0 ? `${Math.max(0, activeMarkIndex) + 1}/${markEntries.length}` : '0/0'}
+            </span>
+            <button
+              type="button"
+              className="layout-tool-btn is-icon"
+              aria-label="Thay đổi sau"
+              title="Thay đổi sau (phím J)"
+              disabled={markEntries.length === 0 || activeMarkIndex >= markEntries.length - 1}
+              onClick={() => stepChange(1)}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
           </div>
-        ))}
+
+          <span className="layout-page-counter tabular" aria-label="Trang hiện tại">
+            Trang {totalPages > 0 ? Math.min(currentPage, totalPages) : 0}/{totalPages}
+          </span>
+        </div>
+
+        <div className="layout-toolbar-group">
+          <label className="layout-zoom-label">
+            <span>Thu phóng</span>
+            <select
+              value={zoomSetting === 'fit' ? 'fit' : String(zoomSetting)}
+              onChange={(event) => {
+                const val = event.target.value
+                setZoomSetting(val === 'fit' ? 'fit' : Number(val))
+              }}
+            >
+              <option value="fit">Vừa khung</option>
+              {ZOOM_PRESETS.map((scale) => (
+                <option key={scale} value={String(scale)}>{Math.round(scale * 100)}%</option>
+              ))}
+            </select>
+          </label>
+
+          {ocrSummary.hasOcr && (
+            <label className="layout-ocr-toggle">
+              <input
+                type="checkbox"
+                checked={showOcrReview}
+                onChange={(event) => setShowOcrReview(event.target.checked)}
+              />
+              <span>Hiện dòng cần đối chiếu</span>
+            </label>
+          )}
+
+          {pendingCount > 0 && onRecompare && (
+            <button
+              type="button"
+              className="layout-tool-btn is-primary"
+              disabled={recomparing}
+              onClick={() => void handleTriggerRecompare()}
+            >
+              {recomparing && <LoaderCircle size={14} className="spin" aria-hidden="true" />}
+              <span>Cập nhật so sánh ({pendingCount} sửa)</span>
+            </button>
+          )}
+        </div>
       </div>
-    </>
+
+      <div className="layout-meta-bar">
+        <div className="doc-diff-legend layout-legend" aria-label="Chú giải thay đổi">
+          <span className="doc-legend-item is-del"><b aria-hidden="true">−</b> Xoá</span>
+          <span className="doc-legend-item is-add"><b aria-hidden="true">+</b> Thêm</span>
+          <span className="doc-legend-item is-replace"><b aria-hidden="true">~</b> Đổi</span>
+          <span className="doc-legend-item is-moved"><b aria-hidden="true">↔</b> Chuyển</span>
+          {side === 'new'
+            ? <span className="doc-legend-item is-del">▾ Vị trí đã xoá</span>
+            : <span className="doc-legend-item is-add">▴ Vị trí được thêm</span>}
+        </div>
+        {loaded ? (
+          <p className="layout-summary" role="status">
+            <span>{loaded.plan.marks.length} thay đổi được đánh dấu.</span>
+            {loaded.plan.unlocated > 0 && (
+              <span>
+                {loaded.plan.unlocated} thay đổi không định vị được trên trang; xem ở chế độ Song song
+                {onSwitchToSideBySide && (
+                  <>
+                    {' '}
+                    <button type="button" className="layout-link-btn" onClick={onSwitchToSideBySide}>
+                      (Mở Song song)
+                    </button>
+                  </>
+                )}
+              </span>
+            )}
+          </p>
+        ) : loadError ? (
+          <p className="layout-summary" role="status">Không đọc được nội dung PDF.</p>
+        ) : (
+          <p className="layout-summary" role="status">Đang đọc chữ trên trang…</p>
+        )}
+      </div>
+
+      {ocrSummary.attentionItems.length > 0 && (
+        <div className="layout-ocr-attention" role="region" aria-label="Trang cần xử lý">
+          <span className="layout-ocr-attention-title">
+            <AlertTriangle size={14} aria-hidden="true" />
+            Trang cần xử lý:
+          </span>
+          <div className="layout-ocr-attention-list">
+            {ocrSummary.attentionItems.map((item) => {
+              const sideText = item.side === 'old' ? 'Bản cũ' : 'Bản mới'
+              const detailText = item.kind === 'failed'
+                ? 'OCR lỗi'
+                : item.kind === 'timeout'
+                  ? 'Quá thời gian'
+                  : item.reviewCount > 0
+                    ? `${item.reviewCount} dòng cần đối chiếu`
+                    : 'Tin cậy thấp'
+              return (
+                <button
+                  key={`${item.side}-${item.pageNumber}-${item.kind}`}
+                  type="button"
+                  className={`layout-ocr-chip${item.kind !== 'review' ? ' is-failed' : ''}`}
+                  onClick={() => handleJumpAttention(item)}
+                >
+                  {sideText} · Trang {item.pageNumber} ({detailText})
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {loadError ? (
+        <Alert>Không đọc được nội dung PDF.</Alert>
+      ) : (
+        <div className="layout-workspace">
+          <div
+            className="layout-scroll"
+            ref={scrollRef}
+            onScroll={handleScroll}
+            role="region"
+            aria-label="Trang PDF"
+            tabIndex={0}
+          >
+            {pagesList?.map(({ page_number, width, height }) => {
+              const ocrPage = findOcrPage(source, page_number)
+              const pageMarks = byPage.get(page_number) ?? []
+              const pageEntries = markEntries.filter((e) => e.mark.fragments.some((f) => f.pageNumber === page_number))
+              const pageMarkKeyMap = new Map(pageEntries.map((e) => [e.mark, e.key]))
+              return (
+                <div
+                  className="layout-page-frame"
+                  key={`${side}-${page_number}`}
+                  data-page-number={page_number}
+                  style={{ width: width * effectiveZoom }}
+                >
+                  {ocrPage && (
+                    <OcrPageStatusBar
+                      ocrPage={ocrPage}
+                      pendingForSide={pendingCorrections[side]}
+                    />
+                  )}
+                  <div
+                    className="layout-page"
+                    style={{ width: width * effectiveZoom, height: height * effectiveZoom }}
+                  >
+                    <span className="layout-page-badge" aria-hidden="true">
+                      Trang {page_number}/{totalPages}
+                    </span>
+                    {canObserve && loaded && nearby.has(page_number) && (
+                      <LayoutCanvas
+                        key={`${side}-${page_number}-${effectiveZoom}`}
+                        pdf={loaded.pdf}
+                        page={loaded.pages[page_number - 1]}
+                        marks={pageMarks}
+                        markKeyMap={pageMarkKeyMap}
+                        zoom={effectiveZoom}
+                        selected={selected}
+                        side={side}
+                        currentMarkKey={activeEntry?.key ?? null}
+                        pulseMarkKey={pulseMarkKey}
+                        outlineRow={rowMarkCount <= 30}
+                        ocrPage={ocrPage}
+                        showOcrReview={showOcrReview}
+                        activeOcrLineId={activeOcr?.side === side && activeOcr.pageNumber === page_number ? activeOcr.lineId : null}
+                        pendingForSide={pendingCorrections[side]}
+                        onActivate={(mark, key) => activateMark(mark, key, false)}
+                        onSelectOcrLine={(line) => {
+                          setActiveOcr({ side, pageNumber: page_number, lineId: line.id })
+                          setSheetCollapsed(false)
+                        }}
+                      />
+                    )}
+                    {ocrPage && (ocrPage.status === 'failed' || ocrPage.status === 'timeout') && (
+                      <div className="layout-ocr-failed-overlay" role="status">
+                        <div className="layout-ocr-failed-card">
+                          <strong>
+                            Chưa xử lý được trang này ({ocrPage.status === 'timeout' ? 'OCR quá thời gian' : 'OCR lỗi'})
+                          </strong>
+                          {ocrPage.message && <p>{ocrPage.message}</p>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <LayoutDetailCard
+            result={result}
+            side={side}
+            selected={selected}
+            activeMark={activeMark}
+            activeOcrContext={activeOcrContext}
+            pendingForSide={pendingCorrections[side]}
+            collapsed={sheetCollapsed}
+            onToggleCollapse={() => setSheetCollapsed((c) => !c)}
+            onCrossCompare={handleCrossCompare}
+            onOpenCrop={handleOpenCrop}
+            onSaveOcrEdit={(lineId, text) => handleSaveOcrEdit(side, lineId, text)}
+            onRevertOcrEdit={(lineId) => handleRevertOcrEdit(side, lineId)}
+          />
+        </div>
+      )}
+
+      {cropModal && (
+        <div
+          className="ocr-crop-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setCropModal(null)
+          }}
+        >
+          <div
+            className="ocr-crop-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Vùng ảnh gốc OCR"
+          >
+            <div className="ocr-crop-header">
+              <h3>
+                Vùng ảnh gốc · {cropModal.side === 'old' ? 'Bản cũ' : 'Bản mới'} · Trang {cropModal.pageNumber}
+              </h3>
+              <button
+                type="button"
+                className="layout-tool-btn is-icon"
+                aria-label="Đóng vùng ảnh gốc"
+                onClick={() => setCropModal(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="ocr-crop-body">
+              <div className="ocr-crop-image-wrap">
+                {cropModal.loading ? (
+                  <p role="status">Đang cắt vùng ảnh gốc độ phân giải cao…</p>
+                ) : cropModal.imageUrl ? (
+                  <img
+                    src={cropModal.imageUrl}
+                    alt={`Vùng ảnh gốc dòng OCR trang ${cropModal.pageNumber}`}
+                  />
+                ) : (
+                  <p role="status">{cropModal.error ?? 'Không hiển thị được vùng ảnh gốc.'}</p>
+                )}
+              </div>
+              <div className="ocr-crop-compare">
+                <strong>
+                  Chữ nhận dạng (độ tin cậy {Math.round(cropModal.line.confidence * 100)}%)
+                </strong>
+                <div>{pendingCorrections[cropModal.side][cropModal.line.id] ?? cropModal.line.text}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function OcrPageStatusBar({
+  ocrPage,
+  pendingForSide,
+}: {
+  ocrPage: OcrPage
+  pendingForSide: Record<string, string>
+}) {
+  const isFailed = ocrPage.status === 'failed' || ocrPage.status === 'timeout'
+  const reviewCount = ocrPage.lines.filter((line) => line.needs_review).length
+  const hasCorrected = ocrPage.lines.some((line) => line.corrected || Object.hasOwn(pendingForSide, line.id))
+  const isAmber = !isFailed && (reviewCount > 0 || ocrPage.status === 'low_confidence')
+  const pct = ocrPage.mean_confidence != null ? Math.round(ocrPage.mean_confidence * 100) : null
+
+  let statusLabel: string
+  if (ocrPage.status === 'timeout') {
+    statusLabel = 'OCR quá thời gian'
+  } else if (ocrPage.status === 'failed') {
+    statusLabel = 'OCR lỗi'
+  } else if (reviewCount > 0) {
+    statusLabel = `OCR · ${reviewCount} dòng cần đối chiếu${pct !== null ? ` · tin cậy ${pct}%` : ''}`
+  } else if (ocrPage.status === 'low_confidence') {
+    statusLabel = pct !== null ? `OCR · tin cậy ${pct}% (cần đối chiếu)` : 'OCR · cần đối chiếu'
+  } else {
+    statusLabel = pct !== null ? `OCR · tin cậy ${pct}%` : 'OCR'
+  }
+
+  return (
+    <div
+      className={`layout-ocr-page-bar${isFailed ? ' is-failed' : isAmber ? ' is-amber' : ''}`}
+      data-ocr-status={ocrPage.status}
+    >
+      <span className="layout-ocr-page-status">
+        {(isFailed || isAmber) && <AlertTriangle size={13} aria-hidden="true" />}
+        <span>{statusLabel}</span>
+      </span>
+      {hasCorrected && <span className="layout-ocr-corrected-pill">Đã sửa tay</span>}
+    </div>
+  )
+}
+
+function LayoutDetailCard({
+  result,
+  side,
+  selected,
+  activeMark,
+  activeOcrContext,
+  pendingForSide,
+  collapsed,
+  onToggleCollapse,
+  onCrossCompare,
+  onOpenCrop,
+  onSaveOcrEdit,
+  onRevertOcrEdit,
+}: {
+  result: StructuredResult
+  side: LayoutSide
+  selected: number
+  activeMark: LayoutMark | null
+  activeOcrContext: { pageNumber: number; line: OcrLine; ocrPage: OcrPage } | null
+  pendingForSide: Record<string, string>
+  collapsed: boolean
+  onToggleCollapse: () => void
+  onCrossCompare: () => void
+  onOpenCrop: (pageNumber: number, line: OcrLine) => void
+  onSaveOcrEdit: (lineId: string, text: string) => void
+  onRevertOcrEdit: (lineId: string) => void
+}) {
+  const headingId = useId()
+  const [expandedText, setExpandedText] = useState(false)
+
+  const rowIndex = activeMark ? activeMark.rowIndex : selected
+  const row = result.alignments[rowIndex]
+  const oldNodes = useMemo(() => indexNodesById(result.old_document.nodes), [result.old_document.nodes])
+  const newNodes = useMemo(() => indexNodesById(result.new_document.nodes), [result.new_document.nodes])
+  const oldNode = row?.old_node_id ? oldNodes.get(row.old_node_id) ?? null : null
+  const newNode = row?.new_node_id ? newNodes.get(row.new_node_id) ?? null : null
+  const primaryNode = side === 'new' ? (newNode ?? oldNode) : (oldNode ?? newNode)
+  const primaryNodesMap = side === 'new' ? (newNode ? newNodes : oldNodes) : (oldNode ? oldNodes : newNodes)
+  const clauseTitle = primaryNode ? formatNodeLocation(primaryNode, primaryNodesMap) : null
+
+  const reviewItems = row && shouldShowRowReview(row, result)
+    ? effectiveRowReviewItems(row, result)
+    : []
+
+  // Reset expand state when active mark changes
+  const markIdentity = activeMark ? `${activeMark.rowIndex}:${activeMark.changeId ?? activeMark.label}` : `row:${selected}`
+  const [prevMarkId, setPrevMarkId] = useState(markIdentity)
+  if (prevMarkId !== markIdentity) {
+    setPrevMarkId(markIdentity)
+    setExpandedText(false)
+  }
+
+  // OCR textarea draft state tied to active OCR line
+  const ocrLine = activeOcrContext?.line ?? null
+  const ocrLineKey = ocrLine ? `${side}:${ocrLine.id}` : ''
+  const initialDraft = ocrLine ? (pendingForSide[ocrLine.id] ?? ocrLine.text) : ''
+  const [draftKey, setDraftKey] = useState(ocrLineKey)
+  const [draftText, setDraftText] = useState(initialDraft)
+  if (draftKey !== ocrLineKey) {
+    setDraftKey(ocrLineKey)
+    setDraftText(initialDraft)
+  }
+
+  const hasPendingEdit = Boolean(ocrLine && Object.hasOwn(pendingForSide, ocrLine.id))
+  const isCorrected = Boolean(ocrLine && (ocrLine.corrected || hasPendingEdit))
+
+  // Compute old/new texts for the diff preview
+  const diffDisplay = useMemo(() => {
+    if (!activeMark) return null
+    const ownText = activeMark.text ?? ''
+    const otherText = activeMark.otherText
+    let oldText: string | null = null
+    let newText: string | null = null
+    let prefix: string | null = null
+
+    if (activeMark.kind === 'replace') {
+      oldText = side === 'new' ? otherText : ownText
+      newText = side === 'new' ? ownText : otherText
+    } else if (activeMark.kind === 'insert') {
+      newText = ownText
+      prefix = 'Văn bản được thêm'
+    } else if (activeMark.kind === 'gone-insert') {
+      newText = otherText
+      prefix = 'Văn bản được thêm'
+    } else if (activeMark.kind === 'delete') {
+      oldText = ownText
+      prefix = 'Văn bản đã xoá'
+    } else if (activeMark.kind === 'gone-delete') {
+      oldText = otherText
+      prefix = 'Văn bản đã xoá'
+    } else if (activeMark.kind === 'moved') {
+      oldText = ownText
+      newText = ownText
+      prefix = 'Văn bản đã chuyển vị trí'
+    }
+
+    const totalLen = (oldText?.length ?? 0) + (newText?.length ?? 0)
+    const lineBreaks = ((oldText ?? '') + (newText ?? '')).split('\n').length - 1
+    const isLong = totalLen > 220 || lineBreaks >= 5
+    const segments = typeof oldText === 'string' && typeof newText === 'string'
+      && oldText.length > 0 && newText.length > 0 && activeMark.kind === 'replace'
+      ? diffTextParts(oldText, [newText], true)
+      : null
+
+    return { oldText, newText, prefix, isLong, segments }
+  }, [activeMark, side])
+
+  const pageNumber = activeOcrContext?.pageNumber ?? activeMark?.fragments[0]?.pageNumber ?? null
+
+  return (
+    <aside
+      className={`layout-detail-card${collapsed ? ' is-collapsed' : ''}`}
+      role="region"
+      aria-labelledby={headingId}
+    >
+      <div className="layout-detail-header">
+        <h2 id={headingId} className="layout-detail-title">
+          {activeOcrContext && !activeMark ? 'Chi tiết dòng OCR' : 'Chi tiết thay đổi'}
+        </h2>
+        <button
+          type="button"
+          className="layout-detail-collapse-btn"
+          aria-expanded={!collapsed}
+          onClick={onToggleCollapse}
+        >
+          {collapsed ? (
+            <>Mở chi tiết <ChevronUp size={14} aria-hidden="true" /></>
+          ) : (
+            <>Thu gọn <ChevronDown size={14} aria-hidden="true" /></>
+          )}
+        </button>
+      </div>
+
+      <div className="layout-detail-body">
+        {activeMark ? (
+          <>
+            <div className="detail-kind-row">
+              <span className={`detail-kind-badge is-${activeMark.kind}`}>
+                {kindDisplayLabel(activeMark.kind)}
+              </span>
+              {pageNumber !== null && <span className="detail-page-ref">Trang {pageNumber}</span>}
+            </div>
+
+            {clauseTitle && <div className="detail-clause-ref">{clauseTitle}</div>}
+
+            {diffDisplay && (
+              <div className="detail-diff-box">
+                <span className="detail-diff-label">
+                  {diffDisplay.prefix ?? 'Văn bản cũ → mới'}
+                </span>
+                <div className={`detail-diff-content${diffDisplay.isLong && !expandedText ? ' is-clamped' : ''}`}>
+                  {diffDisplay.segments ? (
+                    diffDisplay.segments.map((seg, i) => {
+                      if (seg.kind === 'delete') {
+                        return <del key={i} className="detail-diff-del">{seg.oldText}</del>
+                      }
+                      if (seg.kind === 'insert') {
+                        return <ins key={i} className="detail-diff-ins">{seg.newText}</ins>
+                      }
+                      return <span key={i}>{seg.text}</span>
+                    })
+                  ) : diffDisplay.oldText && !diffDisplay.newText ? (
+                    <del className="detail-diff-del">{diffDisplay.oldText}</del>
+                  ) : diffDisplay.newText && !diffDisplay.oldText ? (
+                    <ins className="detail-diff-ins">{diffDisplay.newText}</ins>
+                  ) : (
+                    <span>{diffDisplay.newText ?? diffDisplay.oldText ?? activeMark.label}</span>
+                  )}
+                </div>
+                {diffDisplay.isLong && (
+                  <button
+                    type="button"
+                    className="detail-expand-btn"
+                    onClick={() => setExpandedText((exp) => !exp)}
+                  >
+                    {expandedText ? 'Thu gọn' : 'Xem thêm'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {reviewItems.length > 0 && (
+              <div className="detail-review-box">
+                <strong>Lý do cần xem lại</strong>
+                <ul>
+                  {reviewItems.map((code) => <li key={code}>{reasonLabel(code)}</li>)}
+                </ul>
+              </div>
+            )}
+
+            <div>
+              <button
+                type="button"
+                className="layout-tool-btn"
+                onClick={onCrossCompare}
+              >
+                <ArrowLeftRight size={14} aria-hidden="true" />
+                <span>{side === 'new' ? 'Xem vị trí ở bản cũ' : 'Xem vị trí ở bản mới'}</span>
+              </button>
+            </div>
+          </>
+        ) : !ocrLine ? (
+          <p className="detail-empty">Chọn một thay đổi trên trang hoặc trong cây điều khoản để xem chi tiết.</p>
+        ) : null}
+
+        {ocrLine && activeOcrContext && (
+          <div className="detail-ocr-box" data-ocr-line-id={ocrLine.id}>
+            <div className="detail-ocr-head">
+              <span>OCR · tin cậy {Math.round(ocrLine.confidence * 100)}%</span>
+              <div>
+                {isCorrected && <span className="layout-ocr-corrected-pill">Đã sửa tay</span>}
+                {ocrLine.needs_review && !isCorrected && (
+                  <span className="ocr-review-pill is-compact">Cần đối chiếu</span>
+                )}
+              </div>
+            </div>
+
+            {ocrLine.ocr_text && ocrLine.ocr_text !== ocrLine.text && (
+              <p className="detail-ocr-original">OCR gốc: {ocrLine.ocr_text}</p>
+            )}
+
+            <div>
+              <button
+                type="button"
+                className="layout-tool-btn"
+                onClick={() => onOpenCrop(activeOcrContext.pageNumber, ocrLine)}
+              >
+                <ImageIcon size={14} aria-hidden="true" />
+                <span>Mở vùng ảnh gốc</span>
+              </button>
+            </div>
+
+            <label className="detail-ocr-edit-label">
+              <span>Sửa chữ nhận dạng</span>
+              <textarea
+                className="detail-ocr-textarea"
+                aria-label="Sửa chữ nhận dạng"
+                value={draftText}
+                onChange={(event) => setDraftText(event.target.value)}
+              />
+            </label>
+
+            <div className="detail-ocr-actions">
+              <button
+                type="button"
+                className="layout-tool-btn is-primary"
+                disabled={draftText === (pendingForSide[ocrLine.id] ?? ocrLine.text)}
+                onClick={() => onSaveOcrEdit(ocrLine.id, draftText)}
+              >
+                Lưu sửa
+              </button>
+              {hasPendingEdit && (
+                <button
+                  type="button"
+                  className="layout-tool-btn"
+                  onClick={() => {
+                    onRevertOcrEdit(ocrLine.id)
+                    setDraftText(ocrLine.text)
+                  }}
+                >
+                  Hoàn tác
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
   )
 }
 
@@ -241,15 +1430,19 @@ function positionFragment(fragment: PageFragment, page: PdfTextPage, viewport: P
   const item = page.items[fragment.item]
   if (measureContext === undefined) measureContext = document.createElement('canvas').getContext('2d')
   const ctx = measureContext
-  if (ctx) ctx.font = '100px ' + (page.styles[item.fontName]?.fontFamily ?? 'serif')
+  if (ctx) {
+    const family = item.fontName ? page.styles[item.fontName]?.fontFamily : undefined
+    ctx.font = '100px ' + (family ?? 'serif')
+  }
   const measure = ctx ? (text: string) => ctx.measureText(text).width : undefined
   const [pdfX0, pdfY0, pdfX1, pdfY1] = fragmentRect(item, fragment.start, fragment.end, measure)
-  // pdf.js 6 exposes point conversion. The default viewport only rotates in quarter turns.
   const [x0, y0] = viewport.convertToViewportPoint(pdfX0, pdfY0)
   const [x1, y1] = viewport.convertToViewportPoint(pdfX1, pdfY1)
   return {
-    left: Math.min(x0, x1), top: Math.min(y0, y1),
-    width: Math.abs(x1 - x0), height: Math.abs(y1 - y0),
+    left: Math.min(x0, x1),
+    top: Math.min(y0, y1),
+    width: Math.abs(x1 - x0),
+    height: Math.abs(y1 - y0),
   }
 }
 
@@ -260,16 +1453,48 @@ function otherTextLabel(mark: LayoutMark, side: LayoutSide) {
   return (side === 'new' ? 'Bản cũ: ' : 'Bản mới: ') + mark.otherText
 }
 
-function LayoutCanvas({ pdf, page, marks, zoom, selected, side, current, outlineRow, onActivate }: {
+interface ChangeBarGroup {
+  top: number
+  bottom: number
+  mark: LayoutMark
+  key: string
+  isActive: boolean
+}
+
+function LayoutCanvas({
+  pdf,
+  page,
+  marks,
+  markKeyMap,
+  zoom,
+  selected,
+  side,
+  currentMarkKey,
+  pulseMarkKey,
+  outlineRow,
+  ocrPage,
+  showOcrReview,
+  activeOcrLineId,
+  pendingForSide,
+  onActivate,
+  onSelectOcrLine,
+}: {
   pdf: PDFDocumentProxy
   page: PdfTextPage
   marks: MarkFragment[]
+  markKeyMap: Map<LayoutMark, string>
   zoom: number
   selected: number
   side: LayoutSide
-  current: LayoutMark | null
+  currentMarkKey: string | null
+  pulseMarkKey: string | null
   outlineRow: boolean
-  onActivate: (mark: LayoutMark) => void
+  ocrPage?: OcrPage
+  showOcrReview: boolean
+  activeOcrLineId: string | null
+  pendingForSide: Record<string, string>
+  onActivate: (mark: LayoutMark, key: string) => void
+  onSelectOcrLine: (line: OcrLine) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [viewport, setViewport] = useState<PdfTextPage['viewport'] | 'error' | null>(null)
@@ -280,11 +1505,11 @@ function LayoutCanvas({ pdf, page, marks, zoom, selected, side, current, outline
     let pdfPage: PDFPageProxy | undefined
     let task: RenderTask | undefined
 
-    async function paint(canvas: HTMLCanvasElement) {
+    async function paint(canvasEl: HTMLCanvasElement) {
       pdfPage = await pdf.getPage(page.pageNumber)
       if (!active) return
       const view = pdfPage.getViewport({ scale: zoom })
-      task = renderPdfPage(pdfPage, canvas, view)
+      task = renderPdfPage(pdfPage, canvasEl, view)
       await task.promise
       if (active) setViewport(view)
     }
@@ -304,24 +1529,107 @@ function LayoutCanvas({ pdf, page, marks, zoom, selected, side, current, outline
   const positioned = useMemo(() => {
     if (!viewport || viewport === 'error') return []
     return marks.map(({ mark, fragment }) => ({
-      mark, caret: fragment.start === fragment.end, rect: positionFragment(fragment, page, viewport),
+      mark,
+      key: markKeyMap.get(mark) ?? `${side}:${mark.rowIndex}`,
+      caret: fragment.start === fragment.end,
+      rect: positionFragment(fragment, page, viewport),
     }))
-  }, [marks, page, viewport])
+  }, [markKeyMap, marks, page, side, viewport])
+
+  // Word-style clickable margin change bars grouped by line band
+  const changeBars = useMemo<ChangeBarGroup[]>(() => {
+    const sorted = [...positioned].sort((a, b) => a.rect.top - b.rect.top)
+    const groups: ChangeBarGroup[] = []
+    for (const item of sorted) {
+      const top = item.rect.top
+      const bottom = item.rect.top + Math.max(item.rect.height, 12)
+      const isActive = item.key === currentMarkKey || item.mark.rowIndex === selected
+      const last = groups.at(-1)
+      if (last && top <= last.bottom + 4) {
+        last.bottom = Math.max(last.bottom, bottom)
+        if (isActive && !last.isActive) {
+          last.mark = item.mark
+          last.key = item.key
+          last.isActive = true
+        }
+      } else {
+        groups.push({ top, bottom, mark: item.mark, key: item.key, isActive })
+      }
+    }
+    return groups
+  }, [currentMarkKey, positioned, selected])
+
+  // OCR needs_review (and corrected) line overlays
+  const ocrLineBoxes = useMemo(() => {
+    if (!showOcrReview || !ocrPage || !viewport || viewport === 'error') return []
+    return ocrPage.lines
+      .filter((line) => line.needs_review || line.corrected || Object.hasOwn(pendingForSide, line.id))
+      .map((line) => ({
+        line,
+        rect: ocrLineRect(line.bbox, page.view, viewport),
+        isCorrected: line.corrected || Object.hasOwn(pendingForSide, line.id),
+      }))
+  }, [ocrPage, page.view, pendingForSide, showOcrReview, viewport])
 
   if (viewport === 'error') return <Alert>Không hiển thị được trang PDF.</Alert>
   return (
     <>
       <canvas ref={canvasRef} aria-label={'PDF · Trang ' + page.pageNumber} />
-      {positioned.map(({ mark, caret, rect }, index) => (
-        <button key={index} type="button"
-          className={'layout-mark is-' + mark.kind + (caret ? ' layout-caret' : '')
-            + (mark === current ? ' is-current' : '') + (outlineRow && selected === mark.rowIndex ? ' is-row-focus' : '')}
-          style={caret ? { left: rect.left, top: rect.top, height: Math.max(rect.height, 12) } : rect}
-          aria-label={mark.label} aria-pressed={selected === mark.rowIndex} title={otherTextLabel(mark, side)}
-          onClick={() => onActivate(mark)}>
-          {caret && <span aria-hidden="true">{mark.kind === 'gone-delete' ? '▾' : '▴'}</span>}
-        </button>
+
+      {changeBars.map((bar, index) => (
+        <button
+          key={`bar-${index}`}
+          type="button"
+          className={`layout-change-bar is-${bar.mark.kind}${bar.isActive ? ' is-active' : ''}`}
+          style={{ top: bar.top, height: Math.max(12, bar.bottom - bar.top) }}
+          aria-label={`Thanh đánh dấu lề: ${bar.mark.label}`}
+          title={bar.mark.label}
+          onClick={() => onActivate(bar.mark, bar.key)}
+        />
       ))}
+
+      {ocrLineBoxes.map(({ line, rect, isCorrected }) => (
+        <button
+          key={`ocr-${line.id}`}
+          type="button"
+          className={`layout-ocr-line${isCorrected ? ' is-corrected' : ''}${activeOcrLineId === line.id ? ' is-active' : ''}`}
+          style={rect}
+          aria-label={`Dòng OCR cần đối chiếu (${Math.round(line.confidence * 100)}%): ${line.text}`}
+          aria-pressed={activeOcrLineId === line.id}
+          title={`OCR · tin cậy ${Math.round(line.confidence * 100)}%${isCorrected ? ' · Đã sửa tay' : ' · Cần đối chiếu'}`}
+          onClick={() => onSelectOcrLine(line)}
+        />
+      ))}
+
+      {positioned.map(({ mark, key, caret, rect }, index) => {
+        const isCurrent = key === currentMarkKey
+        const isRowFocus = outlineRow && selected === mark.rowIndex
+        const isPulse = key === pulseMarkKey
+        return (
+          <button
+            key={index}
+            type="button"
+            className={
+              `layout-mark is-${mark.kind}`
+              + (caret ? ' layout-caret' : '')
+              + (isCurrent ? ' is-current' : '')
+              + (isRowFocus ? ' is-row-focus' : '')
+              + (isPulse ? ' is-pulse' : '')
+            }
+            style={caret ? { left: rect.left, top: rect.top, height: Math.max(rect.height, 12) } : rect}
+            aria-label={mark.label}
+            aria-pressed={selected === mark.rowIndex}
+            title={otherTextLabel(mark, side)}
+            onClick={() => onActivate(mark, key)}
+          >
+            {caret && (
+              <span className="layout-caret-badge" aria-hidden="true">
+                {mark.kind === 'gone-delete' ? '▾' : '▴'}
+              </span>
+            )}
+          </button>
+        )
+      })}
     </>
   )
 }

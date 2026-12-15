@@ -88,11 +88,40 @@ export interface CompactNode {
   table_grids?: TableGrid[]
 }
 
+export type OcrPageStatus = 'ok' | 'low_confidence' | 'failed' | 'timeout'
+
+export interface OcrLine {
+  id: string
+  text: string
+  bbox: [number, number, number, number]
+  confidence: number
+  needs_review: boolean
+  corrected: boolean
+  ocr_text?: string
+}
+
+export interface OcrPage {
+  page_number: number
+  status: OcrPageStatus
+  engine: string
+  mean_confidence: number | null
+  width: number
+  height: number
+  lines: OcrLine[]
+  message?: string
+}
+
+export type OcrCorrections = {
+  old: Record<string, string>
+  new: Record<string, string>
+}
+
 export interface CompactDocument {
   side: 'old' | 'new'
   source_type: 'PLAIN_TEXT' | 'PDF_DIGITAL'
   page_count: number
   page_dimensions?: PageDimensions[]
+  ocr_pages?: OcrPage[]
   page_warnings: { page_number: number; warnings: string[] }[]
   warnings: string[]
   needs_review: boolean

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { collectSideChanges, fragmentRect, locateChanges, type PageText, type PageTextItem } from './layoutMarks'
+import { buildOcrPageTextItems, collectSideChanges, fragmentRect, locateChanges, type PageText, type PageTextItem } from './layoutMarks'
 import { makeResult } from './test/fixtures'
-import type { AlignmentRow, CompactNode } from './types'
+import type { AlignmentRow, CompactNode, OcrPage } from './types'
 
 function node(id: string, ownText: string): CompactNode {
   return { ...makeResult().old_document.nodes[0], node_id: id, own_text: ownText }
@@ -30,21 +30,21 @@ describe('collectSideChanges', () => {
     ],
   })
 
-  it('marks words present on the new side and carets for nothing deleted', () => {
+  it('marks words present on the new side and carets for nothing deleted with shared changeIds', () => {
     expect(collectSideChanges(result, 'new')).toEqual([
-      { nodeId: 'n1', start: 10, end: 13, kind: 'replace', rowIndex: 0, otherText: '100' },
-      { nodeId: 'n1', start: 19, end: 23, kind: 'insert', rowIndex: 0, otherText: null },
+      { nodeId: 'n1', start: 10, end: 13, kind: 'replace', rowIndex: 0, otherText: '100', changeId: 'r0:w0', changeIds: ['r0:w0'] },
+      { nodeId: 'n1', start: 19, end: 23, kind: 'insert', rowIndex: 0, otherText: null, changeId: 'r0:w1', changeIds: ['r0:w1'] },
     ])
   })
 
-  it('marks a caret on the old side where words were added', () => {
+  it('marks a caret on the old side where words were added with matching changeId', () => {
     expect(collectSideChanges(result, 'old')).toEqual([
-      { nodeId: 'n1', start: 10, end: 13, kind: 'replace', rowIndex: 0, otherText: '200' },
-      { nodeId: 'n1', start: 19, end: 19, kind: 'gone-insert', rowIndex: 0, otherText: 'ngay' },
+      { nodeId: 'n1', start: 10, end: 13, kind: 'replace', rowIndex: 0, otherText: '200', changeId: 'r0:w0', changeIds: ['r0:w0'] },
+      { nodeId: 'n1', start: 19, end: 19, kind: 'gone-insert', rowIndex: 0, otherText: 'ngay', changeId: 'r0:w1', changeIds: ['r0:w1'] },
     ])
   })
 
-  it('joins same-kind words separated only by spaces', () => {
+  it('joins same-kind words separated only by spaces and preserves merged changeIds', () => {
     const r = resultWith('a b c d', 'a x y d', {
       word_changes: [
         { type: 'insert', old_span: null, new_span: { start: 2, end: 3 }, old_anchor: 2 },
@@ -52,7 +52,7 @@ describe('collectSideChanges', () => {
       ],
     })
     expect(collectSideChanges(r, 'new')).toEqual([
-      { nodeId: 'n1', start: 2, end: 5, kind: 'insert', rowIndex: 0, otherText: null },
+      { nodeId: 'n1', start: 2, end: 5, kind: 'insert', rowIndex: 0, otherText: null, changeId: 'r0:w0', changeIds: ['r0:w0', 'r0:w1'] },
     ])
   })
 
@@ -76,8 +76,8 @@ describe('collectSideChanges', () => {
         },
       ],
     })
-    expect(collectSideChanges(r, 'new')).toEqual([{ nodeId: 'n9', start: 0, end: 9, kind: 'insert', rowIndex: 0, otherText: null }])
-    expect(collectSideChanges(r, 'old')).toEqual([{ nodeId: 'o1', start: 7, end: 11, kind: 'delete', rowIndex: 1, otherText: null }])
+    expect(collectSideChanges(r, 'new')).toEqual([{ nodeId: 'n9', start: 0, end: 9, kind: 'insert', rowIndex: 0, otherText: null, changeId: 'r0:whole', changeIds: ['r0:whole'] }])
+    expect(collectSideChanges(r, 'old')).toEqual([{ nodeId: 'o1', start: 7, end: 11, kind: 'delete', rowIndex: 1, otherText: null, changeId: 'r1:t0:0', changeIds: ['r1:t0:0'] }])
   })
 })
 
@@ -186,5 +186,65 @@ describe('fragmentRect', () => {
     const rotated = fragmentRect({ str: 'ab', transform: [0, 10, -10, 0, 50, 50], width: 20, height: 10 }, 0, 2)
     expect(rotated[1]).toBeCloseTo(50)
     expect(rotated[3]).toBeCloseTo(70)
+  })
+})
+
+describe('buildOcrPageTextItems', () => {
+  it('builds pdf.js-compatible PageTextItem entries from OCR lines and locates changes on scanned pages', () => {
+    const ocrPage: OcrPage = {
+      page_number: 2,
+      status: 'low_confidence',
+      engine: 'paddleocr',
+      mean_confidence: 0.82,
+      width: 595,
+      height: 842,
+      lines: [
+        {
+          id: 'p2-l1',
+          text: 'Giá trị dịch vụ là 15.000.000 đồng.',
+          bbox: [72, 120, 322, 134],
+          confidence: 0.94,
+          needs_review: false,
+          corrected: false,
+        },
+        {
+          id: 'p2-l2',
+          text: 'Thời hạn thanh toán là 30 ngày.',
+          bbox: [72, 150, 300, 164],
+          confidence: 0.68,
+          needs_review: true,
+          corrected: false,
+        },
+      ],
+    }
+
+    const view: [number, number, number, number] = [10, 0, 605, 842]
+    const items = buildOcrPageTextItems(ocrPage, view)
+    expect(items).toHaveLength(2)
+    expect(items[0]).toEqual({
+      str: 'Giá trị dịch vụ là 15.000.000 đồng.',
+      transform: [14, 0, 0, 14, 82, 708], // view[0]+72 = 82, view[3]-134 = 708
+      width: 250,
+      height: 14,
+      fontName: 'ocr',
+      ocrLineId: 'p2-l1',
+    })
+    expect(items[1]).toMatchObject({
+      str: 'Thời hạn thanh toán là 30 ngày.',
+      transform: [14, 0, 0, 14, 82, 678],
+      width: 228,
+      height: 14,
+      ocrLineId: 'p2-l2',
+    })
+
+    const clause = node('n1', 'Giá trị dịch vụ là 15.000.000 đồng.\nThời hạn thanh toán là 30 ngày.')
+    const start30 = clause.own_text.indexOf('30')
+    const plan = locateChanges([clause], [{ pageNumber: 2, items }], [
+      { nodeId: 'n1', start: start30, end: start30 + 2, kind: 'replace', rowIndex: 0, otherText: '15', changeId: 'r0:w0' },
+    ])
+    expect(plan.unlocated).toBe(0)
+    expect(plan.marks).toHaveLength(1)
+    expect(plan.marks[0].fragments).toEqual([{ pageNumber: 2, item: 1, start: 23, end: 25 }])
+    expect(plan.marks[0].text).toBe('30')
   })
 })
