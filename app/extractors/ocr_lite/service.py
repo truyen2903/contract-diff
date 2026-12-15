@@ -154,6 +154,18 @@ HEADING_WORDS = {"dieu": "Điều", "khoan": "Khoản", "chuong": "Chương", "m
 HEADING_START = re.compile(r"^(\S+(?: lục)?)(\s+)(\d+|[IVXLC]+)\b", re.IGNORECASE)
 
 
+EDGE_SPECK = re.compile(r"^(?:[|_~=`'—]+\s+)+|(?:\s+[|_~=`'—-]+)+$")
+
+
+def strip_specks(text: str) -> str:
+    """Drop speck tokens that OCR reads at a line edge from scan dirt ("hàng. -", "lọc. |", "| Bên").
+
+    Only whole tokens made of |_~=`'— (and "-" at the end) are removed; a leading "- " may be a list
+    bullet and is kept. The raw reading stays in ``ocr_text``.
+    """
+    return EDGE_SPECK.sub("", text)
+
+
 def normalize_heading(text: str) -> str:
     """Restore the accents of a structure keyword at line start ("ĐIỂU 1." -> "ĐIỀU 1.").
 
@@ -181,7 +193,7 @@ def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict
         for line in page["lines"]:
             corrected = line["id"] in corrections
             raw = unicodedata.normalize("NFC", line["text"])
-            text = corrections[line["id"]] if corrected else (normalize_heading(raw) if postprocess() else raw)
+            text = corrections[line["id"]] if corrected else (normalize_heading(strip_specks(raw)) if postprocess() else raw)
             entry = {
                 "id": line["id"], "text": text, "bbox": line["bbox"],
                 "confidence": float(line["confidence"]),
@@ -217,7 +229,9 @@ def apply_ocr(pages: list[dict], ocr_pages: list[dict]) -> None:
         ocr_page = by_number.get(page["page_number"])
         if ocr_page is None or page.get("scoped_placeholder"):
             continue
-        lines = [line for line in ocr_page["lines"] if line["text"].strip()]
+        # Lines with no letter or digit ("|", "-", "_") are scan edges and specks: they stay in ocr_pages
+        # (visible on the page) but are not compared, so they cannot break a heading or create a change.
+        lines = [line for line in ocr_page["lines"] if has_content(line["text"])]
         if not lines:
             continue
         x_off, y_off = float(page.get("x0", 0.0)), float(page.get("top", 0.0))
@@ -260,6 +274,48 @@ def skeleton(text: str) -> str:
     return "".join(ch for ch in letters.casefold() if ch.isalnum())
 
 
+def has_content(text: str) -> bool:
+    return any(ch.isalnum() for ch in text)
+
+
+def _distance_at_most_one(a: str, b: str) -> bool:
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i + 1:] == b[i + 1:] if len(a) == len(b) else a[i:] == b[i + 1:]
+
+
+def looks_like_misreading(removed: str, added: str) -> bool:
+    """OCR-shaped difference: accents/case/punctuation only, one letter off in a word of 3+ letters
+    ("bộ"/"bệ" excluded as too short, "phận"/"ph tận", "lưu"/"1ưu"), or punctuation-only text.
+    Differences with digits on both sides count only when the digits are identical."""
+    if not has_content(removed) and not has_content(added):
+        return True
+    if not removed or not added:
+        return False
+    digits = lambda t: "".join(ch for ch in t if ch.isdigit())
+    a, b = skeleton(removed), skeleton(added)
+    if a == b:
+        return True
+    if digits(removed) != digits(added) and digits(removed) and digits(added):
+        return False
+    if not _distance_at_most_one(a, b):
+        return False
+    # The differing position must sit in a word of 3+ letters: "bên A" -> "bên B" is a real edit.
+    first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    position = 0
+    for word in (skeleton(token) for token in removed.split()):
+        if position <= first < position + len(word) or (word and first == len(a) == position + len(word)):
+            if sum(not ch.isdigit() for ch in word) >= 3:
+                return True
+        position += len(word)
+    return False
+
+
 def _fragment_lines(fragment: str, lines: list[dict]) -> list[dict]:
     fragment = " ".join(fragment.split())
     if not fragment:
@@ -270,8 +326,9 @@ def _fragment_lines(fragment: str, lines: list[dict]) -> list[dict]:
 def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
     """Word changes that touch OCR text and that a person should check against the image.
 
-    ``ocr_variant``: both sides differ only by accents, case or punctuation (typical misreadings such as
-    "giãy"/"giấy" or "1,75%."/"1,75%,"); digits are kept, so an amount change is never a variant.
+    ``ocr_variant``: the sides differ only by accents, case or punctuation (typical misreadings such as
+    "giãy"/"giấy" or "1,75%."/"1,75%,"), by one letter in a word ("phận"/"ph tận"), or the text has no
+    letter or digit at all; a change of digits is never a variant.
     ``ocr_low_confidence``: the changed text lies on a line flagged ``needs_review``.
     Nothing is hidden: the change stays in the result and the UI labels it "Cần đối chiếu OCR".
     """
@@ -291,7 +348,7 @@ def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
             on_new = _fragment_lines(added, lines["new"])
             if not on_old and not on_new:
                 continue
-            if removed and added and skeleton(removed) == skeleton(added):
+            if looks_like_misreading(removed, added):
                 reason = "ocr_variant"
             elif any(line["needs_review"] for line in on_old + on_new):
                 reason = "ocr_low_confidence"

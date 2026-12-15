@@ -328,10 +328,10 @@ it('renders OCR page statuses, attention bar jump, needs_review toggle, editing,
   fireEvent.click(screen.getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
   expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
 
-  // Edit OCR text, save, see "Đã sửa tay" pill and "Cập nhật so sánh (1 sửa)" button
+  // Edit OCR text, save, see "Chữ OCR đã sửa" pill and "Cập nhật so sánh (1 sửa)" button
   fireEvent.change(textarea, { target: { value: 'Giá trị dịch vụ là 15.000.000 đồng.' } })
   fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa' }))
-  expect(screen.getAllByText('Đã sửa tay').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('Chữ OCR đã sửa').length).toBeGreaterThan(0)
 
   const recompareBtn = screen.getByRole('button', { name: 'Cập nhật so sánh (1 sửa)' })
   await act(async () => {

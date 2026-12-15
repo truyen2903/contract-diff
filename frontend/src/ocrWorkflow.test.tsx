@@ -201,8 +201,8 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
       new: { 'p1-l1': 'Giá trị dịch vụ là 15.000.000 đồng.' },
     }))
 
-    // Tab stays on Bản gốc and corrected line displays "Đã sửa tay"
+    // Tab stays on Bản gốc and corrected line displays "Chữ OCR đã sửa"
     expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
-    expect(await screen.findAllByText('Đã sửa tay')).not.toHaveLength(0)
+    expect(await screen.findAllByText('Chữ OCR đã sửa')).not.toHaveLength(0)
   })
 })

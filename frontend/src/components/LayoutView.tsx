@@ -1148,7 +1148,7 @@ function OcrPageStatusBar({
         {(isFailed || isAmber) && <AlertTriangle size={13} aria-hidden="true" />}
         <span>{statusLabel}</span>
       </span>
-      {hasCorrected && <span className="layout-ocr-corrected-pill">Đã sửa tay</span>}
+      {hasCorrected && <span className="layout-ocr-corrected-pill">Chữ OCR đã sửa</span>}
     </div>
   )
 }
@@ -1367,7 +1367,7 @@ function LayoutDetailCard({
             <div className="detail-ocr-head">
               <span>OCR · tin cậy {Math.round(ocrLine.confidence * 100)}%</span>
               <div>
-                {isCorrected && <span className="layout-ocr-corrected-pill">Đã sửa tay</span>}
+                {isCorrected && <span className="layout-ocr-corrected-pill">Chữ OCR đã sửa</span>}
                 {ocrLine.needs_review && !isCorrected && (
                   <span className="ocr-review-pill is-compact">Cần đối chiếu</span>
                 )}
@@ -1603,7 +1603,7 @@ function LayoutCanvas({
           style={rect}
           aria-label={`Dòng OCR cần đối chiếu (${Math.round(line.confidence * 100)}%): ${line.text}`}
           aria-pressed={activeOcrLineId === line.id}
-          title={`OCR · tin cậy ${Math.round(line.confidence * 100)}%${isCorrected ? ' · Đã sửa tay' : ' · Cần đối chiếu'}`}
+          title={`OCR · tin cậy ${Math.round(line.confidence * 100)}%${isCorrected ? ' · Chữ OCR đã sửa' : ' · Cần đối chiếu'}`}
           onClick={() => onSelectOcrLine(line)}
         />
       ))}

@@ -25,7 +25,7 @@ Nhánh: `aedd/bangoc-ocr`. Chưa push, chưa merge vào `main`.
 - Dải "Trang cần xử lý" liệt kê trang OCR hỏng, quá thời gian hoặc có dòng cần đối chiếu. Bấm vào để tới đúng trang.
 - Dòng OCR cần đối chiếu được viền riêng. Bấm vào dòng sẽ hiện độ tin cậy, lần đọc lại (nếu khác) và chữ OCR gốc (nếu đã sửa).
 - "Mở vùng ảnh gốc" phóng to đúng vùng ảnh của dòng đó.
-- "Sửa chữ nhận dạng" → "Lưu sửa" → "Cập nhật so sánh (N sửa)" gửi bản sửa lên và so sánh lại. Dòng đã sửa có nhãn "Đã sửa tay".
+- "Sửa chữ nhận dạng" → "Lưu sửa" → "Cập nhật so sánh (N sửa)" gửi bản sửa lên và so sánh lại. Dòng đã sửa có nhãn "Chữ OCR đã sửa".
 - Thay đổi có thể chỉ do OCR (khác dấu, chữ hoa hoặc dấu câu; hoặc độ tin cậy thấp) vẫn hiện, kèm lý do trong "Lý do cần xem lại" và nhãn "Cần đối chiếu OCR" trên cây điều khoản. Không thay đổi nào bị ẩn.
 
 **API (bổ sung, không phá vỡ API cũ):**
@@ -176,12 +176,17 @@ FP = thay đổi giả. "(n đánh dấu)" = số thay đổi giả được g�
 | `main` (không OCR) | – | 0 | 0/14 | 3/6 | – |
 | Tesseract thô | 6 | 9 (3 đánh dấu) | 11/14 / 10 | 4/6 / 3 | 11/14, 8 FP / 4/6, 3 FP / 7 FP |
 | Tesseract + Otsu + đọc lại | 6 | 6 (4) | 11/14 / 6 | 4/6 / 6 | 12/14, 2 FP / 4/6, 2 FP / 2 FP |
-| **Mới** | **0** | 17 (12 đánh dấu) | 13/14 / 17 (16) | 6/6 / 10 (8) | **14/14, 1 FP / 6/6, 1 FP / 3 FP (2 đánh dấu)** |
+| Mới, bản đầu | **0** | 17 (12 đánh dấu) | 13/14 / 17 (16) | 6/6 / 10 (8) | 14/14, 1 FP / 6/6, 1 FP / 3 FP (2 đánh dấu) |
+| **Mới, bản cuối** (lọc vết bẩn, mở rộng nhận dạng đọc nhầm) | **0** | **15 (15 đánh dấu)** | 13/14 / 16 (15) | 6/6 / 6 (6) | **14/14, 1 FP / 6/6, 0 FP / 0 FP** |
 | best-adaptive | 0 | 17 (13) | 13/14 / 11 (11) | 5/6 / 13 (11) | 14/14, 0 FP / 6/6, 1 FP / 3 FP |
 
 **Nhận xét:**
 - Bản mới là cấu hình duy nhất không có trang hỏng trên holdout-b, và sau khi sửa thì tìm đủ 14/14 và 6/6.
-- Điểm yếu thật: chế độ tự động trên bản quét khó còn nhiều thay đổi giả, và 1–5 trong số đó không được đánh dấu. Người dùng vẫn phải đối chiếu các trang có nhãn "Cần đối chiếu".
+- Điểm yếu thật: chế độ tự động trên bản quét khó còn nhiều thay đổi giả. Ở bản cuối, tất cả đều được đánh dấu trừ 1: "bộ." đọc thành "bệ.", từ quá ngắn nên không được coi là đọc nhầm. Người dùng vẫn phải đối chiếu các trang có nhãn "Cần đối chiếu".
+- Bản cuối thêm hai bước, chỉ áp dụng cho chữ OCR:
+  - Bỏ vết bẩn ở mép dòng ("hàng. -", "lọc. |"); bản đọc gốc vẫn giữ trong `ocr_text`. Dòng không có chữ hay số nào không được đưa vào so sánh, nhưng vẫn hiện trên trang.
+  - Coi khác biệt một chữ cái trong từ từ 3 chữ trở lên là "có thể do OCR đọc nhầm". Thay đổi về số, và các từ ngắn như "bên A" → "bên B", không bao giờ bị xếp vào nhóm này.
+  - Không thay đổi nào bị ẩn. Trên cặp dev, số liệu không đổi.
 - Có một trường hợp bản cũ bỏ sót đã thấy: baseline đọc "45 ngày" thành "43" mà không có cảnh báo. Bộ đọc lại của bản mới đánh dấu được dòng đó.
 
 **Vì sao không chọn best-adaptive làm mặc định:** CER tốt hơn một chút, nhưng phát hiện thay đổi không tốt hơn (bỏ sót 1 thay đổi ở cặp hỗn hợp). Nó cũng cần tải thêm model 50 MB và chậm hơn khoảng 15%. Nó vẫn dùng được qua biến `CONTRACTDIFF_OCR_ENGINE`.
@@ -199,14 +204,14 @@ Thời gian đo bằng TestClient, mỗi ca một tiến trình, cache OCR trố
 | PDF số, OCR bật | 0,61 s | 91 MiB | |
 | PDF số, OCR tắt | 0,52 s | 90 MiB | kết quả giống hệt (4/4, 0 FP); chi phí thêm khoảng 0,1 s |
 
-- Trên trình duyệt (Playwright, Chromium), cặp quét chg-06 cho kết quả trong khoảng 3,3 s khi chưa có cache. Sau khi sửa một dòng và bấm "Cập nhật so sánh", số dòng cần đối chiếu giảm từ 2 xuống 1 và dòng hiện nhãn "Đã sửa tay".
+- Trên trình duyệt (Playwright, Chromium), cặp quét chg-06 cho kết quả trong khoảng 3,3 s khi chưa có cache. Sau khi sửa một dòng và bấm "Cập nhật so sánh", số dòng cần đối chiếu giảm từ 2 xuống 1 và dòng hiện nhãn "Chữ OCR đã sửa".
 - Trang hỏng hoặc quá thời gian hiện trong dải "Trang cần xử lý" với lý do bằng tiếng Việt. Ảnh minh hoạ: `docs/screenshots/bangoc-after-1440-ocr-failed.png`.
 
 ### Kiểm thử đã chạy (Linux)
 
-- Backend `pytest` toàn bộ, lần chạy cuối: 2128 pass, 9 skip, 0 lỗi. Một lần chạy trước đó có 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence`. Chạy riêng test này và chạy lại cả module 3 lần đều pass, nên có vẻ test này nhạy với tải máy.
+- Backend `pytest` toàn bộ, lần chạy cuối: 2145 pass, 9 skip, 0 lỗi (sau các thay đổi cuối). Một lần chạy trước đó có 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence`. Chạy riêng test này và chạy lại cả module 3 lần đều pass, nên có vẻ test này nhạy với tải máy.
 - `tests/test_ocr_lite.py`: 17 test.
-- Frontend: typecheck, lint, 251 test và build đều pass.
+- Frontend: typecheck, lint, 251 test (và build ở bản trước) đều pass.
 
 ## 6. Ảnh giao diện
 
@@ -231,4 +236,5 @@ Thư mục `docs/screenshots/`:
 - Tài liệu thật: nhiều cột, bảng, dấu mộc, chữ ký.
 - Giảm thay đổi giả tự động trên bản quét khó.
 - Ký hiệu "₫".
-- Nhãn "Đã sửa" (loại thay đổi) dễ nhầm với "Đã sửa tay" (OCR).
+- Nhãn OCR đã đổi từ "Đã sửa tay" thành "Chữ OCR đã sửa" để khỏi nhầm với nhãn loại thay đổi "Đã sửa".
+- Ở ngăn chi tiết, khi cuộn xuống, tiêu đề điều khoản bị che một phần dưới thanh "Chi tiết thay đổi".

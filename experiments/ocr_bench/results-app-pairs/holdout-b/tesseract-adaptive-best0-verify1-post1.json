@@ -7,15 +7,15 @@
    "expected": 14,
    "tp": 13,
    "missed": 1,
-   "false_positives": 17,
-   "false_positives_flagged": 16,
+   "false_positives": 16,
+   "false_positives_flagged": 15,
    "tp_flagged": 6,
    "corrected_lines": 0,
    "ocr_pages": 24,
    "ocr_failed_pages": 0,
    "needs_review_lines": 23,
-   "seconds_per_case_mean": 3.073,
-   "peak_rss_mib_max": 360.7,
+   "seconds_per_case_mean": 3.071,
+   "peak_rss_mib_max": 360.3,
    "errors": 0
   },
   "auto/dig": {
@@ -30,7 +30,7 @@
    "ocr_pages": 0,
    "ocr_failed_pages": 0,
    "needs_review_lines": 0,
-   "seconds_per_case_mean": 0.617,
+   "seconds_per_case_mean": 0.643,
    "peak_rss_mib_max": 90.5,
    "errors": 0
   },
@@ -39,15 +39,15 @@
    "expected": 6,
    "tp": 6,
    "missed": 0,
-   "false_positives": 10,
-   "false_positives_flagged": 8,
+   "false_positives": 6,
+   "false_positives_flagged": 6,
    "tp_flagged": 3,
    "corrected_lines": 0,
    "ocr_pages": 6,
    "ocr_failed_pages": 0,
    "needs_review_lines": 11,
-   "seconds_per_case_mean": 2.824,
-   "peak_rss_mib_max": 344.2,
+   "seconds_per_case_mean": 2.814,
+   "peak_rss_mib_max": 343.9,
    "errors": 0
   },
   "auto/same": {
@@ -55,14 +55,14 @@
    "expected": 0,
    "tp": 0,
    "missed": 0,
-   "false_positives": 17,
-   "false_positives_flagged": 12,
+   "false_positives": 15,
+   "false_positives_flagged": 15,
    "tp_flagged": 0,
    "corrected_lines": 0,
    "ocr_pages": 16,
    "ocr_failed_pages": 0,
    "needs_review_lines": 14,
-   "seconds_per_case_mean": 3.279,
+   "seconds_per_case_mean": 3.315,
    "peak_rss_mib_max": 360.3,
    "errors": 0
   },
@@ -78,8 +78,8 @@
    "ocr_pages": 24,
    "ocr_failed_pages": 0,
    "needs_review_lines": 14,
-   "seconds_per_case_mean": 0.916,
-   "peak_rss_mib_max": 125.9,
+   "seconds_per_case_mean": 0.926,
+   "peak_rss_mib_max": 127.8,
    "errors": 0
   },
   "corrected/dig": {
@@ -94,8 +94,8 @@
    "ocr_pages": 0,
    "ocr_failed_pages": 0,
    "needs_review_lines": 0,
-   "seconds_per_case_mean": 0.516,
-   "peak_rss_mib_max": 90.5,
+   "seconds_per_case_mean": 0.521,
+   "peak_rss_mib_max": 90.7,
    "errors": 0
   },
   "corrected/hyb": {
@@ -103,14 +103,14 @@
    "expected": 6,
    "tp": 6,
    "missed": 0,
-   "false_positives": 1,
+   "false_positives": 0,
    "false_positives_flagged": 0,
-   "tp_flagged": 1,
-   "corrected_lines": 10,
+   "tp_flagged": 3,
+   "corrected_lines": 5,
    "ocr_pages": 6,
    "ocr_failed_pages": 0,
-   "needs_review_lines": 5,
-   "seconds_per_case_mean": 1.022,
+   "needs_review_lines": 8,
+   "seconds_per_case_mean": 1.031,
    "peak_rss_mib_max": 117.2,
    "errors": 0
   },
@@ -119,15 +119,15 @@
    "expected": 0,
    "tp": 0,
    "missed": 0,
-   "false_positives": 3,
-   "false_positives_flagged": 2,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
    "tp_flagged": 0,
    "corrected_lines": 14,
    "ocr_pages": 16,
    "ocr_failed_pages": 0,
-   "needs_review_lines": 6,
-   "seconds_per_case_mean": 0.897,
-   "peak_rss_mib_max": 126.2,
+   "needs_review_lines": 8,
+   "seconds_per_case_mean": 0.899,
+   "peak_rss_mib_max": 127.7,
    "errors": 0
   }
  },
@@ -138,8 +138,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.6,
-   "peak_rss_kib_children": 101964,
+   "seconds": 2.629,
+   "peak_rss_kib_children": 102120,
    "expected": 0,
    "tp": 0,
    "missed": 0,
@@ -167,7 +167,7 @@
     {
      "removed": "lưu",
      "added": "1ưu",
-     "review": "ocr_low_confidence"
+     "review": "ocr_variant"
     }
    ],
    "ocr_pages": 4,
@@ -181,8 +181,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.469,
-   "peak_rss_kib_children": 100600,
+   "seconds": 2.485,
+   "peak_rss_kib_children": 98808,
    "expected": 0,
    "tp": 0,
    "missed": 0,
@@ -203,15 +203,15 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 3.787,
-   "peak_rss_kib_children": 368936,
+   "seconds": 3.861,
+   "peak_rss_kib_children": 368908,
    "expected": 0,
    "tp": 0,
    "missed": 0,
    "missed_labels": [],
    "tp_labels": [],
    "false_positives": 6,
-   "false_positives_flagged": 4,
+   "false_positives_flagged": 6,
    "tp_flagged": 0,
    "false_positive_examples": [
     {
@@ -221,8 +221,8 @@
     },
     {
      "removed": "SƠ",
-     "added": "2Q -\n_",
-     "review": null
+     "added": "2Q",
+     "review": "ocr_low_confidence"
     },
     {
      "removed": "mức 0,75%.",
@@ -237,7 +237,7 @@
     {
      "removed": "phận",
      "added": "ph tận",
-     "review": null
+     "review": "ocr_variant"
     },
     {
      "removed": "giấy.",
@@ -256,15 +256,15 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 4.258,
-   "peak_rss_kib_children": 350820,
+   "seconds": 4.284,
+   "peak_rss_kib_children": 350724,
    "expected": 0,
    "tp": 0,
    "missed": 0,
    "missed_labels": [],
    "tp_labels": [],
-   "false_positives": 7,
-   "false_positives_flagged": 4,
+   "false_positives": 5,
+   "false_positives_flagged": 5,
    "tp_flagged": 0,
    "false_positive_examples": [
     {
@@ -274,18 +274,8 @@
     },
     {
      "removed": "",
-     "added": "_",
-     "review": "ocr_low_confidence"
-    },
-    {
-     "removed": "",
-     "added": "|",
-     "review": null
-    },
-    {
-     "removed": "",
      "added": "-",
-     "review": "ocr_low_confidence"
+     "review": "ocr_variant"
     },
     {
      "removed": "11/09/2028.",
@@ -293,14 +283,14 @@
      "review": "ocr_variant"
     },
     {
-     "removed": "",
-     "added": "-\nĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
-     "review": null
+     "removed": "phần",
+     "added": "phản",
+     "review": "ocr_variant"
     },
     {
-     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 1,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phần hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bẵn sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
-     "added": "",
-     "review": null
+     "removed": "bẵn",
+     "added": "bản",
+     "review": "ocr_variant"
     }
    ],
    "ocr_pages": 4,
@@ -314,8 +304,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.653,
-   "peak_rss_kib_children": 102640,
+   "seconds": 2.657,
+   "peak_rss_kib_children": 102228,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -350,8 +340,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.5,
-   "peak_rss_kib_children": 99104,
+   "seconds": 2.521,
+   "peak_rss_kib_children": 100708,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -375,8 +365,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 3.891,
-   "peak_rss_kib_children": 369324,
+   "seconds": 3.878,
+   "peak_rss_kib_children": 368924,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -385,8 +375,8 @@
     "money",
     "text"
    ],
-   "false_positives": 7,
-   "false_positives_flagged": 7,
+   "false_positives": 6,
+   "false_positives_flagged": 6,
    "tp_flagged": 1,
    "false_positive_examples": [
     {
@@ -403,11 +393,6 @@
      "removed": "phản",
      "added": "phần",
      "review": "ocr_variant"
-    },
-    {
-     "removed": "",
-     "added": "_",
-     "review": "ocr_low_confidence"
     },
     {
      "removed": "gửi",
@@ -436,8 +421,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 4.201,
-   "peak_rss_kib_children": 350340,
+   "seconds": 4.2,
+   "peak_rss_kib_children": 350500,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -453,12 +438,12 @@
     {
      "removed": "giao",
      "added": "glao",
-     "review": "ocr_low_confidence"
+     "review": "ocr_variant"
     },
     {
      "removed": "ghi",
      "added": "ghủ",
-     "review": "ocr_low_confidence"
+     "review": "ocr_variant"
     },
     {
      "removed": "0,75%.",
@@ -477,8 +462,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.688,
-   "peak_rss_kib_children": 102640,
+   "seconds": 2.665,
+   "peak_rss_kib_children": 102392,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -504,7 +489,7 @@
     {
      "removed": "lưu",
      "added": "1ưu",
-     "review": "ocr_low_confidence"
+     "review": "ocr_variant"
     }
    ],
    "ocr_pages": 4,
@@ -518,8 +503,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 2.507,
-   "peak_rss_kib_children": 99080,
+   "seconds": 2.502,
+   "peak_rss_kib_children": 98884,
    "expected": 4,
    "tp": 3,
    "missed": 1,
@@ -557,8 +542,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 3.43,
-   "peak_rss_kib_children": 352416,
+   "seconds": 3.398,
+   "peak_rss_kib_children": 352204,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -567,24 +552,19 @@
     "money",
     "percent"
    ],
-   "false_positives": 4,
-   "false_positives_flagged": 2,
+   "false_positives": 3,
+   "false_positives_flagged": 3,
    "tp_flagged": 1,
    "false_positive_examples": [
     {
      "removed": "",
-     "added": "-\n-",
-     "review": null
+     "added": "-",
+     "review": "ocr_variant"
     },
     {
      "removed": "ngày.",
      "added": "ngày:",
      "review": "ocr_variant"
-    },
-    {
-     "removed": "",
-     "added": "|",
-     "review": null
     },
     {
      "removed": "bộ.",
@@ -603,8 +583,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 3.268,
-   "peak_rss_kib_children": 350964,
+   "seconds": 3.264,
+   "peak_rss_kib_children": 350724,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -613,29 +593,14 @@
     "date",
     "negation"
    ],
-   "false_positives": 5,
-   "false_positives_flagged": 5,
+   "false_positives": 2,
+   "false_positives_flagged": 2,
    "tp_flagged": 1,
    "false_positive_examples": [
     {
      "removed": "VỤ",
      "added": "VỤ:",
      "review": "ocr_variant"
-    },
-    {
-     "removed": "",
-     "added": "|",
-     "review": "ocr_low_confidence"
-    },
-    {
-     "removed": "",
-     "added": "|",
-     "review": "ocr_low_confidence"
-    },
-    {
-     "removed": "",
-     "added": "|",
-     "review": "ocr_low_confidence"
     },
     {
      "removed": "hàng.",
@@ -654,8 +619,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 1.774,
-   "peak_rss_kib_children": 98692,
+   "seconds": 1.78,
+   "peak_rss_kib_children": 98812,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -685,8 +650,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.611,
-   "peak_rss_kib_children": 92424,
+   "seconds": 0.634,
+   "peak_rss_kib_children": 92664,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -710,8 +675,8 @@
    "mode": "auto",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.624,
-   "peak_rss_kib_children": 92716,
+   "seconds": 0.652,
+   "peak_rss_kib_children": 92444,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -735,8 +700,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 4,
-   "seconds": 0.991,
-   "peak_rss_kib_children": 110016,
+   "seconds": 0.998,
+   "peak_rss_kib_children": 108804,
    "expected": 0,
    "tp": 0,
    "missed": 0,
@@ -757,8 +722,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.505,
-   "peak_rss_kib_children": 100848,
+   "seconds": 0.507,
+   "peak_rss_kib_children": 100652,
    "expected": 0,
    "tp": 0,
    "missed": 0,
@@ -779,8 +744,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 5,
-   "seconds": 1.035,
-   "peak_rss_kib_children": 126836,
+   "seconds": 1.043,
+   "peak_rss_kib_children": 126236,
    "expected": 0,
    "tp": 0,
    "missed": 0,
@@ -801,36 +766,20 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 5,
-   "seconds": 1.059,
-   "peak_rss_kib_children": 129216,
+   "seconds": 1.049,
+   "peak_rss_kib_children": 130716,
    "expected": 0,
    "tp": 0,
    "missed": 0,
    "missed_labels": [],
    "tp_labels": [],
-   "false_positives": 3,
-   "false_positives_flagged": 2,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
    "tp_flagged": 0,
-   "false_positive_examples": [
-    {
-     "removed": "",
-     "added": "|",
-     "review": null
-    },
-    {
-     "removed": "phần",
-     "added": "phản",
-     "review": "ocr_variant"
-    },
-    {
-     "removed": "bẵn",
-     "added": "bản",
-     "review": "ocr_variant"
-    }
-   ],
+   "false_positive_examples": [],
    "ocr_pages": 4,
    "ocr_failed_pages": 0,
-   "needs_review_lines": 1,
+   "needs_review_lines": 3,
    "ocr_seconds_total": null
   },
   {
@@ -839,8 +788,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 1,
-   "seconds": 0.996,
-   "peak_rss_kib_children": 108380,
+   "seconds": 1.003,
+   "peak_rss_kib_children": 110068,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -870,8 +819,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.512,
-   "peak_rss_kib_children": 99196,
+   "seconds": 0.515,
+   "peak_rss_kib_children": 100600,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -895,8 +844,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 6,
-   "seconds": 1.018,
-   "peak_rss_kib_children": 124728,
+   "seconds": 1.04,
+   "peak_rss_kib_children": 126176,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -920,8 +869,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 3,
-   "seconds": 1.028,
-   "peak_rss_kib_children": 128948,
+   "seconds": 1.023,
+   "peak_rss_kib_children": 130912,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -945,8 +894,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 3,
-   "seconds": 0.975,
-   "peak_rss_kib_children": 108500,
+   "seconds": 0.997,
+   "peak_rss_kib_children": 110184,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -970,8 +919,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 2,
-   "seconds": 0.965,
-   "peak_rss_kib_children": 106528,
+   "seconds": 0.98,
+   "peak_rss_kib_children": 107568,
    "expected": 4,
    "tp": 4,
    "missed": 0,
@@ -996,9 +945,9 @@
    "category": "hyb",
    "mode": "corrected",
    "http": 200,
-   "corrected_lines": 4,
-   "seconds": 1.042,
-   "peak_rss_kib_children": 120016,
+   "corrected_lines": 2,
+   "seconds": 1.037,
+   "peak_rss_kib_children": 120000,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -1007,19 +956,13 @@
     "money",
     "percent"
    ],
-   "false_positives": 1,
+   "false_positives": 0,
    "false_positives_flagged": 0,
-   "tp_flagged": 0,
-   "false_positive_examples": [
-    {
-     "removed": "",
-     "added": "|",
-     "review": null
-    }
-   ],
+   "tp_flagged": 1,
+   "false_positive_examples": [],
    "ocr_pages": 2,
    "ocr_failed_pages": 0,
-   "needs_review_lines": 1,
+   "needs_review_lines": 3,
    "ocr_seconds_total": null
   },
   {
@@ -1027,9 +970,9 @@
    "category": "hyb",
    "mode": "corrected",
    "http": 200,
-   "corrected_lines": 5,
-   "seconds": 1.014,
-   "peak_rss_kib_children": 119824,
+   "corrected_lines": 2,
+   "seconds": 1.046,
+   "peak_rss_kib_children": 119760,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -1040,11 +983,11 @@
    ],
    "false_positives": 0,
    "false_positives_flagged": 0,
-   "tp_flagged": 0,
+   "tp_flagged": 1,
    "false_positive_examples": [],
    "ocr_pages": 2,
    "ocr_failed_pages": 0,
-   "needs_review_lines": 1,
+   "needs_review_lines": 2,
    "ocr_seconds_total": null
   },
   {
@@ -1053,8 +996,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 1,
-   "seconds": 1.01,
-   "peak_rss_kib_children": 100700,
+   "seconds": 1.011,
+   "peak_rss_kib_children": 101236,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -1078,8 +1021,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.518,
-   "peak_rss_kib_children": 92712,
+   "seconds": 0.522,
+   "peak_rss_kib_children": 92848,
    "expected": 2,
    "tp": 2,
    "missed": 0,
@@ -1103,8 +1046,8 @@
    "mode": "corrected",
    "http": 200,
    "corrected_lines": 0,
-   "seconds": 0.515,
-   "peak_rss_kib_children": 92524,
+   "seconds": 0.52,
+   "peak_rss_kib_children": 92628,
    "expected": 2,
    "tp": 2,
    "missed": 0,

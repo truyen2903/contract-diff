@@ -230,3 +230,32 @@ def test_clean_page_maps_boxes_back_to_source():
     _, map_box, angle = clean_page(image, 150)
     assert angle == 0.0
     assert map_box((0, 0, 600, 300)) == pytest.approx((0, 0, 300, 150), abs=1)
+
+
+@pytest.mark.parametrize("removed, added, expected", [
+    ("giãy", "giấy", True), ("phận", "ph tận", True), ("lưu", "1ưu", True), ("", "|", True),
+    ("bộ.", "bệ.", False), ("45", "43", False), ("bên A", "bên B", False), ("Điều 5", "Điều 6", False),
+    ("không được", "được", False), ("15.000.000", "18.500.000", False), ("giấy", "giấy tờ", False),
+])
+def test_looks_like_misreading_never_covers_digit_or_short_word_edits(removed, added, expected):
+    assert service.looks_like_misreading(removed, added) is expected
+
+
+def test_apply_ocr_skips_lines_without_letters_or_digits():
+    pages = [{"page_number": 1, "text": "", "x0": 0.0, "top": 0.0, "warnings": []}]
+    ocr = [{"page_number": 1, "lines": [
+        {"text": "|", "bbox": [0, 0, 2, 10]},
+        {"text": "ĐIỀU 1. PHẠM VI", "bbox": [10, 20, 100, 30]},
+        {"text": "- _", "bbox": [0, 40, 5, 50]},
+    ]}]
+    service.apply_ocr(pages, ocr)
+    assert pages[0]["text"] == "ĐIỀU 1. PHẠM VI"
+    assert len(pages[0]["line_boxes"]) == 1
+
+
+@pytest.mark.parametrize("raw, clean", [
+    ("ĐIỀU 1. PHẠM VI _", "ĐIỀU 1. PHẠM VI"), ("đặt hàng. -", "đặt hàng."), ("| Bên A", "Bên A"),
+    ("- Đợt bàn giao", "- Đợt bàn giao"), ("từ 5 - 10 ngày", "từ 5 - 10 ngày"),
+])
+def test_strip_specks_only_touches_edge_tokens(raw, clean):
+    assert service.strip_specks(raw) == clean

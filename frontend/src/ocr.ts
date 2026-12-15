@@ -125,7 +125,7 @@ export function ocrReviewForRow(row: AlignmentRow, result: StructuredResult): Oc
 
 export function ocrReviewReasonLabel(reason: OcrReviewItem['reason']): string {
   return reason === 'ocr_variant'
-    ? 'Có thể chỉ do OCR đọc khác dấu/chữ hoa/dấu câu'
+    ? 'Có thể chỉ do OCR đọc nhầm (khác dấu, chữ hoa, dấu câu hoặc một chữ cái)'
     : 'Chữ OCR độ tin cậy thấp ở vị trí thay đổi'
 }
 
