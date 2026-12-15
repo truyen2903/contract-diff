@@ -657,6 +657,9 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
   display: flex;
   align-items: center;
   min-height: 40px;
+  /* Rows sit in a scrolling flex column: without this they shrink to 40px and
+     multi-line OCR source labels spill over the next row. */
+  flex-shrink: 0;
   border-radius: var(--radius-sm);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
