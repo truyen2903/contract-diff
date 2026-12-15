@@ -128,7 +128,7 @@ def parse_corrections(raw: str | None) -> dict[str, dict[str, str]]:
     result = {"old": {}, "new": {}}
     count = 0
     for side in ("old", "new"):
-        entries = data.get(side) or {}
+        entries = data.get(side, {})
         if not isinstance(entries, dict):
             raise ValueError("ocr_corrections không hợp lệ")
         for line_id, text in entries.items():
