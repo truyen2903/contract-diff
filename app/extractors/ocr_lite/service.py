@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-8"
+OCR_VERSION = "ocr-lite-9"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()

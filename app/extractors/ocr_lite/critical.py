@@ -14,7 +14,11 @@ CRITICAL = re.compile(
     r"\d+(?:[.,/:\-]\d+)*|[+−‐‑‒–—―﹘﹣－＋%％‰±<>=≤≥()-]|"
     rf"[{CURRENCIES}]|"
     r"(?<![^\W\d])(?:đồng|đ|vnđ|vnd|usd|eur|gbp|jpy|cny|aud|cad|chf|sgd|thb)(?![^\W\d])|"
-    r"\b(?:không|chưa|chẳng|cấm|trừ|được|phải|miễn|not|without|void|never|no|ngày|tháng|năm|trăm)\b",
+    # Diff spans may contain just the month, even when the full date has digits.
+    r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+    r"aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b|"
+    r"\b(?:neither|nor|none|nobody|nothing|nowhere|cannot|unless|except|non|"
+    r"[a-z]+n['’]t|không|chưa|chẳng|chả|đừng|cấm|trừ|được|phải|miễn|not|without|void|never|no|ngày|tháng|năm|trăm)\b",
     re.IGNORECASE,
 )
 

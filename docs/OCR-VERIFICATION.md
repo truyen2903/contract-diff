@@ -40,3 +40,7 @@ Không có TP bị gọi là ocr_variant. Holdout-b sau sửa giảm từ 8 FP x
 - AGY thử 360 ảnh tổng hợp với 1.392 lượt. CER vie 4,19%, vie+eng 4,22%. Cả hai không nhận đúng ₫ trong 348 vị trí. Bổ sung kiểm tra nét ngang, thân chữ và gạch dưới của ký hiệu đứng riêng sau số tiền. Ký hiệu dính liền, dấu âm mờ hoặc đ gạch chân vẫn khó phân biệt. Không đổi hàng loạt đ hoặc 4 thành ₫.
 - Tăng bảo vệ ngày, dấu, tỷ lệ, tiền tệ, miễn, not, without, void qua bộ phân tích chung. Lỗi đọc ký tự vẫn có thể tạo báo giả hoặc bỏ sót. Kết quả chưa xác minh trên Windows thật. CI đã có job nhận dạng và sửa chữ với Tesseract vie trên Windows và Ubuntu.
 - Hồi quy 44 cặp số trùng bf5302e sau khi bỏ hai trường ocr_pages và ocr_review. Chromium kiểm tra 390/1024/1440 px, PDF lai, lỗi và timeout. Tiêu đề bị che 0 px trong 12 lần cuộn. Xem [Bản gốc](screenshots/review-1440-2-select-change.png), [Song song](screenshots/review-1440-9-side-by-side.png), [sửa trên điện thoại](screenshots/review-390-4-original-crop.png).
+
+## Vòng phản biện tiếp theo
+
+Sau lần đo trên, đã thêm thử nghiệm API cho dấu gạch tách rời, đứng trước ký hiệu tiền hoặc sau số, các ký hiệu tiền Unicode, tên tháng tiếng Anh và phủ định mở rộng. Đã chặn tự đổi từ cần bảo vệ khi nằm trong dấu nháy. Khi so sánh lại trả HTTP 200 nhưng chưa xác nhận đúng dòng và chữ đã sửa, giao diện giữ bản sửa chờ và cho thử lại, kể cả khi không có hàng kết quả. Lần đo lại trên 6e98771 cho điểm TP/FP/FN, CER và số trường đúng như bảng, có 118 dòng cần kiểm tra tự động. Các biến thể tiếng Anh được bổ sung sau lần đo này.
