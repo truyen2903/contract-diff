@@ -38,7 +38,7 @@ import {
   type OcrAttentionItem,
 } from '../ocr'
 import type { OverlayFiles } from '../overlay'
-import { loadPdfRenderer, renderPdfPage } from '../pdfRendering'
+import { loadPdfRenderer, renderPdfPage, sizePdfCanvas } from '../pdfRendering'
 import {
   effectiveRowReviewItems,
   formatNodeLocation,
@@ -70,6 +70,7 @@ interface Props {
   selectionSeq?: number
   onSelect: (index: number) => void
   onSwitchToSideBySide?: () => void
+  pendingEdits?: [OcrCorrections, React.Dispatch<React.SetStateAction<OcrCorrections>>]
   onRecompare?: (corrections: OcrCorrections) => Promise<boolean>
   recomparing?: boolean
 }
@@ -185,6 +186,7 @@ export default function LayoutView({
   selectionSeq = 0,
   onSelect,
   onSwitchToSideBySide,
+  pendingEdits,
   onRecompare,
   recomparing = false,
 }: Props) {
@@ -192,7 +194,8 @@ export default function LayoutView({
   const [zoomSetting, setZoomSetting] = useState<ZoomSetting>('fit')
   const [scrollWidth, setScrollWidth] = useState(0)
   const [showOcrReview, setShowOcrReview] = useState(true)
-  const [pendingCorrections, setPendingCorrections] = useState<OcrCorrections>({ old: {}, new: {} })
+  const localEdits = useState<OcrCorrections>({ old: {}, new: {} })
+  const [pendingCorrections, setPendingCorrections] = pendingEdits ?? localEdits
   const [loadedSides, setLoadedSides] = useState<Partial<Record<LayoutSide, CachedSidePdf>>>({})
   const [errorSides, setErrorSides] = useState<Partial<Record<LayoutSide, boolean>>>({})
   const [activeMarkKey, setActiveMarkKey] = useState<string | null>(null)
@@ -456,8 +459,13 @@ export default function LayoutView({
     const box = root.querySelector<HTMLElement>(`[data-page-number="${firstFragment.pageNumber}"]`)
     if (!page || !box) return
     const rect = positionFragment(firstFragment, page, page.viewport)
+    const sheet = root.parentElement?.querySelector<HTMLElement>('.layout-detail-card')
+    const visibleHeight = sheet && getComputedStyle(sheet).position === 'absolute'
+      ? Math.min(root.clientHeight, sheet.offsetTop)
+      : root.clientHeight
+    const pageTop = box.querySelector<HTMLElement>('.layout-page')?.offsetTop ?? 0
     root.scrollTo({
-      top: Math.max(0, box.offsetTop + rect.top * targetZoom - root.clientHeight / 2),
+      top: Math.max(0, box.offsetTop + pageTop + rect.top * targetZoom - visibleHeight / 2),
       left: Math.max(0, box.offsetLeft + rect.left * targetZoom - root.clientWidth / 2),
       behavior: smoothScrollBehavior(),
     })
@@ -682,16 +690,29 @@ export default function LayoutView({
     }
   }, [result.new_document, result.old_document, scrollToPageDom, side])
 
+  const cropTask = useRef<RenderTask | null>(null)
+  const cropSequence = useRef(0)
+  const cancelCrop = useCallback(() => {
+    cropSequence.current += 1
+    cropTask.current?.cancel()
+    cropTask.current = null
+  }, [])
+  const closeCrop = useCallback(() => {
+    cancelCrop()
+    setCropModal(null)
+  }, [cancelCrop])
+  useEffect(() => cancelCrop, [cancelCrop])
+
   // Keyboard shortcuts: j (next), k (prev), x (cross-compare), Escape (close crop modal)
   useEffect(() => {
     if (!isPdf) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && cropModal) {
         event.preventDefault()
-        setCropModal(null)
+        closeCrop()
         return
       }
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      if (cropModal || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (isEditableElement(event.target) || isEditableElement(document.activeElement)) return
       if (event.key === 'j' || event.key === 'J') {
         event.preventDefault()
@@ -706,7 +727,7 @@ export default function LayoutView({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [cropModal, handleCrossCompare, isPdf, stepChange])
+  }, [closeCrop, cropModal, handleCrossCompare, isPdf, stepChange])
 
   // Determine which OCR line (if any) corresponds to the active selection
   let activeOcrContext: { pageNumber: number; line: OcrLine; ocrPage: OcrPage } | null = null
@@ -734,7 +755,7 @@ export default function LayoutView({
       ...current,
       [editSide]: { ...current[editSide], [lineId]: nextText },
     }))
-  }, [])
+  }, [setPendingCorrections])
 
   const handleRevertOcrEdit = useCallback((editSide: LayoutSide, lineId: string) => {
     setPendingCorrections((current) => {
@@ -742,53 +763,43 @@ export default function LayoutView({
       delete sideCopy[lineId]
       return { ...current, [editSide]: sideCopy }
     })
-  }, [])
+  }, [setPendingCorrections])
 
   const handleTriggerRecompare = useCallback(async () => {
     if (!onRecompare || pendingCount === 0 || recomparing) return
     const ok = await onRecompare(pendingCorrections)
-    if (ok) {
+    if (ok && !pendingEdits) {
       setPendingCorrections({ old: {}, new: {} })
     }
-  }, [onRecompare, pendingCorrections, pendingCount, recomparing])
+  }, [onRecompare, pendingCorrections, pendingCount, recomparing, pendingEdits, setPendingCorrections])
 
   // Open high-resolution cropped image for an OCR line
   const handleOpenCrop = useCallback(async (pageNumber: number, line: OcrLine) => {
+    cancelCrop()
+    const sequence = cropSequence.current
     setCropModal({ side, pageNumber, line, imageUrl: null, loading: true, error: null })
     if (!loaded) {
       setCropModal({ side, pageNumber, line, imageUrl: null, loading: false, error: 'Trang PDF chưa sẵn sàng.' })
       return
     }
+    const cropCanvas = document.createElement('canvas')
     try {
       const pdfPage = await loaded.pdf.getPage(pageNumber)
+      if (cropSequence.current !== sequence) return
       const highScale = 2.5
       const viewport = pdfPage.getViewport({ scale: highScale })
       const view = defaultPageView(pdfPage, pdfPage.getViewport({ scale: 1 }))
-
-      const fullCanvas = document.createElement('canvas')
-      const fullCtx = fullCanvas.getContext('2d')
-      if (!fullCtx) {
-        setCropModal({
-          side, pageNumber, line, imageUrl: null, loading: false,
-          error: 'Trình duyệt hiện tại không hỗ trợ cắt ảnh canvas.',
-        })
-        return
-      }
-      fullCanvas.width = Math.max(1, Math.floor(viewport.width))
-      fullCanvas.height = Math.max(1, Math.floor(viewport.height))
-      await pdfPage.render({ canvas: fullCanvas, viewport }).promise
 
       const rect = ocrLineRect(line.bbox, view, viewport)
       const padX = 28 * highScale
       const padY = 20 * highScale
       const sx = Math.max(0, Math.floor(rect.left - padX))
       const sy = Math.max(0, Math.floor(rect.top - padY))
-      const sw = Math.min(fullCanvas.width - sx, Math.ceil(rect.width + padX * 2))
-      const sh = Math.min(fullCanvas.height - sy, Math.ceil(rect.height + padY * 2))
+      const sw = Math.min(viewport.width - sx, Math.ceil(rect.width + padX * 2))
+      const sh = Math.min(viewport.height - sy, Math.ceil(rect.height + padY * 2))
 
-      const cropCanvas = document.createElement('canvas')
-      cropCanvas.width = Math.max(1, sw)
-      cropCanvas.height = Math.max(1, sh)
+      // Translate the PDF viewport directly into the bounded crop; never rasterize a full page at 2.5×.
+      const { scaleX, scaleY } = sizePdfCanvas(cropCanvas, sw, sh, 1)
       const cropCtx = cropCanvas.getContext('2d')
       if (!cropCtx) {
         setCropModal({
@@ -797,7 +808,14 @@ export default function LayoutView({
         })
         return
       }
-      cropCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh)
+      const task = pdfPage.render({
+        canvas: cropCanvas, viewport,
+        transform: [scaleX, 0, 0, scaleY, -sx * scaleX, -sy * scaleY],
+      })
+      cropTask.current = task
+      await task.promise
+      if (cropSequence.current !== sequence) return
+      cropCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
       // Highlight the exact line bbox gently on the crop
       cropCtx.strokeStyle = '#b45309'
       cropCtx.lineWidth = 2
@@ -805,17 +823,19 @@ export default function LayoutView({
       cropCtx.strokeRect(rect.left - sx, rect.top - sy, rect.width, rect.height)
 
       const url = cropCanvas.toDataURL('image/png')
-      fullCanvas.width = 0
-      fullCanvas.height = 0
       pdfPage.cleanup()
       setCropModal({ side, pageNumber, line, imageUrl: url, loading: false, error: null })
     } catch {
+      if (cropSequence.current !== sequence) return
       setCropModal({
         side, pageNumber, line, imageUrl: null, loading: false,
         error: 'Không cắt được vùng ảnh gốc cho dòng này.',
       })
+    } finally {
+      cropCanvas.width = cropCanvas.height = 0
+      if (cropSequence.current === sequence) cropTask.current = null
     }
-  }, [loaded, side])
+  }, [cancelCrop, loaded, side])
 
   const rowMarkCount = useMemo(
     () => markEntries.filter(({ mark }) => mark.rowIndex === selected).length,
@@ -1018,7 +1038,7 @@ export default function LayoutView({
       {loadError ? (
         <Alert>Không đọc được nội dung PDF.</Alert>
       ) : (
-        <div className="layout-workspace">
+        <div className="layout-workspace" inert={recomparing}>
           <div
             className="layout-scroll"
             ref={scrollRef}
@@ -1062,7 +1082,7 @@ export default function LayoutView({
                         zoom={effectiveZoom}
                         selected={selected}
                         side={side}
-                        currentMarkKey={activeEntry?.key ?? null}
+                        currentMarkKey={activeOcr?.side === side ? null : activeEntry?.key ?? null}
                         pulseMarkKey={pulseMarkKey}
                         outlineRow={rowMarkCount <= 30}
                         ocrPage={ocrPage}
@@ -1096,7 +1116,7 @@ export default function LayoutView({
             result={result}
             side={side}
             selected={selected}
-            activeMark={activeMark}
+            activeMark={activeOcr?.side === side ? null : activeMark}
             activeOcrContext={activeOcrContext}
             pendingForSide={pendingCorrections[side]}
             collapsed={sheetCollapsed}
@@ -1114,7 +1134,7 @@ export default function LayoutView({
           className="ocr-crop-backdrop"
           role="presentation"
           onClick={(event) => {
-            if (event.target === event.currentTarget) setCropModal(null)
+            if (event.target === event.currentTarget) closeCrop()
           }}
         >
           <div
@@ -1131,7 +1151,7 @@ export default function LayoutView({
                 type="button"
                 className="layout-tool-btn is-icon"
                 aria-label="Đóng vùng ảnh gốc"
-                onClick={() => setCropModal(null)}
+                onClick={closeCrop}
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -1382,7 +1402,7 @@ function LayoutDetailCard({
         </button>
       </div>
 
-      <div className="layout-detail-body">
+      <div className="layout-detail-body" key={`${side}:${ocrIdentity}`}>
         {activeMark ? (
           <>
             <div className="detail-kind-row">
@@ -1742,7 +1762,7 @@ function LayoutCanvas({
           type="button"
           className={`layout-ocr-line${isCorrected ? ' is-corrected' : ''}${activeOcrLineId === line.id ? ' is-active' : ''}`}
           style={rect}
-          aria-label={`Dòng OCR cần đối chiếu (${Math.round(line.confidence * 100)}%): ${line.text}`}
+          aria-label={`${correctionLabel ?? 'Dòng OCR cần đối chiếu'} (${Math.round(line.confidence * 100)}%): ${line.text}`}
           aria-pressed={activeOcrLineId === line.id}
           title={`OCR · tin cậy ${Math.round(line.confidence * 100)}% · ${correctionLabel ?? 'Cần đối chiếu bản gốc'}`}
           onClick={() => onSelectOcrLine(line)}

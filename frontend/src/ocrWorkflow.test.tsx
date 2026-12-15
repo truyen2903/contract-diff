@@ -181,6 +181,8 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     expect(sbsBanner).toHaveTextContent(/1 dòng cần đối chiếu/)
     expect(screen.getAllByText('1 thay đổi cần đối chiếu OCR').length).toBeGreaterThan(0)
 
+    expect(document.querySelectorAll('mark[data-ocr-verify]')).toHaveLength(2)
+
     // Click "Mở trong Bản gốc" returns to Bản gốc
     fireEvent.click(within(sbsBanner).getByRole('button', { name: 'Mở trong Bản gốc' }))
     expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
@@ -192,6 +194,10 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
 
     fireEvent.change(textarea, { target: { value: 'Giá trị dịch vụ là 15.000.000 đồng.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Song song' }))
+    expect(screen.getByRole('region', { name: 'Tóm tắt OCR' })).toHaveTextContent('1 dòng đã lưu sửa')
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trong Bản gốc' }))
+    expect(await screen.findByLabelText('Sửa chữ nhận dạng')).toHaveValue('Giá trị dịch vụ là 15.000.000 đồng.')
     const recompareBtn = screen.getByRole('button', { name: 'Cập nhật so sánh (1 sửa)' })
 
     await act(async () => {

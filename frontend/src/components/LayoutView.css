@@ -314,12 +314,22 @@
 }
 
 .layout-detail-body {
+  scroll-snap-type: y proximity;
+  scroll-padding-block: var(--space-3);
   padding: var(--space-3);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   font-size: 14px;
+}
+
+.layout-detail-body > :first-child,
+.layout-detail-body > .detail-diff-box {
+  scroll-snap-align: start;
+}
+.layout-detail-body > :last-child {
+  scroll-snap-align: end;
 }
 
 /* Wide mode (>= ~960px container, e.g. 1440px viewport): fixed 320px right column */
@@ -343,6 +353,13 @@
     box-shadow: none;
   }
 
+  /* Leave one control's height below the editor, so the last snap position
+     doesn't leave a partial line of the comparison against the header. */
+  .layout-detail-body:has(.detail-ocr-box[open]) {
+    padding-bottom: 3.5rem;
+    scroll-padding-bottom: 3.5rem;
+  }
+
   .layout-detail-card.is-collapsed .layout-detail-body {
     display: flex;
   }
@@ -354,6 +371,7 @@
 
 /* Page Frame + OCR header + Page Canvas */
 .layout-page-frame {
+  position: relative;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -529,6 +547,7 @@
 
 /* Non-obstructing diff marks: subtle multiply tint + 2px underline, no glyph overlap */
 .layout-mark {
+  z-index: 3;
   position: absolute;
   padding: 0;
   border: 0;
@@ -1009,4 +1028,25 @@
   .layout-mark.is-pulse {
     animation: none;
   }
+}
+
+.layout-ocr-attention-list {
+  max-height: 7rem;
+  overflow-y: auto;
+  padding: 3px;
+}
+@container layout-shell (max-width: 480px) {
+  .layout-toolbar { gap: 6px; padding: 8px; }
+  .layout-toolbar-group { gap: 6px; }
+  .layout-kbd { display: none; }
+  .layout-tool-btn { padding-inline: 7px; }
+  .layout-zoom-label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .layout-ocr-toggle { padding: 6px; }
+  .layout-detail-collapse-btn { flex-shrink: 0; }
 }

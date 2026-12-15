@@ -233,6 +233,11 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
         )}
       </div>
 
+      {mode === 'pdf' && (
+        <p className="pdf-ocr-note">
+          Trang quét được nhận dạng tự động bằng OCR ngoại tuyến trên máy chủ, kể cả trong PDF có cả chữ và ảnh quét.
+        </p>
+      )}
       <div className="form-footer">
         <Button type="button" onClick={submit} disabled={loading}>
           {loading ? (

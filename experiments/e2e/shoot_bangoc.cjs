@@ -97,10 +97,14 @@ async function scrollDetail(page, step) {
   await page.waitForTimeout(200)
   const atTop = await headingClip(page)
   const scrollable = await body.evaluate((el) => el.scrollHeight - el.clientHeight)
-  const amount = 60 + Math.round(Math.random() * 20)  // 60-80 px như người dùng cuộn một nấc
-  await body.evaluate((el, px) => { el.scrollTop = px }, amount)
-  await page.waitForTimeout(400)
-  log('detail_scroll', { scrollable_px: scrollable, scrolled_px: amount, at_top: atTop, after: await headingClip(page) })
+  for (const amount of [60, 68, 72, 80]) {
+    await body.evaluate((el, px) => { el.scrollTop = px }, amount)
+    await page.waitForTimeout(200)
+    const after = await headingClip(page)
+    const actual = await body.evaluate((el) => el.scrollTop)
+    log('detail_scroll', { scrollable_px: scrollable, requested_px: amount, scrolled_px: actual, at_top: atTop, after })
+    if (after?.text.startsWith('Văn bản')) required(after.clipped_px === 0, 'tiêu đề nội dung không bị che')
+  }
   required(!atTop || atTop.clipped_px === 0, 'ngăn chi tiết ở đầu: tiêu đề không bị che')
   await shot(page, step)
 }
@@ -111,7 +115,7 @@ async function scenarioChange(page) {
   log('marks', count)
   required(count > 0, 'có ít nhất một thay đổi vẽ trên trang')
   if (count > 0) {
-    await marks.nth(Math.min(1, count - 1)).click({ force: true })
+    await marks.nth(Math.min(1, count - 1)).click()
     await page.waitForTimeout(1200)
     await shot(page, '2-select-change')
     await scrollDetail(page, '2b-detail-scrolled')
@@ -130,26 +134,33 @@ async function scenarioChange(page) {
   const lines = await ocrLine.count()
   log('ocr_review_lines_on_page', lines)
   if (!lines) { log('note', 'không có dòng OCR cần đối chiếu: bỏ qua bước sửa (PDF số?)'); return }
-  await ocrLine.first().click({ force: true })
+  await ocrLine.first().click()
   await page.waitForTimeout(700)
+  required(await page.locator('details.detail-ocr-box[open]').isVisible(), 'khối sửa mở khi chọn dòng OCR')
   const crop = page.getByRole('button', { name: 'Mở vùng ảnh gốc' })
   required((await crop.count()) > 0, 'nút "Mở vùng ảnh gốc"')
   if (await crop.count()) {
     await crop.first().click()
-    await page.waitForTimeout(1000)
+    const image = page.locator('.ocr-crop-image-wrap img')
+    await image.waitFor({ state: 'visible' })
+    required(await image.evaluate((el) => el.naturalWidth > 0 && el.naturalWidth <= 4096), 'ảnh cắt đã tải, trong giới hạn')
     await shot(page, '4-original-crop')
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Đóng vùng ảnh gốc' }).click().catch(() => {})
+    await page.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' }).waitFor({ state: 'hidden' })
   }
   const editor = page.getByLabel('Sửa chữ nhận dạng')
   required((await editor.count()) > 0, 'ô "Sửa chữ nhận dạng"')
   if (!(await editor.count())) return
   const before = await editor.inputValue()
-  await editor.fill(before.replace(/[,.;:]?\s*$/, '.'))
+  await editor.fill(before.endsWith('.') ? before.slice(0, -1) : before + '.')
   await page.getByRole('button', { name: 'Lưu sửa' }).click()
   await page.waitForTimeout(400)
   await shot(page, '5-edit-pending')
+  await page.getByRole('button', { name: 'Song song', exact: true }).click()
+  required(await page.getByText(/1 dòng đã lưu sửa/).isVisible(), 'Song song báo có sửa chưa cập nhật')
+  await page.getByRole('button', { name: 'Mở trong Bản gốc' }).click()
   const update = page.getByRole('button', { name: /Cập nhật so sánh/ })
+  await update.waitFor({ state: 'visible' })
   required((await update.count()) > 0, 'nút "Cập nhật so sánh"')
   if (await update.count()) {
     const started = Date.now()

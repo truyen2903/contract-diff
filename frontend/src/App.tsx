@@ -14,7 +14,7 @@ import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes, type UnalignedDocumentNode } from './fullDocument'
 import { smoothScrollBehavior } from './motion'
-import { mergeCorrections, summarizeOcrResult, ocrVerifyChangeCount } from './ocr'
+import { countCorrections, mergeCorrections, summarizeOcrResult, ocrVerifyChangeCount } from './ocr'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, nodeTypeLabel, reasonLabel, shouldShowRowReview } from './semanticStage'
@@ -52,6 +52,8 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
   } | null>(null)
   const [diffMode, setDiffMode] = useState<ResultDiffMode>('side-by-side')
   const [ocrCorrections, setOcrCorrections] = useState<OcrCorrections>(EMPTY_CORRECTIONS)
+  const pendingEdits = useState<OcrCorrections>(EMPTY_CORRECTIONS)
+  const [, setPending] = pendingEdits
   const [recomparing, setRecomparing] = useState(false)
   const [recompareError, setRecompareError] = useState<UserFacingError | null>(null)
   const comparisonIdRef = useRef(0)
@@ -66,6 +68,8 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
     comparisonIdRef.current += 1
     setComparison({ id: comparisonIdRef.current, result: next, files })
     setOcrCorrections(EMPTY_CORRECTIONS)
+    setPending(EMPTY_CORRECTIONS)
+    setRecomparing(false)
     setRecompareError(null)
     setDiffMode(isPdfResult(next, files) ? 'layout' : 'side-by-side')
     setView('results')
@@ -79,19 +83,22 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
     setRecompareError(null)
     try {
       const next = await comparePdf(comparison.files.old, comparison.files.new, undefined, merged)
+      if (comparisonIdRef.current !== comparison.id) return false
       setOcrCorrections(merged)
+      setPending(EMPTY_CORRECTIONS)
       setComparison((current) => (current ? { ...current, result: next } : current))
       return true
     } catch (caught) {
+      if (comparisonIdRef.current !== comparison.id) return false
       setRecompareError(formatApiError(caught, {
         old: comparison.files.old.name,
         new: comparison.files.new.name,
       }))
       return false
     } finally {
-      setRecomparing(false)
+      if (comparisonIdRef.current === comparison.id) setRecomparing(false)
     }
-  }, [comparison, ocrCorrections, recomparing])
+  }, [comparison, ocrCorrections, recomparing, setPending])
 
   return (
     <div className="app-shell">
@@ -113,6 +120,7 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
             files={comparison.files}
             diffMode={diffMode}
             onDiffModeChange={setDiffMode}
+            pendingEdits={pendingEdits}
             onRecompare={handleRecompare}
             recomparing={recomparing}
             recompareError={recompareError}
@@ -179,6 +187,7 @@ function Results({
   files,
   diffMode,
   onDiffModeChange,
+  pendingEdits,
   onRecompare,
   recomparing,
   recompareError,
@@ -189,6 +198,7 @@ function Results({
   files: OverlayFiles | null
   diffMode: ResultDiffMode
   onDiffModeChange: (mode: ResultDiffMode) => void
+  pendingEdits: [OcrCorrections, React.Dispatch<React.SetStateAction<OcrCorrections>>]
   onRecompare: (pending: OcrCorrections) => Promise<boolean>
   recomparing: boolean
   recompareError: UserFacingError | null
@@ -354,6 +364,7 @@ function Results({
     const summary = summarize(result)
     return { ...summary, review: summary.review + unaligned.length }
   }, [result, unaligned])
+  const pendingCount = countCorrections(pendingEdits[0])
   const ocrSummary = useMemo(() => summarizeOcrResult(result), [result])
   const hasAlerts = useMemo(() => hasResultWarningsOrReview(result), [result])
   const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
@@ -437,6 +448,7 @@ function Results({
                   selectionSeq={selectionSeq}
                   onSelect={selectFromLayout}
                   onSwitchToSideBySide={() => handleDiffModeChange('side-by-side')}
+                  pendingEdits={pendingEdits}
                   onRecompare={onRecompare}
                   recomparing={recomparing}
                 />
@@ -444,10 +456,10 @@ function Results({
             ) : (
               <>
                 {ocrSummary.hasOcr && (
-                  <div className="ocr-sbs-banner" role="region" aria-label="Tóm tắt OCR">
+                  <div className={`ocr-sbs-banner${ocrSummary.failedPages.length ? ' is-failed' : !ocrSummary.attentionItems.length && !pendingCount ? ' is-quiet' : ''}`} role="region" aria-label="Tóm tắt OCR">
                     <div className="ocr-sbs-banner-body">
                       <span className="ocr-sbs-banner-icon" aria-hidden="true">
-                        {ocrSummary.failedPages.length > 0 || ocrSummary.totalReviewLines > 0
+                        {ocrSummary.attentionItems.length > 0
                           ? <AlertTriangle size={16} />
                           : <FileScan size={16} />}
                       </span>
@@ -457,8 +469,13 @@ function Results({
                           {ocrSummary.failedPages.length > 0 && `${ocrSummary.failedPages.length} trang chưa xử lý được`}
                           {ocrSummary.failedPages.length > 0 && ocrSummary.totalReviewLines > 0 && ' · '}
                           {ocrSummary.totalReviewLines > 0 && `${ocrSummary.totalReviewLines} dòng cần đối chiếu`}
-                          {ocrSummary.failedPages.length === 0 && ocrSummary.totalReviewLines === 0 && 'Chưa phát hiện dòng OCR cần đối chiếu.'}
+                          {ocrSummary.attentionItems.length === 0 && 'Chưa phát hiện dòng OCR cần đối chiếu.'}
                         </span>
+                        {ocrSummary.reviewPages.some((page) => page.reviewCount === 0) && <span>Có trang OCR độ tin cậy thấp.</span>}
+                        {row && ocrVerifyChangeCount(result, effectiveSelected) > 0 && (
+                          <span className="ocr-check-key">Viền tím đánh dấu thay đổi cần đối chiếu với bản gốc.</span>
+                        )}
+                        {pendingCount > 0 && <strong>{pendingCount} dòng đã lưu sửa. Mở Bản gốc để cập nhật kết quả.</strong>}
                       </div>
                     </div>
                     {canUseLayout && (

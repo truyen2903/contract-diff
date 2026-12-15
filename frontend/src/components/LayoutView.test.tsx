@@ -319,6 +319,9 @@ it('renders OCR page statuses, attention bar jump, needs_review toggle, editing,
 
   // Clicking attention chip or OCR line opens OCR edit controls in detail card
   fireEvent.click(reviewJumpBtn)
+  expect(screen.getByRole('heading', { name: 'Chi tiết dòng OCR' })).toBeVisible()
+  expect(container.querySelector('.detail-ocr-box')).toHaveAttribute('open')
+  expect(container.querySelector('.detail-diff-box')).toBeNull()
   const textarea = screen.getByLabelText('Sửa chữ nhận dạng') as HTMLTextAreaElement
   expect(textarea.value).toBe('Giá trị dịch vụ là l5.000.000 đồng.')
 

@@ -144,3 +144,24 @@
   .summary-strip .summary-stats { justify-content: flex-start; column-gap: 0; }
   .summary-stats .summary-stat { padding-inline: var(--space-1); gap: var(--space-1); }
 }
+
+.ocr-sbs-banner.is-failed {
+  color: var(--danger-fg);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+.ocr-sbs-banner.is-quiet {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+}
+@media (max-width: 600px) {
+  .ocr-sbs-banner-body { flex-basis: 100%; }
+  .ocr-sbs-open-btn { width: 100%; }
+  .pane-heading-group .ocr-review-pill { white-space: normal; }
+}
+.ocr-check-key { color: var(--ocr-fg); font-weight: 600; }
+.diff-pane mark[data-ocr-verify] {
+  outline: 1.5px dashed var(--ocr-fg);
+  outline-offset: 1px;
+}
