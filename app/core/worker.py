@@ -1224,7 +1224,12 @@ def sweep_stale_worker_temp_dirs(base_dir: str | None = None) -> dict[str, int]:
         except (OSError, ValueError, TypeError):
             stats["skipped_foreign"] += 1
             continue
-        if _is_pid_alive(owner_pid):
+        # Shared temp mounts can cross PID namespaces. A missing PID alone
+        # cannot establish that a recently started worker has stopped.
+        created = marker.get("created_at")
+        grace = COMPARISON_TIMEOUT_SECONDS + WATCHDOG_GRACE_SECONDS + JOIN_TIMEOUT_SECONDS
+        recent = isinstance(created, (int, float)) and created > time.time() - grace
+        if recent or _is_pid_alive(owner_pid):
             stats["skipped_live"] += 1
             continue
         if _remove_worker_temp_dir_safe(full_path):

@@ -18,3 +18,5 @@ Cache có chứa văn bản hợp đồng. Thư mục mặc định là `~/.cach
 Chạy `python -m pytest -q tests/test_ocr_resources.py tests/test_ocr_failures.py` trên từng hệ điều hành. Bộ kiểm thử tài nguyên dùng ảnh tổng hợp và tiến trình con ghi nhịp để phát hiện tiến trình còn sống sau timeout. Bộ kiểm thử lỗi cần Tesseract và gói tiếng Việt để chạy đủ các ca OCR thật.
 
 CI cài Tesseract và dữ liệu tiếng Việt trên Windows và Ubuntu rồi chạy `REQUIRE_VIE_OCR=1 python -m pytest -q tests/test_ocr_smoke.py tests/test_ocr_resources.py`. Nếu thiếu engine hoặc gói ngôn ngữ, bài kiểm thử bắt buộc này báo lỗi. Trên Windows, CI kiểm tra mã SHA-256 của gói tiếng Việt tải từ tessdata_fast trước khi dùng.
+
+Worker so sánh lưu tệp đầu vào riêng. Khi khởi động, API bỏ qua thư mục có dấu thời gian tạo còn trong ngân sách xử lý cộng thời gian chờ dừng worker (mặc định 40 giây), kể cả khi không nhìn thấy PID chủ sở hữu. Điều này bảo vệ các phiên chạy đồng thời dùng chung thư mục tạm qua các không gian PID khác nhau. Dọn bình thường khi kết thúc job vẫn diễn ra ngay. Nếu tiến trình chết đột ngột, thư mục còn mới được để lại cho lần khởi động sau.

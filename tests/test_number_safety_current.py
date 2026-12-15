@@ -235,6 +235,7 @@ def test_number_spans_on_ocr_lines_with_astral_and_nfd_text(fake_ocr):
 
 
 @pytest.mark.parametrize("old,new", [
+    ("15Jan2026", "15Jun2026"), ("Jan15", "Jun15"),
     ("Jan", "Jun"), ("May 2026", "Mar 2026"), ("neither", "either"),
     ("none", "one"), ("nor", "or"), ("isn't", "is"), ("cannot", "can"),
     ("—₫500", "₫500"), ("—$500", "$500"), ("10—", "10"), ("‒80", "80"),
