@@ -200,22 +200,24 @@ function assertFullDocumentCompletenessAndOrder(result: StructuredResult) {
 }
 
 describe('Toàn văn (FullDocumentView) mode, document order, completeness, and scroll sync', () => {
-  it('makes "Toàn văn" the default mode for every new result and switches cleanly across Song song | Gộp | Toàn văn', async () => {
+  it('defaults text comparisons to "Toàn văn" and switches cleanly across Song song | Gộp | Toàn văn', async () => {
     const payload = makeResult()
     const { user, container } = await submitAndOpen(payload)
 
     const modeGroup = screen.getByRole('group', { name: 'Chế độ hiển thị' })
     const buttons = within(modeGroup).getAllByRole('button')
-    expect(buttons.map((b) => b.textContent)).toEqual(['Song song', 'Gộp', 'Toàn văn', 'Overlay'])
-    expect(buttons[2]).toHaveAttribute('aria-pressed', 'true')
+    expect(buttons.map((b) => b.textContent)).toEqual(['Bản gốc', 'Song song', 'Gộp', 'Toàn văn', 'Overlay'])
+    expect(within(modeGroup).getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.full-document-view')).not.toBeNull()
 
-    await user.click(buttons[0])
-    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
+    const sideBySide = within(modeGroup).getByRole('button', { name: 'Song song' })
+    await user.click(sideBySide)
+    expect(sideBySide).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.comparison-panes')).not.toBeNull()
 
-    await user.click(buttons[1])
-    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true')
+    const inline = within(modeGroup).getByRole('button', { name: 'Gộp' })
+    await user.click(inline)
+    expect(inline).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.inline-diff-pane')).not.toBeNull()
 
     // Submitting a brand-new comparison defaults back to "Toàn văn"

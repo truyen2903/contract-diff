@@ -7,6 +7,7 @@ import type { CompactNode, PageDimensions, StructuredResult } from './types'
 
 const pdfJs = vi.hoisted(() => ({ getDocument: vi.fn(), GlobalWorkerOptions: {} }))
 vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => pdfJs)
+vi.mock('./components/LayoutView', () => ({ default: () => null }))
 
 const geometry: PageDimensions = { page_number: 1, width: 600, height: 800, rotation: 0 }
 const box = { page: 1, x0: 10, top: 20, x1: 70, bottom: 40 }
@@ -65,7 +66,8 @@ async function openOverlay(payload: StructuredResult, picked = files) {
   fireEvent.change(screen.getByLabelText(/Phiên bản cũ/), { target: { files: [picked.old] } })
   fireEvent.change(screen.getByLabelText(/Phiên bản mới/), { target: { files: [picked.new] } })
   fireEvent.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Overlay' }))
+  expect(await screen.findByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Overlay' }))
   // Let Suspense resolve the cold import before starting the UI assertions.
   await act(() => vi.dynamicImportSettled())
 }

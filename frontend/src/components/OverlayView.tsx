@@ -1,33 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type { getDocument, PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import {
   makeOverlayPlan, matchesPdfPage, OVERLAY_WARNING, projectBox,
   type OverlayFiles, type OverlayMark, type OverlayPlan, type OverlaySide,
 } from '../overlay'
+import { loadPdfRenderer, renderPdfPage } from '../pdfRendering'
 import type { PageDimensions, StructuredResult } from '../types'
 import { SegmentedControl } from './SegmentedControl'
 import { Alert, Button } from './ui'
 import './OverlayView.css'
-
-// The renderer's optional font, CMap and decoder lookups can only address bundled assets.
-const PDF_ASSETS = import.meta.glob<string>(
-  '/node_modules/pdfjs-dist/{cmaps/*.bcmap,standard_fonts/*.{pfb,ttf},wasm/{openjpeg,jbig2}.wasm}',
-  { eager: true, import: 'default', query: '?url&no-inline' },
-)
-const ASSET_DIR: Record<string, string> = {
-  cMapUrl: 'cmaps', standardFontDataUrl: 'standard_fonts', wasmUrl: 'wasm',
-}
-
-class LocalPdfAssets {
-  async fetch({ kind, filename }: { kind: string; filename: string }) {
-    const path = '/node_modules/pdfjs-dist/' + ASSET_DIR[kind] + '/' + filename
-    if (!Object.hasOwn(PDF_ASSETS, path)) throw new Error('Missing bundled PDF asset')
-    const response = await fetch(PDF_ASSETS[path])
-    if (!response.ok) throw new Error('Could not read bundled PDF asset')
-    return new Uint8Array(await response.arrayBuffer())
-  }
-}
 
 const SIDES = [
   { value: 'old', label: 'Bản cũ' },
@@ -60,13 +41,10 @@ function VerifiedOverlay({ files, plan, selected, onSelect }: {
     let active = true
     const tasks: PDFDocumentLoadingTask[] = []
 
-    async function load(side: OverlaySide, openPdf: typeof getDocument) {
+    async function load(side: OverlaySide, openPdf: Awaited<ReturnType<typeof loadPdfRenderer>>) {
       const data = await files[side].arrayBuffer()
       if (!active) return
-      const task = openPdf({
-        data, BinaryDataFactory: LocalPdfAssets, useWorkerFetch: false,
-        stopAtErrors: true, canvasMaxAreaInBytes: 16 * 1024 * 1024,
-      })
+      const task = openPdf(data)
       tasks.push(task)
       const pdf = await task.promise
       const pages = plan.pages[side]
@@ -82,12 +60,11 @@ function VerifiedOverlay({ files, plan, selected, onSelect }: {
 
     // Sequential opening keeps the PDF bytes and lifecycle tied to the matching version.
     async function verify() {
-      const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+      const openPdf = await loadPdfRenderer()
       if (!active) return
-      GlobalWorkerOptions.workerSrc = workerUrl
-      const old = await load('old', getDocument)
+      const old = await load('old', openPdf)
       if (!active) return
-      const next = await load('new', getDocument)
+      const next = await load('new', openPdf)
       if (active && old && next) setLoaded({ old, new: next })
     }
     void verify().catch((error: unknown) => {
@@ -173,9 +150,6 @@ function OverlayControls({ documents, plan, selected, onSelect }: {
   )
 }
 
-const MAX_CANVAS_PIXELS = 4 * 1024 * 1024
-const MAX_CANVAS_EDGE = 4096
-
 function OverlayPage({ document, dimensions, marks, selected, onSelect, zoom, opacity }: {
   document: PDFDocumentProxy
   dimensions: PageDimensions
@@ -198,17 +172,7 @@ function OverlayPage({ document, dimensions, marks, selected, onSelect, zoom, op
       page = await document.getPage(dimensions.page_number)
       if (!active) return
       const viewport = page.getViewport({ scale: zoom })
-      const { width, height } = viewport
-      if (![width, height].every((size) => Number.isFinite(size) && size > 0)) throw new Error('Invalid page viewport')
-      const scale = Math.min(
-        window.devicePixelRatio || 1, MAX_CANVAS_EDGE / width, MAX_CANVAS_EDGE / height,
-        Math.sqrt(MAX_CANVAS_PIXELS / width / height),
-      )
-      canvas.width = Math.max(1, Math.floor(width * scale))
-      canvas.height = Math.max(1, Math.floor(height * scale))
-      renderTask = page.render({
-        canvas, viewport, transform: [canvas.width / width, 0, 0, canvas.height / height, 0, 0],
-      })
+      renderTask = renderPdfPage(page, canvas, viewport)
       await renderTask.promise
       if (active) setViewport(viewport)
     }

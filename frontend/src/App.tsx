@@ -25,8 +25,10 @@ export type View = 'home' | 'new' | 'results'
 type MobileSide = 'old' | 'new' | 'both'
 
 const OverlayView = lazy(() => import('./components/OverlayView'))
+const LayoutView = lazy(() => import('./components/LayoutView'))
 
 const DIFF_MODE_OPTIONS: readonly SegmentedOption<DiffViewMode>[] = [
+  { value: 'layout', label: 'Bản gốc' },
   { value: 'side-by-side', label: 'Song song' },
   { value: 'inline', label: 'Gộp' },
   { value: 'full-document', label: 'Toàn văn' },
@@ -52,7 +54,9 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
 
   function onComplete(next: StructuredResult, files: OverlayFiles | null) {
     setComparison({ result: next, files })
-    setDiffMode('full-document')
+    const isPdfComparison = files && next.old_document.source_type === 'PDF_DIGITAL'
+      && next.new_document.source_type === 'PDF_DIGITAL'
+    setDiffMode(isPdfComparison ? 'layout' : 'full-document')
     setView('results')
     window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })
   }
@@ -143,7 +147,7 @@ function Results({
 
   useEffect(() => {
     if (modeFocusSeq === 0 || diffMode !== 'side-by-side') return
-    diffSwitchRef.current?.querySelector<HTMLButtonElement>('button.active, button')?.focus()
+    diffSwitchRef.current?.querySelector<HTMLButtonElement>('button.active')?.focus()
   }, [diffMode, modeFocusSeq])
 
   const applyMobileSideForIndex = useCallback((targetIndex: number) => {
@@ -325,7 +329,8 @@ function Results({
   }, [result, unaligned])
   const hasAlerts = useMemo(() => hasResultWarningsOrReview(result), [result])
   const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
-  const showWorkspace = row || diffMode === 'overlay' || (diffMode === 'full-document' && hasDocument)
+  const isPdfView = diffMode === 'layout' || diffMode === 'overlay'
+  const showWorkspace = row || isPdfView || (diffMode === 'full-document' && hasDocument)
 
   if (!showWorkspace && !hasAlerts && !hasDocument) {
     return (
@@ -374,10 +379,15 @@ function Results({
             focusRequest={focusRequest}
             filterMode={filterMode}
             onFilterModeChange={handleFilterModeChange}
-            followSelectionScroll={diffMode === 'full-document' || diffMode === 'overlay'}
+            followSelectionScroll={diffMode === 'full-document' || isPdfView}
           />
           <section className="workspace-card">
-            {diffMode === 'overlay' ? (
+            {diffMode === 'layout' ? (
+              <Suspense fallback={<p role="status">Đang mở Bản gốc…</p>}>
+                <LayoutView result={result} files={files} selected={effectiveSelected}
+                  onSelect={(index) => jumpToRow(index, false)} />
+              </Suspense>
+            ) : diffMode === 'overlay' ? (
               <Suspense fallback={<p role="status" className="overlay-status">Đang mở Overlay…</p>}>
                 <OverlayView result={result} files={files} selected={effectiveSelected}
                   onSelect={(index) => jumpToRow(index, false)} />
