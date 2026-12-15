@@ -204,7 +204,7 @@ Thời gian đo bằng TestClient, mỗi ca một tiến trình, cache OCR trố
 
 ### Kiểm thử đã chạy (Linux)
 
-- Backend `pytest`: 2127 pass, 9 skip, 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence` khi chạy toàn bộ bộ test. Chạy riêng test này, và chạy lại cả module 3 lần, đều pass. Có vẻ test này nhạy với tải máy.
+- Backend `pytest` toàn bộ, lần chạy cuối: 2128 pass, 9 skip, 0 lỗi. Một lần chạy trước đó có 1 lỗi ở `test_pdf_dos_hardening.py::test_sec_b2_prescan_valid_punctuated_pdf_name_and_lexical_equivalence`. Chạy riêng test này và chạy lại cả module 3 lần đều pass, nên có vẻ test này nhạy với tải máy.
 - `tests/test_ocr_lite.py`: 17 test.
 - Frontend: typecheck, lint, 251 test và build đều pass.
 
