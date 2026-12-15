@@ -217,3 +217,30 @@ export function mergeCorrections(base: OcrCorrections, next: OcrCorrections): Oc
     new: { ...base.new, ...next.new },
   }
 }
+
+// Match parse_corrections on the server. Preserve case, signs, diacritics and punctuation.
+function correctionText(text: string): string {
+  // Python str.split() additionally treats U+001C–001F as whitespace.
+  // oxlint-disable-next-line no-control-regex
+  return text.normalize('NFC').replace(/[\p{White_Space}\u001c-\u001f]+/gu, ' ').replace(/^ | $/gu, '')
+}
+
+/** A 200 response can contain failed pages or omit lines. Only retire explicitly applied edits. */
+export function reconcileCorrections(sent: OcrCorrections, result: StructuredResult) {
+  const applied: OcrCorrections = { old: {}, new: {} }
+  const pending: OcrCorrections = { old: { ...sent.old }, new: { ...sent.new } }
+  for (const side of ['old', 'new'] as const) {
+    const doc = side === 'old' ? result.old_document : result.new_document
+    for (const page of doc.ocr_pages ?? []) {
+      if (page.status === 'failed' || page.status === 'timeout') continue
+      for (const line of page.lines) {
+        if (!line.corrected || !Object.hasOwn(pending[side], line.id)) continue
+        const edit = pending[side][line.id]
+        if (correctionText(line.text) !== correctionText(edit)) continue
+        applied[side][line.id] = edit
+        delete pending[side][line.id]
+      }
+    }
+  }
+  return { applied, pending }
+}

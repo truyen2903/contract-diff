@@ -14,7 +14,7 @@ import { Alert, Button, EmptyState } from './components/ui'
 import { rowHasVisibleChange } from './evidence'
 import { unalignedDocumentNodes, type UnalignedDocumentNode } from './fullDocument'
 import { smoothScrollBehavior } from './motion'
-import { countCorrections, mergeCorrections, summarizeOcrResult, ocrVerifyChangeCount } from './ocr'
+import { countCorrections, mergeCorrections, reconcileCorrections, summarizeOcrResult, ocrVerifyChangeCount } from './ocr'
 import type { OverlayFiles } from './overlay'
 import { downloadHtmlReport, nodeFor } from './report'
 import { hasResultWarningsOrReview, nodeTypeLabel, reasonLabel, shouldShowRowReview } from './semanticStage'
@@ -84,10 +84,15 @@ export default function App({ initialView = 'new' }: { initialView?: View } = {}
     try {
       const next = await comparePdf(comparison.files.old, comparison.files.new, undefined, merged)
       if (comparisonIdRef.current !== comparison.id) return false
-      setOcrCorrections(merged)
-      setPending(EMPTY_CORRECTIONS)
+      const acknowledged = reconcileCorrections(merged, next)
+      setOcrCorrections(acknowledged.applied)
+      setPending(acknowledged.pending)
+      const remaining = countCorrections(acknowledged.pending)
+      if (remaining > 0) {
+        setRecompareError({ message: 'Kết quả chưa áp dụng hết các dòng OCR đã sửa. Các dòng này vẫn được giữ để thử lại.' })
+      }
       setComparison((current) => (current ? { ...current, result: next } : current))
-      return true
+      return remaining === 0
     } catch (caught) {
       if (comparisonIdRef.current !== comparison.id) return false
       setRecompareError(formatApiError(caught, {
@@ -370,7 +375,7 @@ function Results({
   const hasDocument = result.old_document.nodes.length > 0 || result.new_document.nodes.length > 0
   const showWorkspace = Boolean(row || selectedUnaligned || activeDiffMode === 'layout')
 
-  if (!showWorkspace && !hasAlerts && !hasDocument) {
+  if (!showWorkspace && !hasAlerts && !hasDocument && !pendingCount) {
     return (
       <div className="page-wrap">
         <EmptyState title="Chưa có kết quả" action={<Button onClick={onNew}>So sánh tài liệu</Button>}>
@@ -411,9 +416,12 @@ function Results({
         </div>
       )}
 
-      {recompareError && (
+      {recompareError && pendingCount > 0 && (
         <Alert tone="danger">
-          {recompareError.message}
+          {recompareError.message}{' '}
+          <Button type="button" variant="secondary" disabled={recomparing} onClick={() => void onRecompare(pendingEdits[0])}>
+            Thử lại cập nhật OCR ({pendingCount} dòng)
+          </Button>
         </Alert>
       )}
 

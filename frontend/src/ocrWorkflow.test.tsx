@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { reconcileCorrections } from './ocr'
 import { reasonLabel } from './semanticStage'
 import { makeResult } from './test/fixtures'
 import type { OcrPage, StructuredResult } from './types'
@@ -134,12 +135,35 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     expect(reasonLabel('OCR_LOW_CONFIDENCE:old=1,2;new=1')).toBe('Chữ OCR độ tin cậy thấp, cần đối chiếu bản gốc: bản cũ trang 1, 2; bản mới trang 1.')
   })
 
-  it('shows only two tabs (Bản gốc, Song song), opens PDF on Bản gốc, shows OCR banner + pill in Song song, and preserves tab & corrections across re-compare', async () => {
+  it('retains unacknowledged edits by side and only accepts matching normalized text', () => {
+    const result = makeOcrComparisonResult({ corrected: true })
+    const text = 'Giá trị dịch vụ là 15.000.000 đồng.'
+    const edit = text.normalize('NFD').replace(' ', '  ')
+    const sent = { old: { 'p1-l1': text }, new: { 'p1-l1': edit, 'p2-l1': 'không' } }
+    expect(reconcileCorrections(sent, result)).toEqual({
+      applied: { old: {}, new: { 'p1-l1': edit } },
+      pending: { old: sent.old, new: { 'p2-l1': 'không' } },
+    })
+    sent.new['p1-l1'] = text.replace('15', '-15')
+    expect(reconcileCorrections(sent, result).pending).toEqual(sent)
+    expect(reconcileCorrections(sent, makeOcrComparisonResult()).pending).toEqual(sent)
+  })
+
+  it.each([false, true])('preserves tab and edits across OCR re-compare, timeout before success: %s', async (timeout) => {
     const initialPayload = makeOcrComparisonResult({ corrected: false })
     const updatedPayload = makeOcrComparisonResult({ corrected: true })
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify(initialPayload), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(updatedPayload), { status: 200 }))
+    if (timeout) {
+      const missing = makeOcrComparisonResult()
+      missing.alignments = []
+      missing.old_document.nodes = []
+      missing.new_document.nodes = []
+      missing.new_document.ocr_pages![0].status = 'timeout'
+      missing.new_document.ocr_pages![0].lines = []
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(missing), { status: 200 }))
+    }
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(updatedPayload), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
 
     render(<App />)
@@ -212,6 +236,18 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
       old: {},
       new: { 'p1-l1': 'Giá trị dịch vụ là 15.000.000 đồng.' },
     }))
+
+    if (timeout) {
+      expect(await screen.findByText(/Kết quả chưa áp dụng hết/)).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'Song song' }))
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Thử lại cập nhật OCR (1 dòng)' }))
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+      expect(fetchMock.mock.calls[2][1].body.get('ocr_corrections')).toBe(secondReq.body.get('ocr_corrections'))
+      expect(screen.queryByText(/Kết quả chưa áp dụng hết/)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Bản gốc' }))
+    }
 
     // Tab stays on Bản gốc and corrected line displays "Chữ OCR đã sửa"
     expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
