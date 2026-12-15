@@ -151,6 +151,9 @@ async function scenarioChange(page) {
   const editor = page.getByLabel('Sửa chữ nhận dạng')
   required((await editor.count()) > 0, 'ô "Sửa chữ nhận dạng"')
   if (!(await editor.count())) return
+  const sidePicker = page.getByRole('group', { name: 'Phiên bản PDF' })
+  const side = await sidePicker.getByRole('button', { name: 'Bản cũ', pressed: true }).count() ? 'old' : 'new'
+  const lineId = await page.locator('details.detail-ocr-box').getAttribute('data-ocr-line-id')
   const before = await editor.inputValue()
   await editor.fill(before.endsWith('.') ? before.slice(0, -1) : before + '.')
   await page.getByRole('button', { name: 'Lưu sửa' }).click()
@@ -170,7 +173,18 @@ async function scenarioChange(page) {
     const status = await response.then((r) => r.status()).catch(() => null)
     log('recompare_ms', Date.now() - started)
     required(status === 200, `so sánh lại trả 200 (nhận ${status})`)
+    if (status === 200) {
+      const result = await (await response).json()
+      const pages = result[side + '_document'].ocr_pages
+      const corrected = pages.flatMap((p) => p.lines).find((line) => line.id === lineId)
+      required(corrected?.corrected && corrected.needs_review === false, 'API xác nhận đúng dòng vừa sửa')
+      log('edited_side', side)
+      // Returning from Song song re-opens Bản mới. Compare the same side as before.
+      await sidePicker.getByRole('button', { name: side === 'old' ? 'Bản cũ' : 'Bản mới' }).click()
+    }
     await page.waitForTimeout(1500)
+    required((await page.locator('.layout-ocr-line.is-corrected[aria-label^="Dòng OCR cần đối chiếu"]').count()) === 0,
+             'không gắn nhãn cần đối chiếu cho dòng đã sửa')
     log('corrected_labels', await page.getByText(/Chữ OCR đã sửa|Đã xác nhận/).count())
     log('ocr_review_lines_after', await ocrLine.count())
     await shot(page, '6-updated')
