@@ -18,6 +18,7 @@ const CATEGORY_RANK: Record<ChangeCategory, number> = {
   MOVED_AND_MODIFIED: 4,
   MOVED: 3,
   RENUMBERED: 2,
+  UNCOMPARED: 5,
   UNCHANGED: 0,
 }
 

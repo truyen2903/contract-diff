@@ -60,7 +60,7 @@ describe('HTML report', () => {
     expect(html).toContain('UNCHANGED')
     expect(html).toContain('Rủi ro dẫn chiếu nội bộ')
     expect(html).toContain('Giá trị thực thể mơ hồ cần kiểm tra')
-    expect(html).toContain('Trang trống hoặc PDF scan không có text đọc được')
+    expect(html).toContain('Trang không có chữ đọc được (trang trống hoặc bản scan)')
     expect(html).toContain('&lt;script&gt;x&lt;/script&gt;')
     expect(html).not.toContain('<script>x</script>')
     expect(html).toContain('@media print')
@@ -118,8 +118,8 @@ describe('HTML report', () => {
       },
     })
     expect(html).toContain('Không nhận diện được cấu trúc điều khoản')
-    expect(html).toContain('Trang trống hoặc PDF scan không có text đọc được')
-    expect(html).toContain('Tài liệu không có nội dung văn bản')
+    expect(html).toContain('Trang không có chữ đọc được (trang trống hoặc bản scan)')
+    expect(html).toContain('Tài liệu không có chữ đọc được')
     expect(html).not.toContain('không có mục cần xem lại')
   })
 
