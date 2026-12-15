@@ -87,10 +87,10 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
         # Pass 1: which pages need OCR. The plan is written before any page is recognized, so the parent
         # can still report every page that was not read when the whole run times out or crashes.
         planned = []
-        for index in range(page_count):
+        indices = (range(page_count) if only_pages is None else
+                   sorted(p - 1 for p in only_pages if 1 <= p <= page_count))
+        for index in indices:
             page_number = index + 1
-            if only_pages is not None and page_number not in only_pages:
-                continue
             page = pdf[index]
             try:
                 if not _page_needs_ocr(page):

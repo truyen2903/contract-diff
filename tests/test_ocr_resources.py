@@ -83,3 +83,32 @@ def test_linux_limit_applies_to_engine_subprocess():
               "import subprocess,sys; subprocess.run([sys.executable, '-c', "
               "'import resource;print(resource.getrlimit(resource.RLIMIT_AS)[1])'], check=True)")
     assert int(subprocess.check_output([sys.executable, "-c", script])) <= service.config.MAX_WORKER_AS_BYTES
+
+
+@pytest.mark.parametrize("page_timeout,total_timeout,expected_calls", [(1, 10, 3), (10, 1, 2)])
+def test_page_and_total_timeout_preserve_finished_pages(
+    monkeypatch, tmp_path, page_timeout, total_timeout, expected_calls
+):
+    import json
+
+    clock = [0]
+    calls = []
+    plan = {"page_count": 3, "pages": [{"page_number": n, "width": 595, "height": 842} for n in (1, 2, 3)]}
+
+    def run(command, root, tmp, timeout):
+        number = int(command[command.index("--pages") + 1])
+        calls.append((number, timeout))
+        if number == 2:
+            clock[0] += timeout
+            raise subprocess.TimeoutExpired(command, timeout)
+        output = Path(command[command.index("--out") + 1])
+        output.write_text(json.dumps({"page_count": 3, "pages": [{"page_number": number, "status": "ok"}]}))
+        return 0
+
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr(service, "run_isolated", run)
+    result = service._recognize_pages([], tmp_path, tmp_path, plan, "test", page_timeout, 3,
+                                      total_timeout, total_timeout)
+    assert calls == [(n, 1) for n in range(1, expected_calls + 1)]
+    last = "ok" if expected_calls == 3 else "timeout"
+    assert [page["status"] for page in result["pages"]] == ["ok", "timeout", last]
