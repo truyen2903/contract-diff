@@ -23,7 +23,9 @@ def render_scale(page, dpi: int) -> float:
         raise RenderLimit
     scale = dpi / 72.0
     dimensions = page.get_size()
-    if any(not math.isfinite(side) or side <= 0 for side in dimensions):
+    # Check before multiplying so malformed finite dimensions cannot overflow
+    # and bypass the dedicated oversized-page status.
+    if any(not 0 < side <= MAX_EDGE / scale for side in dimensions):
         raise RenderLimit
     width, height = (math.ceil(side * scale) for side in dimensions)
     if dpi < 300:

@@ -1119,6 +1119,7 @@ export default function LayoutView({
             activeMark={activeOcr?.side === side ? null : activeMark}
             activeOcrContext={activeOcrContext}
             pendingForSide={pendingCorrections[side]}
+            savingOcrCorrections={recomparing}
             collapsed={sheetCollapsed}
             onToggleCollapse={() => setSheetCollapsed((c) => !c)}
             onCrossCompare={handleCrossCompare}
@@ -1238,6 +1239,7 @@ function LayoutDetailCard({
   activeMark,
   activeOcrContext,
   pendingForSide,
+  savingOcrCorrections,
   collapsed,
   onToggleCollapse,
   onCrossCompare,
@@ -1251,6 +1253,7 @@ function LayoutDetailCard({
   activeMark: LayoutMark | null
   activeOcrContext: { pageNumber: number; line: OcrLine; ocrPage: OcrPage } | null
   pendingForSide: Record<string, string>
+  savingOcrCorrections: boolean
   collapsed: boolean
   onToggleCollapse: () => void
   onCrossCompare: () => void
@@ -1547,6 +1550,7 @@ function LayoutDetailCard({
                   <button
                     type="button"
                     className="layout-tool-btn is-primary"
+                    disabled={savingOcrCorrections}
                     onClick={() => onSaveOcrEdit(ocrLine.id, draftText)}
                   >
                     Lưu sửa
@@ -1563,6 +1567,7 @@ function LayoutDetailCard({
                 <button
                   type="button"
                   className="layout-tool-btn"
+                  disabled={savingOcrCorrections}
                   title="Chữ nhận dạng khớp ảnh bản gốc: đánh dấu là đúng, không cần sửa"
                   onClick={() => onSaveOcrEdit(ocrLine.id, ocrLine.text)}
                 >
@@ -1574,6 +1579,7 @@ function LayoutDetailCard({
                 <button
                   type="button"
                   className="layout-tool-btn"
+                  disabled={savingOcrCorrections}
                   onClick={() => {
                     onRevertOcrEdit(ocrLine.id)
                     setDraftText(ocrLine.text)

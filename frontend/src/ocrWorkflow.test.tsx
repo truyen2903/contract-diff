@@ -101,6 +101,18 @@ function makeOcrComparisonResult(options?: { corrected?: boolean }): StructuredR
   }
 }
 
+function submitPdfComparison() {
+  render(<App />)
+  fireEvent.click(screen.getByRole('tab', { name: 'PDF (kể cả bản scan)' }))
+  fireEvent.change(screen.getByLabelText(/Phiên bản cũ/), {
+    target: { files: [new File(['old'], 'old.pdf', { type: 'application/pdf' })] },
+  })
+  fireEvent.change(screen.getByLabelText(/Phiên bản mới/), {
+    target: { files: [new File(['new'], 'new.pdf', { type: 'application/pdf' })] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -166,15 +178,7 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(updatedPayload), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
 
-    render(<App />)
-    fireEvent.click(screen.getByRole('tab', { name: 'PDF (kể cả bản scan)' }))
-    fireEvent.change(screen.getByLabelText(/Phiên bản cũ/), {
-      target: { files: [new File(['old'], 'old.pdf', { type: 'application/pdf' })] },
-    })
-    fireEvent.change(screen.getByLabelText(/Phiên bản mới/), {
-      target: { files: [new File(['new'], 'new.pdf', { type: 'application/pdf' })] },
-    })
-    fireEvent.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
+    submitPdfComparison()
 
     await screen.findByRole('heading', { name: 'Kết quả phân tích' })
     await act(() => vi.dynamicImportSettled())
@@ -252,5 +256,38 @@ describe('OCR warning labels, two-tab restriction, Song song OCR UI, and cumulat
     // Tab stays on Bản gốc and corrected line displays "Chữ OCR đã sửa"
     expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findAllByText('Chữ OCR đã sửa')).not.toHaveLength(0)
+  })
+
+  it('locks saved corrections during re-compare and lets a new draft be saved after it', async () => {
+    const initialPayload = makeOcrComparisonResult()
+    const updatedPayload = makeOcrComparisonResult({ corrected: true })
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(initialPayload), { status: 200 }))
+    let finishComparison!: (response: Response) => void
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => {
+      finishComparison = resolve
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    submitPdfComparison()
+    await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+    await act(() => vi.dynamicImportSettled())
+    const textarea = await screen.findByLabelText('Sửa chữ nhận dạng')
+    const firstCorrection = 'Giá trị dịch vụ là 15.000.000 đồng.'
+    fireEvent.change(textarea, { target: { value: firstCorrection } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cập nhật so sánh (1 sửa)' }))
+
+    expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeDisabled()
+    const nextDraft = 'Giá trị dịch vụ là -15.000.000 đồng.'
+    fireEvent.change(textarea, { target: { value: nextDraft } })
+    expect(screen.getByRole('button', { name: 'Lưu sửa' })).toBeDisabled()
+
+    await act(async () => finishComparison(new Response(JSON.stringify(updatedPayload), { status: 200 })))
+    expect(screen.getByLabelText('Sửa chữ nhận dạng')).toHaveValue(nextDraft)
+    const save = screen.getByRole('button', { name: 'Lưu sửa' })
+    expect(save).toBeEnabled()
+    fireEvent.click(save)
+    expect(screen.getByRole('button', { name: 'Cập nhật so sánh (1 sửa)' })).toBeEnabled()
   })
 })

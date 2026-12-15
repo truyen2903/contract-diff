@@ -16,7 +16,8 @@ from app.extractors.ocr_lite import limits, runner, service
 
 @pytest.mark.parametrize("size,dpi", [
     ((10_000, 5), 300), ((1200, 1200), 300), ((1200, 1200), 72),
-    ((float("inf"), 30), 300), ((0, 1), 300), ((595, 842), 600),
+    ((float("inf"), 30), 300), ((1e308, 30), 300), ((float("nan"), 30), 300),
+    ((0, 1), 300), ((595, 842), 600),
 ])
 def test_render_cap_includes_edges_and_adaptive_upscale(size, dpi):
     with pytest.raises(limits.RenderLimit):
