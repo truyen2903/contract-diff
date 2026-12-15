@@ -7,6 +7,16 @@ from app.schemas.comparison import TextComparisonRequest
 from app.services.document_service import DOCUMENT_ERRORS, document_error, http_error, validate_pdf_stream
 from pydantic import ValidationError
 
+import functools
+import logging
+import os
+import shutil
+import tempfile
+
+from app.extractors.ocr_lite.service import (
+    OcrUnavailableError, ocr_enabled, ocr_pdf, parse_corrections, public_ocr_pages,
+)
+
 
 ALIGNMENT_ERRORS = (AlignmentBudgetError, AlignmentResultTooLargeError, StructureTooLargeError)
 
@@ -42,8 +52,36 @@ def compare_structured_text(old_text: str, new_text: str, *, return_model: bool 
                           names={"old": "old", "new": "new"}, sided=False, return_model=return_model)
 
 
-def compare_structured_document(old_filename, old_file_stream, new_filename, new_file_stream, *, return_model: bool = False):
+def compare_structured_document(old_filename, old_file_stream, new_filename, new_file_stream, *,
+                                return_model: bool = False, ocr_corrections: str | None = None):
     validate_pdf_stream(old_filename, old_file_stream, side="old")
     validate_pdf_stream(new_filename, new_file_stream, side="new")
-    return run_structured(compare_structured_pdf_files, files=[old_file_stream, new_file_stream],
+    ocr = run_ocr_stage({"old": old_file_stream, "new": new_file_stream}, ocr_corrections)
+    job = functools.partial(compare_structured_pdf_files, ocr=ocr) if ocr else compare_structured_pdf_files
+    return run_structured(job, files=[old_file_stream, new_file_stream],
                           names={"old": old_filename, "new": new_filename}, sided=True, return_model=return_model)
+
+
+def run_ocr_stage(streams, raw_corrections):
+    """OCR pages without a text layer on both sides, before the bounded comparison worker runs."""
+    try:
+        corrections = parse_corrections(raw_corrections)
+    except (ValueError, TypeError) as error:
+        raise http_error(400, "INVALID_OCR_CORRECTIONS", str(error)) from error
+    if not ocr_enabled():
+        return None
+    result = {}
+    with tempfile.TemporaryDirectory(prefix="cdocr-in-") as tmp:
+        for side, stream in streams.items():
+            path = os.path.join(tmp, side + ".pdf")
+            stream.seek(0)
+            with open(path, "wb") as handle:
+                shutil.copyfileobj(stream, handle)
+            stream.seek(0)
+            try:
+                data = ocr_pdf(path)
+            except OcrUnavailableError as error:
+                logging.getLogger(__name__).warning("OCR stage failed for %s: %s", side, error)
+                data = None
+            result[side] = public_ocr_pages(data, corrections[side])
+    return result if any(result.values()) else None

@@ -160,8 +160,9 @@ def _add_pdf_overlay(document, dimensions, tree):
             node["layout_boxes"] = boxes
 
 
-def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None):
+def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None, ocr=None):
     from app.engines.compact_alignment import build_result
+    from app.extractors.ocr_lite.service import apply_ocr
     from app.extractors.pdf_extractor import extract_pdf_lines
     from app.extractors.pdf_scope import attach_digital_image_pages_warning, digital_image_pages
     from app.parsers.contract_parser import parse_contract_pages
@@ -203,6 +204,8 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             _raise_side_error(error, side)
         if source_type == "PDF_DIGITAL":
             digital_images[side] = digital_image_pages(page_sets[side])
+            if ocr and ocr.get(side):
+                apply_ocr(page_sets[side], ocr[side])
         _parse(side)
 
     # Use the shared extraction clock for automatic tiers and reserve time for
@@ -214,6 +217,8 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             _add_pdf_overlay(document, dimensions[side], trees[side])
     if source_type == "PDF_DIGITAL":
         attach_digital_image_pages_warning(result, digital_images)
+        if ocr:
+            _attach_ocr(result, ocr)
     try:
         check_compact_size(result)
     except AlignmentResultTooLargeError:
@@ -226,6 +231,22 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
                 node.pop("layout_boxes", None)
         check_compact_size(result)
     return result
+
+
+def _attach_ocr(result, ocr):
+    from app.extractors.ocr_lite.service import ocr_warnings
+
+    for side in ("old", "new"):
+        pages = ocr.get(side) or []
+        if not pages:
+            continue
+        document = result[side + "_document"]
+        document["ocr_pages"] = pages
+        warnings = ocr_warnings(pages)
+        document["warnings"] = sorted(set(document["warnings"]) | set(warnings))
+        document["needs_review"] = True
+        result["warnings"] = sorted(set(result["warnings"]) | set(warnings))
+        result["needs_review"] = True
 
 
 def _raise_side_error(error, side):
@@ -254,5 +275,5 @@ def compare_structured_texts(old_text, new_text, max_text_chars=config.MAX_TEXT_
 
 
 def compare_structured_pdf_files(old_path, new_path, max_pages=config.MAX_PDF_PAGES,
-                                 max_text_chars=config.MAX_TEXT_CHARS):
-    return structured_job(old_path, new_path, "PDF_DIGITAL", max_text_chars, max_pages)
+                                 max_text_chars=config.MAX_TEXT_CHARS, ocr=None):
+    return structured_job(old_path, new_path, "PDF_DIGITAL", max_text_chars, max_pages, ocr=ocr)

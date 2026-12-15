@@ -277,6 +277,27 @@ class PageDimensions(CompactModel):
     top: float = Field(default=0, allow_inf_nan=False)
 
 
+class OcrLine(CompactModel):
+    id: str = Field(pattern=r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
+    text: str
+    bbox: list[float] = Field(min_length=4, max_length=4)
+    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
+    needs_review: bool
+    corrected: bool
+    ocr_text: str | None = None
+
+
+class OcrPage(CompactModel):
+    page_number: int = Field(ge=1)
+    status: Literal["ok", "low_confidence", "failed", "timeout"]
+    engine: str
+    mean_confidence: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    width: float = Field(gt=0, allow_inf_nan=False)
+    height: float = Field(gt=0, allow_inf_nan=False)
+    lines: list[OcrLine]
+    message: str | None = None
+
+
 class CompactDocument(CompactModel):
     side: Side
     source_type: Literal["PLAIN_TEXT", "PDF_DIGITAL"]
@@ -286,6 +307,7 @@ class CompactDocument(CompactModel):
     needs_review: bool
     nodes: list[CompactNode]
     page_dimensions: list[PageDimensions] = Field(default_factory=list)
+    ocr_pages: list[OcrPage] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_tree(self):
@@ -1193,6 +1215,9 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "layout_bbox",
     "layout_boxes",
     "page_dimensions",
+    "ocr_pages",
+    "ocr_text",
+    "message",
     "paragraph_boundaries",
     "table_grids",
     "continuation_spans",
