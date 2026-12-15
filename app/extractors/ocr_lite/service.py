@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-7"
+OCR_VERSION = "ocr-lite-8"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -351,13 +351,13 @@ HEADING_WORDS = {"dieu": "Điều", "khoan": "Khoản", "chuong": "Chương", "m
 HEADING_START = re.compile(r"^(\S+(?: lục)?)(\s+)(\d+|[IVXLC]+)\b", re.IGNORECASE)
 
 
-EDGE_SPECK = re.compile(r"^(?:[|_~=`'—]+\s+)+|(?:\s+[|_~=`'—-]+)+$")
+EDGE_SPECK = re.compile(r"^(?:[|_~`']+\s+)+|(?:\s+[|_~`'-]+)+$")
 
 
 def strip_specks(text: str) -> str:
     """Drop speck tokens that OCR reads at a line edge from scan dirt ("hàng. -", "lọc. |", "| Bên").
 
-    Only whole tokens made of |_~=`'— (and "-" at the end) are removed; a leading "- " may be a list
+    Keep signed values and operators. A leading "- " may be a list
     bullet and is kept. The raw reading stays in ``ocr_text``.
     """
     if any(c.isdigit() for c in text) and any(ch in text for ch in "-—=~"):
@@ -689,9 +689,10 @@ def looks_like_misreading(removed: str, added: str, uncertain: bool = False) -> 
       only when the OCR line is ``uncertain`` (flagged for review or read with low confidence); on a
       line read surely such a difference is treated as a real edit.
     """
-    # A separated minus may be an entire diff span with no adjacent digits.
-    if "—" in removed + added and (not removed.strip() or not added.strip()):
-        return False
+    # Two nonempty divider runs may differ only in typography. Never
+    # apply this to an insertion/deletion or to a span containing a value.
+    if all(re.fullmatch(r"[_—―]+", part.strip()) for part in (removed, added)):
+        return True
     if critical_tokens(removed) != critical_tokens(added):
         return False
     if not has_content(removed) and not has_content(added):

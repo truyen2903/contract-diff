@@ -11,7 +11,7 @@ CURRENCIES = (
 
 # Include standalone operators: word spans can consist of a sign alone.
 CRITICAL = re.compile(
-    r"—(?=\s*\d)|\d+(?:[.,/:\-]\d+)*|[+−–﹣－%％‰±<>=≤≥()-]|"
+    r"\d+(?:[.,/:\-]\d+)*|[+−‐‑‒–—―﹘﹣－＋%％‰±<>=≤≥()-]|"
     rf"[{CURRENCIES}]|"
     r"(?<![^\W\d])(?:đồng|đ|vnđ|vnd|usd|eur|gbp|jpy|cny|aud|cad|chf|sgd|thb)(?![^\W\d])|"
     r"\b(?:không|chưa|chẳng|cấm|trừ|được|phải|miễn|not|without|void|never|no|ngày|tháng|năm|trăm)\b",
