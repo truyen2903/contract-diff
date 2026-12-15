@@ -91,27 +91,44 @@ class TesseractEngine:
 
     def recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
         deadline = time.monotonic() + timeout
-        lines = self._recognize(image_path, dpi, timeout)
-        if not self.fallback or not weak(lines):
-            return lines
-        # Hard scan (noise, low contrast, skew): read a deskewed, Sauvola-binarized copy and keep the better.
-        from PIL import Image
+        if not self.fallback:
+            return self._recognize(image_path, dpi, timeout)
 
-        from app.extractors.ocr_lite.preprocess import clean_page
+        from PIL import Image
+        from app.extractors.ocr_lite.preprocess import clean_page, normalize_scan
+        from app.extractors.ocr_lite.consensus import reconcile
+
+        def read(image, mapping, label, resolution):
+            path = image_path + ".clean.png"
+            try:
+                image.save(path, compress_level=1)
+                result = self._recognize(path, resolution, remaining(deadline))
+            finally:
+                if os.path.exists(path):
+                    os.remove(path)
+            for line in result:
+                line["bbox"] = [round(v, 2) for v in mapping(line["bbox"])]
+                line["preprocess"] = label
+            return result
 
         with Image.open(image_path) as source:
-            source.load()
-            cleaned, map_box, _ = clean_page(source, dpi)
-        cleaned_path = image_path + ".clean.png"
-        cleaned.save(cleaned_path)
-        try:
-            second = self._recognize(cleaned_path, max(300, dpi), remaining(deadline))
-        finally:
-            os.remove(cleaned_path)
-        for line in second:
-            line["bbox"] = [round(v, 2) for v in map_box(line["bbox"])]
-            line["preprocess"] = "sauvola-deskew"
-        return second if score(second) > score(lines) else lines
+            scans = normalize_scan(source, dpi)
+
+            def read_scan():
+                scaled, mapping, resolution = next(scans)
+                return read(scaled, mapping, "grayscale-deskew", resolution)
+
+            lines = read_scan()
+            if not weak(lines):
+                if dpi > 200:
+                    other = read_scan()
+                    if len(lines) == len(other) and any(a["text"] != b["text"] for a, b in zip(lines, other)):
+                        reconcile(lines, other, read_scan())
+                return lines
+            scans.close()
+            cleaned, mapping, _ = clean_page(source, dpi)
+            second = read(cleaned, mapping, "sauvola-deskew", max(dpi, 300))
+            return second if score(second) > score(lines) else lines
 
     def _recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
         env = dict(os.environ, OMP_THREAD_LIMIT="1")
@@ -139,7 +156,7 @@ class TesseractEngine:
             raise OcrEngineMissingError(f"cannot run tesseract: {error}") from error
         if proc.returncode != 0:
             raise OcrEngineError(proc.stderr.decode("utf-8", "replace")[-300:])
-        return tsv_lines(proc.stdout.decode("utf-8", "replace"))
+        return tsv_lines(proc.stdout.decode("utf-8", "replace"), image_path)
 
 
 def score(lines: list[dict]) -> float:
@@ -154,7 +171,7 @@ def weak(lines: list[dict]) -> bool:
     return score(lines) / chars < 0.60
 
 
-def tsv_lines(tsv: str) -> list[dict]:
+def tsv_lines(tsv: str, image_path: str | None = None) -> list[dict]:
     lines: dict[tuple[int, int, int], dict] = {}
     order: list[tuple[int, int, int]] = []
     reader = csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -172,18 +189,33 @@ def tsv_lines(tsv: str) -> list[dict]:
         key = (int(row["block_num"]), int(row["par_num"]), int(row["line_num"]))
         line = lines.get(key)
         if line is None:
-            line = lines[key] = {"words": [], "bbox": [left, top, left + width, top + height]}
+            line = lines[key] = {"words": [], "boxes": [], "bbox": [left, top, left + width, top + height]}
             order.append(key)
         line["words"].append((text, conf / 100.0))
+        line["boxes"].append([left, top, left + width, top + height])
         box = line["bbox"]
         box[0], box[1] = min(box[0], left), min(box[1], top)
         box[2], box[3] = max(box[2], left + width), max(box[3], top + height)
+    if image_path and any(word.rstrip(".,;:!?") in {"4", "đ"} for line in lines.values() for word, _ in line["words"]):
+        from PIL import Image
+        from app.extractors.ocr_lite.currency import recover_currency
+
+        with Image.open(image_path) as image:
+            for line in lines.values():
+                pairs = [(word, box) for (word, _), box in zip(line["words"], line["boxes"])]
+                readings = recover_currency(image, pairs)
+                if any(new != old for new, (old, _) in zip(readings, pairs)):
+                    line["raw_text"] = " ".join(old for old, _ in pairs)
+                # Even a visually supported repair needs human review.
+                line["words"] = [(new, confidence if new == old else 0.0)
+                                 for new, (old, confidence) in zip(readings, line["words"])]
     result = []
     for key in order:
         line = lines[key]
         confidences = [conf for _, conf in line["words"]]
         result.append({
             "text": " ".join(word for word, _ in line["words"]),
+            **({"raw_text": line["raw_text"]} if "raw_text" in line else {}),
             "bbox": [float(v) for v in line["bbox"]],
             "confidence": round(sum(confidences) / len(confidences), 4),
             "word_confidences": [round(c, 4) for c in confidences],

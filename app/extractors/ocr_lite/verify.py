@@ -14,9 +14,9 @@ import time
 
 from app.core import config
 from app.extractors.ocr_lite.critical import critical_tokens
+from app.extractors.ocr_lite.engines import TesseractEngine
 from app.extractors.ocr_lite.limits import remaining
 
-from app.extractors.ocr_lite.engines import TesseractEngine
 
 def verifier() -> TesseractEngine | None:
     if os.environ.get("CONTRACTDIFF_OCR_VERIFY", "1") in ("0", "false", "off"):

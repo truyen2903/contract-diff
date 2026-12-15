@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- Remove OCR, scan intake and their optional configuration. PDF comparison
-  uses the available text layer and still flags image pages for review.
+- Automatically recognize scanned pages offline in PDF and hybrid uploads
+  using Tesseract 5 with Vietnamese. Flag failed pages and preserve text layers.
+- Inspect source crops, confirm or correct OCR lines and compare again.
+  Keep pending edits across **Bản gốc** and **Song song**.
+- Protect signed amounts, currency, dates, percentages and negation when
+  classifying OCR differences. Recheck critical tokens against the image.
+- Limit raster size, memory, cache size and lifetime of OCR processes.
+  Add Linux and Windows OCR smoke jobs. See [OCR limits](docs/OCR-RESOURCES.md).
 
 ## v1.0.0-rc.1
 

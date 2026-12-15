@@ -1,6 +1,6 @@
 # Bản gốc 2 tab và OCR trong luồng so sánh
 
-Nhánh: `aedd/bangoc-ocr`. Chưa push, chưa merge vào `main`.
+Nhánh: `aedd/bangoc-ocr-fix`. Chưa push, chưa merge vào `main`.
 
 **Phạm vi đo:** mọi số dưới đây là số kỹ thuật trên dữ liệu tổng hợp tự sinh, không phải chuẩn khoa học.
 
@@ -105,11 +105,11 @@ Những điểm cần kiểm chứng khi chạy trên Windows:
 | `CONTRACTDIFF_OCR_VERIFY` / `_VERIFY_THREADS` | 1 / 4 | bật lần đọc lại cho dòng quan trọng / số luồng |
 | `CONTRACTDIFF_OCR_POSTPROCESS` | 1 | sửa từ khoá tiêu đề ("ĐIỂU" → "ĐIỀU") và phân loại thay đổi do OCR |
 | `CONTRACTDIFF_OCR_LOW_CONF` / `_CRITICAL_CONF` | 0.70 / 0.90 | ngưỡng đánh dấu cần đối chiếu |
-| `CONTRACTDIFF_OCR_CACHE` | thư mục tạm | cache theo sha256 của tệp + engine + DPI + phiên bản |
+| `CONTRACTDIFF_OCR_CACHE` | ~/.cache | cache theo sha256 của tệp + engine + DPI + phiên bản |
 | `CONTRACTDIFF_TESSERACT` | PATH | đường dẫn `tesseract` |
 | `CONTRACTDIFF_TESSDATA_BEST` | (trống) | thư mục tessdata_best cho bộ đọc lại |
 
-## 5. Benchmark và kết quả
+## 5. Benchmark lịch sử đến bf5302e
 
 **Dữ liệu** (sinh tất định; ảnh và PDF không commit, chỉ commit đáp án và kết quả):
 - **dev:** 24 trang. Văn bản hợp đồng tiếng Việt tự viết, 12 điều kiện quét (DPI 150–300, nghiêng, mờ, nhiễu, JPEG, tương phản thấp).
@@ -313,13 +313,6 @@ Thư mục `docs/screenshots/`:
 - **Manus:** nghiên cứu engine và mẫu giao diện (`experiments/ocr_bench/RESEARCH-MANUS.md`).
 - Không gửi tài liệu thật cho dịch vụ ngoài nào.
 
-## 8. Việc còn mở
+## 8. Cập nhật sau review bf5302e
 
-- Chạy thử trên Windows.
-- Tài liệu thật: nhiều cột, bảng, dấu mộc, chữ ký.
-- Giảm thay đổi giả tự động trên bản quét khó.
-- Ký hiệu "₫".
-- Nhãn OCR đã đổi từ "Đã sửa tay" thành "Chữ OCR đã sửa" để khỏi nhầm với nhãn loại thay đổi "Đã sửa".
-- Ở ngăn chi tiết, khi cuộn xuống, tiêu đề điều khoản bị che một phần dưới thanh "Chi tiết thay đổi".
-- Thay đổi giả do OCR đọc nhầm dấu trên dòng đọc chắc (ví dụ "dứt" → "đứt" ở ca review `q-same`) giờ chỉ có lý do `ocr_source` (hiện kín đáo), không có nhãn "Cần đối chiếu bản gốc". Bộ chấm v2 đếm loại này ở `false_positives_ocr_source_only`.
-- Runner OCR render trang theo kích thước trang × DPI và chưa có giới hạn bộ nhớ hay số điểm ảnh (xem `docs/MERGE-IMPACT-OCR-LITE.md`).
+OCR vẫn chạy tự động theo quyết định sản phẩm hiện tại. Màn tải PDF thông báo trước khi người dùng so sánh. Xem [giới hạn OCR](OCR-RESOURCES.md) và [báo cáo kiểm chứng](OCR-VERIFICATION.md) cho kết quả mới và các hạn chế còn lại.

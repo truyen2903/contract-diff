@@ -1,5 +1,7 @@
 # Ảnh hưởng khi merge nhánh Bản gốc/OCR vào `main`: mất OCR First-Class Lite
 
+> Tài liệu lịch sử. Các nhận xét về thiếu giới hạn OCR bên dưới áp dụng đến bf5302e. Xem [chính sách hiện tại](OCR-RESOURCES.md).
+
 Tài liệu này chỉ PHÂN TÍCH. Không khôi phục, không xoá gì. Quyết định thuộc về chủ dự án.
 
 Phạm vi: nhánh `aedd/bangoc-ocr*` tại `242acd6` so với `main` = `6daf132`

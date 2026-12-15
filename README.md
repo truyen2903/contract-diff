@@ -1,22 +1,21 @@
 # ContractDiff
 
 ContractDiff compares two versions of a Vietnamese contract from pasted plain
-text or two uploaded `.pdf` files. Plain text and digital text-layer PDFs are
-the supported inputs. The upload tab is labeled **PDF kỹ thuật số**.
+text or two uploaded `.pdf` files.
 
-The result shows added, deleted, modified and moved clauses, with cell-level
-changes for tables it can align. It flags changes that need review, such as
-changes to amounts, dates, deadlines, percentages, obligations and
-cross-references. The default **Toàn văn** view shows the full-document diff
-with stream-level **Trang** dividers and multi-page clause span notes; switch
-to **Song song** or **Gộp** and select an aligned clause with source evidence
-to see its per-clause source pages (for example **Trang** and **Nguồn trang**,
-or **Nguồn trang chưa có** when page evidence is unavailable) and open
-**Chi tiết** to check whether the source text mapping is exact, approximate,
-or unavailable when zero referenced nodes resolve (**Chưa có nút nguồn**).
-Unaligned-only items cannot open the per-clause analysis panel in those
-views. **Overlay** can show positions on the PDF page where the evidence
-supports it. Risk priorities are technical signals for human review.
+For scans and hybrid PDFs, the server automatically recognizes image pages with
+fewer than 20 non-space text characters. Other pages keep their text layer.
+OCR runs offline on the server CPU. Install Tesseract 5 and Vietnamese data
+(`sudo apt install tesseract-ocr tesseract-ocr-vie` on Ubuntu). On Windows,
+install Tesseract with Vietnamese and put it on PATH or set
+`CONTRACTDIFF_TESSERACT` to the executable. Confirm `tesseract --list-langs`
+includes `vie`. Set `CONTRACTDIFF_OCR=0` to disable recognition.
+
+**Bản gốc** shows the original PDFs. **Song song** compares aligned clauses.
+Check amounts, signs, dates, rates, negation and accents against the images.
+A failed page leaves part of the comparison unresolved. A green or empty diff
+cannot certify text on an unreadable page. See [resource limits and local
+text cache](docs/OCR-RESOURCES.md) and the [OCR guide](docs/OCR-BANGOC.md).
 
 ## Install and run locally
 
@@ -79,54 +78,19 @@ The API has no CORS middleware. Use the same-origin proxy for the local setup.
 
 ## Try a comparison
 
-Use synthetic material for the demo. In **PDF kỹ thuật số** mode, load
+Use synthetic material for the demo. In **PDF (kể cả bản scan)** mode, load
 `tests/fixtures/contract_old.pdf` under **Phiên bản cũ** and
 `tests/fixtures/contract_new.pdf` under **Phiên bản mới**. Click
-**Phân tích phiên bản**: **Toàn văn** opens by default and shows the
-12.000.000 đồng -> 15.000.000 đồng change under stream-level **Trang**
-dividers; switch to **Song song** or **Gộp** and select the changed clause to
-check its source page (**Trang** and **Nguồn trang**), the extracted VND delta,
-and **Chi tiết**.
+**Phân tích phiên bản**. Open the change from 12.000.000 to 15.000.000 đồng.
+In **Bản gốc**, select a change to inspect the clause and switch sides.
+For a scan, select an OCR line to inspect its source image, correct or
+confirm the text, save it and choose **Cập nhật so sánh**. Saved edits
+survive switching to **Song song**. Only the updated comparison reflects them.
+Check page warnings even when no clause changes are listed.
 
 For **Văn bản** mode, paste `ĐIỀU 1. Giá trị hợp đồng là 100.000.000 đồng.`
 and `ĐIỀU 1. Giá trị hợp đồng là 120.000.000 đồng.` into the old and new
-fields.
-
-Views in toolbar order (left to right):
-
-- **Song song** shows the selected aligned clause in old and new panes, with
-  per-clause source-page labels (for example **Trang** and **Nguồn trang**;
-  missing-side and fallback states include **—** on the absent side of an added
-  or deleted clause and **Không có trang** / **Nguồn trang chưa có** when page
-  evidence is unavailable) and **Chi tiết** (which can also report **Chưa có
-  nút nguồn** when no referenced node is present); unaligned-only items cannot
-  open the per-clause analysis panel here. Use it to read both versions or when
-  an inline view reports missing evidence.
-- **Gộp** shows old and new edits inline for the selected aligned clause, with
-  per-clause source-page labels (for example **Trang** and **Nguồn trang**;
-  missing-side and fallback states include **Cũ: —** or **Mới: —** when the
-  two sides differ in page evidence, **—** when neither node is present, and
-  **Không có trang** / **Nguồn trang chưa có** when page evidence is
-  unavailable) and **Chi tiết** (which can also report **Chưa có nút nguồn**
-  when no referenced node is present); unaligned-only items cannot open the
-  per-clause analysis panel here. Use **Chuyển sang Song song** if the app
-  reports missing or inconsistent spans.
-- **Toàn văn** is the default. Read the full document as a git-style diff with
-  stream-level **Trang** dividers and multi-page clause span notes (without the
-  per-clause source-page badge or **Chi tiết**). Deleted text is red and struck
-  through, additions are green, and moves are marked in yellow.
-- **Overlay** highlights changed clause regions on original PDF pages
-  rendered locally by pdf.js. Select a clause or switch files with **Bản cũ**
-  and **Bản mới**. It refuses if page matching or evidence is insufficient.
-
-**Cần xem lại** (displayed with its count in the summary strip) and
-**Cần xem ({N})** (shown in the clause tree filter only when the review count
-is positive) are clause-level review filters. When there are no clause items,
-**Cần xem lại** is a non-interactive statistic rather than a button. In
-**Toàn văn**, activating the review filter narrows the clause tree and which
-clauses can be selected, while the document stream remains visible. Open
-**{N} cảnh báo** (shown only when warnings exist) to inspect document and page
-warnings even when there are no clause items.
+fields. Use **Song song** to inspect the differences.
 
 **Xuất báo cáo** asks for confirmation in a browser prompt (**Báo cáo HTML
 chứa nội dung kết quả so sánh. Bạn có muốn tải xuống không?**) before
@@ -139,9 +103,8 @@ the local backend and serves browser assets locally.
 ## Product limits
 
 - PDF upload accepts `.pdf` files only, up to 15 MiB and 100 pages per file
-  (31 MiB request body cap; DOCX and other non-PDF formats are unsupported in
-  both upload and **Overlay**). Text mode accepts up to 500,000 characters per
-  version. Worker processing has one 30-second deadline, two worker slots per
+  (31 MiB request body cap). Text mode accepts up to 500,000 characters per
+  version. After OCR, the comparison worker has one 30-second deadline, two worker slots per
   API process (`SERVER_BUSY` when full), a 768 MiB RSS watchdog with a 1.5 GiB
   address-space limit on Linux, and a 768 MiB per-process commit limit through
   a Windows Job Object.
@@ -156,10 +119,10 @@ the local backend and serves browser assets locally.
   (`DIGITAL_IMAGE_PAGES`, shown as **Trang có hình ảnh: hãy xem lại trên bản
   gốc (...)**). Image-only and empty pages can carry `EMPTY_OR_SCANNED_PAGE`.
   Changes inside images, graphics and layout are outside scope.
-- **Overlay** requires the two original `.pdf` files and compatible page
-  counts, frames and evidence boxes. A CropBox that changes the frame pdf.js
-  sees, or a non-PDF file such as DOCX, causes refusal. See the
-  [sourced limits table](docs/PRODUCT-LIMITS.md) for the full conditions.
+- OCR defaults to 30 scanned pages per file with a 60-second page deadline
+  and a 600-second file deadline. The cache under `~/.cache/contractdiff-ocr`
+  contains recognized contract text. Restrict access and clean it under your
+  retention policy.
 
 ## Verification
 

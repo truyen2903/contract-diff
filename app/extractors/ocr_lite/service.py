@@ -30,13 +30,14 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-4"
+OCR_VERSION = "ocr-lite-6"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
 LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 MAX_CORRECTION_CHARS = 4_000
 MAX_CORRECTIONS = 5_000
+
 
 def _float_env(name, default):
     try:
@@ -309,7 +310,7 @@ def ocr_pdf(path: str) -> dict:
 
 def review_flags(line: dict) -> bool:
     """A line needs a person when it reads poorly, or when a critical token reads less than surely."""
-    if line.get("verified") is False:
+    if line.get("disputed") or line.get("verified") is False:
         return True
     low = _float_env("CONTRACTDIFF_OCR_LOW_CONF", 0.70)
     critical_low = _float_env("CONTRACTDIFF_OCR_CRITICAL_CONF", 0.90)
@@ -359,6 +360,8 @@ def strip_specks(text: str) -> str:
     Only whole tokens made of |_~=`'— (and "-" at the end) are removed; a leading "- " may be a list
     bullet and is kept. The raw reading stays in ``ocr_text``.
     """
+    if any(c.isdigit() for c in text) and any(ch in text for ch in "-—=~"):
+        return text
     return EDGE_SPECK.sub("", text)
 
 
@@ -412,9 +415,9 @@ def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict
                 "needs_review": False if corrected else review_flags(line),
                 "corrected": corrected,
             }
-            if corrected or text != raw:
-                entry["ocr_text"] = line["text"]
-            elif line.get("second_reading"):
+            if corrected or text != raw or line.get("raw_text"):
+                entry["ocr_text"] = line.get("raw_text", line["text"])
+            if not corrected and line.get("second_reading"):
                 entry["second_reading"] = line["second_reading"]
             lines.append(entry)
         status = page["status"]
@@ -441,9 +444,9 @@ def apply_ocr(pages: list[dict], ocr_pages: list[dict]) -> None:
         ocr_page = by_number.get(page["page_number"])
         if ocr_page is None or page.get("scoped_placeholder"):
             continue
-        # Lines with no letter or digit ("|", "-", "_") are scan edges and specks: they stay in ocr_pages
-        # (visible on the page) but are not compared, so they cannot break a heading or create a change.
-        lines = [line for line in ocr_page["lines"] if has_content(line["text"])]
+        # Retain meaningful isolated symbols (e.g. a currency in a table cell).
+        lines = [line for line in ocr_page["lines"]
+                 if has_content(line["text"]) or CRITICAL.fullmatch(line["text"].strip())]
         if not lines:
             continue
         x_off, y_off = float(page.get("x0", 0.0)), float(page.get("top", 0.0))

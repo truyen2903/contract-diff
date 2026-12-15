@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 
 def _box_mean(values: np.ndarray, window: int) -> np.ndarray:
@@ -62,13 +62,43 @@ def clean_page(image: Image.Image, dpi: int):
         background = int(np.median(np.asarray(gray)[0]))
         gray = gray.rotate(angle, resample=Image.BICUBIC, fillcolor=background)
         smooth = sauvola(gray)
+    return smooth, _mapper(image, gray, factor, angle), angle
+
+
+def normalize_scan(image: Image.Image, dpi: int):
+    """Deskew before resampling. Keep grayscale edges on small Vietnamese diacritics."""
+    gray = ImageOps.autocontrast(image.convert("L"), cutoff=(0.1, 0.2))
+    angle = skew_angle(gray.reduce(2), step=0.125)
+    if angle:
+        gray = gray.rotate(angle, Image.BICUBIC, fillcolor=255)
+    background = ImageStat.Stat(gray).median[0]
+    noisy = 128 < background < 205
+    def render(target, smooth):
+        factor = min(1.0, target / dpi)
+        size = (max(1, round(gray.width * factor)), max(1, round(gray.height * factor)))
+        filtered = gray
+        if noisy or smooth:
+            radius = (1 if noisy else 0.8) * dpi / 300
+            filtered = gray.filter(ImageFilter.GaussianBlur(radius))
+        scaled = filtered.resize(size, Image.LANCZOS)
+        if noisy:
+            scaled = scaled.point(lambda v: min(255, max(0, (v - 45) * 2.5)))
+        return scaled, _mapper(image, gray, 1, angle, factor), min(target, dpi)
+
+    yield render(180 if angle else 200, bool(angle))
+    if dpi > 200:
+        yield render(225, False)
+        yield render(225 if not noisy else 210, True)
+
+
+def _mapper(image, gray, factor, angle, resize=1):
     cx, cy = gray.width / 2, gray.height / 2
     radians = math.radians(angle)
     cos, sin = math.cos(radians), math.sin(radians)
 
     def to_source(x: float, y: float) -> tuple[float, float]:
         # Pillow rotates counter-clockwise by ``angle``; undo it, then undo the upscale.
-        dx, dy = x - cx, y - cy
+        dx, dy = x / resize - cx, y / resize - cy
         sx = cx + dx * cos - dy * sin
         sy = cy + dx * sin + dy * cos
         return sx / factor, sy / factor
@@ -80,4 +110,4 @@ def clean_page(image: Image.Image, dpi: int):
         ys = [p[1] for p in points]
         return [max(0.0, min(xs)), max(0.0, min(ys)), min(image.width, max(xs)), min(image.height, max(ys))]
 
-    return smooth, map_box, angle
+    return map_box

@@ -173,6 +173,10 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                     item["verified"] = check["verified"]
                     if not check["verified"]:
                         item["second_reading"] = check["second"]
+                if line.get("raw_text"):
+                    item["raw_text"] = line["raw_text"]
+                if line.get("disputed"):
+                    item["disputed"] = True
                 entry["lines"].append(item)
             confidences = [line["confidence"] for line in entry["lines"]]
             entry["mean_confidence"] = round(sum(confidences) / len(confidences), 4) if confidences else None
