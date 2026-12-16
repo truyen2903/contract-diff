@@ -21,11 +21,12 @@ from PIL import Image
 
 # Rendering resolution of both pages for the ink test (pixels per inch).
 DPI = 300
-# Unmatched blob limit as a fraction of the squared text height. A comma or a tone mark at body size
-# measures about 0.03–0.06 h²; stroke-edge noise after the sliver filter stays below 0.01 h².
-BLOB_LIMIT = 0.018
-# Total unmatched ink limit as a fraction of the region's ink.
-TOTAL_LIMIT = 0.12
+# Unmatched blob limit as a fraction of the squared glyph height (see ``glyph_height``). On 2,016
+# synthetic minimal pairs (9-13 pt, 150-300 DPI, JPEG, skew, blur) 95% of identical pairs measure 0.0,
+# while a changed digit measures 0.007-0.03 h² (median 0.017), so the limit sits well below that.
+BLOB_LIMIT = 0.004
+# Total unmatched ink limit as a fraction of the region's ink (identical pairs: 99th percentile 0.004).
+TOTAL_LIMIT = 0.02
 _TOL = 0.025
 
 

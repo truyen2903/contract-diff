@@ -89,6 +89,47 @@ def _hard(a: str, b: str) -> bool:
     return deny(old_words) != deny(new_words) or (_critical_words(a + " " + b) and old_words != new_words)
 
 
+_DIGITS = set("0123456789")
+_DIGIT_LOOKALIKES = set("SsGgBbOoQqZzTAD")
+
+
+def _ink_decidable(a: str, b: str) -> bool:
+    """Whether identical ink can settle a disagreement between readings ``a`` and ``b``.
+
+    Calibration on 2,016 minimal pairs (9-13 pt, 150-300 DPI, JPEG, skew, blur) shows the binary ink
+    test cannot see an in-place tone-mark swap (số/sổ, đổi/đối, bảo/báo), d/đ, a comma turned into a
+    point, or some digit swaps (6/8, 5/6): those real edits can measure as identical ink. So a pair of
+    readings that differ only in such marks is never settled on ink; a real edit of the kind the two
+    readings suggest (a letter for a digit, a bracket, a bar, a missing or extra letter) always leaves
+    measurable ink."""
+    def base(text):
+        decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+        return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+    if (set(a) | set(b)) & _DIGITS:
+        # Around numbers a real digit edit that both scans misread must not pass as a letter
+        # misreading: letters that look like digits (S/5, G/6, B/8, O/0, Z/2, T/7, A/4, q/9) never
+        # settle on ink, and neither does a digit read as another digit (checked below).
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if tag != "equal" and (set(a[i1:i2]) | set(b[j1:j2])) & _DIGIT_LOOKALIKES:
+                return False
+    if base(a) == base(b) or base(a).lower() == base(b).lower():
+        return False  # only tone marks, hats, horns, breves or the bar of đ differ
+    if a.replace(",", ".") == b.replace(",", "."):
+        return False  # only the decimal separators differ
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        removed, added = set(a[i1:i2]), set(b[j1:j2])
+        if (removed & _DIGITS) and (added & _DIGITS):
+            return False  # one digit read as another
+        if tag != "replace" and (removed | added) <= set(".,"):
+            return False  # a separator added or dropped
+        if tag == "replace" and base(a[i1:i2]) == base(b[j1:j2]):
+            return False  # a diacritic swap inside a longer difference
+    return True
+
+
 def _critical(a: str, b: str) -> bool:
     """Numbers, signs, separators, currency and meaning-changing words need unanimous evidence."""
     from app.extractors.ocr_lite.service import DENY_WORDS
@@ -661,7 +702,7 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 match = visual.same_region(a, b, line_h * SCALE)
                 strict = any(c.isdigit() for c in span["old"] + span["new"])
                 span["ink_same"] = match.same and (not strict or match.blob < 0.6 * visual.BLOB_LIMIT)
-            if inked and not span["orphan"] and not span["hard"]:
+            if inked and not span["orphan"] and not span["hard"] and _ink_decidable(span["old"], span["new"]):
                 # Identical ink on both scans (measured against the glyph height, tight limits): the two
                 # readings are one text read twice. Signs, currency, percent, đ/d and meaning words are
                 # never settled on ink alone (``hard``); re-reads that tell the sides apart still win.

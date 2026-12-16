@@ -332,3 +332,32 @@ def test_table_recovery_keeps_deny_words():
     word = lambda t: {"text": t, "word_confidences": [0.99]}
     for page, cell in (("phạt", "mua"), ("bán", ""), ("tăng", "giảm")):
         assert not cells._grid_agrees({0: [word(page)]}, {0: [{"text": cell}]})
+
+
+# ---------------------------------------------------------------- ink scale and decidability
+
+
+def _cell(text, size=34, box=150, shift=(0, 0)):
+    """A digit string inside a bordered table cell much taller than the glyphs."""
+    font = ImageFont.truetype("DejaVuSans.ttf", size) if _has_font() else ImageFont.load_default()
+    img = Image.new("L", (40 + size * len(text), box), 255)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([4, 4, img.width - 5, box - 5], outline=0, width=3)
+    draw.text((20 + shift[0], box // 2 - size // 2 + shift[1]), text, fill=0, font=font)
+    return np.asarray(img)
+
+
+@pytest.mark.parametrize("old,new", [("64.301", "64.801"), ("3,75%", "3,15%"), ("4.800 €", "4.800 $")])
+def test_ink_limits_follow_the_glyphs_not_the_cell(old, new):
+    # The cell box is ~4x the glyph height; limits scaled by the box let these changes pass as same ink.
+    assert not visual.same_region(_cell(old), _cell(new), 150).same
+    assert visual.same_region(_cell(old), _cell(old, shift=(1, 1)), 150).same
+
+
+@pytest.mark.parametrize("old,new,expected", [
+    ("1", "I", True), ("[1] [2] [5]", "[HI] [2l] I5]", True), ("|", "l", True), ("1,5", "1,5/7", True), ("[5] [4]", "I5] [4", True), ("S0", "G0", False), ("50", "S0", False), ("1,5", "1.5", False),
+    ("tô", "tổ", False), ("Trân", "Trần", False), ("đo", "do", False), ("xuât, phân", "xuất, phần", False),
+    ("2.1", "21", False), ("0,75", "0.75", False), ("64.301", "64.801", False), ("50", "60", False),
+])
+def test_identical_ink_only_settles_differences_ink_can_see(old, new, expected):
+    assert cc._ink_decidable(old, new) is expected
