@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-15"
+OCR_VERSION = "ocr-lite-16"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -808,3 +808,49 @@ def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
                 reason = "ocr_source"
             review.append({"row": row_index, "change": change_index, "reason": reason})
     return review
+
+
+def crosscheck_enabled() -> bool:
+    return os.environ.get("CONTRACTDIFF_OCR_CROSSCHECK", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def cross_check(paths: dict[str, str], data: dict[str, dict]) -> dict[str, dict]:
+    """Give misread regions one reading on both sides (see ``crosscheck``). Never fails the comparison:
+    on any error, timeout or missing input both OCR results are returned unchanged."""
+    if not crosscheck_enabled() or not all(isinstance(data.get(s), dict) for s in ("old", "new")):
+        return data
+    from app.extractors.ocr_lite.engines import TesseractEngine
+
+    timeout = _float_env("CONTRACTDIFF_OCR_CROSSCHECK_TIMEOUT", 60.0)
+    started = time.monotonic()
+    try:
+        with tempfile.TemporaryDirectory(prefix="cdxc-") as tmp:
+            source = os.path.join(tmp, "ocr.json")
+            out = os.path.join(tmp, "out.json")
+            with open(source, "w", encoding="utf-8") as handle:
+                json.dump({"old": data["old"], "new": data["new"]}, handle, ensure_ascii=False)
+            command = [sys.executable, "-m", "app.extractors.ocr_lite.crosscheck",
+                       "--old", os.path.abspath(paths["old"]), "--new", os.path.abspath(paths["new"]),
+                       "--ocr", source, "--out", out, "--tesseract", TesseractEngine().binary,
+                       "--timeout", str(max(1.0, timeout - 5))]
+            code = run_isolated(command, Path(__file__).resolve().parents[3], tmp, timeout)
+            if code != 0:
+                raise RuntimeError(f"cross-check exited with {code}")
+            result = _read_result(out)
+    except (OSError, ValueError, RecursionError, RuntimeError, subprocess.SubprocessError) as error:
+        logging.getLogger(__name__).warning("OCR cross-check skipped: %s", error)
+        return data
+    by_side = {side: {p["page_number"]: p for p in data[side]["pages"]} for side in ("old", "new")}
+    updated = {side: dict(data[side], pages=[dict(p) for p in data[side]["pages"]]) for side in ("old", "new")}
+    index = {side: {p["page_number"]: p for p in updated[side]["pages"]} for side in ("old", "new")}
+    stats = []
+    for page in result.get("pages", []):
+        number = page["page_number"]
+        if number not in by_side["old"] or number not in by_side["new"]:
+            continue
+        index["old"][number]["lines"] = page["old_lines"]
+        index["new"][number]["lines"] = page["new_lines"]
+        stats.append({k: v for k, v in page.get("stats", {}).items() if k != "evidence"})
+    for side in ("old", "new"):
+        updated[side]["cross_check"] = {"seconds": round(time.monotonic() - started, 3), "pages": stats}
+    return updated

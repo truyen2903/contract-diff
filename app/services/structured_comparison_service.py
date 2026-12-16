@@ -15,7 +15,7 @@ import shutil
 import tempfile
 
 from app.extractors.ocr_lite.service import (
-    OcrUnavailableError, ocr_enabled, ocr_pdf, parse_corrections, public_ocr_pages,
+    OcrUnavailableError, cross_check, ocr_enabled, ocr_pdf, parse_corrections, public_ocr_pages,
 )
 
 
@@ -91,6 +91,8 @@ def run_ocr_stage(streams, raw_corrections):
         # Both sides OCR at the same time; each runner is its own process.
         with ThreadPoolExecutor(max_workers=2) as pool:
             data = dict(zip(paths, pool.map(run, paths)))
+        if all(isinstance(data[side], dict) for side in paths):
+            data = cross_check(paths, data)
         unavailable = {}
         for side in paths:
             if isinstance(data[side], OcrUnavailableError):

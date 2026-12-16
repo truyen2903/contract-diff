@@ -174,6 +174,11 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                         _to_unrotated(tuple(v * scale for v in box), rotation, width, height)
                         for box in line["cell_boxes"]
                     ]
+                if line.get("_word_boxes") and len(line["_word_boxes"]) == len(line["text"].split()):
+                    item["word_boxes"] = [
+                        _to_unrotated(tuple(v * scale for v in box), rotation, width, height)
+                        for box in line["_word_boxes"]
+                    ]
                 if check["verified"] is not None:
                     item["verified"] = check["verified"]
                     if not check["verified"]:
