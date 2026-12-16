@@ -198,10 +198,20 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     before = list(_table_position_rows(old_text, old_span))
     after = list(_table_position_rows(new_text, new_span))
     old_rows, new_rows = ([(key, cells) for key, cells, _, _, _ in rows] for rows in (before, after))
+    old_keys = Counter(key for key, _ in old_rows if key)
+    new_keys = Counter(key for key, _ in new_rows if key)
+    common = {key for key in old_keys.keys() & new_keys.keys() if old_keys[key] == new_keys[key] == 1}
+    old_keyed = {key: cells for key, cells in old_rows if key in common}
+    new_keyed = {key: cells for key, cells in new_rows if key in common}
+    if tuple(old_keyed) != tuple(new_keyed):
+        return True
+
     # An unchanged value can move even while the first cell of its row is edited.
     def columns_by_value(rows):
         result = defaultdict(Counter)
-        for _, cells, slots, _, _ in rows:
+        for key, cells, slots, _, _ in rows:
+            if key in common:
+                continue  # Compare paired rows locally, so unrelated edits cannot look like a move.
             for index, value in cells:
                 if index:
                     result[value][index, slots, len(cells) < slots] += 1
@@ -221,13 +231,6 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
                 if i != j and (comparable or old_empty or new_empty):
                     return True
 
-    old_keys = Counter(key for key, _ in old_rows if key)
-    new_keys = Counter(key for key, _ in new_rows if key)
-    common = {key for key in old_keys.keys() & new_keys.keys() if old_keys[key] == new_keys[key] == 1}
-    old_keyed = {key: cells for key, cells in old_rows if key in common}
-    new_keyed = {key: cells for key, cells in new_rows if key in common}
-    if tuple(old_keyed) != tuple(new_keyed):
-        return True
     for key, before in old_keyed.items():
         after = new_keyed[key]
         if before == after:

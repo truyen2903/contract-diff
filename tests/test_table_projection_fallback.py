@@ -118,6 +118,20 @@ def test_partial_ocr_row_is_not_a_witness_for_moved_columns():
     assert ("777.777", "777.877") in changes
 
 
+def test_unrelated_quantity_and_price_edits_do_not_look_like_a_column_move():
+    old, new = _fragmented_table()
+    for rows in (old, new):
+        i = next(i for i, line in enumerate(rows) if line.startswith("7\t"))
+        cells = rows[i].split("\t")
+        cells[3] = "20" if rows is old else "23"
+        rows[i] = "\t".join(cells)
+    new = [line.replace("79.799", "20").replace("81.221", "81.921") for line in new]
+    changes = _changes(compare_structured_text("\n".join(old), "\n".join(new)))
+    assert ("20", "23") in changes
+    assert ("79.199", "20") in changes
+    assert ("81.221", "81.921") in changes
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 def test_fallback_keeps_a_single_inserted_or_deleted_amount_visible(reverse):
     old, new = _fragmented_table()
