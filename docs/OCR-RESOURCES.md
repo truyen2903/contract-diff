@@ -20,3 +20,16 @@ Chạy `python -m pytest -q tests/test_ocr_resources.py tests/test_ocr_failures.
 CI cài Tesseract và dữ liệu tiếng Việt trên Windows và Ubuntu rồi chạy `REQUIRE_VIE_OCR=1 python -m pytest -q tests/test_ocr_smoke.py tests/test_ocr_resources.py`. Nếu thiếu engine hoặc gói ngôn ngữ, bài kiểm thử bắt buộc này báo lỗi. Trên Windows, CI kiểm tra mã SHA-256 của gói tiếng Việt tải từ tessdata_fast trước khi dùng.
 
 Worker so sánh lưu tệp đầu vào riêng. Khi khởi động, API bỏ qua thư mục có dấu thời gian tạo còn trong ngân sách xử lý cộng thời gian chờ dừng worker (mặc định 40 giây), kể cả khi không nhìn thấy PID chủ sở hữu. Điều này bảo vệ các phiên chạy đồng thời dùng chung thư mục tạm qua các không gian PID khác nhau. Dọn bình thường khi kết thúc job vẫn diễn ra ngay. Nếu tiến trình chết đột ngột, thư mục còn mới được để lại cho lần khởi động sau.
+
+## Chế độ thử nghiệm cho bảng có đường kẻ
+
+Tesseract vie là cấu hình mặc định. Trên Linux, có thể cài thêm mô hình RapidOCR bằng `bash experiments/ocr_bench/setup.sh rapid` trong bước chuẩn bị có mạng. Lệnh ghim phiên bản và kiểm tra checksum của hai mô hình PP-OCRv5. Đặt cả hai biến `CONTRACTDIFF_OCR_RAPID_PYTHON` và `CONTRACTDIFF_OCR_RAPID_MODEL_DIR` thành đường dẫn tuyệt đối tới Python của môi trường RapidOCR và thư mục chứa mô hình. Ví dụ từ gốc kho:
+
+```bash
+export CONTRACTDIFF_OCR_RAPID_PYTHON="$PWD/experiments/ocr_bench/.venvs/rapid/bin/python"
+export CONTRACTDIFF_OCR_RAPID_MODEL_DIR="$PWD/experiments/ocr_bench/.models/rapid"
+```
+
+RapidOCR chạy CPU trong tiến trình con của runner đang chịu giới hạn tài nguyên. Nó chỉ đọc trang scan có nhiều đường ngang và dọc mảnh phủ phần đáng kể của trang. Lượt đọc này dùng tối đa một phần ba thời gian còn lại và không quá 10 giây. Nếu thiếu mô hình, hết thời gian hoặc kết quả quá yếu, runner dùng Tesseract. Tesseract tiếp tục xác minh dòng có giá trị quan trọng. Lượt dùng RapidOCR báo tên engine trong kết quả. Mô hình và từ điển phải có sẵn cục bộ. Vòng chạy chặn đường tải tự động của thư viện.
+
+Bảng không có đường kẻ rõ, trang nghiêng nhiều hoặc lưới chỉ chiếm một vùng nhỏ sẽ đi theo luồng mặc định. Chế độ tùy chọn cần thêm RAM và các gói ONNX trên hệ điều hành đích. Chưa xác minh môi trường Windows cho chế độ này.

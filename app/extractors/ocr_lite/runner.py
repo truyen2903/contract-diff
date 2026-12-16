@@ -159,6 +159,8 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                 if bitmap is not None:
                     bitmap.close()
                 page.close()
+            if raw_lines and raw_lines[0].get("engine"):
+                entry["engine"] = raw_lines[0]["engine"]
             scale = 72.0 / dpi
             for number, (line, check) in enumerate(zip(raw_lines, checks), 1):
                 x0, y0, x1, y1 = (v * scale for v in line["bbox"])

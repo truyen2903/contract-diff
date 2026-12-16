@@ -1,0 +1,5 @@
+{
+  "transport": {"title": "Thông tư 154/2025/TT-BTC, phụ lục biểu thu phí sát hạch lái xe", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/154-btc.signed.pdf", "sha256": "7e4dcd8f5ec8eaf521096b1b642063d432f7e63797d4958bf60ed5341e1738c5", "pages": [5], "medium": "original-paper-scan"},
+  "mining": {"title": "Thông tư 10/2024/TT-BTC, phụ lục biểu phí thăm dò khoáng sản", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/02/10-btc.signed.pdf", "sha256": "6562956752d733f0b1f9440e53c0b3f2b52d3f6ec9b591d724e1be40402a46b7", "pages": [5], "medium": "original-paper-scan"},
+  "hanoi": {"title": "Nghị quyết 91/2026/NQ-HĐND Hà Nội, phụ lục mức giá dịch vụ", "url": "https://datafiles.hanoi.gov.vn/gov-hni/6249/VanBanCongBao/2026/4/21/NQPQ-91-2026-1_signed.pdf", "sha256": "d9956cc6431dd87a1f8cb3a6c8dc0c5f0ee4b4566516ecee0bfb1eca08f0192e", "pages": [4, 5, 7], "medium": "digitally-printed"}
+}

@@ -97,6 +97,7 @@ class TesseractEngine:
         from PIL import Image
         from app.extractors.ocr_lite.preprocess import clean_page, normalize_scan
         from app.extractors.ocr_lite.consensus import has_disagreements, reconcile
+        from app.extractors.ocr_lite.table_ocr import read_table
 
         def read(image, mapping, label, resolution):
             path = image_path + ".clean.png"
@@ -112,6 +113,9 @@ class TesseractEngine:
             return result
 
         with Image.open(image_path) as source:
+            table = read_table(source, dpi, remaining(deadline))
+            if not weak(table):
+                return table
             scans = normalize_scan(source, dpi)
 
             def read_scan():
