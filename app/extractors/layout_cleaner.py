@@ -149,6 +149,7 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
         breaks = list(LINE_BREAK.finditer(raw)) + [None]
         boxes = page.get("line_boxes")
         line_words = page.get("line_words")
+        cell_rows = page.get("_ocr_cell_rows")
         if boxes is not None and len(boxes) != len(breaks):
             # Số dòng không khớp số tọa độ: không gắn tọa độ nào cho trang này.
             boxes = None
@@ -180,6 +181,10 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
             }
             if words is not None:
                 line_entry["_words"] = words
+            if cell_rows and len(cell_rows) == len(breaks) and cell_rows[line_index]:
+                line_entry["_ocr_cell_row"] = cell_rows[line_index]
+            if page.get("_ocr_text_layer"):
+                line_entry["_ocr_text_layer"] = True
             lines.append(line_entry)
             page_lines.append(text)
             clean_offset += len(text) + 1

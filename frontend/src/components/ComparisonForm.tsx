@@ -33,7 +33,7 @@ const MODE_OPTIONS: readonly SegmentedOption<Mode>[] = [
     controlsId: 'comparison-panel',
     label: (
       <>
-        <FileUp size={16} aria-hidden="true" /> PDF kỹ thuật số
+        <FileUp size={16} aria-hidden="true" /> PDF (kể cả bản scan)
       </>
     ),
   },
@@ -233,6 +233,11 @@ export function ComparisonForm({ onComplete }: ComparisonFormProps) {
         )}
       </div>
 
+      {mode === 'pdf' && (
+        <p className="pdf-ocr-note">
+          Trang quét được nhận dạng tự động bằng OCR ngoại tuyến trên máy chủ, kể cả trong PDF có cả chữ và ảnh quét.
+        </p>
+      )}
       <div className="form-footer">
         <Button type="button" onClick={submit} disabled={loading}>
           {loading ? (

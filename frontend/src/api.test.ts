@@ -17,14 +17,21 @@ describe('structured API client', () => {
     await expect(compareText('x', 'y')).rejects.toMatchObject({ code: 'TEXT_TOO_LONG', status: 422, message: 'Văn bản quá dài' })
   })
 
-  it('uses multipart form data for PDF comparisons', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(makeResult()), { status: 200 })))
+  it('uses multipart form data for PDF comparisons and attaches ocr_corrections when provided', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify(makeResult()), { status: 200 })))
     const oldFile = new File(['%PDF-old'], 'old.pdf', { type: 'application/pdf' })
     const newFile = new File(['%PDF-new'], 'new.pdf', { type: 'application/pdf' })
     await comparePdf(oldFile, newFile)
-    const [, request] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0]
-    expect(request.body).toBeInstanceOf(FormData)
-    expect(request.headers).toBeUndefined()
+    const [, firstReq] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(firstReq.body).toBeInstanceOf(FormData)
+    expect((firstReq.body as FormData).get('ocr_corrections')).toBeNull()
+    expect(firstReq.headers).toBeUndefined()
+
+    const corrections = { old: { 'p1-l2': '100.000 đồng' }, new: { 'p2-l5': '200.000 đồng' } }
+    await comparePdf(oldFile, newFile, undefined, corrections)
+    const [, secondReq] = (fetch as ReturnType<typeof vi.fn>).mock.calls[1]
+    expect(secondReq.body).toBeInstanceOf(FormData)
+    expect((secondReq.body as FormData).get('ocr_corrections')).toBe(JSON.stringify(corrections))
   })
 
   it('rejects malformed success responses', async () => {

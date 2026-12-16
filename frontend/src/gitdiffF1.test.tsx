@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { FullDocumentView } from './components/FullDocumentView'
+import { InlineDiffView } from './components/InlineDiffView'
 import { ResultSummary } from './components/ResultSummary'
 import { FULL_DOCUMENT_FALLBACK } from './fullDocument'
 import { buildHtmlReport } from './report'
@@ -316,8 +317,9 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
       ],
     })
 
-    const { container } = await submitAndOpen(payload)
-    expect(screen.getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
+    const { container } = render(
+      <FullDocumentView result={payload} selected={0} onSelectClause={vi.fn()} onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />,
+    )
 
     const clause0 = container.querySelector('#full-clause-0') as HTMLElement
     const clause1 = container.querySelector('#full-clause-1') as HTMLElement
@@ -646,32 +648,22 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
       ],
     })
 
-    const { user } = await submitAndOpen(payload)
+    const { user, container } = await submitAndOpen(payload)
     const orphanTreeItem = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
     await user.click(within(orphanTreeItem).getByRole('button'))
     expect(orphanTreeItem).toHaveAttribute('aria-selected', 'true')
+    expect(container.querySelector('.diff-pane.old')?.textContent).toContain('3. Khoản chưa ghép.')
 
-    // Switch to Song song -> tree and minimap must synchronize selection with the displayed first alignment (index 0)
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
+    // Selecting back to first alignment synchronizes tree, panes, and minimap
     const treeItems = screen.getAllByRole('treeitem')
-    expect(treeItems).toHaveLength(2)
+    expect(treeItems).toHaveLength(3)
+    await user.click(within(treeItems[0]).getByRole('button'))
     expect(treeItems[0]).toHaveAttribute('aria-selected', 'true')
     expect(treeItems[1]).toHaveAttribute('aria-selected', 'false')
     const minimap = screen.getByRole('group', { name: 'Bản đồ vị trí thay đổi' })
     const ticks = within(minimap).getAllByRole('button')
     expect(ticks[0]).toHaveClass('tick-selected')
     expect(ticks[0]).toHaveAttribute('tabindex', '0')
-
-    // Return to Toàn văn, re-select the unaligned node, and switch to Gộp -> also normalizes to index 0
-    await user.click(screen.getByRole('button', { name: 'Toàn văn' }))
-    const orphanAgain = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
-    await user.click(within(orphanAgain).getByRole('button'))
-    expect(orphanAgain).toHaveAttribute('aria-selected', 'true')
-
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-    const inlineTreeItems = screen.getAllByRole('treeitem')
-    expect(inlineTreeItems).toHaveLength(2)
-    expect(inlineTreeItems[0]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('GITDIFF-F1 #8: uses hierarchical heading levels for TableCard (h3 inside h2 article/inline pane, h4 inside h3 clause, h2 standalone)', async () => {
@@ -718,11 +710,12 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
       ],
     })
 
-    const { user, container } = await submitAndOpen(payload)
-
-    // In Toàn văn: article is h2 -> table card heading is h3; clause is h3 -> table card heading is h4
-    const artClause = container.querySelector('#full-clause-0') as HTMLElement
-    const subClause = container.querySelector('#full-clause-1') as HTMLElement
+    // In FullDocumentView: article is h2 -> table card heading is h3; clause is h3 -> table card heading is h4
+    const fullDoc = render(
+      <FullDocumentView result={payload} selected={0} onSelectClause={vi.fn()} onScrollActiveClause={vi.fn()} onJumpToRow={vi.fn()} />,
+    )
+    const artClause = fullDoc.container.querySelector('#full-clause-0') as HTMLElement
+    const subClause = fullDoc.container.querySelector('#full-clause-1') as HTMLElement
     expect(artClause.querySelector(':scope > h2')).not.toBeNull()
     expect(artClause.querySelector('.table-diff-heading h3')).not.toBeNull()
     expect(artClause.querySelector('.table-diff-heading h2')).toBeNull()
@@ -730,16 +723,18 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
     expect(subClause.querySelector(':scope > h3')).not.toBeNull()
     expect(subClause.querySelector('.table-diff-heading h4')).not.toBeNull()
     expect(subClause.querySelector('.table-diff-heading h2')).toBeNull()
+    fullDoc.unmount()
 
-    // In Gộp: InlineDiffView pane is h2 -> table card heading is h3
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-    const inlinePane = container.querySelector('.inline-diff-pane') as HTMLElement
+    // In InlineDiffView: pane is h2 -> table card heading is h3
+    const inline = render(<InlineDiffView result={payload} row={payload.alignments[0]} />)
+    const inlinePane = inline.container.querySelector('.inline-diff-pane') as HTMLElement
     expect(inlinePane.querySelector(':scope > header h2')).not.toBeNull()
     expect(inlinePane.querySelector('.table-diff-heading h3')).not.toBeNull()
     expect(inlinePane.querySelector('.table-diff-heading h2')).toBeNull()
+    inline.unmount()
 
-    // In Song song: top-level TableDiffView sits directly under page h1 -> table card heading is h2
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
+    // In Song song (default in App): top-level TableDiffView sits directly under page h1 -> table card heading is h2
+    const { container } = await submitAndOpen(payload)
     expect(container.querySelector('.table-diff-view .table-diff-heading h2')).not.toBeNull()
   })
 
@@ -766,15 +761,15 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
     const { user } = await submitAndOpen(payload)
     const summary = screen.getByLabelText('Tổng hợp trạng thái kết quả')
     expect(within(summary).getByText('Có nội dung cần xem lại')).toBeInTheDocument()
-    expect(within(summary).getByRole('button', { name: /Cần xem lại\s*2/ })).toBeInTheDocument()
+    const reviewBtn = within(summary).getByRole('button', { name: /2 cần xem lại/ })
+    expect(reviewBtn).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
-    expect(within(summary).getByText('Có nội dung cần xem lại')).toBeInTheDocument()
-    expect(within(summary).getByRole('button', { name: /Cần xem lại\s*2/ })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Gộp' }))
-    expect(within(summary).getByText('Có nội dung cần xem lại')).toBeInTheDocument()
-    expect(within(summary).getByRole('button', { name: /Cần xem lại\s*2/ })).toBeInTheDocument()
+    // Filtering Cần xem lại shows both unaligned nodes directly in Song song without full-document
+    await user.click(reviewBtn)
+    const filteredItems = screen.getAllByRole('treeitem')
+    expect(filteredItems).toHaveLength(2)
+    expect(filteredItems[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('2. Mục cũ sót đối chiếu.')).toBeInTheDocument()
   })
 
   it('GITDIFF-F1 #10: does not fold or suppress a bare top-level warning under a parameterized page-scoped warning', async () => {
@@ -795,11 +790,11 @@ describe('GITDIFF-F1 root-cause regressions (items 1-10)', () => {
       routing_metadata: null,
     })
 
-    render(<ResultSummary result={payload} counts={{ changed: 1, semantic: 0, review: 1 }} />)
+    render(<ResultSummary result={payload} counts={{ changed: 1, review: 1 }} />)
     await user.click(screen.getByRole('button', { name: /2 cảnh báo/ }))
     const warnPanel = screen.getByRole('status', { name: 'Danh sách cảnh báo' })
-    expect(warnPanel).toHaveTextContent('Tổng hợp (Phục hồi quan hệ dừng sớm do giới hạn xử lý)')
-    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý (4) (Cũ trang 2)')
+    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý')
+    expect(warnPanel).toHaveTextContent('Phục hồi quan hệ dừng sớm do giới hạn xử lý (4): bản cũ trang 2')
 
     const html = buildHtmlReport(payload)
     expect(html).toContain('Tổng hợp: Phục hồi quan hệ dừng sớm do giới hạn xử lý')

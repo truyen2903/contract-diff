@@ -32,16 +32,20 @@ export async function loadPdfRenderer() {
 const MAX_CANVAS_PIXELS = 4 * 1024 * 1024
 const MAX_CANVAS_EDGE = 4096
 
-export function renderPdfPage(page: PDFPageProxy, canvas: HTMLCanvasElement, viewport: ReturnType<PDFPageProxy['getViewport']>) {
-  const { width, height } = viewport
+export function sizePdfCanvas(canvas: HTMLCanvasElement, width: number, height: number, pixelRatio: number) {
   if (![width, height].every((size) => Number.isFinite(size) && size > 0)) throw new Error('Invalid page viewport')
   const scale = Math.min(
-    window.devicePixelRatio || 1, MAX_CANVAS_EDGE / width, MAX_CANVAS_EDGE / height,
+    pixelRatio, MAX_CANVAS_EDGE / width, MAX_CANVAS_EDGE / height,
     Math.sqrt(MAX_CANVAS_PIXELS / width / height),
   )
   canvas.width = Math.max(1, Math.floor(width * scale))
   canvas.height = Math.max(1, Math.floor(height * scale))
+  return { scaleX: canvas.width / width, scaleY: canvas.height / height }
+}
+
+export function renderPdfPage(page: PDFPageProxy, canvas: HTMLCanvasElement, viewport: ReturnType<PDFPageProxy['getViewport']>) {
+  const { scaleX, scaleY } = sizePdfCanvas(canvas, viewport.width, viewport.height, window.devicePixelRatio || 1)
   return page.render({
-    canvas, viewport, transform: [canvas.width / width, 0, 0, canvas.height / height, 0, 0],
+    canvas, viewport, transform: [scaleX, 0, 0, scaleY, 0, 0],
   })
 }

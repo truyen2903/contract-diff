@@ -3,6 +3,7 @@ import type { AlignmentRow, ChangeCategory, ChangeType, CompactNode, EntityDelta
 
 export const tableParseBudgetWarning = /^TABLE_PARSE_BUDGET_EXCEEDED:([1-9][0-9]*)$/
 const digitalImagePagesWarning = /^DIGITAL_IMAGE_PAGES:(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$/
+const ocrSidePagesWarning = /^(OCR_PAGES|OCR_FAILED_PAGES|OCR_LOW_CONFIDENCE):(?:old=(\d+(?:,\d+)*)(?:;new=(\d+(?:,\d+)*))?|new=(\d+(?:,\d+)*))$/
 
 export const incompleteSemanticMessage = 'Phân tích tín hiệu chưa hoàn tất do giới hạn xử lý. Kết quả thay đổi văn bản vẫn đầy đủ.'
 
@@ -40,7 +41,60 @@ export function categoryLabel(category: ChangeCategory): string {
     case 'MOVED': return 'Đã chuyển'
     case 'MOVED_AND_MODIFIED': return 'Đã chuyển và sửa'
     case 'RENUMBERED': return 'Đánh số lại'
+    case 'UNCOMPARED': return UNCOMPARED_LABEL
   }
+}
+
+export const UNCOMPARED_LABEL = 'Chưa so sánh được'
+
+function sideName(side: 'old' | 'new'): string {
+  return side === 'old' ? 'bản cũ' : 'bản mới'
+}
+
+/** "Chưa so sánh được (trang OCR lỗi, bản mới trang 2)" — CONTRACT §3. */
+export function uncomparedRowLabel(row: Pick<AlignmentRow, 'category' | 'uncompared'>): string {
+  const info = row.uncompared
+  if (!info) return UNCOMPARED_LABEL
+  const pages = [...new Set(info.pages)].sort((a, b) => a - b)
+  const where = pages.length > 0
+    ? `${sideName(info.failed_side)} trang ${pages.join(', ')}`
+    : sideName(info.failed_side)
+  return `${UNCOMPARED_LABEL} (trang OCR lỗi, ${where})`
+}
+
+/** Row label used everywhere a category is shown for one row (tree, report, detail). */
+export function rowCategoryLabel(row: Pick<AlignmentRow, 'category' | 'uncompared'>): string {
+  return row.category === 'UNCOMPARED' ? uncomparedRowLabel(row) : categoryLabel(row.category)
+}
+
+export function isUncomparedRow(row: Pick<AlignmentRow, 'category'>): boolean {
+  return row.category === 'UNCOMPARED'
+}
+
+const ocrUnavailableWarning = /^OCR_UNAVAILABLE:(old|new)$/
+
+/** Sides for which OCR could not run at all (document or top-level `OCR_UNAVAILABLE:X`). */
+export function ocrUnavailableSides(result: Pick<StructuredResult, 'warnings' | 'old_document' | 'new_document'>): ('old' | 'new')[] {
+  const sides = new Set<'old' | 'new'>()
+  for (const code of [
+    ...(result.warnings ?? []),
+    ...(result.old_document.warnings ?? []),
+    ...(result.new_document.warnings ?? []),
+  ]) {
+    const match = ocrUnavailableWarning.exec(code)
+    if (match) sides.add(match[1] as 'old' | 'new')
+  }
+  return (['old', 'new'] as const).filter((side) => sides.has(side))
+}
+
+export function ocrUnavailableMessage(side: 'old' | 'new'): string {
+  return `Chưa nhận dạng được chữ cho ${sideName(side)}. Kết quả chưa so sánh phần này.`
+}
+
+/** Backend OCR messages must never say "quá 0 giây" (CONTRACT §1); older runs did. */
+export function sanitizeOcrMessage(message: string | null | undefined): string | undefined {
+  if (!message) return undefined
+  return message.replace(/quá\s+0(?:[.,]0+)?\s*giây/giu, 'quá giới hạn thời gian')
 }
 
 export function categorySymbol(category: ChangeCategory): string {
@@ -52,6 +106,7 @@ export function categorySymbol(category: ChangeCategory): string {
     case 'MOVED': return '↪'
     case 'MOVED_AND_MODIFIED': return '↪~'
     case 'RENUMBERED': return '#'
+    case 'UNCOMPARED': return '?'
   }
 }
 
@@ -195,7 +250,24 @@ function formatReasonLabel(reason: string): string {
     if (newCsv) parts.push(`Mới: trang ${newCsv.split(',').join(', ')}`)
     return `Trang có hình ảnh: hãy xem lại trên bản gốc (${parts.join('; ')})`
   }
+  const ocrPagesMatch = ocrSidePagesWarning.exec(reason)
+  if (ocrPagesMatch) {
+    const kind = ocrPagesMatch[1]
+    const oldCsv = ocrPagesMatch[2]
+    const newCsv = ocrPagesMatch[3] ?? ocrPagesMatch[4]
+    const parts: string[] = []
+    if (oldCsv) parts.push(`bản cũ trang ${oldCsv.split(',').join(', ')}`)
+    if (newCsv) parts.push(`bản mới trang ${newCsv.split(',').join(', ')}`)
+    const where = parts.join('; ')
+    if (kind === 'OCR_PAGES') return `Chữ được nhận dạng bằng OCR: ${where}.`
+    if (kind === 'OCR_FAILED_PAGES') return `Không nhận dạng được chữ: ${where}.`
+    return `Chữ OCR độ tin cậy thấp, cần đối chiếu bản gốc: ${where}.`
+  }
+  const unavailable = ocrUnavailableWarning.exec(reason)
+  if (unavailable) return ocrUnavailableMessage(unavailable[1] as 'old' | 'new')
   switch (reason) {
+    case 'OCR_PAGE_UNCOMPARED': return 'Chưa so sánh được vì trang tương ứng ở bản kia OCR lỗi'
+    case 'OCR_UNAVAILABLE': return 'Chưa nhận dạng được chữ cho một bản. Kết quả chưa so sánh phần này.'
     case 'SEMANTIC_ANALYSIS_INCOMPLETE': return 'Phân tích tín hiệu chưa hoàn tất'
     case 'ALIGNMENT_ANALYSIS_INCOMPLETE': return 'Căn chỉnh điều khoản chưa hoàn tất, cần kiểm tra thủ công'
     case 'UNEXPLAINED_NUMBER_CHANGE': return 'Số liệu thay đổi chưa được giải thích'
@@ -241,13 +313,17 @@ function formatReasonLabel(reason: string): string {
     case 'ARTICLE_TITLE_UNRESOLVED': return 'Chưa tách rõ tiêu đề của điều'
     case 'STRUCTURE_AFTER_SIGNATURE': return 'Có nội dung cấu trúc sau phần chữ ký'
     case 'UNCERTAIN_HEADING': return 'Tiêu đề mục chưa chắc chắn'
+    case 'OCR_CLAUSE_SEPARATOR_UNCERTAIN': return 'Kiểm tra dấu câu sau số khoản trên ảnh gốc'
     case 'NO_STRUCTURE_DETECTED': return 'Không nhận diện được cấu trúc điều khoản'
     case 'ALL_CONTENT_MASKED': return 'Toàn bộ nội dung bị che bởi bộ lọc bố cục'
-    case 'EMPTY_OR_SCANNED_PAGE': return 'Trang trống hoặc PDF scan không có text đọc được'
+    case 'EMPTY_OR_SCANNED_PAGE': return 'Trang không có chữ đọc được (trang trống hoặc bản scan)'
+    case 'OCR_PAGES': return 'Trang đã nhận dạng chữ (OCR)'
+    case 'OCR_FAILED_PAGES': return 'Trang không xử lý được OCR'
+    case 'OCR_LOW_CONFIDENCE': return 'Trang OCR độ tin cậy thấp, cần đối chiếu'
     case 'GARBLED_TEXT_ENCODING': return 'Lỗi mã hóa ký tự trong trang PDF'
     case 'LINE_GEOMETRY_UNAVAILABLE': return 'Thiếu tọa độ dòng trên trang PDF'
     case 'LAYOUT_CANDIDATE': return 'Phát hiện dòng nghi là tiêu đề/chân trang'
-    case 'EMPTY_TEXT': return 'Tài liệu không có nội dung văn bản'
+    case 'EMPTY_TEXT': return 'Tài liệu không có chữ đọc được'
     case 'NULL_CHARACTER': return 'Phát hiện ký tự điều khiển rỗng trong văn bản'
     case 'LABEL_NOT_AT_START': return 'Nhãn điều khoản không nằm ở đầu đoạn'
     case 'MONEY_CHANGE_MATERIAL': return 'Thay đổi giá trị tiền tệ trọng yếu'
@@ -623,4 +699,81 @@ export function hasResultWarningsOrReview(result: StructuredResult): boolean {
         ),
     )
   )
+}
+
+export interface SummaryWarning {
+  text: string
+  /** Blocking: part of the documents was not compared (OCR failed / unavailable). */
+  blocking: boolean
+}
+
+const BLOCKING_WARNING_BASES = new Set(['OCR_UNAVAILABLE', 'OCR_FAILED_PAGES', 'OCR_PAGE_UNCOMPARED'])
+
+export function isBlockingWarning(code: string): boolean {
+  return BLOCKING_WARNING_BASES.has(warningBaseCode(code))
+}
+
+function namesSide(code: string): boolean {
+  return /(?:^|[:;])(?:old|new)=/u.test(code) || /:(?:old|new)$/u.test(code)
+}
+
+function capitalize(text: string): string {
+  return text ? text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1) : text
+}
+
+/**
+ * Plain, de-duplicated warning sentences for the result header: one sentence per
+ * code and side ("Bản mới: …"), blocking warnings (OCR failed / not compared) first.
+ */
+export function buildSummaryWarnings(
+  globalEntries: GlobalWarningEntry[],
+  pageWarnings: DocumentPageWarning[],
+): SummaryWarning[] {
+  const allCodes = new Set<string>([
+    ...globalEntries.flatMap((entry) => entry.codes),
+    ...pageWarnings.flatMap((entry) => entry.warnings),
+  ])
+  // "Tài liệu không có chữ" says the same as the per-page "trang không có chữ" warning.
+  const suppressed = new Set<string>()
+  if (allCodes.has('EMPTY_OR_SCANNED_PAGE')) suppressed.add('EMPTY_TEXT')
+
+  const seen = new Set<string>()
+  const out: SummaryWarning[] = []
+  const push = (text: string, code: string) => {
+    const sentence = text.trim()
+    if (seen.has(sentence)) return
+    seen.add(sentence)
+    out.push({ text: sentence, blocking: isBlockingWarning(code) })
+  }
+  const sidePrefix: Record<GlobalWarningEntry['source'], string | null> = {
+    old: 'Bản cũ', new: 'Bản mới', both_docs: 'Cả hai bản', routing: null, top: null,
+  }
+
+  for (const entry of globalEntries) {
+    for (const code of entry.codes) {
+      if (suppressed.has(code)) continue
+      const label = reasonLabel(code)
+      const prefix = entry.showSource && !namesSide(code) ? sidePrefix[entry.source] : null
+      push(prefix ? `${prefix}: ${label}` : label, code)
+    }
+  }
+
+  const pagesByCode = new Map<string, { old: number[]; new: number[] }>()
+  for (const entry of pageWarnings) {
+    for (const code of new Set(entry.warnings)) {
+      if (suppressed.has(code)) continue
+      const bucket = pagesByCode.get(code) ?? { old: [], new: [] }
+      if (!bucket[entry.side].includes(entry.page)) bucket[entry.side].push(entry.page)
+      pagesByCode.set(code, bucket)
+    }
+  }
+  for (const [code, pages] of pagesByCode) {
+    const parts: string[] = []
+    if (pages.old.length) parts.push(`bản cũ trang ${pages.old.sort((a, b) => a - b).join(', ')}`)
+    if (pages.new.length) parts.push(`bản mới trang ${pages.new.sort((a, b) => a - b).join(', ')}`)
+    const label = reasonLabel(code).replace(/[.]$/u, '')
+    push(`${label}: ${parts.join('; ')}`, code)
+  }
+
+  return [...out.filter((w) => w.blocking), ...out.filter((w) => !w.blocking)].map((w) => ({ ...w, text: capitalize(w.text) }))
 }

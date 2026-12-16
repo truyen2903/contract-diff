@@ -1,11 +1,15 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { useState } from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
+import { AnalysisPanel } from './components/AnalysisPanel'
+import { DiffPane } from './components/DiffPane'
 import { InlineDiffView } from './components/InlineDiffView'
+import { StructuralTree } from './components/StructuralTree'
+import { rowHasVisibleChange } from './evidence'
 import {
   buildInlineClauseDiff,
   buildInlineTextDiff,
@@ -91,15 +95,40 @@ function makeAlignment(overrides: Partial<AlignmentRow> = {}): AlignmentRow {
   }
 }
 
+function InlineHarness({ payload }: { payload: StructuredResult }) {
+  const firstChanged = Math.max(0, payload.alignments.findIndex(rowHasVisibleChange))
+  const [selected, setSelected] = useState(firstChanged)
+  const [mode, setMode] = useState<'inline' | 'side-by-side'>('inline')
+  const row = payload.alignments[selected] ?? payload.alignments[0]
+  return (
+    <div>
+      <button type="button" aria-pressed={mode === 'inline'} onClick={() => setMode('inline')}>Gộp</button>
+      <button type="button" aria-pressed={mode === 'side-by-side'} onClick={() => setMode('side-by-side')}>Song song</button>
+      <StructuralTree result={payload} selected={selected} onSelect={setSelected} />
+      {row && mode === 'inline' ? (
+        <div>
+          <InlineDiffView
+            result={payload}
+            row={row}
+            onJumpToRow={setSelected}
+            onSwitchToSideBySide={() => setMode('side-by-side')}
+          />
+          <AnalysisPanel result={payload} row={row} onJumpToRow={setSelected} hideMovedTextLinks />
+        </div>
+      ) : row ? (
+        <div className="comparison-panes">
+          <DiffPane result={payload} row={row} side="old" onJumpToRow={setSelected} />
+          <DiffPane result={payload} row={row} side="new" onJumpToRow={setSelected} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 async function openResults(payload: StructuredResult) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 })))
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const user = userEvent.setup()
-  const rendered = render(<App />)
-  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Bản cũ')
-  await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Bản mới')
-  await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
-  await screen.findByRole('heading', { name: 'Kết quả phân tích' })
+  const rendered = render(<InlineHarness payload={payload} />)
   return { user, ...rendered }
 }
 
@@ -389,24 +418,7 @@ describe('Moved text and intra-clause move relations in InlineDiffView', () => {
     })
 
     const { user, container } = await openResults(payload)
-
-    // Default mode for a new result is "Toàn văn"
-    const modeGroup = screen.getByRole('group', { name: 'Chế độ hiển thị' })
-    const sideBtn = within(modeGroup).getByRole('button', { name: 'Song song' })
-    const inlineBtn = within(modeGroup).getByRole('button', { name: 'Gộp' })
-    const fullDocBtn = within(modeGroup).getByRole('button', { name: 'Toàn văn' })
-    expect(fullDocBtn).toHaveAttribute('aria-pressed', 'true')
-    expect(sideBtn).toHaveAttribute('aria-pressed', 'false')
-    expect(inlineBtn).toHaveAttribute('aria-pressed', 'false')
-    expect(container.querySelector('.full-document-view')).not.toBeNull()
-
-    // Select "Song song", then switch to "Gộp" via keyboard ArrowRight
-    await user.click(sideBtn)
-    expect(sideBtn).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('.comparison-panes')).not.toBeNull()
-    sideBtn.focus()
-    await user.keyboard('{ArrowRight}')
-    expect(inlineBtn).toHaveFocus()
+    const inlineBtn = screen.getByRole('button', { name: 'Gộp' })
     expect(inlineBtn).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.comparison-panes')).toBeNull()
 
@@ -430,9 +442,8 @@ describe('Moved text and intra-clause move relations in InlineDiffView', () => {
     expect(destPane.querySelector('[data-diff="added"]:not([data-moved="true"]) ins')?.textContent).toBe(' ')
     expect(destPane.querySelector('[data-diff="added"][data-moved="true"] ins')?.textContent).toBe(oldSrcText)
 
-    // Navigate to TopBar "Tạo lần so sánh mới" and back to "Kết quả" -> remembers "Gộp"
-    await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))
-    await user.click(screen.getByRole('button', { name: /^Kết quả/ }))
+    // Jump back to source clause Điều 2, khoản 3 -> bidirectional jump keeps Gộp active
+    await user.click(within(destPane).getByRole('button', { name: 'Đi tới Điều 2, khoản 3' }))
     expect(screen.getByRole('button', { name: 'Gộp' })).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.inline-diff-pane')).not.toBeNull()
   })

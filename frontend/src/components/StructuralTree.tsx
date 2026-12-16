@@ -3,7 +3,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rowHasVisibleChange } from '../evidence'
 import { UNALIGNED_CLAUSE_LABEL, type UnalignedDocumentNode } from '../fullDocument'
 import { smoothScrollBehavior } from '../motion'
-import { categoryLabel, categorySymbol, nodeTypeLabel, shouldShowRowReview, treeNodeLabels } from '../semanticStage'
+import { ocrVerifyBadgeText, ocrVerifyChangeCount } from '../ocr'
+import { categoryLabel, categorySymbol, nodeTypeLabel, rowCategoryLabel, shouldShowRowReview, treeNodeLabels, UNCOMPARED_LABEL } from '../semanticStage'
 import type { AlignmentRow, CompactNode, StructuredResult } from '../types'
 import { ChangeMinimap } from './ChangeMinimap'
 import type { TreeFilterMode } from './ResultSummary'
@@ -19,6 +20,12 @@ interface StructuralTreeProps {
   filterMode?: TreeFilterMode
   onFilterModeChange?: (mode: TreeFilterMode) => void
   followSelectionScroll?: boolean
+  disableKeyboardNav?: boolean
+}
+
+/** A real change; UNCOMPARED rows are "not compared", not changes (same rule as the result header). */
+function isCountedChange(row: AlignmentRow): boolean {
+  return row.category !== 'UNCOMPARED' && rowHasVisibleChange(row)
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -38,6 +45,7 @@ export function StructuralTree({
   filterMode,
   onFilterModeChange,
   followSelectionScroll = false,
+  disableKeyboardNav = false,
 }: StructuralTreeProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [internalFilter, setInternalFilter] = useState<TreeFilterMode>('all')
@@ -109,7 +117,7 @@ export function StructuralTree({
   const changedIndices = useMemo(() => {
     const indices: number[] = []
     for (let index = 0; index < rows.length; index += 1) {
-      if (rowHasVisibleChange(rows[index])) indices.push(index)
+      if (isCountedChange(rows[index])) indices.push(index)
     }
     return indices
   }, [rows])
@@ -133,7 +141,7 @@ export function StructuralTree({
   }, [changedIndices.length, reviewCount, totalRows])
 
   const rowMatchesFilter = useCallback((row: AlignmentRow, mode: TreeFilterMode): boolean => {
-    if (mode === 'changed') return rowHasVisibleChange(row)
+    if (mode === 'changed') return isCountedChange(row)
     if (mode === 'review') return shouldShowRowReview(row, result)
     return true
   }, [result])
@@ -155,7 +163,7 @@ export function StructuralTree({
     const list: {
       row: AlignmentRow; index: number; key: string
       oldNode: CompactNode | null; newNode: CompactNode | null
-      showWarning: boolean; showToggle: boolean
+      showWarning: boolean; ocrVerifyCount: number; showToggle: boolean
     }[] = []
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]
@@ -168,6 +176,7 @@ export function StructuralTree({
       list.push({
         row, index, key, oldNode, newNode,
         showWarning: shouldShowRowReview(row, result),
+        ocrVerifyCount: ocrVerifyChangeCount(result, index),
         showToggle: row.node_type === 'ARTICLE' && activeFilter === 'all',
       })
     }
@@ -318,6 +327,7 @@ export function StructuralTree({
   }, [followSelectionScroll, result, selected])
 
   useEffect(() => {
+    if (disableKeyboardNav) return
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (isEditableElement(event.target) || isEditableElement(document.activeElement)) return
@@ -335,7 +345,7 @@ export function StructuralTree({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [navigateToChange, nextChangeIndex, prevChangeIndex])
+  }, [disableKeyboardNav, navigateToChange, nextChangeIndex, prevChangeIndex])
 
   const changeCounterText = changedIndices.length === 0
     ? '0'
@@ -446,6 +456,7 @@ const TreeRow = memo(function TreeRow({
   oldNode,
   newNode,
   showWarning,
+  ocrVerifyCount,
   showToggle,
   selected,
   expanded,
@@ -459,6 +470,7 @@ const TreeRow = memo(function TreeRow({
   oldNode: CompactNode | null
   newNode: CompactNode | null
   showWarning: boolean
+  ocrVerifyCount: number
   showToggle: boolean
   selected: boolean
   expanded: boolean
@@ -480,13 +492,21 @@ const TreeRow = memo(function TreeRow({
   let markerLabel: string | null = null
   let markerGlyph = ''
   if (row.category !== 'UNCHANGED') {
-    markerLabel = categoryLabel(row.category)
+    markerLabel = rowCategoryLabel(row)
     markerGlyph = categorySymbol(row.category)
   } else if (isChanged) {
     markerTone = 'format'
     markerLabel = 'Thay đổi định dạng'
     markerGlyph = '~'
   }
+
+  // At most one badge per row, by importance: not compared > OCR verify count > needs review.
+  const badge: { kind: 'uncompared' | 'ocr'; text: string; title: string } | null = row.category === 'UNCOMPARED'
+    ? { kind: 'uncompared', text: UNCOMPARED_LABEL, title: rowCategoryLabel(row) }
+    : ocrVerifyCount > 0
+      ? { kind: 'ocr', text: ocrVerifyBadgeText(ocrVerifyCount), title: `${ocrVerifyBadgeText(ocrVerifyCount)}: hãy đối chiếu với bản gốc` }
+      : null
+  const showReviewIcon = showWarning && !badge
 
   return (
     <div
@@ -514,9 +534,26 @@ const TreeRow = memo(function TreeRow({
         <span className="tree-spacer" aria-hidden="true" />
       )}
       <button ref={buttonRef} type="button" className="tree-content" onClick={() => onSelect(index)}>
-        <span className="tree-label-group">
-          <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
-          {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+        <span className={`tree-label-group${badge ? ' has-ocr-pill' : ''}`}>
+          {badge ? (
+            <>
+              <span className="tree-label-main">
+                <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
+                {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+              </span>
+              <span
+                className={`ocr-review-pill is-compact${badge.kind === 'uncompared' ? ' is-uncompared' : ''}`}
+                title={badge.title}
+              >
+                {badge.text}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={`tree-heading${hasNumberLabel ? ' tree-heading-numbered' : ''}`}>{heading}</span>
+              {subtitle && <span className="tree-subtitle">{subtitle}</span>}
+            </>
+          )}
         </span>
         {!markerLabel && (
           <span
@@ -526,9 +563,9 @@ const TreeRow = memo(function TreeRow({
             data-category="UNCHANGED"
           />
         )}
-        {(showWarning || markerLabel) && (
+        {(showReviewIcon || markerLabel) && (
           <span className="tree-indicators">
-            {showWarning && <AlertTriangle size={14} className="warning-icon" aria-label="Cần xem lại" />}
+            {showReviewIcon && <AlertTriangle size={14} className="warning-icon" aria-label="Cần xem lại" />}
             {markerLabel && (
               <span
                 className={`tree-marker tree-marker-${markerTone}`}

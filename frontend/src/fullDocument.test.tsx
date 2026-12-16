@@ -1,13 +1,16 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { FullDocumentView } from './components/FullDocumentView'
+import { StructuralTree } from './components/StructuralTree'
 import { TableDiffView } from './components/TableDiffView'
+import { rowHasVisibleChange } from './evidence'
 import { buildFullDocumentEntries, FULL_DOCUMENT_FALLBACK, groupFullDocumentStream } from './fullDocument'
 import { buildInlineTextDiff } from './inlineDiff'
 import { buildHtmlReport } from './report'
@@ -200,33 +203,26 @@ function assertFullDocumentCompletenessAndOrder(result: StructuredResult) {
 }
 
 describe('Toàn văn (FullDocumentView) mode, document order, completeness, and scroll sync', () => {
-  it('defaults text comparisons to "Toàn văn" and switches cleanly across Song song | Gộp | Toàn văn', async () => {
+  it('defaults text comparisons to "Song song" with only two tabs and disables Bản gốc', async () => {
     const payload = makeResult()
     const { user, container } = await submitAndOpen(payload)
 
     const modeGroup = screen.getByRole('group', { name: 'Chế độ hiển thị' })
     const buttons = within(modeGroup).getAllByRole('button')
-    expect(buttons.map((b) => b.textContent)).toEqual(['Bản gốc', 'Song song', 'Gộp', 'Toàn văn', 'Overlay'])
-    expect(within(modeGroup).getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('.full-document-view')).not.toBeNull()
-
-    const sideBySide = within(modeGroup).getByRole('button', { name: 'Song song' })
-    await user.click(sideBySide)
-    expect(sideBySide).toHaveAttribute('aria-pressed', 'true')
+    expect(buttons.map((b) => b.textContent)).toEqual(['Bản gốc', 'Song song'])
+    expect(within(modeGroup).getByRole('button', { name: 'Bản gốc' })).toBeDisabled()
+    expect(screen.getByText('Bản gốc: chỉ cho PDF')).toBeInTheDocument()
+    expect(within(modeGroup).getByRole('button', { name: 'Song song' })).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.comparison-panes')).not.toBeNull()
 
-    const inline = within(modeGroup).getByRole('button', { name: 'Gộp' })
-    await user.click(inline)
-    expect(inline).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('.inline-diff-pane')).not.toBeNull()
-
-    // Submitting a brand-new comparison defaults back to "Toàn văn"
+    // Submitting a brand-new text comparison defaults to "Song song"
     await user.click(screen.getByRole('button', { name: /Tạo lần so sánh mới/ }))
     await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng cũ…'), 'Bản cũ 2')
     await user.type(screen.getByPlaceholderText('Dán nội dung hợp đồng mới…'), 'Bản mới 2')
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
     await screen.findByRole('heading', { name: 'Kết quả phân tích' })
-    expect(screen.getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Song song' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Bản gốc' })).toBeDisabled()
   })
 
   it('preserves exact document order, page separators, fallback full old/new text, and complete own_text across diverse fixtures', () => {
@@ -403,7 +399,29 @@ describe('Toàn văn (FullDocumentView) mode, document order, completeness, and 
       ],
     })
 
-    const { user, container } = await submitAndOpen(payload)
+    function FullDocTreeHarness() {
+      const [selected, setSelected] = useState(() => Math.max(0, payload.alignments.findIndex(rowHasVisibleChange)))
+      const [scrollRequest, setScrollRequest] = useState<{ index: number; seq: number } | null>(null)
+      const selectRow = (idx: number) => {
+        setSelected(idx)
+        setScrollRequest((prev) => ({ index: idx, seq: (prev?.seq ?? 0) + 1 }))
+      }
+      return (
+        <div>
+          <StructuralTree result={payload} selected={selected} onSelect={selectRow} followSelectionScroll />
+          <FullDocumentView
+            result={payload}
+            selected={selected}
+            scrollRequest={scrollRequest}
+            onSelectClause={setSelected}
+            onScrollActiveClause={setSelected}
+            onJumpToRow={selectRow}
+          />
+        </div>
+      )
+    }
+    const user = userEvent.setup()
+    const { container } = render(<FullDocTreeHarness />)
 
     // Initially highlights first changed row (alignmentIndex 1 = c-del)
     expect(container.querySelector('#full-clause-1')).toHaveClass('is-selected')
@@ -995,7 +1013,7 @@ it('keeps unaligned source text visible when there are no alignment rows', async
   const item = screen.getByRole('treeitem', { name: /Chưa có đối chiếu/ })
   await user.click(within(item).getByRole('button'))
   expect(item).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('button', { name: /Cần xem lại 1/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /1 cần xem lại/ })).toBeInTheDocument()
 })
 
 it('preserves a backend-reordered table in Toàn văn', () => {
@@ -1086,8 +1104,7 @@ it('keeps every table row available within a 150-word Toàn văn screen for a co
   const result = reviewResult([old], [next], [
     makeDocAlignment({ category: 'MODIFIED', table_diffs: [reviewTable(old, next)] }),
   ])
-  const { container } = await submitAndOpen(result)
-  expect(screen.getByRole('button', { name: 'Toàn văn' })).toHaveAttribute('aria-pressed', 'true')
+  const { container } = renderDocument(result)
   const table = screen.getByRole('table')
   expect(within(table).getAllByRole('row')).toHaveLength(22)
   expect(within(table).getAllByRole('rowheader')).toHaveLength(21)

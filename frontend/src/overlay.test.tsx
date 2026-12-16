@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import App from './App'
+import OverlayView from './components/OverlayView'
 import { makeOverlayPlan, matchesPdfPage, OVERLAY_WARNING, projectBox, type OverlayFiles } from './overlay'
 import { makeResult } from './test/fixtures'
 import type { CompactNode, PageDimensions, StructuredResult } from './types'
@@ -59,17 +60,31 @@ function mockUpload(width = 600, count = 1, pages = [pdfPage(width)]) {
   return { page, destroy, getPage }
 }
 
-async function openOverlay(payload: StructuredResult, picked = files) {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payload))))
-  render(<App />)
-  fireEvent.click(screen.getByRole('tab', { name: 'PDF kỹ thuật số' }))
-  fireEvent.change(screen.getByLabelText(/Phiên bản cũ/), { target: { files: [picked.old] } })
-  fireEvent.change(screen.getByLabelText(/Phiên bản mới/), { target: { files: [picked.new] } })
-  fireEvent.click(screen.getByRole('button', { name: /Phân tích phiên bản/ }))
-  expect(await screen.findByRole('button', { name: 'Bản gốc' })).toHaveAttribute('aria-pressed', 'true')
-  fireEvent.click(screen.getByRole('button', { name: 'Overlay' }))
-  // Let Suspense resolve the cold import before starting the UI assertions.
-  await act(() => vi.dynamicImportSettled())
+function OverlayHarness({
+  payload,
+  picked,
+  onSelectSpy,
+}: {
+  payload: StructuredResult
+  picked: OverlayFiles
+  onSelectSpy?: (index: number) => void
+}) {
+  const [selected, setSelected] = useState(0)
+  return (
+    <OverlayView
+      result={payload}
+      files={picked}
+      selected={selected}
+      onSelect={(index) => {
+        setSelected(index)
+        onSelectSpy?.(index)
+      }}
+    />
+  )
+}
+
+async function openOverlay(payload: StructuredResult, picked = files, onSelectSpy?: (index: number) => void) {
+  return render(<OverlayHarness payload={payload} picked={picked} onSelectSpy={onSelectSpy} />)
 }
 
 beforeEach(() => {
@@ -135,7 +150,8 @@ it.each([[600, 2, OVERLAY_WARNING.count], [610, 1, OVERLAY_WARNING.size]])(
 it('renders only the visible version and shares highlight selection with the other panes', async () => {
   const old = mockUpload()
   const next = mockUpload()
-  await openOverlay(result())
+  const onSelectSpy = vi.fn()
+  const { unmount } = await openOverlay(result(), files, onSelectSpy)
   const modified = await screen.findByRole('button', { name: /Sửa nội dung.*Khoản một/ })
   expect(modified).toHaveAttribute('aria-pressed', 'true')
   expect(old.page.render).toHaveBeenCalledTimes(1)
@@ -147,9 +163,9 @@ it('renders only the visible version and shares highlight selection with the oth
   const added = await screen.findByRole('button', { name: /Thêm.*Khoản hai/ })
   fireEvent.click(added)
   expect(added).toHaveAttribute('aria-pressed', 'true')
+  expect(onSelectSpy).toHaveBeenCalledWith(1)
   expect(document.querySelectorAll('.overlay-page canvas')).toHaveLength(1)
-  fireEvent.click(screen.getByRole('button', { name: 'Song song' }))
-  expect(screen.getByRole('treeitem', { name: /Khoản hai/ })).toHaveAttribute('aria-selected', 'true')
+  unmount()
   expect(old.destroy).toHaveBeenCalled()
   expect(next.destroy).toHaveBeenCalled()
 })

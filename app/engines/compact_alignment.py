@@ -1,8 +1,8 @@
 """Compact own_text spans and their piecewise mapping to the B1 line ledger."""
 
 from bisect import bisect_left, bisect_right
-from collections import Counter
-from dataclasses import replace
+from collections import Counter, defaultdict
+from dataclasses import dataclass, replace
 
 from app.core import config
 from app.engines.alignment_budget import AlignmentBudget, AlignmentBudgetError, AlignmentResultTooLargeError
@@ -28,7 +28,7 @@ from app.engines.similarity import (
 from app.engines.structural_review import (
     NumberedReferences, apply_structural_review, contextual_reference_pairs, is_numbered_reference,
 )
-from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
+from app.engines.table_diff import _diff_chunk_shifted, build_table_aware_word_changes, evaluate_table_diffs
 from app.engines.text_diff import (
     detect_moved_text,
     diff_words,
@@ -36,6 +36,7 @@ from app.engines.text_diff import (
     diff_words_with_anchors_and_meta,
     tokenize_with_spans,
 )
+from app.extractors.ocr_lite.critical import critical_tokens
 from app.parsers.contract_parser import TABLE_PARSE_BUDGET_WARNING
 
 _ORIG_DIFF_WORDS = diff_words
@@ -127,6 +128,985 @@ def compact_document(tree, side):
             "warnings": tree["warnings"], "page_warnings": tree["page_warnings"], "needs_review": tree["needs_review"]}
 
 
+def _changed_tokens(old_text, new_text, ops, offsets=(0, 0)):
+    count = 0
+    for op in ops:
+        for key, text, offset in (("old_span", old_text, offsets[0]), ("new_span", new_text, offsets[1])):
+            span = op.get(key)
+            if span:
+                count += len(text[span["start"] + offset:span["end"] + offset].split())
+    return count
+
+
+_BURIED_BLOCK = 15
+_BURIED_LINES = 3
+
+
+def _op_lines(old_text, new_text, op, offsets=(0, 0)):
+    lines = 0
+    for key, text, offset in (("old_span", old_text, offsets[0]), ("new_span", new_text, offsets[1])):
+        span = op.get(key)
+        if span:
+            lines = max(lines, text[span["start"] + offset:span["end"] + offset].count("\n") + 1)
+    return lines
+
+
+def _coarse_projection_regions(old_text, new_text, projected):
+    """Yield complete, adjacent opcode groups that cover a block of rows on both sides."""
+    for start, op in enumerate(projected):
+        stop = start + 1
+        if op["type"] == "replace":
+            old, new = op["old_span"], op["new_span"]
+        else:
+            adjacent = projected[start:stop + 1]
+            if {item["type"] for item in adjacent} != {"delete", "insert"}:
+                continue
+            deletion, insertion = adjacent if op["type"] == "delete" else adjacent[::-1]
+            old, new = deletion["old_span"], insertion["new_span"]
+            old_anchor, new_anchor = insertion.get("old_anchor"), deletion.get("new_anchor")
+            if old_anchor is None or new_anchor is None:
+                continue
+            old_edge = old["end"] if op["type"] == "delete" else old["start"]
+            new_edge = new["start"] if op["type"] == "delete" else new["end"]
+            if (old_text[min(old_anchor, old_edge):max(old_anchor, old_edge)].strip()
+                    or new_text[min(new_anchor, new_edge):max(new_anchor, new_edge)].strip()):
+                continue
+            stop += 1
+        if all(text.count("\n", span["start"], span["end"]) + 1 >= _BURIED_LINES
+               for text, span in ((old_text, old), (new_text, new))):
+            yield start, stop, old, new
+
+
+def _table_position_rows(text, span):
+    # Include original tab positions even when token spans omit empty edge cells.
+    if span["start"] >= span["end"]:
+        return
+    start = text.rfind("\n", 0, span["start"]) + 1
+    stop = text.find("\n", span["end"] - 1)
+    for line in text[start:stop if stop >= 0 else len(text)].split("\n"):
+        end = start + len(line)
+        if end > span["start"] and start < span["end"] and "\t" in line:
+            cells = [" ".join(cell.split()) for cell in line.split("\t")]
+            occupied = tuple((i, cell) for i, cell in enumerate(cells) if cell)
+            if occupied:
+                yield cells[0], occupied, len(cells), start, end
+        start = end + 1
+
+
+def _transferred_table_rows(old_keyed, new_keyed):
+    removed = defaultdict(set)
+    added = defaultdict(set)
+    for key, before in old_keyed.items():
+        after = new_keyed[key]
+        before_cells, after_cells = dict(before), dict(after)
+        for index, value in before:
+            if index and after_cells.get(index) != value:
+                removed[value].add((key, index not in after_cells))
+        for index, value in after:
+            if index and before_cells.get(index) != value:
+                added[value].add((key, index not in before_cells))
+
+    keys = set()
+    for value in removed.keys() & added.keys():
+        locations = removed[value] | added[value]
+        involved = {key for key, _ in locations}
+        if len(involved) > 1 and any(vacant for _, vacant in locations):
+            keys.update(involved)
+    return keys
+
+
+def _changed_repeated_row_keys(before, after):
+    return {key for key in before.keys() & after.keys()
+            if max(len(before[key]), len(after[key])) > 1 and before[key] != after[key]}
+
+
+def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
+    """Spot positional changes a whitespace-blind word diff cannot preserve."""
+    before = list(_table_position_rows(old_text, old_span))
+    after = list(_table_position_rows(new_text, new_span))
+    old_rows, new_rows = ([(key, cells) for key, cells, _, _, _ in rows] for rows in (before, after))
+    grids = []
+    for rows in (old_rows, new_rows):
+        keyed = defaultdict(list)
+        for key, cells in rows:
+            if key:
+                keyed[key].append(cells)
+        grids.append(keyed)
+    if _changed_repeated_row_keys(*grids):
+        return True
+    old_keys = Counter(key for key, _ in old_rows if key)
+    new_keys = Counter(key for key, _ in new_rows if key)
+    common = {key for key in old_keys.keys() & new_keys.keys() if old_keys[key] == new_keys[key] == 1}
+    old_keyed = {key: cells for key, cells in old_rows if key in common}
+    new_keyed = {key: cells for key, cells in new_rows if key in common}
+    if tuple(old_keyed) != tuple(new_keyed):
+        return True
+
+    # An unchanged value can move even while the first cell of its row is edited.
+    def columns_by_value(rows):
+        result = defaultdict(Counter)
+        for key, cells, slots, _, _ in rows:
+            if key in common:
+                continue  # Compare paired rows locally, so unrelated edits cannot look like a move.
+            for index, value in cells:
+                if index:
+                    result[value][index, slots, len(cells) < slots] += 1
+        return result
+
+    widths = Counter(width for _, _, width, _, _ in before + after)
+    nominal = max(widths, key=lambda width: (widths[width], width), default=0)
+    old_values, new_values = columns_by_value(before), columns_by_value(after)
+    for value in old_values.keys() & new_values.keys():
+        old_slots, new_slots = old_values[value], new_values[value]
+        added = new_slots - old_slots
+        for i, old_width, old_empty in old_slots - new_slots:
+            for j, new_width, new_empty in added:
+                # Cancel unchanged occurrences first so duplicates cannot mask a move.
+                # A much narrower continuation line alone does not establish a column.
+                comparable = old_width == new_width or min(old_width, new_width) >= nominal - 1
+                if i != j and (comparable or old_empty or new_empty):
+                    return True
+
+    old_slot_map = {key: slots for key, _, slots, _, _ in before if key in common}
+    new_slot_map = {key: slots for key, _, slots, _, _ in after if key in common}
+    for key, before_row in old_keyed.items():
+        after_row = new_keyed[key]
+        old_w, new_w = old_slot_map[key], new_slot_map[key]
+        if old_w != new_w and (min(old_w, new_w) >= nominal - 1 or len(before_row) < old_w or len(after_row) < new_w):
+            return True
+        if before_row == after_row:
+            continue
+        before_columns = {index for index, _ in before_row}
+        after_columns = {index for index, _ in after_row}
+        if before_columns - after_columns and after_columns - before_columns:
+            return True
+        before_slots, after_slots = defaultdict(set), defaultdict(set)
+        for index, cell in before_row:
+            before_slots[cell].add(index)
+        for index, cell in after_row:
+            after_slots[cell].add(index)
+        if any(before_slots[cell] != after_slots[cell] for cell in before_slots.keys() & after_slots.keys()):
+            return True
+    # If a value leaves a slot empty and reappears in another row (or fills a
+    # previously empty slot there), a word diff can align the value with itself.
+    if _transferred_table_rows(old_keyed, new_keyed):
+        return True
+    if _column_crossing_pairs(
+        _region_table_rows(old_text, old_span),
+        _region_table_rows(new_text, new_span),
+        old_non_tab=_non_tab_tokens(old_text, old_span),
+        new_non_tab=_non_tab_tokens(new_text, new_span),
+    ):
+        return True
+
+    # An unchanged sequence of row words can still be reassigned to different cells.
+    # Check it independently of the key, which may itself have moved between slots.
+    def layouts(rows):
+        result = defaultdict(set)
+        order = []
+        for _, cells in rows:
+            if cells:
+                text = " ".join(cell for _, cell in cells)
+                result[text].add(cells)
+                order.append(text)
+        return result, order
+
+    old_layouts, old_order = layouts(old_rows)
+    new_layouts, new_order = layouts(new_rows)
+    shared = old_layouts.keys() & new_layouts.keys()
+    if any(old_layouts[row] != new_layouts[row] for row in shared):
+        return True
+    old_counts, new_counts = Counter(old_order), Counter(new_order)
+    unique = {row for row in shared if old_counts[row] == new_counts[row] == 1}
+    return [row for row in old_order if row in unique] != [row for row in new_order if row in unique]
+
+
+@dataclass(frozen=True)
+class _TableRow:
+    index: int
+    key: str
+    occupied: tuple[tuple[int, str], ...]
+    slots: int
+    raw_cells: tuple[tuple[int, int, str], ...]
+    clamped_cells: tuple[tuple[int, int, str], ...]
+    words: str
+    body_words: str
+    tok_start: int
+    tok_end: int
+    line_start: int
+    line_end: int
+    complete: bool
+
+
+def _region_table_rows(text, span):
+    """Parse tab-delimited rows intersecting span with raw and clamped cell bounds."""
+    if span["start"] >= span["end"]:
+        return []
+    rows = []
+    start = text.rfind("\n", 0, span["start"]) + 1
+    stop = text.find("\n", span["end"] - 1)
+    span_start, span_end = span["start"], span["end"]
+    for line in text[start:stop if stop >= 0 else len(text)].split("\n"):
+        end = start + len(line)
+        if end > span_start and start < span_end and "\t" in line:
+            raw_cells = []
+            clamped_cells = []
+            pos = start
+            for part in line.split("\t"):
+                part_end = pos + len(part)
+                norm = " ".join(part.split())
+                raw_cells.append((pos, part_end, norm))
+                cs = min(max(pos, span_start), span_end)
+                ce = min(max(part_end, span_start), span_end)
+                clamped_cells.append((cs, ce, norm))
+                pos = part_end + 1
+            occupied = tuple((i, norm) for i, (_, _, norm) in enumerate(raw_cells) if norm)
+            if occupied:
+                lo, hi = max(start, span_start), min(end, span_end)
+                complete = not text[start:lo].strip() and not text[hi:end].strip()
+                slice_text = text[lo:hi]
+                tok_start = lo + len(slice_text) - len(slice_text.lstrip())
+                tok_end = hi - (len(slice_text) - len(slice_text.rstrip()))
+                non_key = [cell for i, cell in occupied if i > 0]
+                body_words = " ".join(non_key) if len(non_key) >= 2 else ""
+                rows.append(_TableRow(
+                    index=len(rows),
+                    key=raw_cells[0][2],
+                    occupied=occupied,
+                    slots=len(raw_cells),
+                    raw_cells=tuple(raw_cells),
+                    clamped_cells=tuple(clamped_cells),
+                    words=" ".join(cell for _, cell in occupied),
+                    body_words=body_words,
+                    tok_start=tok_start,
+                    tok_end=tok_end,
+                    line_start=start,
+                    line_end=end,
+                    complete=complete,
+                ))
+        start = end + 1
+    return rows
+
+
+def _trim_span(text, start, end):
+    if start >= end:
+        return start, start
+    chunk = text[start:end]
+    if not chunk.strip():
+        return start, start
+    lo = start + len(chunk) - len(chunk.lstrip())
+    hi = end - (len(chunk) - len(chunk.rstrip()))
+    return lo, hi
+
+
+def _find_wrapped_row_end(side_rows, start_idx, other_row, side_text, other_all_keys, nominal):
+    """Detect when consecutive full-content narrow lines wrap a single wide row."""
+    first = side_rows[start_idx]
+    if (not first.complete or other_row.slots != nominal or first.slots >= other_row.slots
+            or len(first.occupied) != first.slots or len(other_row.occupied) != other_row.slots):
+        return None
+    combined = [norm for _, _, norm in first.raw_cells]
+    end_idx = start_idx
+    while len(combined) < other_row.slots and end_idx + 1 < len(side_rows):
+        nxt = side_rows[end_idx + 1]
+        if (not nxt.complete or side_text[side_rows[end_idx].line_end:nxt.line_start].strip()
+                or len(nxt.occupied) != nxt.slots or (nxt.key and nxt.key in other_all_keys)):
+            break
+        combined.extend(norm for _, _, norm in nxt.raw_cells)
+        end_idx += 1
+    if end_idx == start_idx or len(combined) != other_row.slots:
+        return None
+    other_norms = [norm for _, _, norm in other_row.raw_cells]
+    if combined == other_norms:
+        return end_idx
+    if combined[0] == other_norms[0] and sum(a == b for a, b in zip(combined, other_norms)) >= other_row.slots - 1:
+        return end_idx
+    return None
+
+
+def _interval_compatible(anchor, other):
+    """True if other lies strictly before, strictly after, or fully inside anchor on both sides."""
+    o_lo, o_hi, n_lo, n_hi = anchor
+    bo_lo, bo_hi, bn_lo, bn_hi = other
+    return (
+        (bo_hi < o_lo and bn_hi < n_lo)
+        or (bo_lo > o_hi and bn_lo > n_hi)
+        or (o_lo <= bo_lo and bo_hi <= o_hi and n_lo <= bn_lo and bn_hi <= n_hi)
+    )
+
+
+def _repeated_group_can_diff_by_row(o_grp, n_grp):
+    """True when adjacent rows sharing a key only have safe, in-place cell edits."""
+    if len(o_grp) != len(n_grp) or any(o.slots != n.slots for o, n in zip(o_grp, n_grp)):
+        return False
+    removed, added = defaultdict(set), defaultdict(set)
+    changed_indices = []
+    for idx, (o_row, n_row) in enumerate(zip(o_grp, n_grp)):
+        if o_row.occupied == n_row.occupied:
+            continue
+        changed_indices.append(idx)
+        o_cols = {c for c, _ in o_row.occupied}
+        n_cols = {c for c, _ in n_row.occupied}
+        if o_cols - n_cols and n_cols - o_cols:
+            return False
+        before, after = dict(o_row.occupied), dict(n_row.occupied)
+        row_rem, row_add = set(), set()
+        for col, val in o_row.occupied:
+            if col and after.get(col) != val:
+                removed[val].add(idx)
+                row_rem.add(val)
+        for col, val in n_row.occupied:
+            if col and before.get(col) != val:
+                added[val].add(idx)
+                row_add.add(val)
+        if row_rem & row_add:
+            return False
+    if any(len(removed[v] | added[v]) > 1 for v in removed.keys() & added.keys()):
+        return False
+    old_words = {r.words for r in o_grp}
+    new_words = {r.words for r in n_grp}
+    if any(o_grp[i].words != n_grp[i].words and (o_grp[i].words in new_words or n_grp[i].words in old_words)
+           for i in changed_indices):
+        return False
+    emptied_cols = {
+        c for idx in changed_indices
+        for c in ({c for c, _ in o_grp[idx].occupied} - {c for c, _ in n_grp[idx].occupied})
+    }
+    filled_cols = {
+        c for idx in changed_indices
+        for c in ({c for c, _ in n_grp[idx].occupied} - {c for c, _ in o_grp[idx].occupied})
+    }
+    if emptied_cols & filled_cols:
+        return False
+    if len(changed_indices) > 1:
+        o_sets = [{(c, norm) for c, (_, _, norm) in enumerate(r.raw_cells) if c > 0} for r in o_grp]
+        n_sets = [{(c, norm) for c, (_, _, norm) in enumerate(r.raw_cells) if c > 0} for r in n_grp]
+        for idx in changed_indices:
+            stable = o_sets[idx] & n_sets[idx]
+            if not stable or any(
+                j != idx and (stable <= o_sets[j] or stable <= n_sets[j])
+                for j in range(len(o_grp))
+            ):
+                return False
+    return True
+
+
+def _unique_row_pairs(left_map, right_map):
+    return {
+        (left_map[k][0].index, right_map[k][0].index)
+        for k in left_map.keys() & right_map.keys()
+        if len(left_map[k]) == len(right_map[k]) == 1
+    }
+
+
+def _non_tab_tokens(text, span):
+    """Collect whitespace tokens from non-tab lines intersecting span (OCR-fragmented rows)."""
+    if span["start"] >= span["end"]:
+        return set()
+    tokens = set()
+    start = text.rfind("\n", 0, span["start"]) + 1
+    stop = text.find("\n", span["end"] - 1)
+    span_start, span_end = span["start"], span["end"]
+    for line in text[start:stop if stop >= 0 else len(text)].split("\n"):
+        end = start + len(line)
+        if end > span_start and start < span_end and "\t" not in line:
+            lo, hi = max(start, span_start), min(end, span_end)
+            tokens.update(text[lo:hi].split())
+        start = end + 1
+    return tokens
+
+
+def _is_fragmented_counterpart(row, opp_non_tab):
+    """True when an unmatched tab-row's key and tokens already exist as non-tab OCR lines opposite."""
+    if not opp_non_tab or not row.key:
+        return False
+    row_tokens = row.words.split()
+    if not row_tokens or row.key.split()[0] not in opp_non_tab:
+        return False
+    matched = sum(1 for tok in row_tokens if tok in opp_non_tab)
+    return matched >= max(len(row_tokens) - 1, (len(row_tokens) + 1) // 2)
+
+
+def _column_crossing_pairs(old_rows, new_rows, unique_key_pairs=None, *, old_non_tab=None, new_non_tab=None):
+    """Detect column-level inversions and renumbering shifts over non-identical rows."""
+    if not old_rows or not new_rows:
+        return set()
+    if unique_key_pairs is None:
+        old_by_key, new_by_key = defaultdict(list), defaultdict(list)
+        for rows, by_key in ((old_rows, old_by_key), (new_rows, new_by_key)):
+            for row in rows:
+                if row.key:
+                    by_key[row.key].append(row)
+        unique_key_pairs = _unique_row_pairs(old_by_key, new_by_key)
+
+    exact_old = {oi for oi, ni in unique_key_pairs
+                 if old_rows[oi].occupied == new_rows[ni].occupied and old_rows[oi].slots == new_rows[ni].slots}
+    exact_new = {ni for oi, ni in unique_key_pairs
+                 if old_rows[oi].occupied == new_rows[ni].occupied and old_rows[oi].slots == new_rows[ni].slots}
+    frag_old = {r.index for r in old_rows if r.index not in exact_old and _is_fragmented_counterpart(r, new_non_tab)}
+    frag_new = {r.index for r in new_rows if r.index not in exact_new and _is_fragmented_counterpart(r, old_non_tab)}
+
+    def row_signatures(row):
+        non_key = tuple((c, v) for c, v in row.occupied if c >= 1)
+        if not non_key:
+            return
+        # Single-column signatures for all non-key cells.
+        for c, v in non_key:
+            yield ("col", c), v
+        # Pairwise and leave-one-out composite signatures catch multi-column keys.
+        k = len(non_key)
+        if k >= 3:
+            limit = min(k, 8)
+            for i in range(limit):
+                ci, vi = non_key[i]
+                for j in range(i + 1, limit):
+                    cj, vj = non_key[j]
+                    yield ("pair", ci, cj), (vi, vj)
+            if 4 <= k <= 12:
+                for drop in range(k):
+                    sig = non_key[:drop] + non_key[drop + 1:]
+                    yield ("drop", non_key[drop][0]), sig
+
+    changed_old_by_sig = defaultdict(lambda: defaultdict(list))
+    changed_new_by_sig = defaultdict(lambda: defaultdict(list))
+    for rows, skip_set, by_sig in (
+        (old_rows, exact_old | frag_old, changed_old_by_sig),
+        (new_rows, exact_new | frag_new, changed_new_by_sig),
+    ):
+        for row in rows:
+            if row.index in skip_set or row.slots < 3:
+                continue
+            for bucket, sig in row_signatures(row):
+                by_sig[bucket][sig].append(row)
+
+    key_map_old = {oi: ni for oi, ni in unique_key_pairs}
+    key_map_new = {ni: oi for oi, ni in unique_key_pairs}
+
+    def non_key_diffs(o_row, n_row):
+        o_map = {c: v for c, v in o_row.occupied if c > 0}
+        n_map = {c: v for c, v in n_row.occupied if c > 0}
+        return sum(1 for c in o_map.keys() | n_map.keys() if o_map.get(c) != n_map.get(c))
+
+    unchanged_sigs = set()
+    for oi in exact_old:
+        if old_rows[oi].slots < 3:
+            continue
+        for bucket, sig in row_signatures(old_rows[oi]):
+            unchanged_sigs.add((bucket, sig))
+
+    def is_disturbed_pair(oi, ni):
+        return old_rows[oi].words != new_rows[ni].words and non_key_diffs(old_rows[oi], new_rows[ni]) >= 2
+
+    disturbed_old = {
+        r.index for r in old_rows
+        if r.index not in frag_old and (
+            r.index not in key_map_old or is_disturbed_pair(r.index, key_map_old[r.index])
+        )
+    }
+    disturbed_new = {
+        r.index for r in new_rows
+        if r.index not in frag_new and (
+            r.index not in key_map_new or is_disturbed_pair(key_map_new[r.index], r.index)
+        )
+    }
+
+    def sig_width(bucket, sig):
+        if bucket[0] == "col":
+            return 1
+        if bucket[0] == "pair":
+            return 2
+        return len(sig)
+
+    crossing = set()
+    self_confirm_width = defaultdict(int)
+    disturbed_cross_candidates = []
+
+    for bucket in changed_old_by_sig.keys() & changed_new_by_sig.keys():
+        pairs_c = list(_unique_row_pairs(changed_old_by_sig[bucket], changed_new_by_sig[bucket]))
+        # Same-signature inversions across all non-identical rows catch single & composite reorders.
+        for idx_a, (oi_a, ni_a) in enumerate(pairs_c):
+            for oi_b, ni_b in pairs_c[idx_a + 1:]:
+                if (oi_a - oi_b) * (ni_a - ni_b) < 0:
+                    crossing.add((oi_a, oi_a, ni_a, ni_a))
+                    crossing.add((oi_b, oi_b, ni_b, ni_b))
+        for oi, ni in pairs_c:
+            # Find the signature value shared by (oi, ni) in this bucket.
+            # Every unique pair in changed_old_by_sig[bucket] & changed_new_by_sig[bucket] matches one sig.
+            row_sigs = dict(row_signatures(old_rows[oi]))
+            sig = row_sigs.get(bucket)
+            if sig is None or (bucket, sig) in unchanged_sigs:
+                continue
+            width = sig_width(bucket, sig)
+            if key_map_old.get(oi) == ni:
+                if width > self_confirm_width[(oi, ni)]:
+                    self_confirm_width[(oi, ni)] = width
+            elif oi in disturbed_old and ni in disturbed_new:
+                disturbed_cross_candidates.append((oi, ni, width))
+
+    # A disturbed cross-row match contradicts a key pair when one side is orphaned (deleted/added row
+    # causing renumbering) or when a disturbed key partner lacks a self-confirming signature at least
+    # as strong as the cross-row match. Stable-key rows with their own unchanged identifiers stay intact.
+    for oi, ni, width in disturbed_cross_candidates:
+        o_partner = key_map_old.get(oi)
+        n_partner = key_map_new.get(ni)
+        if o_partner is None and n_partner is None:
+            continue
+        if o_partner is None or n_partner is None:
+            crossing.add((oi, oi, ni, ni))
+        elif (self_confirm_width[(oi, o_partner)] < width
+              or self_confirm_width[(n_partner, ni)] < width):
+            crossing.add((oi, oi, ni, ni))
+    return crossing
+
+
+def _projection_row_plan(old_text, new_text, old, new, *, doc_old_keys=None, doc_new_keys=None):
+    """Build monotonic, non-crossing row anchors and contiguous repeated-key groups."""
+    old_rows = _region_table_rows(old_text, old)
+    new_rows = _region_table_rows(new_text, new)
+    if not old_rows or not new_rows:
+        return old_rows, new_rows, []
+
+    old_by_key, new_by_key = defaultdict(list), defaultdict(list)
+    old_by_words, new_by_words = defaultdict(list), defaultdict(list)
+    old_by_body, new_by_body = defaultdict(list), defaultdict(list)
+    old_by_key_col1, new_by_key_col1 = defaultdict(list), defaultdict(list)
+    for rows, by_key, by_words, by_body, by_kc in (
+        (old_rows, old_by_key, old_by_words, old_by_body, old_by_key_col1),
+        (new_rows, new_by_key, new_by_words, new_by_body, new_by_key_col1),
+    ):
+        for row in rows:
+            col1 = row.raw_cells[1][2] if len(row.raw_cells) > 1 else ""
+            if row.key:
+                by_key[row.key].append(row)
+                if col1:
+                    by_kc[(row.key, col1)].append(row)
+            by_words[row.words].append(row)
+            if row.body_words:
+                by_body[row.body_words].append(row)
+
+    widths = Counter(row.slots for row in old_rows + new_rows)
+    nominal = max(widths, key=lambda width: (widths[width], width), default=0)
+    all_old_keys = set(old_by_key.keys()) | (doc_old_keys or set())
+    all_new_keys = set(new_by_key.keys()) | (doc_new_keys or set())
+
+    unique_key_pairs = _unique_row_pairs(old_by_key, new_by_key)
+    key_intervals = set()
+    for oi, ni in unique_key_pairs:
+        o_end = _find_wrapped_row_end(old_rows, oi, new_rows[ni], old_text, all_new_keys, nominal)
+        n_end = (
+            _find_wrapped_row_end(new_rows, ni, old_rows[oi], new_text, all_old_keys, nominal)
+            if o_end is None else None
+        )
+        key_intervals.add((oi, o_end if o_end is not None else oi, ni, n_end if n_end is not None else ni))
+
+    word_intervals = {(oi, oi, ni, ni) for oi, ni in _unique_row_pairs(old_by_words, new_by_words)}
+    body_intervals = {(oi, oi, ni, ni) for oi, ni in _unique_row_pairs(old_by_body, new_by_body)}
+    col_crossing = _column_crossing_pairs(
+        old_rows, new_rows, unique_key_pairs,
+        old_non_tab=_non_tab_tokens(old_text, old),
+        new_non_tab=_non_tab_tokens(new_text, new),
+    )
+
+    repeated_keys = {
+        k for k in old_by_key.keys() & new_by_key.keys()
+        if max(len(old_by_key[k]), len(new_by_key[k])) > 1
+    }
+    kc_crossing = {
+        (oi, oi, ni, ni)
+        for (k, col1), o_list in old_by_key_col1.items()
+        if k in repeated_keys and len(o_list) == 1 and len(new_by_key_col1.get((k, col1), ())) == 1
+        for oi, ni in ((o_list[0].index, new_by_key_col1[(k, col1)][0].index),)
+    }
+
+    changed_repeated = _changed_repeated_row_keys(
+        {k: [r.occupied for r in rows] for k, rows in old_by_key.items()},
+        {k: [r.occupied for r in rows] for k, rows in new_by_key.items()},
+    )
+    for k in repeated_keys:
+        if [r.slots for r in old_by_key[k]] != [r.slots for r in new_by_key[k]]:
+            changed_repeated.add(k)
+
+    group_candidates = []
+    group_boxes = []
+    safe_repeated_rows = set()
+    for k in changed_repeated:
+        o_grp, n_grp = old_by_key[k], new_by_key[k]
+        if not all(r.complete for r in o_grp) or not all(r.complete for r in n_grp):
+            continue
+        if _repeated_group_can_diff_by_row(o_grp, n_grp):
+            safe_repeated_rows.update((o_r.index, o_r.index, n_r.index, n_r.index) for o_r, n_r in zip(o_grp, n_grp))
+            continue
+        o_contiguous = all(
+            b.index == a.index + 1 and not old_text[a.line_end:b.line_start].strip()
+            for a, b in zip(o_grp, o_grp[1:])
+        )
+        n_contiguous = all(
+            b.index == a.index + 1 and not new_text[a.line_end:b.line_start].strip()
+            for a, b in zip(n_grp, n_grp[1:])
+        )
+        if o_contiguous and n_contiguous:
+            box = (o_grp[0].index, o_grp[-1].index, n_grp[0].index, n_grp[-1].index)
+            group_candidates.append(box)
+            group_boxes.append(box)
+
+    all_matches = key_intervals | word_intervals | body_intervals | col_crossing | kc_crossing | safe_repeated_rows
+    row_candidates = key_intervals | word_intervals | body_intervals | safe_repeated_rows
+
+    def inside_any_group(interval):
+        o_lo, o_hi, n_lo, n_hi = interval
+        return any(
+            (go_lo <= o_hi and o_lo <= go_hi) or (gn_lo <= n_hi and n_lo <= gn_hi)
+            for go_lo, go_hi, gn_lo, gn_hi in group_boxes
+        )
+
+    anchors = []
+    for box in group_candidates:
+        if all(_interval_compatible(box, other) for other in all_matches):
+            anchors.append(("group", *box))
+    for box in row_candidates:
+        o_lo, o_hi, n_lo, n_hi = box
+        if not (all(old_rows[i].complete for i in range(o_lo, o_hi + 1))
+                and all(new_rows[j].complete for j in range(n_lo, n_hi + 1))):
+            continue
+        if inside_any_group(box):
+            continue
+        if all(_interval_compatible(box, other) for other in all_matches):
+            anchors.append(("row", *box))
+
+    anchors.sort(key=lambda item: (item[1], item[3]))
+    # Ensure strict non-overlap among selected anchors (e.g. two intersecting group boxes).
+    clean_anchors = []
+    for idx, item in enumerate(anchors):
+        o_lo, o_hi, n_lo, n_hi = item[1:]
+        overlaps = any(
+            j != idx and (
+                (other[1] <= o_hi and o_lo <= other[2])
+                or (other[3] <= n_hi and n_lo <= other[4])
+            )
+            for j, other in enumerate(anchors)
+        )
+        if not overlaps:
+            clean_anchors.append(item)
+    return old_rows, new_rows, clean_anchors
+
+
+def _token_table_locations(text, base, tokens, rows):
+    """Map each token in a gap to (row_idx, col_idx, slots) if inside a tab-row, else None."""
+    locs = []
+    row_idx = 0
+    num_rows = len(rows)
+    for tok in tokens:
+        ts, te = base + tok["start"], base + tok["end"]
+        while row_idx < num_rows and rows[row_idx].line_end <= ts:
+            row_idx += 1
+        if row_idx < num_rows and rows[row_idx].line_start <= ts and te <= rows[row_idx].line_end:
+            row = rows[row_idx]
+            col = None
+            for c_idx, (cs, ce, _) in enumerate(row.raw_cells):
+                if cs <= ts and te <= ce:
+                    col = c_idx
+                    break
+            locs.append((row_idx, col, row.slots) if col is not None else None)
+        else:
+            locs.append(None)
+    return locs
+
+
+def _gap_ops_preserve_table_structure(old_text, new_text, o_s, o_e, n_s, n_e, ops, old_tabs, new_tabs):
+    """Verify post-diff invariants: unchanged tab tokens keep column, slot width, 1-to-1 row, and order."""
+    old_toks = tokenize_with_spans(old_text[o_s:o_e])
+    new_toks = tokenize_with_spans(new_text[n_s:n_e])
+    old_locs = _token_table_locations(old_text, o_s, old_toks, old_tabs)
+    new_locs = _token_table_locations(new_text, n_s, new_toks, new_tabs)
+
+    row_o_to_n = defaultdict(set)
+    row_n_to_o = defaultdict(set)
+    matched_old_rows = set()
+    matched_new_rows = set()
+
+    def record_unchanged(oi_idx, ni_idx):
+        oloc, nloc = old_locs[oi_idx], new_locs[ni_idx]
+        if oloc is not None and nloc is not None:
+            orow, ocol, oslots = oloc
+            nrow, ncol, nslots = nloc
+            if ocol != ncol or oslots != nslots:
+                return False
+            row_o_to_n[orow].add(nrow)
+            row_n_to_o[nrow].add(orow)
+            matched_old_rows.add(orow)
+            matched_new_rows.add(nrow)
+        return True
+
+    oi = ni = 0
+    num_old, num_new = len(old_toks), len(new_toks)
+    for op in ops:
+        osp, nsp = op.get("old_span"), op.get("new_span")
+        while ((osp is not None and oi < num_old and o_s + old_toks[oi]["start"] < osp["start"])
+               or (nsp is not None and ni < num_new and n_s + new_toks[ni]["start"] < nsp["start"])):
+            if oi >= num_old or ni >= num_new or not record_unchanged(oi, ni):
+                return False
+            oi += 1
+            ni += 1
+        op_o_locs = []
+        if osp is not None:
+            while oi < num_old and o_s + old_toks[oi]["end"] <= osp["end"]:
+                op_o_locs.append(old_locs[oi])
+                oi += 1
+        op_n_locs = []
+        if nsp is not None:
+            while ni < num_new and n_s + new_toks[ni]["end"] <= nsp["end"]:
+                op_n_locs.append(new_locs[ni])
+                ni += 1
+        if op["type"] == "replace":
+            o_tab = [loc for loc in op_o_locs if loc is not None]
+            n_tab = [loc for loc in op_n_locs if loc is not None]
+            if o_tab and n_tab:
+                o_rows_hit = {r for r, _, _ in o_tab}
+                n_rows_hit = {r for r, _, _ in n_tab}
+                if len(o_rows_hit) > 1 or len(n_rows_hit) > 1:
+                    return False
+                if {c for _, c, _ in o_tab} != {c for _, c, _ in n_tab}:
+                    return False
+                if {s for _, _, s in o_tab} != {s for _, _, s in n_tab}:
+                    return False
+                orow, nrow = next(iter(o_rows_hit)), next(iter(n_rows_hit))
+                row_o_to_n[orow].add(nrow)
+                row_n_to_o[nrow].add(orow)
+
+    while oi < num_old and ni < num_new:
+        if not record_unchanged(oi, ni):
+            return False
+        oi += 1
+        ni += 1
+
+    if (any(len(targets) > 1 for targets in row_o_to_n.values())
+            or any(len(sources) > 1 for sources in row_n_to_o.values())):
+        return False
+
+    for orow, targets in row_o_to_n.items():
+        nrow = next(iter(targets))
+        if len(old_tabs) == len(new_tabs) >= 2 and orow != nrow:
+            return False
+        o_cols = {c for c, _ in old_tabs[orow].occupied}
+        n_cols = {c for c, _ in new_tabs[nrow].occupied}
+        if o_cols - n_cols and n_cols - o_cols:
+            return False
+
+    unmatched_old_words = {old_tabs[i].words for i in range(len(old_tabs)) if i not in matched_old_rows}
+    unmatched_new_words = {new_tabs[j].words for j in range(len(new_tabs)) if j not in matched_new_rows}
+    if unmatched_old_words & unmatched_new_words:
+        return False
+    return True
+
+
+def _moved_cell_values(old_rows, new_rows, anchors):
+    """Find non-empty cell values moved between columns or transferred across trusted rows."""
+    removed, added = defaultdict(set), defaultdict(set)
+    moved = set()
+    row_pairs = [
+        (o_lo, old_rows[o_lo], new_rows[n_lo])
+        for kind, o_lo, o_hi, n_lo, n_hi in anchors
+        if kind == "row" and o_lo == o_hi and n_lo == n_hi
+    ]
+    for row_id, o_row, n_row in row_pairs:
+        if o_row.slots != n_row.slots or o_row.occupied == n_row.occupied:
+            continue
+        before = dict(o_row.occupied)
+        after = dict(n_row.occupied)
+        row_removed, row_added = set(), set()
+        for col, val in o_row.occupied:
+            if col and after.get(col) != val:
+                removed[val].add((row_id, col not in after))
+                row_removed.add(val)
+        for col, val in n_row.occupied:
+            if col and before.get(col) != val:
+                added[val].add((row_id, col not in before))
+                row_added.add(val)
+        moved.update(row_removed & row_added)
+    for val in removed.keys() & added.keys():
+        locations = removed[val] | added[val]
+        if len({row_i for row_i, _ in locations}) > 1 and (
+            len(val.split()) > 1 or any(vacant for _, vacant in locations)
+        ):
+            moved.add(val)
+    return moved
+
+
+def _refine_with_row_plan(old_text, new_text, old, new, budget, max_gap_steps,
+                          *, doc_old_keys=None, doc_new_keys=None):
+    """Partition a coarse region by monotonic row anchors, preserving ambiguous blocks locally."""
+    old_rows, new_rows, anchors = _projection_row_plan(
+        old_text, new_text, old, new, doc_old_keys=doc_old_keys, doc_new_keys=doc_new_keys,
+    )
+    moved_values = _moved_cell_values(old_rows, new_rows, anchors)
+    changes = []
+    excluded_tokens = 0
+    has_fine_edit = False
+    left, right = old["start"], new["start"]
+
+    def emit_preserved(o_s, o_e, n_s, n_e):
+        nonlocal excluded_tokens
+        ops = (
+            {"type": "delete", "old_span": {"start": o_s, "end": o_e},
+             "new_span": None, "new_anchor": n_s},
+            {"type": "insert", "old_span": None,
+             "new_span": {"start": n_s, "end": n_e}, "old_anchor": o_e},
+        )
+        changes.extend(ops)
+        excluded_tokens += _changed_tokens(old_text, new_text, ops)
+
+    def process_gap(gap_old_end, gap_new_end):
+        nonlocal excluded_tokens, has_fine_edit
+        o_s, o_e = _trim_span(old_text, left, gap_old_end)
+        n_s, n_e = _trim_span(new_text, right, gap_new_end)
+        if o_s >= o_e and n_s >= n_e:
+            return False
+        if o_s >= o_e:
+            op = {"type": "insert", "old_span": None,
+                  "new_span": {"start": n_s, "end": n_e}, "old_anchor": left}
+            changes.append(op)
+            if _op_lines(old_text, new_text, op) >= _BURIED_LINES:
+                excluded_tokens += _changed_tokens(old_text, new_text, [op])
+            elif _is_fine_table_edit(old_text, new_text, op):
+                has_fine_edit = True
+            return False
+        if n_s >= n_e:
+            op = {"type": "delete", "old_span": {"start": o_s, "end": o_e},
+                  "new_span": None, "new_anchor": right}
+            changes.append(op)
+            if _op_lines(old_text, new_text, op) >= _BURIED_LINES:
+                excluded_tokens += _changed_tokens(old_text, new_text, [op])
+            elif _is_fine_table_edit(old_text, new_text, op):
+                has_fine_edit = True
+            return False
+
+        gap_old_span = {"start": o_s, "end": o_e}
+        gap_new_span = {"start": n_s, "end": n_e}
+        gap_old_tabs = _region_table_rows(old_text, gap_old_span)
+        gap_new_tabs = _region_table_rows(new_text, gap_new_span)
+        if gap_old_tabs and gap_new_tabs and _has_unresolved_table_positions(
+            old_text, new_text, gap_old_span, gap_new_span,
+        ):
+            emit_preserved(o_s, o_e, n_s, n_e)
+            return False
+        ops, approximated = _diff_chunk_shifted(
+            old_text, o_s, o_e, new_text, n_s, n_e, budget, diff_max_gap_steps=max_gap_steps,
+        )
+        if approximated:
+            return True
+        if gap_old_tabs and gap_new_tabs and not _gap_ops_preserve_table_structure(
+            old_text, new_text, o_s, o_e, n_s, n_e, ops, gap_old_tabs, gap_new_tabs,
+        ):
+            emit_preserved(o_s, o_e, n_s, n_e)
+            return False
+        changes.extend(ops)
+        if any(_is_fine_table_edit(old_text, new_text, op) for op in ops):
+            has_fine_edit = True
+        return False
+
+    for kind, o_lo, o_hi, n_lo, n_hi in anchors:
+        o_start, o_end = old_rows[o_lo].tok_start, old_rows[o_hi].tok_end
+        n_start, n_end = new_rows[n_lo].tok_start, new_rows[n_hi].tok_end
+        if process_gap(o_start, n_start):
+            return [], True, 0, False
+
+        if kind == "group":
+            emit_preserved(o_start, o_end, n_start, n_end)
+        else:
+            o_slice, n_slice = old_rows[o_lo:o_hi + 1], new_rows[n_lo:n_hi + 1]
+            if len(o_slice) == 1 and len(n_slice) == 1:
+                o_row, n_row = o_slice[0], n_slice[0]
+                if o_row.slots != n_row.slots:
+                    emit_preserved(o_start, o_end, n_start, n_end)
+                elif o_row.occupied == n_row.occupied:
+                    pass
+                else:
+                    for (ocs, oce, onorm), (ncs, nce, nnorm) in zip(o_row.clamped_cells, n_row.clamped_cells):
+                        if onorm == nnorm:
+                            continue
+                        ops, approximated = _diff_chunk_shifted(
+                            old_text, ocs, oce, new_text, ncs, nce, budget, diff_max_gap_steps=max_gap_steps,
+                        )
+                        if approximated:
+                            return [], True, 0, False
+                        changes.extend(ops)
+                        if onorm in moved_values:
+                            excluded_tokens += sum(
+                                len(old_text[op["old_span"]["start"]:op["old_span"]["end"]].split())
+                                for op in ops if op.get("old_span")
+                            )
+                        if nnorm in moved_values:
+                            excluded_tokens += sum(
+                                len(new_text[op["new_span"]["start"]:op["new_span"]["end"]].split())
+                                for op in ops if op.get("new_span")
+                            )
+                        if ((bool(onorm) and onorm not in moved_values)
+                                or (bool(nnorm) and nnorm not in moved_values)) and any(
+                            _is_fine_table_edit(old_text, new_text, op) for op in ops
+                        ):
+                            has_fine_edit = True
+            else:
+                o_cells = [cell for row in o_slice for cell in row.clamped_cells]
+                n_cells = [cell for row in n_slice for cell in row.clamped_cells]
+                for (ocs, oce, onorm), (ncs, nce, nnorm) in zip(o_cells, n_cells):
+                    if onorm == nnorm:
+                        continue
+                    ops, approximated = _diff_chunk_shifted(
+                        old_text, ocs, oce, new_text, ncs, nce, budget, diff_max_gap_steps=max_gap_steps,
+                    )
+                    if approximated:
+                        return [], True, 0, False
+                    changes.extend(ops)
+                    if any(_is_fine_table_edit(old_text, new_text, op) for op in ops):
+                        has_fine_edit = True
+        left, right = o_end, n_end
+
+    if process_gap(old["end"], new["end"]):
+        return [], True, 0, False
+    return changes, False, excluded_tokens, has_fine_edit
+
+
+def _is_fine_table_edit(old_text, new_text, op):
+    if _op_lines(old_text, new_text, op) >= _BURIED_LINES:
+        return False
+    if op["type"] == "replace":
+        return True
+    span, text = (op["old_span"], old_text) if op["type"] == "delete" else (op["new_span"], new_text)
+    value = text[span["start"]:span["end"]]
+    return len(value.split()) <= 3 and bool(critical_tokens(value))
+
+
+def _refine_table_projection(old_node, new_node, projected, budget, diff_max_gap_steps):
+    """Refine only a proven coarse slice, keeping cell edits outside the slice intact."""
+    old_text, new_text = old_node["own_text"], new_node["own_text"]
+    regions = list(_coarse_projection_regions(old_text, new_text, projected))
+    if not regions:
+        return projected
+    doc_old_keys = {key for key, *_ in _table_position_rows(old_text, {"start": 0, "end": len(old_text)}) if key}
+    doc_new_keys = {key for key, *_ in _table_position_rows(new_text, {"start": 0, "end": len(new_text)}) if key}
+    used = Counter(i for start, stop, _, _ in regions for i in range(start, stop))
+    result, cursor = [], 0
+    for start, stop, old, new in regions:
+        if any(used[i] != 1 for i in range(start, stop)):
+            continue
+        count = _changed_tokens(old_text, new_text, projected[start:stop])
+        if count < _BURIED_BLOCK:
+            continue
+        finer, approximated, excluded, has_fine = _refine_with_row_plan(
+            old_text, new_text, old, new, budget, diff_max_gap_steps,
+            doc_old_keys=doc_old_keys, doc_new_keys=doc_new_keys,
+        )
+        refined_before = count - excluded
+        refined_after = _changed_tokens(old_text, new_text, finer) - excluded
+        if (approximated or not has_fine or refined_before < _BURIED_BLOCK
+                or refined_before <= 2 * refined_after + 10):
+            continue
+        result.extend(projected[cursor:start])
+        result.extend(finer)
+        cursor = stop
+    return result + projected[cursor:]
+
+
 def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_max_gap_steps=None):
     total_opcodes = 0
     approx_rows: list[int] = []
@@ -143,6 +1123,9 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_ma
                 pair[0], pair[1], tinfo["projections"], budget,
                 diff_max_gap_steps=diff_max_gap_steps,
             )
+            if not approximated:
+                projected_ops = _refine_table_projection(pair[0], pair[1], projected_ops, budget, diff_max_gap_steps)
+        if paired and tinfo and tinfo["projections"] and diff_words is _ORIG_DIFF_WORDS and projected_ops is not None:
             if total_opcodes + len(projected_ops) > config.MAX_CHANGE_OPCODES:
                 raise AlignmentResultTooLargeError("too many change opcodes")
             total_opcodes += len(projected_ops)

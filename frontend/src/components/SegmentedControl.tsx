@@ -5,6 +5,8 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode
   id?: string
   controlsId?: string
+  disabled?: boolean
+  title?: string
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -32,10 +34,14 @@ export function SegmentedControl<T extends string>({
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     const delta = event.key === 'ArrowRight' ? 1 : -1
-    const nextIndex = (activeIndex + delta + options.length) % options.length
-    event.preventDefault()
+    let nextIndex = activeIndex
+    for (let step = 0; step < options.length; step += 1) {
+      nextIndex = (nextIndex + delta + options.length) % options.length
+      if (!options[nextIndex]?.disabled) break
+    }
     const nextOption = options[nextIndex]
-    if (!nextOption) return
+    if (!nextOption || nextOption.disabled || nextOption.value === value) return
+    event.preventDefault()
     onChange(nextOption.value)
     btnRefs.current[nextIndex]?.focus()
   }
@@ -65,12 +71,14 @@ export function SegmentedControl<T extends string>({
             }}
             id={option.id}
             type="button"
+            disabled={option.disabled}
+            title={option.title}
             role={variant === 'tablist' ? 'tab' : undefined}
             aria-selected={variant === 'tablist' ? active : undefined}
             aria-pressed={variant === 'group' ? active : undefined}
             aria-controls={option.controlsId}
             className={`segmented-btn${active ? ' active' : ''}`}
-            onClick={() => onChange(option.value)}
+            onClick={() => !option.disabled && onChange(option.value)}
           >
             {option.label}
           </button>

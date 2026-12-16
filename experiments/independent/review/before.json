@@ -1,0 +1,40 @@
+{
+  "auto": {
+    "tp": 67,
+    "fp": 59,
+    "fn": 6,
+    "seconds": 80.125,
+    "cases": 36,
+    "tp_variant": 0,
+    "review_lines": 66,
+    "corrected": 0,
+    "chars": 26680,
+    "errors": 480,
+    "scans": 106,
+    "precision": 53.175,
+    "recall": 91.781,
+    "f1": 67.337,
+    "cer": 1.799,
+    "mean_seconds": 2.226,
+    "peak_child_mib": 351.8
+  },
+  "corrected": {
+    "tp": 69,
+    "fp": 12,
+    "fn": 4,
+    "seconds": 15.072,
+    "cases": 36,
+    "tp_variant": 0,
+    "review_lines": 45,
+    "corrected": 46,
+    "chars": 26680,
+    "errors": 423,
+    "scans": 106,
+    "precision": 85.185,
+    "recall": 94.521,
+    "f1": 89.61,
+    "cer": 1.585,
+    "mean_seconds": 0.419,
+    "peak_child_mib": 304.3
+  }
+}

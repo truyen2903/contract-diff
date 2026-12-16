@@ -50,6 +50,7 @@ class TableGridRow(BaseModel):
 
 class TableGrid(BaseModel):
     delimiter: Literal["PIPE", "TAB", "PDF_GEOMETRY"]
+    ocr_cells: bool | None = None
     span: TextSpan
     col_count: int = Field(ge=2)
     rows: list[TableGridRow] = Field(min_length=2)

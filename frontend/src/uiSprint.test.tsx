@@ -188,7 +188,7 @@ describe('Landing action, upload ergonomics, and top bar navigation', () => {
   it('shows file size and drag-over feedback on PDF slots', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
 
     const oldSlot = container.querySelector('.file-drop[data-side="old"]') as HTMLElement
     const oldLabel = oldSlot.querySelector('.file-drop-inner') as HTMLElement
@@ -335,16 +335,13 @@ describe('Triage filtering, change minimap, on-demand evidence, and mobile side 
 
     // Filter to "Cần xem lại" via triage strip -> only index 1 remains visible
     const triage = screen.getByLabelText('Tổng hợp trạng thái kết quả')
-    await user.click(within(triage).getByRole('button', { name: /Cần xem lại/ }))
+    await user.click(within(triage).getByRole('button', { name: /cần xem lại/ }))
     expect(screen.getAllByRole('treeitem')).toHaveLength(1)
 
     // Jumping via moved_text to UNCHANGED Điều 1 automatically clears filter so target row is reachable
-    await user.click(screen.getByRole('button', { name: 'chuyển đến Điều 1' }))
+    await user.click(screen.getByRole('button', { name: 'Đi tới Điều 1' }))
     expect(screen.getAllByRole('treeitem')).toHaveLength(3)
     expect(screen.getAllByRole('treeitem')[0]).toHaveAttribute('aria-selected', 'true')
-
-    // Switch to Song song to verify mobile side selection on two-pane view
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
 
     // Clicking minimap tick 3 (ADDED row, old_node_id === null) switches mobile active pane to 'new'
     await user.click(within(minimap).getAllByRole('button')[2])

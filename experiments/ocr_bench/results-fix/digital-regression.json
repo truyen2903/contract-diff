@@ -1,0 +1,414 @@
+{
+ "base": "~/cdfix-main",
+ "head": "~/contract-diff-bangoc-ocr",
+ "ignored_keys": [
+  "ocr_pages",
+  "ocr_review"
+ ],
+ "pairs": 44,
+ "summary": {
+  "identical": 44,
+  "identical-non200": 0,
+  "different": 0,
+  "error": 0
+ },
+ "notes": [],
+ "rows": [
+  {
+   "id": "fixtures/contract",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "ocr_bench/dig-01",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "ocr_bench/dig-02",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/demo/pairs/01-text-semantic",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/demo/pairs/02-structured-moves",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/demo/pairs/04-mixed-annex-moved",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/demo/pairs/05-long-contract",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/demo/pairs/09-long-20pages-complete",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/01-khoi-luong-tram-bom",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/02-bao-gia-hvac",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/03-tien-do-cau",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/04-duong-ong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/05-bao-tri-dien",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/06-holdout-mat-duong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/07-holdout-may-phat",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/08-holdout-tien-do-xuong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/09-hieu-chuan",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/10-giao-nhan",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/11-du-tru-kho",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/12-doi-soat",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/13-thiet-bi-do",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/14-lay-mau",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/15-ban-giao",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/16-nghiem-thu-vat-tu",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/41-xay-lap-tron-goi",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/42-thue-kho-cau-truc",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/43-bao-gia-thiet-bi-13-cot",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/44-bao-tri-tram-bom-cau-truc",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/45-xe-chuyen-dung-cell-dai",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/46-nong-san-xuat-khau",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/47-doi-soat-13-cot",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/48-tu-van-nhieu-bang",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/49-dong-trong-giua-bang",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/50-lech-mot-o-sang-trai",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/51-doi-cho-hai-dong-khong-ma",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/52-doi-cho-hai-bang-gan-giong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/53-chuyen-dieu-hai-bang-gan-giong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/54-gop-nhom-thay-bang-lap-nhan",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/55-doi-cho-hai-cot",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/56-bang-khong-vien-ngat-trang",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/57-xoa-cot-them-cot-cung-tieu-de",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/58-tach-mot-dong-thanh-hai",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/59-thay-bang-khac-loai-cung-dieu",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  },
+  {
+   "id": "blitz/pairs/60-thay-doi-do-rong-cot-xuong-dong",
+   "status": "identical",
+   "http": [
+    200,
+    200
+   ],
+   "first_difference": null
+  }
+ ]
+}

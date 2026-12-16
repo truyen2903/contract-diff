@@ -518,3 +518,23 @@ def test_f_m9_1_table_aware_prose_no_product_gate_and_approx_safety():
     StructuredComparisonResponse.model_validate(r_geo)
     art_geo = next(row for row in r_geo["alignments"] if row["node_type"] == "ARTICLE")
     assert art_geo["table_diffs"]
+
+
+def test_fresh_worker_survives_startup_when_pid_is_invisible(tmp_path, monkeypatch):
+    """Processes can share a temp mount while having distinct PID namespaces."""
+    from app.core import worker
+
+    folder = tmp_path / "contractdiff-in-progress"
+    folder.mkdir()
+    worker._write_worker_marker(str(folder))
+    job = folder / "job.pickle"
+    job.write_bytes(b"still needed")
+    monkeypatch.setattr(worker, "_is_pid_alive", lambda pid: False)
+    stats = sweep_stale_worker_temp_dirs(str(tmp_path))
+    assert stats["skipped_live"] == 1 and job.exists()
+
+    marker = folder / WORKER_MARKER_FILENAME
+    data = json.loads(marker.read_text(encoding="utf8"))
+    data["created_at"] -= 3600
+    marker.write_text(json.dumps(data), encoding="utf8")
+    assert sweep_stale_worker_temp_dirs(str(tmp_path))["removed"] == 1

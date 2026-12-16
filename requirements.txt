@@ -5,6 +5,10 @@ pydantic==2.14.1
 pdfplumber==0.11.10
 python-multipart==0.0.32
 starlette==1.8.0  # app/main.py dùng trực tiếp RequestBodyLimitMiddleware
+# OCR offline (app/extractors/ocr_lite); cần thêm Tesseract 5 + gói vie cài ở hệ điều hành
+pypdfium2==5.15.2  # render trang quét (đã có qua pdfplumber, ghim vì dùng trực tiếp)
+pillow==13.0.0
+numpy==2.5.5  # Sauvola + chỉnh nghiêng cho trang quét khó
 
 # ── Dev / Test ───────────────────────────────────────────
 pytest==9.1.1

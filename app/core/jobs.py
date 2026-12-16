@@ -160,13 +160,16 @@ def _add_pdf_overlay(document, dimensions, tree):
             node["layout_boxes"] = boxes
 
 
-def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None):
+def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=None, ocr=None):
     from app.engines.compact_alignment import build_result
+    from app.extractors.ocr_lite.service import apply_ocr, unavailable_pages
     from app.extractors.pdf_extractor import extract_pdf_lines
     from app.extractors.pdf_scope import attach_digital_image_pages_warning, digital_image_pages
     from app.parsers.contract_parser import parse_contract_pages
 
     deadline = _job_deadline()
+    if ocr:
+        ocr = {**ocr, "unavailable": dict(ocr.get("unavailable") or {})}
     inputs = (("old", old_input), ("new", new_input))
     page_sets = {}
     dimensions = {}
@@ -203,6 +206,13 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             _raise_side_error(error, side)
         if source_type == "PDF_DIGITAL":
             digital_images[side] = digital_image_pages(page_sets[side])
+            if ocr and side in ocr["unavailable"]:
+                # OCR could not run for this file: every page that needed it is reported as not read.
+                ocr[side] = unavailable_pages(page_sets[side], ocr["unavailable"][side])
+                if not ocr[side]:
+                    del ocr["unavailable"][side]
+            if ocr and ocr.get(side):
+                apply_ocr(page_sets[side], ocr[side])
         _parse(side)
 
     # Use the shared extraction clock for automatic tiers and reserve time for
@@ -214,6 +224,8 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
             _add_pdf_overlay(document, dimensions[side], trees[side])
     if source_type == "PDF_DIGITAL":
         attach_digital_image_pages_warning(result, digital_images)
+        if ocr:
+            _attach_ocr(result, ocr)
     try:
         check_compact_size(result)
     except AlignmentResultTooLargeError:
@@ -226,6 +238,37 @@ def structured_job(old_input, new_input, source_type, max_text_chars, max_pages=
                 node.pop("layout_boxes", None)
         check_compact_size(result)
     return result
+
+
+def _attach_ocr(result, ocr):
+    from app.extractors.ocr_lite.service import (
+        classify_ocr_changes, mark_uncompared_rows, ocr_unavailable_warning, ocr_warnings,
+    )
+
+    unavailable = ocr.get("unavailable") or {}
+    by_side = {side: ocr.get(side) or [] for side in ("old", "new")}
+    if not any(by_side.values()):
+        return
+    for side, pages in by_side.items():
+        if not pages:
+            continue
+        document = result[side + "_document"]
+        document["ocr_pages"] = pages
+        warnings = set(ocr_warnings({side: pages}))
+        if side in unavailable:
+            warnings.add(ocr_unavailable_warning(side))
+            # OCR_UNAVAILABLE stays one code per side at the top level too.
+            result["warnings"] = sorted(set(result["warnings"]) | {ocr_unavailable_warning(side)})
+        document["warnings"] = sorted(set(document["warnings"]) | warnings)
+        document["needs_review"] = True
+    # Top level: one combined code per kind (OCR_PAGES:old=1,2;new=1), as DIGITAL_IMAGE_PAGES.
+    result["warnings"] = sorted(set(result["warnings"]) | set(ocr_warnings(by_side)))
+    result["needs_review"] = True
+    row_warnings = mark_uncompared_rows(result, by_side)
+    result["warnings"] = sorted(set(result["warnings"]) | row_warnings)
+    review = classify_ocr_changes(result, by_side)
+    if review:
+        result["ocr_review"] = review
 
 
 def _raise_side_error(error, side):
@@ -254,5 +297,5 @@ def compare_structured_texts(old_text, new_text, max_text_chars=config.MAX_TEXT_
 
 
 def compare_structured_pdf_files(old_path, new_path, max_pages=config.MAX_PDF_PAGES,
-                                 max_text_chars=config.MAX_TEXT_CHARS):
-    return structured_job(old_path, new_path, "PDF_DIGITAL", max_text_chars, max_pages)
+                                 max_text_chars=config.MAX_TEXT_CHARS, ocr=None):
+    return structured_job(old_path, new_path, "PDF_DIGITAL", max_text_chars, max_pages, ocr=ocr)

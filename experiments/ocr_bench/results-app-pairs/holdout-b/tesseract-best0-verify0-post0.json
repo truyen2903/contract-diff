@@ -1,0 +1,1098 @@
+{
+ "engine": "tesseract",
+ "platform": "linux",
+ "summary": {
+  "auto/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 11,
+   "missed": 3,
+   "false_positives": 10,
+   "false_positives_flagged": 2,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 7,
+   "seconds_per_case_mean": 2.235,
+   "peak_rss_mib_max": 114.9,
+   "errors": 0
+  },
+  "auto/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.617,
+   "peak_rss_mib_max": 90.4,
+   "errors": 0
+  },
+  "auto/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 4,
+   "missed": 2,
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 1.728,
+   "peak_rss_mib_max": 108.5,
+   "errors": 0
+  },
+  "auto/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 9,
+   "false_positives_flagged": 3,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 2,
+   "seconds_per_case_mean": 2.27,
+   "peak_rss_mib_max": 115.0,
+   "errors": 0
+  },
+  "corrected/chg": {
+   "cases": 6,
+   "expected": 14,
+   "tp": 11,
+   "missed": 3,
+   "false_positives": 8,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 2,
+   "ocr_pages": 24,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 5,
+   "seconds_per_case_mean": 1.62,
+   "peak_rss_mib_max": 126.1,
+   "errors": 0
+  },
+  "corrected/dig": {
+   "cases": 2,
+   "expected": 4,
+   "tp": 4,
+   "missed": 0,
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 0.516,
+   "peak_rss_mib_max": 90.8,
+   "errors": 0
+  },
+  "corrected/hyb": {
+   "cases": 3,
+   "expected": 6,
+   "tp": 4,
+   "missed": 2,
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 0,
+   "ocr_pages": 6,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 3,
+   "seconds_per_case_mean": 1.421,
+   "peak_rss_mib_max": 108.6,
+   "errors": 0
+  },
+  "corrected/same": {
+   "cases": 4,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "false_positives": 7,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "corrected_lines": 2,
+   "ocr_pages": 16,
+   "ocr_failed_pages": 2,
+   "needs_review_lines": 0,
+   "seconds_per_case_mean": 1.576,
+   "peak_rss_mib_max": 113.3,
+   "errors": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.17,
+   "peak_rss_kib_children": 100736,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 4,
+   "false_positives_flagged": 3,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "rỉ.",
+     "added": "rị,",
+     "review": null
+    },
+    {
+     "removed": "phản",
+     "added": "phắn",
+     "review": null
+    },
+    {
+     "removed": "bẵn",
+     "added": "bản",
+     "review": null
+    },
+    {
+     "removed": "lưu",
+     "added": "1ưu",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.082,
+   "peak_rss_kib_children": 100816,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.197,
+   "peak_rss_kib_children": 112904,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ghi",
+     "added": "ghỉ",
+     "review": null
+    },
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.632,
+   "peak_rss_kib_children": 117736,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1. PHAM VI DỊCH VỤ\nHợp đồng quy định việc thay bộ lọc.\nGiá trọn gói theo biên nhận là 39.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 11/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "phần",
+     "added": "phản",
+     "review": null
+    },
+    {
+     "removed": "bẵn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.177,
+   "peak_rss_kib_children": 102240,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "giấy.",
+     "added": "giấy:",
+     "review": null
+    },
+    {
+     "removed": "bộ.",
+     "added": "bệ.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.106,
+   "peak_rss_kib_children": 100856,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.224,
+   "peak_rss_kib_children": 114796,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "text"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bẳn sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.605,
+   "peak_rss_kib_children": 117648,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc sửa chữa đường ống.\nGiá trọn gói theo biên nhận là 43.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 15/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "0,75%.",
+     "added": "0,75%,",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.197,
+   "peak_rss_kib_children": 102352,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 3,
+   "false_positives_flagged": 1,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "kho.",
+     "added": "kho,",
+     "review": null
+    },
+    {
+     "removed": "giấy.",
+     "added": "giãy.",
+     "review": null
+    },
+    {
+     "removed": "lưu",
+     "added": "1ưu",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 2,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.102,
+   "peak_rss_kib_children": 101156,
+   "expected": 4,
+   "tp": 3,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "money",
+    "negation",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "17/09/2028.",
+     "added": "18/1 0/2028.",
+     "review": null
+    },
+    {
+     "removed": "bẳn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.86,
+   "peak_rss_kib_children": 110724,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "percent"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.883,
+   "peak_rss_kib_children": 111068,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "negation"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc cho thuê mặt bằng.\nGiá trọn gói theo biên nhận là 47.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 19/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.441,
+   "peak_rss_kib_children": 99144,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "bẳn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.613,
+   "peak_rss_kib_children": 92556,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "auto",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.621,
+   "peak_rss_kib_children": 92476,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-01",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 2,
+   "seconds": 0.987,
+   "peak_rss_kib_children": 108648,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "rỉ.",
+     "added": "rị,",
+     "review": null
+    },
+    {
+     "removed": "bẵn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-02",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.503,
+   "peak_rss_kib_children": 99232,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-03",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.214,
+   "peak_rss_kib_children": 112636,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ghi",
+     "added": "ghỉ",
+     "review": null
+    },
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 0,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "same-04",
+   "category": "same",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.601,
+   "peak_rss_kib_children": 115972,
+   "expected": 0,
+   "tp": 0,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [],
+   "false_positives": 3,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỂU 1. PHAM VI DỊCH VỤ\nHợp đồng quy định việc thay bộ lọc.\nGiá trọn gói theo biên nhận là 39.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 11/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    },
+    {
+     "removed": "phần",
+     "added": "phản",
+     "review": null
+    },
+    {
+     "removed": "bẵn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-01",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.505,
+   "peak_rss_kib_children": 100540,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "giấy.",
+     "added": "giấy:",
+     "review": null
+    },
+    {
+     "removed": "bộ.",
+     "added": "bệ.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-02",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.502,
+   "peak_rss_kib_children": 99204,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-03",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 2.167,
+   "peak_rss_kib_children": 112796,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "text"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 4,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bẳn sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-04",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 5.037,
+   "peak_rss_kib_children": 129112,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "text"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc sửa chữa đường ống.\nGiá trọn gói theo biên nhận là 43.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 15/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-05",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 1,
+   "seconds": 1.001,
+   "peak_rss_kib_children": 108632,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "percent",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "kho.",
+     "added": "kho,",
+     "review": null
+    },
+    {
+     "removed": "giấy.",
+     "added": "giãy.",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "chg-06",
+   "category": "chg",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.506,
+   "peak_rss_kib_children": 98976,
+   "expected": 4,
+   "tp": 3,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "money",
+    "negation",
+    "text"
+   ],
+   "false_positives": 2,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "17/09/2028.",
+     "added": "18/1 0/2028.",
+     "review": null
+    },
+    {
+     "removed": "bẳn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 4,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 1,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-01",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.859,
+   "peak_rss_kib_children": 111008,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "percent"
+   ],
+   "tp_labels": [
+    "money"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 2. TRÁCH NHIỆM VÀ HỒ SƠ\nKhoản phí kiểm đếm bổ sung ở mức 3,75%.\nBên nhận không được chuyển chứng từ cho bên thứ ba.\nBên giao phải phản hồi trong vòng 30 ngày.\nBộ phận vận hành gửi thêm một bản sao giấy.\nBiên bản xác nhận được lưu theo quy định nội bộ.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-02",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 1.892,
+   "peak_rss_kib_children": 111240,
+   "expected": 2,
+   "tp": 1,
+   "missed": 1,
+   "missed_labels": [
+    "date"
+   ],
+   "tp_labels": [
+    "negation"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "ĐIỀU 1. PHẠM VI DỊCH VỤ\nHợp đồng quy định việc cho thuê mặt bằng.\nGiá trọn gói theo biên nhận là 47.000.000 đồng.\nĐợt bàn giao đầu tiên diễn ra vào ngày 19/09/2028.\nTổ phụ trách đối chiếu đầy đủ chứng từ nhập kho.\nĐịa chỉ giao nhận được ghi trong phiếu đặt hàng.",
+     "added": "",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 1,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "hyb-03",
+   "category": "hyb",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.513,
+   "peak_rss_kib_children": 98656,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "text"
+   ],
+   "false_positives": 1,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [
+    {
+     "removed": "bẳn",
+     "added": "bản",
+     "review": null
+    }
+   ],
+   "ocr_pages": 2,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 3,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-01",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.526,
+   "peak_rss_kib_children": 93008,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "money",
+    "percent"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  },
+  {
+   "id": "dig-02",
+   "category": "dig",
+   "mode": "corrected",
+   "http": 200,
+   "corrected_lines": 0,
+   "seconds": 0.507,
+   "peak_rss_kib_children": 92960,
+   "expected": 2,
+   "tp": 2,
+   "missed": 0,
+   "missed_labels": [],
+   "tp_labels": [
+    "date",
+    "negation"
+   ],
+   "false_positives": 0,
+   "false_positives_flagged": 0,
+   "tp_flagged": 0,
+   "false_positive_examples": [],
+   "ocr_pages": 0,
+   "ocr_failed_pages": 0,
+   "needs_review_lines": 0,
+   "ocr_seconds_total": null
+  }
+ ]
+}

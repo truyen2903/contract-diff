@@ -109,7 +109,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
 
     const oldInput = screen.getByLabelText(/Phiên bản cũ/i) as HTMLInputElement
     const newInput = screen.getByLabelText(/Phiên bản mới/i) as HTMLInputElement
@@ -163,7 +163,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     )))
 
     render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
     await user.upload(screen.getByLabelText(/Phiên bản cũ/i), new File(['%PDF-1.4'], 'Bản gốc.pdf', { type: 'application/pdf' }))
     await user.upload(screen.getByLabelText(/Phiên bản mới/i), new File(['%PDF-1.4'], 'Hợp đồng 2026 (bản mới).pdf', { type: 'application/pdf' }))
     await user.click(screen.getByRole('button', { name: /Phân tích phiên bản/i }))
@@ -193,7 +193,7 @@ describe('Item 1: Error body side ("old" | "new") vs legacy unsided errors', () 
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<ComparisonForm onComplete={() => {}} />)
-    await user.click(screen.getByRole('tab', { name: /PDF kỹ thuật số/i }))
+    await user.click(screen.getByRole('tab', { name: /PDF \(kể cả bản scan\)/i }))
     const oldInput = screen.getByLabelText(/Phiên bản cũ/i)
     const newInput = screen.getByLabelText(/Phiên bản mới/i)
     await user.upload(oldInput, new File(['%PDF-1.4'], 'clean.pdf', { type: 'application/pdf' }))
@@ -375,14 +375,6 @@ describe('Item 2: TableDiffResult.new_node_id cross-node table resolution vs int
     const payload = buildCrossNodeTableFixture(true)
     const user = await openResultsWithPayload(payload)
 
-    const oldFallback = document.querySelector('#full-clause-0 .full-fallback-side[data-side="old"]')!
-    const newFallback = document.querySelector('#full-clause-0 .full-fallback-side[data-side="new"]')!
-    expect(within(oldFallback as HTMLElement).getByRole('table').textContent).toContain('100')
-    expect(within(newFallback as HTMLElement).getByRole('table').textContent).toContain('SAI_NODE')
-    expect(oldFallback.querySelector('del, ins')).toBeNull()
-    expect(newFallback.querySelector('del, ins')).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
     const table = screen.getByRole('table', { name: 'Bảng #1' })
     expect(within(table).getAllByText('Cáp đồng').length).toBeGreaterThan(0)
     const priceCell = within(table).getByRole('cell', { name: /Số liệu thay đổi chưa được giải thích/ })
@@ -618,12 +610,10 @@ describe('Item 4: moved_text links & TEXT_MOVED_ELSEWHERE vs absence', () => {
     const payload = buildMovedTextFixture(true)
     const user = await openResultsWithPayload(payload)
 
-    // Opens on first changed row: index 1 (DELETED source row)
+    // Opens on first changed row: index 1 (DELETED source row) in Song song
     const tree = screen.getByRole('tree', { name: 'Cây điều khoản' })
     expect(within(tree).getByLabelText('Đã xóa')).toHaveAttribute('data-category', 'DELETED')
     expect(within(tree).getByLabelText('Đã sửa')).toHaveAttribute('data-category', 'MODIFIED')
-    expect(screen.getByRole('button', { name: 'chuyển đến Điều 5, khoản 1' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Song song' }))
 
     expect(screen.getByText('Đã chuyển sang Điều 5, khoản 1')).toBeInTheDocument()
     expect(screen.getAllByText('Nội dung chuyển sang vị trí khác trong tài liệu').length).toBeGreaterThan(0)

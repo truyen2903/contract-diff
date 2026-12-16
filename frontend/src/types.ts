@@ -1,5 +1,5 @@
 export type NodeType = 'PREAMBLE' | 'PARAGRAPH' | 'ARTICLE' | 'CLAUSE' | 'SIGNATURE' | 'TABLE'
-export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED'
+export type ChangeCategory = 'ADDED' | 'DELETED' | 'UNCHANGED' | 'MODIFIED' | 'MOVED' | 'MOVED_AND_MODIFIED' | 'RENUMBERED' | 'UNCOMPARED'
 export type ChangeType =
   | 'ADDED'
   | 'DELETED'
@@ -62,6 +62,7 @@ export interface TableGridRow {
 
 export interface TableGrid {
   delimiter: 'PIPE' | 'TAB' | 'PDF_GEOMETRY'
+  ocr_cells?: boolean
   span: Span
   col_count: number
   rows: TableGridRow[]
@@ -88,11 +89,43 @@ export interface CompactNode {
   table_grids?: TableGrid[]
 }
 
+export type OcrPageStatus = 'ok' | 'low_confidence' | 'failed' | 'timeout'
+
+export interface OcrLine {
+  id: string
+  text: string
+  bbox: [number, number, number, number]
+  confidence: number
+  needs_review: boolean
+  corrected: boolean
+  ocr_text?: string
+  cross_checked?: boolean
+  second_reading?: string
+  cell_boxes?: [number, number, number, number][]
+}
+
+export interface OcrPage {
+  page_number: number
+  status: OcrPageStatus
+  engine: string
+  mean_confidence: number | null
+  width: number
+  height: number
+  lines: OcrLine[]
+  message?: string
+}
+
+export type OcrCorrections = {
+  old: Record<string, string>
+  new: Record<string, string>
+}
+
 export interface CompactDocument {
   side: 'old' | 'new'
   source_type: 'PLAIN_TEXT' | 'PDF_DIGITAL'
   page_count: number
   page_dimensions?: PageDimensions[]
+  ocr_pages?: OcrPage[]
   page_warnings: { page_number: number; warnings: string[] }[]
   warnings: string[]
   needs_review: boolean
@@ -297,6 +330,22 @@ export interface AlignmentRow {
   cross_type_match?: boolean
   new_node_type?: NodeType | null
   evidence_basis?: string | null
+  /** Set only for category UNCOMPARED: the side whose OCR failed and its failed pages (CONTRACT §3). */
+  uncompared?: UncomparedInfo | null
+}
+
+export interface UncomparedInfo {
+  failed_side: 'old' | 'new'
+  pages: number[]
+}
+
+export type OcrReviewReason = 'ocr_variant' | 'ocr_low_confidence' | 'ocr_source'
+
+export interface OcrReviewItem {
+  row: number
+  /** Index into alignments[row].word_changes. */
+  change: number
+  reason: OcrReviewReason
 }
 
 export interface StructuredResult {
@@ -313,4 +362,5 @@ export interface StructuredResult {
   relations?: NodeRelation[]
   routing_metadata?: RoutingMetadata | null
   scope_notice?: string | null
+  ocr_review?: OcrReviewItem[]
 }

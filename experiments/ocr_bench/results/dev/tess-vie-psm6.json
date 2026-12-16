@@ -1,0 +1,1620 @@
+{
+  "group": "dev",
+  "engine": {
+    "id": "tess-vie-psm6",
+    "status": "measured",
+    "license": "Apache-2.0",
+    "options": [
+      "--lang",
+      "vie",
+      "--psm",
+      "6"
+    ],
+    "versions": {
+      "tesseract": "5.5.0"
+    },
+    "models": [
+      {
+        "file": "vie.traineddata",
+        "bytes": 531275,
+        "sha256": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1"
+      }
+    ]
+  },
+  "truth_sha256": "de9a2a1b1b3d9e98c7543e4d3575e32aa9a76acf94af270665c08105b681a0f2",
+  "pages": [
+    {
+      "id": "dev-01",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.31486,
+      "peak_rss_kib": 52060,
+      "adapter_seconds": 0.250837,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 17/04/2027.\nPhí hiệu chuẩn của đợt đầu là 36.999.955 đ.\nMúc khấu trừ cho vật tư lỗi là 5,12%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        81,
+        429
+      ],
+      "missing_lines": [
+        8,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "date",
+          "error": "missing",
+          "expected": "08/03/2027",
+          "span": [
+            88,
+            89
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            153.12,
+            362.16,
+            222.72,
+            372.0
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "missing",
+          "expected": "8.342.675 VND",
+          "span": [
+            89,
+            91
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            258.96,
+            362.16,
+            353.04,
+            371.28
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "percent",
+          "error": "missing",
+          "expected": "7,47%",
+          "span": [
+            91,
+            92
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            385.92,
+            362.16,
+            424.32,
+            372.48
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-02",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264527,
+      "peak_rss_kib": 42220,
+      "adapter_seconds": 0.208638,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 20/05/2029.\nKhoản tạm ứng chiếm 2,16% giá trị lô hàng.\nPhí bốc xếp được ấn định là 6.807.317 VND.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        350
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-03",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.21444,
+      "peak_rss_kib": 38524,
+      "adapter_seconds": 0.180268,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghi nhận khoản bảo lãnh 43.547.759 đ.\nTỷ lệ phụ thu ngày nghỉ là 0,83%.\nLệnh điều xe có hiệu lực từ 09/10/2027.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "43.547.759 ₫",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "43.547.759",
+              "bbox": [
+                240.94933333333336,
+                117.6,
+                304.096,
+                129.6
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                310.41066666666666,
+                117.6,
+                323.04,
+                129.6
+              ]
+            }
+          ],
+          "page_text": "43.547.759 đ.",
+          "bbox": [
+            240.0,
+            118.08,
+            324.48,
+            129.12
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-04",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.214479,
+      "peak_rss_kib": 38528,
+      "adapter_seconds": 0.184142,
+      "text": "ĐIỀU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 04/03/2029.\nCấm chuyển giao bản gốc cho đơn vị khác.\nChỉ phí sao lục được chốt ở mức 57.346.033 đ.\nMức giữ lại để đối soát là 5,16%.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-05",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264933,
+      "peak_rss_kib": 41692,
+      "adapter_seconds": 0.189778,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 16/10/2023.\nPhí hiệu chuẩn của đợt đầu là 47.255.697 VND.\nMức khấu trừ cho vật tư lỗi là 3,86%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        351
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "date",
+          "error": "wrong",
+          "expected": "16/10/2029",
+          "span": [
+            16,
+            17
+          ],
+          "evidence": [
+            {
+              "text": "16/10/2023.",
+              "bbox": [
+                279.9033962264151,
+                87.84,
+                344.1600000000001,
+                103.32
+              ]
+            }
+          ],
+          "page_text": "16/10/2023.",
+          "bbox": [
+            282.812,
+            87.2657,
+            344.9047,
+            98.7848
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-06",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.315104,
+      "peak_rss_kib": 50896,
+      "adapter_seconds": 0.240247,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 27/07/2028.\nKhoản tạm ứng chiếm 4,39% giá trị lô hàng.\nPhí bốc xếp được ấn định là 71.892.362 đ.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "71.892.362 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "71.892.362",
+              "bbox": [
+                217.54536585365855,
+                139.68,
+                279.12585365853664,
+                159.36
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                285.2839024390244,
+                139.68,
+                297.6,
+                159.36
+              ]
+            }
+          ],
+          "page_text": "71.892.362 đ.",
+          "bbox": [
+            214.4412,
+            145.7117,
+            299.1964,
+            159.4534
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-07",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.264716,
+      "peak_rss_kib": 37208,
+      "adapter_seconds": 0.180596,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghỉ nhận khoản bảo lãnh 66.688.599 đ.\nTỷ lệ phụ thu ngày nghỉ là 3,50%.\nLệnh điều xe có hiệu lực từ 08/09/2029.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-08",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.265075,
+      "peak_rss_kib": 41984,
+      "adapter_seconds": 0.206739,
+      "text": "ĐIỀU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 05/02/2028.\nCấm chuyển giao bản gốc cho đơn vị khác.\nChỉ phí sao lục được chốt ở mức 38.511.043 VND.\nMức giữ lại để đối soát là 7,07%.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        345
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-09",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.314818,
+      "peak_rss_kib": 52224,
+      "adapter_seconds": 0.242993,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 17/10/2028.\nPhí hiệu chuẩn của đợt đầu là 15.361.460 đ.\nMức khấu trừ cho vật tư lỗi là 4,54%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "15.361.460 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "15.361.460",
+              "bbox": [
+                224.23813953488374,
+                116.4,
+                286.02418604651166,
+                129.36
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                292.20279069767446,
+                116.4,
+                304.56,
+                129.36
+              ]
+            }
+          ],
+          "page_text": "15.361.460 đ.",
+          "bbox": [
+            221.28,
+            117.84,
+            305.76,
+            128.88
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-10",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264621,
+      "peak_rss_kib": 41912,
+      "adapter_seconds": 0.200226,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 20/11/2027.\nKhoản tạm ứng chiếm 6,78% giá trị lô hàng.\nPhí bốc xếp được ấn định là 31.280.387 đ.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-11",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.214853,
+      "peak_rss_kib": 37384,
+      "adapter_seconds": 0.178384,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghi nhận khoản bảo lãnh 18.620.242 VND.\nTỷ lệ phụ thu ngày nghỉ là 2,85%,\nLệnh điều xe có thiện lực từ 23/06/2029.\nHai bên đối chiến biên nhận tại địa điểm bàn giao,\nĐại diện ký nhận sau khi kiểm tra đầy đủ đấu niềm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        7,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-12",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.31498,
+      "peak_rss_kib": 50456,
+      "adapter_seconds": 0.280594,
+      "text": "ĐIỀU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 26/03/2028.\nCấm chuyển giao bản gốc cho đơn vị khác.\nChi phí sao lục được chốt ở mức 19.305.795 đ.\nMức giữ lại để đối soát là 1,89%.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "19.305.795 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "19.305.795",
+              "bbox": [
+                229.856,
+                144.24,
+                291.936,
+                167.04
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                298.144,
+                144.24,
+                310.56,
+                167.04
+              ]
+            }
+          ],
+          "page_text": "19.305.795 đ.",
+          "bbox": [
+            226.7813,
+            144.1278,
+            311.652,
+            157.1639
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-13",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.314655,
+      "peak_rss_kib": 52496,
+      "adapter_seconds": 0.241526,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 03/01/2027.\nKhoản tạm ứng chiếm 6,69% giá trị lô hàng.\nPhí bốc xếp được ấn định là 13.608.495 đ.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-14",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264624,
+      "peak_rss_kib": 41872,
+      "adapter_seconds": 0.198159,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghi nhận khoản bảo lãnh 35.204.965 VND.\nTỷ lệ phụ thu ngày nghỉ là 7,91%.\nLệnh điều xe có hiệu lực từ 07/03/2027.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        78,
+        421
+      ],
+      "missing_lines": [
+        8,
+        16
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 2,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "date",
+          "error": "missing",
+          "expected": "24/05/2029",
+          "span": [
+            84,
+            85
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            153.0,
+            362.16,
+            212.04,
+            372.6
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "money",
+          "error": "missing",
+          "expected": "4.461.282 ₫",
+          "span": [
+            85,
+            87
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            258.84,
+            362.16,
+            320.4,
+            372.96
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "percent",
+          "error": "missing",
+          "expected": "7,47%",
+          "span": [
+            87,
+            88
+          ],
+          "evidence": [],
+          "page_text": "",
+          "bbox": [
+            385.92,
+            362.52,
+            419.04,
+            373.32
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-15",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.214519,
+      "peak_rss_kib": 38404,
+      "adapter_seconds": 0.183853,
+      "text": "ĐIỀU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 11/06/2028.\nCấm chuyển giao bản gốc cho đơn vị khác.\nChi phí sao lục được chốt ở mức 82.732.285 đ.\nMức giữ lại để đối soát là 0,73%.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "82.732.285 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "82.732.285",
+              "bbox": [
+                236.37333333333336,
+                146.4,
+                298.24,
+                158.4
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                304.4266666666667,
+                146.4,
+                316.8,
+                158.4
+              ]
+            }
+          ],
+          "page_text": "82.732.285 đ.",
+          "bbox": [
+            233.76,
+            146.88,
+            318.24,
+            157.92
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-16",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.264492,
+      "peak_rss_kib": 38908,
+      "adapter_seconds": 0.187907,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 08/09/2027.\nPhí hiệu chuẩn của đợt đầu là 61.760.556 đ.\nMức khấu trừ cho vật tư lỗi là 2,03%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-17",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264516,
+      "peak_rss_kib": 42048,
+      "adapter_seconds": 0.194543,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 26/07/2028.\nKhoản tạm ứng chiếm 5,94% giá trị lô hàng.\nPhí bốc xếp được ấn định là 8.450.646 VND.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        350
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-18",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.315148,
+      "peak_rss_kib": 50760,
+      "adapter_seconds": 0.237832,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghi nhận khoản bảo lãnh 70.368.696 đ.\nTỷ lệ phụ thu ngày nghỉ là 0,85%,\nLệnh điều xe có hiệu lực từ 04/09/2027.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        2,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "70.368.696 ₫",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "70.368.696",
+              "bbox": [
+                249.856,
+                109.92,
+                313.536,
+                132.96
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                319.904,
+                109.92,
+                332.64,
+                132.96
+              ]
+            }
+          ],
+          "page_text": "70.368.696 đ.",
+          "bbox": [
+            249.5139,
+            117.8788,
+            334.2691,
+            131.6205
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-19",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.214804,
+      "peak_rss_kib": 36784,
+      "adapter_seconds": 0.178432,
+      "text": "ĐIÊU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 01/06/2029.\nCấm chuyển giao bản gốc cho đơn vị khác.\nChi phí sao lục được chốt ở mức 12.316.871 đ.\nMức giữ lại để đối soát là 0,33%.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        343
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-20",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.26457,
+      "peak_rss_kib": 42188,
+      "adapter_seconds": 0.209171,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 26/04/2028.\nPhí hiệu chuẩn của đợt đầu là 65.318.099 VND.\nMức khấu trừ cho vật tư lỗi là 5,88%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        0,
+        351
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": []
+    },
+    {
+      "id": "dev-21",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.315098,
+      "peak_rss_kib": 52068,
+      "adapter_seconds": 0.243889,
+      "text": "BIÊN BẢN ĐIỀU CHỈNH PHÍ LƯU KHO\nLịch kiểm kê lại được ấn định vào 14/11/2029.\nKhoản tạm ứng chiếm 5,88% giá trị lô hàng.\nPhí bốc xếp được ấn định là 26.182.577 đ.\nBên gửi chưa được chuyển quyền lưu giữ.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "26.182.577 ₫",
+          "span": [
+            32,
+            34
+          ],
+          "evidence": [
+            {
+              "text": "26.182.577",
+              "bbox": [
+                211.63317073170728,
+                145.92,
+                273.33073170731706,
+                158.4
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                279.50048780487805,
+                145.92,
+                291.84,
+                158.4
+              ]
+            }
+          ],
+          "page_text": "26.182.577 đ.",
+          "bbox": [
+            208.56,
+            146.88,
+            293.04,
+            157.92
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-22",
+      "dpi": 200,
+      "status": "ok",
+      "wall_seconds": 0.264638,
+      "peak_rss_kib": 42368,
+      "adapter_seconds": 0.195538,
+      "text": "THỎA THUẬN VẬN CHUYỂN NỘI ĐỊA\nBên thuê không chịu phí chờ ngoài khung giờ.\nKế toán ghi nhận khoản bảo lãnh 16.714.560 ä.\nTỷ lệ phụ thu ngày nghỉ là 2,26%.\nLệnh điều xe có hiệu lực từ 08/08/2029.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        341
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "16.714.560 đ",
+          "span": [
+            22,
+            24
+          ],
+          "evidence": [
+            {
+              "text": "16.714.560",
+              "bbox": [
+                239.84,
+                117.0,
+                302.64,
+                129.6
+              ]
+            },
+            {
+              "text": "ä.",
+              "bbox": [
+                308.92,
+                117.0,
+                321.48,
+                129.6
+              ]
+            }
+          ],
+          "page_text": "16.714.560 ä.",
+          "bbox": [
+            240.12,
+            118.08,
+            322.56,
+            127.08
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-23",
+      "dpi": 150,
+      "status": "ok",
+      "wall_seconds": 0.21443,
+      "peak_rss_kib": 37276,
+      "adapter_seconds": 0.177969,
+      "text": "ĐIỀU KHOẢN CHUYỂN GIAO HỒ SƠ\nBiên nhận điện tử hết hạn vào ngày 23/04/2028.\nCẩm chuyển giao bản gốc cho đơn vị khác.\nChỉ phí sao lục được chốt ở mức 30.847.173 VND.\nMức giữ lại để đối soát là 4,079,\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại điện ký nhận sau khí kiểm tra đầy đủ đấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        7,
+        345
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "negation",
+          "error": "wrong",
+          "expected": "Cấm",
+          "span": [
+            15,
+            16
+          ],
+          "evidence": [
+            {
+              "text": "Cẩm",
+              "bbox": [
+                45.6,
+                109.92,
+                63.56400000000001,
+                129.12
+              ]
+            }
+          ],
+          "page_text": "Cẩm",
+          "bbox": [
+            44.9186,
+            109.7747,
+            70.6949,
+            120.7364
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        },
+        {
+          "kind": "percent",
+          "error": "wrong",
+          "expected": "4,07%",
+          "span": [
+            41,
+            42
+          ],
+          "evidence": [
+            {
+              "text": "4,079,",
+              "bbox": [
+                191.65090909090912,
+                168.0,
+                224.64,
+                184.32
+              ]
+            }
+          ],
+          "page_text": "4,079,",
+          "bbox": [
+            188.6558,
+            173.8713,
+            225.4988,
+            186.1777
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "id": "dev-24",
+      "dpi": 300,
+      "status": "ok",
+      "wall_seconds": 0.314669,
+      "peak_rss_kib": 50720,
+      "adapter_seconds": 0.280188,
+      "text": "PHỤ LỤC BẢO TRÌ THIẾT BỊ\nĐơn vị vận hành bàn giao hồ sơ trước ngày 18/10/2027.\nPhí hiệu chuẩn của đợt đầu là 76.447.532 đ.\nMức khấu trừ cho vật tư lỗi là 0,64%.\nBên nhận không được tự ý tháo niêm phong.\nHai bên đối chiếu biên nhận tại địa điểm bàn giao.\nĐại diện ký nhận sau khi kiểm tra đầy đủ dấu niêm.\nHồ sơ kèm theo được lưu tại phòng điều phối.",
+      "cer_counts": [
+        1,
+        349
+      ],
+      "missing_lines": [
+        0,
+        8
+      ],
+      "critical": {
+        "money": {
+          "correct": 0,
+          "total": 1,
+          "unexpected": 0
+        },
+        "date": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "percent": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        },
+        "negation": {
+          "correct": 1,
+          "total": 1,
+          "unexpected": 0
+        }
+      },
+      "critical_errors": [
+        {
+          "kind": "money",
+          "error": "wrong",
+          "expected": "76.447.532 ₫",
+          "span": [
+            24,
+            26
+          ],
+          "evidence": [
+            {
+              "text": "76.447.532",
+              "bbox": [
+                215.59813953488376,
+                115.92,
+                277.3841860465116,
+                137.28
+              ]
+            },
+            {
+              "text": "đ.",
+              "bbox": [
+                283.5627906976744,
+                115.92,
+                295.92,
+                137.28
+              ]
+            }
+          ],
+          "page_text": "76.447.532 đ.",
+          "bbox": [
+            212.3271,
+            115.6912,
+            297.1978,
+            128.7273
+          ],
+          "verified": false,
+          "warning": null,
+          "silent": true
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "cer": {
+      "numerator": 188,
+      "denominator": 8464,
+      "value": 0.0222117202268431
+    },
+    "wer": {
+      "numerator": 58,
+      "denominator": 1830,
+      "value": 0.03169398907103825
+    },
+    "critical": {
+      "money": {
+        "numerator": 15,
+        "denominator": 26,
+        "value": 0.5769230769230769,
+        "unexpected": 0
+      },
+      "date": {
+        "numerator": 23,
+        "denominator": 26,
+        "value": 0.8846153846153846,
+        "unexpected": 0
+      },
+      "percent": {
+        "numerator": 23,
+        "denominator": 26,
+        "value": 0.8846153846153846,
+        "unexpected": 0
+      },
+      "negation": {
+        "numerator": 23,
+        "denominator": 24,
+        "value": 0.9583333333333334,
+        "unexpected": 0
+      }
+    },
+    "missing_lines": {
+      "numerator": 16,
+      "denominator": 208,
+      "value": 0.07692307692307693
+    },
+    "errors": 0,
+    "timeouts": 0,
+    "timing": {
+      "pages": 24,
+      "mean_s": 0.26889870833333335,
+      "median_s": 0.264631,
+      "max_s": 0.315148,
+      "peak_rss_kib": 52496
+    },
+    "timing_300_dpi": {
+      "pages": 8,
+      "mean_s": 0.3149165,
+      "median_s": 0.31492,
+      "max_s": 0.315148,
+      "peak_rss_kib": 52496
+    }
+  }
+}

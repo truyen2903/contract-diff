@@ -53,6 +53,12 @@
   --warn-border: #e5c67e;
   --warn-fg: #694108;
 
+  /* OCR verify (violet): fg/bg 7.9:1, line/white 7.1:1 */
+  --ocr-bg: #f3effe;
+  --ocr-border: #b9a3f0;
+  --ocr-fg: #5b21b6;
+  --ocr-line: #6d28d9;
+
   --danger-bg: #fdf0f0;
   --danger-border: #e8a5a8;
   --danger-fg: #881d24;
@@ -523,6 +529,7 @@ kbd {
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 .clear-file:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.pdf-ocr-note { margin: var(--space-3) 0 0; color: var(--text-secondary); font-size: 14px; }
 .form-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: var(--space-5); }
 .loading-state { display: flex; justify-content: center; align-items: center; gap: var(--space-3); min-height: 160px; font-size: 15px; color: var(--text-secondary); }
 
@@ -742,6 +749,7 @@ button.summary-stat[aria-pressed="true"] { background: var(--bg-selected); color
 .source-pages { color: var(--text-muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .document-text {
+  position: relative;
   flex: 1;
   min-height: 260px;
   max-height: calc(100vh - 220px);

@@ -1,4 +1,4 @@
-import type { StructuredResult } from './types'
+import type { OcrCorrections, StructuredResult } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 const SUPPORTED_SCHEMA_VERSIONS = new Set(['b3-v1', 'b3-v2'])
@@ -245,10 +245,18 @@ export async function compareText(oldText: string, newText: string, signal?: Abo
   return parseResponse(response)
 }
 
-export async function comparePdf(oldFile: File, newFile: File, signal?: AbortSignal): Promise<StructuredResult> {
+export async function comparePdf(
+  oldFile: File,
+  newFile: File,
+  signal?: AbortSignal,
+  corrections?: OcrCorrections,
+): Promise<StructuredResult> {
   const body = new FormData()
   body.append('old_file', oldFile, oldFile.name)
   body.append('new_file', newFile, newFile.name)
+  if (corrections) {
+    body.append('ocr_corrections', JSON.stringify(corrections))
+  }
   const response = await fetch(`${API_BASE}/api/v1/comparisons/structured/pdf`, { method: 'POST', body, signal })
   return parseResponse(response)
 }

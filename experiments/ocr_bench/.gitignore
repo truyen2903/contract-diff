@@ -1,0 +1,5 @@
+.venvs/
+.models/
+data/**/*.pdf
+data/**/*.png
+.models
