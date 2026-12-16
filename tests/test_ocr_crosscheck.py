@@ -190,3 +190,10 @@ def test_check_pair_keeps_a_real_amount_change():
 def test_dates_and_numbers_are_never_judged_on_ink_alone():
     assert cc._critical_words("15Jan2026 15Jun2026")
     assert cc.re.search(r"\d\D?\d", "15Jan2026")
+
+
+def test_copied_lines_get_valid_unique_ids():
+    lines = [{"id": "p2-l3"}, {"id": "p2-l3x1"}, {"id": "p2-l4"}]
+    assert [l["id"] for l in cc._renumber(lines, 2)] == ["p2-l1", "p2-l2", "p2-l3"]
+    kept = [{"id": "p2-l7"}, {"id": "p2-l9"}]
+    assert [l["id"] for l in cc._renumber(kept, 2)] == ["p2-l7", "p2-l9"]

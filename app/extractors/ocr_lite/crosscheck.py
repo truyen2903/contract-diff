@@ -661,6 +661,19 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
             patched(new_lines, new_per_line, touched_new, replace_new), stats)
 
 
+_LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
+
+
+def _renumber(lines, page_number):
+    """Line ids stay as OCR gave them unless copying lines broke the p<page>-l<n> scheme or made duplicates."""
+    ids = [line.get("id", "") for line in lines]
+    if all(_LINE_ID.match(i) for i in ids) and len(set(ids)) == len(ids):
+        return lines
+    for k, line in enumerate(lines, 1):
+        line["id"] = f"p{page_number}-l{k}"
+    return lines
+
+
 def run(old_pdf, new_pdf, old_ocr, new_ocr, tesseract, lang, timeout):
     deadline = time.monotonic() + timeout
     old_pages = {p["page_number"]: p for p in old_ocr.get("pages", []) if p.get("status") == "ok" and p.get("lines")}
@@ -682,6 +695,7 @@ def run(old_pdf, new_pdf, old_ocr, new_ocr, tesseract, lang, timeout):
                                                          new_imgs[number], tesseract, lang, tmp, deadline)
             except (TimeoutError, subprocess.TimeoutExpired):
                 break
+            old_lines, new_lines = _renumber(old_lines, number), _renumber(new_lines, number)
             result["pages"].append({"page_number": number, "old_lines": old_lines, "new_lines": new_lines,
                                     "stats": stats})
     return result
