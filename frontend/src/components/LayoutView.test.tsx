@@ -325,8 +325,8 @@ it('renders OCR page statuses, attention bar jump, needs_review toggle, editing,
   const textarea = screen.getByLabelText('Sửa chữ nhận dạng') as HTMLTextAreaElement
   expect(textarea.value).toBe('Giá trị dịch vụ là l5.000.000 đồng.')
 
-  // "Mở vùng ảnh gốc" opens the crop modal
-  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' }))
+  // The old version has the same change on an OCR line, so the crop shows both versions
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
   expect(screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
   expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
@@ -344,4 +344,79 @@ it('renders OCR page statuses, attention bar jump, needs_review toggle, editing,
     old: {},
     new: { 'p1-l1': 'Giá trị dịch vụ là 15.000.000 đồng.' },
   })
+})
+
+function ocrLinePage(id: string, text: string, confidence: number): OcrPage {
+  return {
+    page_number: 1, status: 'ok', engine: 'paddleocr', mean_confidence: confidence, width: 600, height: 800,
+    lines: [{ id, text, bbox: [40, 120, 320, 140], confidence, needs_review: true, corrected: false }],
+  }
+}
+
+function stubCropCanvas() {
+  const context = new Proxy({ measureText: () => ({ width: 10 }) } as Record<string | symbol, unknown>, {
+    get: (target, key) => (key in target ? target[key] : (target[key] = vi.fn())),
+  })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA')
+}
+
+it('shows the same region of both scans side by side when the change has an OCR counterpart', async () => {
+  stubCropCanvas()
+  const pairResult = {
+    ...result,
+    old_document: { ...result.old_document, ocr_pages: [ocrLinePage('old-p1-l1', 'Kỳ hạn 10 ngày', 0.91)] },
+    new_document: { ...result.new_document, ocr_pages: [ocrLinePage('new-p1-l1', 'Kỳ hạn 1O ngày', 0.58)] },
+  }
+  render(<LayoutView result={pairResult} files={files} selected={0} onSelect={vi.fn()} />)
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
+  const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  const oldPane = within(dialog).getByRole('group', { name: 'Bản cũ · Trang 1' })
+  const newPane = within(dialog).getByRole('group', { name: 'Bản mới · Trang 1' })
+  // Old on the left, new on the right
+  expect(oldPane.compareDocumentPosition(newPane) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(await within(oldPane).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR bản cũ trang 1' })).toBeVisible()
+  expect(await within(newPane).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR bản mới trang 1' })).toBeVisible()
+  expect(oldPane).toHaveTextContent('Kỳ hạn 10 ngày')
+  expect(oldPane).toHaveTextContent('độ tin cậy 91%')
+  expect(newPane).toHaveTextContent('Kỳ hạn 1O ngày')
+  expect(newPane).toHaveTextContent('độ tin cậy 58%')
+  expect(within(dialog).queryByText('Không xác định được vùng tương ứng ở bản kia.')).toBeNull()
+
+  // The old PDF was opened only for the crop; both crops use the same scale and a bounded transform
+  const requestedFiles = pdfJs.getDocument.mock.calls.map(([{ data }]) => new TextDecoder().decode(data))
+  expect(requestedFiles).toEqual(['new', 'old'])
+  for (const page of [oldPages[0], newPages[0]]) {
+    expect(page.render).toHaveBeenCalledWith(expect.objectContaining({
+      viewport: expect.objectContaining({ width: 1500, height: 2000 }),
+      transform: [1, 0, 0, 1, -30, -1600],
+    }))
+  }
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
+})
+
+it('keeps a single crop and says so when the other version has no corresponding region', async () => {
+  stubCropCanvas()
+  const singleResult = {
+    ...result,
+    new_document: { ...result.new_document, ocr_pages: [ocrLinePage('new-p1-l1', 'Kỳ hạn 1O ngày', 0.58)] },
+  }
+  render(<LayoutView result={singleResult} files={files} selected={0} onSelect={vi.fn()} />)
+  await screen.findByText('Đã đánh dấu 2 vị trí trên trang.')
+  expect(screen.queryByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' }))
+  const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  expect(within(dialog).getByRole('heading', { name: 'Vùng ảnh gốc · Bản mới · Trang 1' })).toBeVisible()
+  expect(await within(dialog).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR trang 1' })).toBeVisible()
+  expect(within(dialog).getAllByRole('img')).toHaveLength(1)
+  expect(within(dialog).queryByRole('group')).toBeNull()
+  expect(within(dialog).getByText('Không xác định được vùng tương ứng ở bản kia.')).toBeVisible()
+  expect(pdfJs.getDocument).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
+  expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
 })

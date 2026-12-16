@@ -125,13 +125,70 @@ interface CrossJumpIntent {
   ocrLineId?: string
 }
 
-interface CropModalState {
+/** One OCR line on one side, to crop from that side's PDF. */
+interface CropTarget {
   side: LayoutSide
   pageNumber: number
   line: OcrLine
+}
+
+interface CropPane extends CropTarget {
   imageUrl: string | null
+  /** Crop width in viewport px at CROP_SCALE, so both panes can be shown at the same scale. */
+  cropWidth: number | null
   loading: boolean
   error: string | null
+}
+
+interface CropModalState {
+  /** One pane (no counterpart), or two panes ordered old, new. */
+  panes: CropPane[]
+}
+
+/** A PDF opened only to crop the side that is not on screen. */
+interface CropSidePdf {
+  file: File
+  task: PDFDocumentLoadingTask
+}
+
+const CROP_SCALE = 2.5
+const CROP_PAD_X = 28
+const CROP_PAD_Y = 20
+
+function sideLabel(value: LayoutSide): string {
+  return value === 'old' ? 'Bản cũ' : 'Bản mới'
+}
+
+/** Text items of a document's OCR pages alone: enough to place changes on OCR lines
+ * without reading the PDF (positions are not used, only item order and line ids). */
+function ocrOnlyPages(ocrPages: readonly OcrPage[]): PageText[] {
+  return ocrPages
+    .filter((page) => page.lines.length > 0)
+    .map((page) => ({
+      pageNumber: page.page_number,
+      items: buildOcrPageTextItems(page, [0, 0, page.width, page.height]),
+    }))
+}
+
+function markChangeIds(mark: LayoutMark): string[] {
+  return mark.changeIds ?? (mark.changeId ? [mark.changeId] : [])
+}
+
+/** The OCR line under the first fragment of `mark` that lies on an OCR page. */
+function ocrTargetForMark(
+  mark: LayoutMark,
+  pages: readonly PageText[],
+  doc: StructuredResult['old_document'],
+  targetSide: LayoutSide,
+): CropTarget | null {
+  for (const fragment of mark.fragments) {
+    const page = pages.find((p) => p.pageNumber === fragment.pageNumber)
+    const lineId = page?.items[fragment.item]?.ocrLineId
+    if (!lineId) continue
+    const line = findOcrPage(doc, fragment.pageNumber)?.lines.find((l) => l.id === lineId)
+    if (line) return { side: targetSide, pageNumber: fragment.pageNumber, line }
+  }
+  return null
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -179,6 +236,57 @@ function ocrLineRect(
   }
 }
 
+type CropRenderResult = { imageUrl: string; cropWidth: number } | { error: string }
+
+/** Renders a bounded, high-resolution crop around one OCR line. The PDF viewport is translated
+ * straight into the crop canvas; a full page is never rasterized at CROP_SCALE.
+ * Resolves to null when the crop was superseded (`isCurrent` turned false). */
+async function renderOcrCrop(
+  pdf: PDFDocumentProxy,
+  target: CropTarget,
+  track: (task: RenderTask) => void,
+  isCurrent: () => boolean,
+): Promise<CropRenderResult | null> {
+  const cropCanvas = document.createElement('canvas')
+  try {
+    const pdfPage = await pdf.getPage(target.pageNumber)
+    if (!isCurrent()) return null
+    const viewport = pdfPage.getViewport({ scale: CROP_SCALE })
+    const view = defaultPageView(pdfPage, pdfPage.getViewport({ scale: 1 }))
+
+    const rect = ocrLineRect(target.line.bbox, view, viewport)
+    const padX = CROP_PAD_X * CROP_SCALE
+    const padY = CROP_PAD_Y * CROP_SCALE
+    const sx = Math.max(0, Math.floor(rect.left - padX))
+    const sy = Math.max(0, Math.floor(rect.top - padY))
+    const sw = Math.min(viewport.width - sx, Math.ceil(rect.width + padX * 2))
+    const sh = Math.min(viewport.height - sy, Math.ceil(rect.height + padY * 2))
+
+    const { scaleX, scaleY } = sizePdfCanvas(cropCanvas, sw, sh, 1)
+    const cropCtx = cropCanvas.getContext('2d')
+    if (!cropCtx) return { error: 'Không tạo được vùng ảnh cắt.' }
+    const task = pdfPage.render({
+      canvas: cropCanvas, viewport,
+      transform: [scaleX, 0, 0, scaleY, -sx * scaleX, -sy * scaleY],
+    })
+    track(task)
+    await task.promise
+    if (!isCurrent()) return null
+    cropCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
+    // Highlight the exact line bbox gently on the crop
+    cropCtx.strokeStyle = '#b45309'
+    cropCtx.lineWidth = 2
+    cropCtx.setLineDash([4, 3])
+    cropCtx.strokeRect(rect.left - sx, rect.top - sy, rect.width, rect.height)
+
+    const imageUrl = cropCanvas.toDataURL('image/png')
+    pdfPage.cleanup()
+    return { imageUrl, cropWidth: sw }
+  } finally {
+    cropCanvas.width = cropCanvas.height = 0
+  }
+}
+
 export default function LayoutView({
   result,
   files,
@@ -216,6 +324,10 @@ export default function LayoutView({
   })
 
   const cacheRef = useRef<Partial<Record<LayoutSide, CachedSidePdf>>>({})
+  // The other side's PDF, opened on demand for a two-version crop (no text extraction).
+  const cropPdfsRef = useRef<Partial<Record<LayoutSide, CropSidePdf>>>({})
+  const aliveRef = useRef(true)
+  const cropTitleId = useId()
   const loadingRef = useRef<Partial<Record<LayoutSide, File>>>({})
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollPosRef = useRef<Record<LayoutSide, { top: number; left: number }>>({
@@ -235,6 +347,7 @@ export default function LayoutView({
   useEffect(() => {
     const cache = cacheRef.current
     const loading = loadingRef.current
+    const cropPdfs = cropPdfsRef.current
     for (const s of ['old', 'new'] as const) {
       const entry = cache[s]
       if (entry && entry.file !== files?.[s]) {
@@ -242,18 +355,31 @@ export default function LayoutView({
         delete cache[s]
         delete loading[s]
       }
+      const cropEntry = cropPdfs[s]
+      if (cropEntry && cropEntry.file !== files?.[s]) {
+        void cropEntry.task.destroy().catch(() => {})
+        delete cropPdfs[s]
+      }
     }
   }, [files])
 
   useEffect(() => {
     const cache = cacheRef.current
+    const cropPdfs = cropPdfsRef.current
+    aliveRef.current = true
     return () => {
+      aliveRef.current = false
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
       for (const s of ['old', 'new'] as const) {
         const entry = cache[s]
         if (entry) {
           void entry.task.destroy().catch(() => {})
           delete cache[s]
+        }
+        const cropEntry = cropPdfs[s]
+        if (cropEntry) {
+          void cropEntry.task.destroy().catch(() => {})
+          delete cropPdfs[s]
         }
       }
     }
@@ -363,6 +489,19 @@ export default function LayoutView({
 
   const source = side === 'old' ? result.old_document : result.new_document
   const loaded = loadedBySide[side] ?? null
+  const otherSide: LayoutSide = side === 'new' ? 'old' : 'new'
+
+  // Changes placed on the other version, to find the same change's region there. Uses the
+  // other side's full plan when it is loaded; otherwise its OCR lines alone (no PDF needed).
+  const counterpartSource = useMemo<{ pages: readonly PageText[]; plan: LayoutPlan } | null>(() => {
+    const loadedOther = loadedBySide[otherSide]
+    if (loadedOther) return { pages: loadedOther.pages, plan: loadedOther.plan }
+    const otherDoc = otherSide === 'old' ? result.old_document : result.new_document
+    if (!isPdf || !otherDoc.ocr_pages?.length) return null
+    const pages = ocrOnlyPages(otherDoc.ocr_pages)
+    if (pages.length === 0) return null
+    return { pages, plan: locateChanges(otherDoc.nodes, pages, collectSideChanges(result, otherSide)) }
+  }, [isPdf, loadedBySide, otherSide, result])
   const loadError = Boolean(errorSides[side])
 
   const ocrSummary = useMemo(
@@ -750,6 +889,31 @@ export default function LayoutView({
     }
   }
 
+  // The same change's OCR line on the other version, for the two-version crop
+  let cropCounterpart: CropTarget | null = null
+  if (activeOcrContext && loaded && counterpartSource) {
+    const ocrContext = activeOcrContext
+    const anchorCandidates = activeOcr && activeOcr.side === side
+      ? markEntries
+        .map(({ mark }) => mark)
+        .filter((mark) => mark.fragments.some((fragment) => (
+          fragment.pageNumber === ocrContext.pageNumber
+          && loaded.pages[fragment.pageNumber - 1]?.items[fragment.item]?.ocrLineId === ocrContext.line.id
+        )))
+      : activeMark ? [activeMark] : []
+    const anchor = anchorCandidates.find((mark) => mark.rowIndex === selected) ?? anchorCandidates[0]
+    if (anchor) {
+      const wantedIds = new Set(markChangeIds(anchor))
+      const otherMarks = counterpartSource.plan.marks
+      const match = (wantedIds.size > 0
+        ? otherMarks.find((mark) => markChangeIds(mark).some((id) => wantedIds.has(id)))
+        : undefined)
+        ?? otherMarks.find((mark) => mark.rowIndex === anchor.rowIndex)
+      const otherDoc = otherSide === 'old' ? result.old_document : result.new_document
+      if (match) cropCounterpart = ocrTargetForMark(match, counterpartSource.pages, otherDoc, otherSide)
+    }
+  }
+
   const handleSaveOcrEdit = useCallback((editSide: LayoutSide, lineId: string, nextText: string) => {
     setPendingCorrections((current) => ({
       ...current,
@@ -773,74 +937,87 @@ export default function LayoutView({
     }
   }, [onRecompare, pendingCorrections, pendingCount, recomparing, pendingEdits, setPendingCorrections])
 
-  // Open high-resolution cropped image for an OCR line
-  const handleOpenCrop = useCallback(async (pageNumber: number, line: OcrLine) => {
+  // Opens a side's PDF for cropping: the loaded one, or a crop-only copy for the side not on screen.
+  const openSidePdf = useCallback(async (target: LayoutSide): Promise<PDFDocumentProxy> => {
+    const file = files?.[target]
+    if (!file) throw new Error('Missing PDF file')
+    const cached = cacheRef.current[target]
+    if (cached?.file === file) return cached.pdf
+    const existing = cropPdfsRef.current[target]
+    if (existing?.file === file) return existing.task.promise
+    const openPdf = await loadPdfRenderer()
+    const data = await file.arrayBuffer()
+    const raced = cropPdfsRef.current[target]
+    if (raced?.file === file) return raced.task.promise
+    if (!aliveRef.current) throw new Error('Unmounted')
+    const task = openPdf(data)
+    cropPdfsRef.current[target] = { file, task }
+    try {
+      return await task.promise
+    } catch (error) {
+      if (cropPdfsRef.current[target]?.task === task) delete cropPdfsRef.current[target]
+      void task.destroy().catch(() => {})
+      throw error
+    }
+  }, [files])
+
+  // Open high-resolution cropped image for an OCR line, next to the same region of the other version
+  const handleOpenCrop = useCallback(async (pageNumber: number, line: OcrLine, counterpart: CropTarget | null) => {
     cancelCrop()
     const sequence = cropSequence.current
-    setCropModal({ side, pageNumber, line, imageUrl: null, loading: true, error: null })
+    const isCurrent = () => cropSequence.current === sequence
+    const primary: CropTarget = { side, pageNumber, line }
+    const targets = counterpart
+      ? [primary, counterpart].sort((a, b) => (a.side === 'old' ? 0 : 1) - (b.side === 'old' ? 0 : 1))
+      : [primary]
+    const pending = (target: CropTarget): CropPane => ({
+      ...target, imageUrl: null, cropWidth: null, loading: true, error: null,
+    })
     if (!loaded) {
-      setCropModal({ side, pageNumber, line, imageUrl: null, loading: false, error: 'Trang PDF chưa sẵn sàng.' })
+      setCropModal({
+        panes: targets.map((target) => ({ ...pending(target), loading: false, error: 'Trang PDF chưa sẵn sàng.' })),
+      })
       return
     }
-    const cropCanvas = document.createElement('canvas')
-    try {
-      const pdfPage = await loaded.pdf.getPage(pageNumber)
-      if (cropSequence.current !== sequence) return
-      const highScale = 2.5
-      const viewport = pdfPage.getViewport({ scale: highScale })
-      const view = defaultPageView(pdfPage, pdfPage.getViewport({ scale: 1 }))
-
-      const rect = ocrLineRect(line.bbox, view, viewport)
-      const padX = 28 * highScale
-      const padY = 20 * highScale
-      const sx = Math.max(0, Math.floor(rect.left - padX))
-      const sy = Math.max(0, Math.floor(rect.top - padY))
-      const sw = Math.min(viewport.width - sx, Math.ceil(rect.width + padX * 2))
-      const sh = Math.min(viewport.height - sy, Math.ceil(rect.height + padY * 2))
-
-      // Translate the PDF viewport directly into the bounded crop; never rasterize a full page at 2.5×.
-      const { scaleX, scaleY } = sizePdfCanvas(cropCanvas, sw, sh, 1)
-      const cropCtx = cropCanvas.getContext('2d')
-      if (!cropCtx) {
-        setCropModal({
-          side, pageNumber, line, imageUrl: null, loading: false,
-          error: 'Không tạo được vùng ảnh cắt.',
-        })
-        return
-      }
-      const task = pdfPage.render({
-        canvas: cropCanvas, viewport,
-        transform: [scaleX, 0, 0, scaleY, -sx * scaleX, -sy * scaleY],
-      })
-      cropTask.current = task
-      await task.promise
-      if (cropSequence.current !== sequence) return
-      cropCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
-      // Highlight the exact line bbox gently on the crop
-      cropCtx.strokeStyle = '#b45309'
-      cropCtx.lineWidth = 2
-      cropCtx.setLineDash([4, 3])
-      cropCtx.strokeRect(rect.left - sx, rect.top - sy, rect.width, rect.height)
-
-      const url = cropCanvas.toDataURL('image/png')
-      pdfPage.cleanup()
-      setCropModal({ side, pageNumber, line, imageUrl: url, loading: false, error: null })
-    } catch {
-      if (cropSequence.current !== sequence) return
-      setCropModal({
-        side, pageNumber, line, imageUrl: null, loading: false,
-        error: 'Không cắt được vùng ảnh gốc cho dòng này.',
-      })
-    } finally {
-      cropCanvas.width = cropCanvas.height = 0
-      if (cropSequence.current === sequence) cropTask.current = null
+    setCropModal({ panes: targets.map(pending) })
+    const update = (index: number, patch: Partial<CropPane>) => {
+      if (!isCurrent()) return
+      setCropModal((prev) => (prev
+        ? { panes: prev.panes.map((pane, i) => (i === index ? { ...pane, ...patch } : pane)) }
+        : prev))
     }
-  }, [cancelCrop, loaded, side])
+
+    // One render at a time, so cancelCrop() always reaches the in-flight one.
+    for (const [index, target] of targets.entries()) {
+      let pdf: PDFDocumentProxy
+      try {
+        pdf = target.side === side ? loaded.pdf : await openSidePdf(target.side)
+      } catch {
+        update(index, { loading: false, error: 'Không đọc được tệp PDF của bản này.' })
+        continue
+      }
+      if (!isCurrent()) return
+      try {
+        const rendered = await renderOcrCrop(pdf, target, (task) => { cropTask.current = task }, isCurrent)
+        if (!rendered) return
+        if ('error' in rendered) update(index, { loading: false, error: rendered.error })
+        else update(index, { loading: false, imageUrl: rendered.imageUrl, cropWidth: rendered.cropWidth })
+      } catch {
+        if (!isCurrent()) return
+        update(index, { loading: false, error: 'Không cắt được vùng ảnh gốc cho dòng này.' })
+      } finally {
+        if (isCurrent()) cropTask.current = null
+      }
+    }
+  }, [cancelCrop, loaded, openSidePdf, side])
 
   const rowMarkCount = useMemo(
     () => markEntries.filter(({ mark }) => mark.rowIndex === selected).length,
     [markEntries, selected],
   )
+
+  const cropPair = Boolean(cropModal && cropModal.panes.length > 1)
+  const cropMaxWidth = Math.max(0, ...(cropModal?.panes.map((pane) => pane.cropWidth ?? 0) ?? []))
 
   if (!isPdf) {
     return <Alert>Chế độ Bản gốc chỉ dùng cho hai tệp PDF.</Alert>
@@ -1123,6 +1300,7 @@ export default function LayoutView({
             collapsed={sheetCollapsed}
             onToggleCollapse={() => setSheetCollapsed((c) => !c)}
             onCrossCompare={handleCrossCompare}
+            cropCounterpart={cropCounterpart}
             onOpenCrop={handleOpenCrop}
             onSaveOcrEdit={(lineId, text) => handleSaveOcrEdit(side, lineId, text)}
             onRevertOcrEdit={(lineId) => handleRevertOcrEdit(side, lineId)}
@@ -1139,14 +1317,16 @@ export default function LayoutView({
           }}
         >
           <div
-            className="ocr-crop-dialog"
+            className={`ocr-crop-dialog${cropPair ? ' is-pair' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label="Vùng ảnh gốc OCR"
           >
             <div className="ocr-crop-header">
               <h3>
-                Vùng ảnh gốc · {cropModal.side === 'old' ? 'Bản cũ' : 'Bản mới'} · Trang {cropModal.pageNumber}
+                {cropPair
+                  ? 'Vùng ảnh gốc · Bản cũ và bản mới'
+                  : `Vùng ảnh gốc · ${sideLabel(cropModal.panes[0].side)} · Trang ${cropModal.panes[0].pageNumber}`}
               </h3>
               <button
                 type="button"
@@ -1158,24 +1338,49 @@ export default function LayoutView({
               </button>
             </div>
             <div className="ocr-crop-body">
-              <div className="ocr-crop-image-wrap">
-                {cropModal.loading ? (
-                  <p role="status">Đang cắt vùng ảnh gốc độ phân giải cao…</p>
-                ) : cropModal.imageUrl ? (
-                  <img
-                    src={cropModal.imageUrl}
-                    alt={`Vùng ảnh gốc dòng OCR trang ${cropModal.pageNumber}`}
-                  />
-                ) : (
-                  <p role="status">{cropModal.error ?? 'Không hiển thị được vùng ảnh gốc.'}</p>
-                )}
+              <div className="ocr-crop-panes">
+                {cropModal.panes.map((pane) => {
+                  const paneTitle = `${sideLabel(pane.side)} · Trang ${pane.pageNumber}`
+                  const titleId = `${cropTitleId}-${pane.side}`
+                  const widthPct = cropPair && pane.cropWidth && cropMaxWidth > 0
+                    ? `${(pane.cropWidth / cropMaxWidth) * 100}%`
+                    : undefined
+                  return (
+                    <div
+                      key={pane.side}
+                      className="ocr-crop-pane"
+                      role={cropPair ? 'group' : undefined}
+                      aria-labelledby={cropPair ? titleId : undefined}
+                    >
+                      {cropPair && <h4 id={titleId} className="ocr-crop-pane-title">{paneTitle}</h4>}
+                      <div className="ocr-crop-image-wrap">
+                        {pane.loading ? (
+                          <p role="status">Đang cắt vùng ảnh gốc độ phân giải cao…</p>
+                        ) : pane.imageUrl ? (
+                          <img
+                            src={pane.imageUrl}
+                            alt={cropPair
+                              ? `Vùng ảnh gốc dòng OCR ${sideLabel(pane.side).toLowerCase()} trang ${pane.pageNumber}`
+                              : `Vùng ảnh gốc dòng OCR trang ${pane.pageNumber}`}
+                            style={widthPct ? { width: widthPct } : undefined}
+                          />
+                        ) : (
+                          <p role="status">{pane.error ?? 'Không hiển thị được vùng ảnh gốc.'}</p>
+                        )}
+                      </div>
+                      <div className="ocr-crop-compare">
+                        <strong>
+                          Chữ nhận dạng (độ tin cậy {Math.round(pane.line.confidence * 100)}%)
+                        </strong>
+                        <div>{pendingCorrections[pane.side][pane.line.id] ?? pane.line.text}</div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-              <div className="ocr-crop-compare">
-                <strong>
-                  Chữ nhận dạng (độ tin cậy {Math.round(cropModal.line.confidence * 100)}%)
-                </strong>
-                <div>{pendingCorrections[cropModal.side][cropModal.line.id] ?? cropModal.line.text}</div>
-              </div>
+              {!cropPair && (
+                <p className="ocr-crop-note">Không xác định được vùng tương ứng ở bản kia.</p>
+              )}
             </div>
           </div>
         </div>
@@ -1243,6 +1448,7 @@ function LayoutDetailCard({
   collapsed,
   onToggleCollapse,
   onCrossCompare,
+  cropCounterpart,
   onOpenCrop,
   onSaveOcrEdit,
   onRevertOcrEdit,
@@ -1257,7 +1463,8 @@ function LayoutDetailCard({
   collapsed: boolean
   onToggleCollapse: () => void
   onCrossCompare: () => void
-  onOpenCrop: (pageNumber: number, line: OcrLine) => void
+  cropCounterpart: CropTarget | null
+  onOpenCrop: (pageNumber: number, line: OcrLine, counterpart: CropTarget | null) => void
   onSaveOcrEdit: (lineId: string, text: string) => void
   onRevertOcrEdit: (lineId: string) => void
 }) {
@@ -1534,10 +1741,10 @@ function LayoutDetailCard({
               <button
                 type="button"
                 className="layout-tool-btn"
-                onClick={() => onOpenCrop(activeOcrContext.pageNumber, ocrLine)}
+                onClick={() => onOpenCrop(activeOcrContext.pageNumber, ocrLine, cropCounterpart)}
               >
                 <ImageIcon size={14} aria-hidden="true" />
-                <span>Mở vùng ảnh gốc</span>
+                <span>{cropCounterpart ? 'Mở vùng ảnh hai bản' : 'Mở vùng ảnh gốc'}</span>
               </button>
             </div>
 

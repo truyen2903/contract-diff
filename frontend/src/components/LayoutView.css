@@ -1024,6 +1024,45 @@
   color: var(--text-muted);
 }
 
+.ocr-crop-dialog.is-pair {
+  width: min(1200px, 100%);
+}
+
+.ocr-crop-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.ocr-crop-dialog.is-pair .ocr-crop-panes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ocr-crop-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ocr-crop-pane-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ocr-crop-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .ocr-crop-dialog.is-pair .ocr-crop-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .layout-mark.is-pulse {
     animation: none;
