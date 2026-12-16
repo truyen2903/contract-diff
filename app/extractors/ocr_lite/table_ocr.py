@@ -35,7 +35,7 @@ def cache_identity() -> str:
             stamps.append((str(file), stat.st_size, stat.st_mtime_ns))
         except OSError:
             stamps.append((str(file), 0, 0))
-    return json.dumps(stamps)
+    return "rapid-table-v2:" + json.dumps(stamps)
 
 
 def has_ruled_table(image) -> bool:
@@ -65,12 +65,14 @@ def sorted_rows(raw, width, height):
         return []
     lines = []
     for item in raw:
-        box = item["bbox"]
-        confidence = item["conf"]
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+            return []
+        box = item.get("bbox")
+        confidence = item.get("conf")
         text = item["text"].strip()
-        if (not text or len(text) > 2000 or "\n" in text or len(box) != 4
-                or not all(math.isfinite(v) for v in box)
-                or not 0 <= confidence <= 1):
+        if (not text or len(text) > 2000 or "\n" in text or not isinstance(box, list) or len(box) != 4
+                or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in box)
+                or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1):
             return []
         x0, y0, x1, y1 = box
         if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):

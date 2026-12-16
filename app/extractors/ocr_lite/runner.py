@@ -132,8 +132,13 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                     png = os.path.join(tmp, "page.png")
                     image.save(png)
                     raw_lines = engine.recognize(png, dpi, remaining(deadline))
-                    checks = (verify_lines(image, raw_lines, second_engine, remaining(deadline), tmp)
-                              if second_engine is not None else [{"verified": None, "second": None}] * len(raw_lines))
+                    table_reading = bool(raw_lines and raw_lines[0].get("engine"))
+                    if second_engine is not None:
+                        # Keep the optional reading if its independent verification runs out of time.
+                        check_budget = remaining(deadline) - (2 if table_reading else 0)
+                        checks = verify_lines(image, raw_lines, second_engine, check_budget, tmp)
+                    else:
+                        checks = [{"verified": False if table_reading else None, "second": None}] * len(raw_lines)
                     remaining(deadline)
             except RenderLimit:
                 entry.update(status="failed", message="Kích thước trang vượt giới hạn ảnh OCR")

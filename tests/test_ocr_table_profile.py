@@ -47,3 +47,25 @@ def test_model_configuration_is_in_cache_identity(tmp_path, monkeypatch):
     before = table_ocr.cache_identity()
     (tmp_path / table_ocr.MODEL_NAMES[0]).write_bytes(b"example")
     assert table_ocr.cache_identity() != before
+
+
+def test_malformed_optional_output_falls_back():
+    assert table_ocr.sorted_rows([{"text": None}], 100, 100) == []
+    assert table_ocr.sorted_rows([{"text": "100", "bbox": [None, 1, 2, 3]}], 100, 100) == []
+
+
+def test_verifier_flags_negation_missing_from_optional_reading(tmp_path):
+    from app.extractors.ocr_lite.verify import verify_lines
+
+    class SecondReader:
+        def recognize(self, image, dpi, timeout):
+            return [{"text": "Bên B chưa trả"}]
+
+    image = Image.new("L", (200, 100), 255)
+    line = {"text": "Bên B chua trã", "bbox": [10, 10, 160, 40], "engine": table_ocr.ENGINE_LABEL}
+    assert verify_lines(image, [line], SecondReader(), 2, str(tmp_path)) == [
+        {"verified": False, "second": "Bên B chưa trả"},
+    ]
+    assert verify_lines(image, [line], SecondReader(), -1, str(tmp_path)) == [
+        {"verified": False, "second": None},
+    ]
