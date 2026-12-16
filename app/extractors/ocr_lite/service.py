@@ -142,16 +142,11 @@ def cache_key(digest: str, engine: str, dpi: int, max_pages: int) -> str:
     The LOW_CONF / CRITICAL_CONF thresholds are not part of it: they are applied after the cache, in
     ``review_flags`` and ``public_ocr_pages``, so cached data does not depend on them.
     """
-    from app.extractors.ocr_lite.table_ocr import cache_identity
-
     verify = os.environ.get("CONTRACTDIFF_OCR_VERIFY", "1") not in ("0", "false", "off")
     best = os.environ.get("CONTRACTDIFF_TESSDATA_BEST") or ""
     parts = [OCR_VERSION, engine, str(dpi), digest, f"verify={int(verify)}", f"best={_model_digest(best)}",
              f"tesseract={_tesseract_version()}", f"max_pages={max_pages}"]
     parts += [os.environ.get("CONTRACTDIFF_TESSERACT", ""), _model_digest(os.environ.get("TESSDATA_PREFIX"))]
-    rapid = cache_identity()
-    if rapid:
-        parts.append(rapid)
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
 

@@ -21,15 +21,6 @@ CI cài Tesseract và dữ liệu tiếng Việt trên Windows và Ubuntu rồi 
 
 Worker so sánh lưu tệp đầu vào riêng. Khi khởi động, API bỏ qua thư mục có dấu thời gian tạo còn trong ngân sách xử lý cộng thời gian chờ dừng worker (mặc định 40 giây), kể cả khi không nhìn thấy PID chủ sở hữu. Điều này bảo vệ các phiên chạy đồng thời dùng chung thư mục tạm qua các không gian PID khác nhau. Dọn bình thường khi kết thúc job vẫn diễn ra ngay. Nếu tiến trình chết đột ngột, thư mục còn mới được để lại cho lần khởi động sau.
 
-## Chế độ thử nghiệm cho bảng có đường kẻ
+## Thử nghiệm nhận dạng bảng
 
-Tesseract vie là cấu hình mặc định. Trên Linux, có thể cài thêm mô hình RapidOCR bằng `bash experiments/ocr_bench/setup.sh rapid` trong bước chuẩn bị có mạng. Lệnh ghim phiên bản và kiểm tra checksum của hai mô hình PP-OCRv5. Đặt cả hai biến `CONTRACTDIFF_OCR_RAPID_PYTHON` và `CONTRACTDIFF_OCR_RAPID_MODEL_DIR` thành đường dẫn tuyệt đối tới Python của môi trường RapidOCR và thư mục chứa mô hình. Ví dụ từ gốc kho:
-
-```bash
-export CONTRACTDIFF_OCR_RAPID_PYTHON="$PWD/experiments/ocr_bench/.venvs/rapid/bin/python"
-export CONTRACTDIFF_OCR_RAPID_MODEL_DIR="$PWD/experiments/ocr_bench/.models/rapid"
-```
-
-RapidOCR chạy CPU trong tiến trình con của runner đang chịu giới hạn tài nguyên. Nó chỉ đọc trang scan có nhiều đường ngang và dọc mảnh phủ phần đáng kể của trang. Lượt đọc này dùng tối đa một phần ba thời gian còn lại và không quá 10 giây. Nếu thiếu mô hình, hết thời gian hoặc kết quả quá yếu, runner dùng Tesseract. Tesseract xác minh cả các dòng RapidOCR đọc được mà không thấy giá trị quan trọng, để phát hiện số hoặc từ phủ định bị bỏ sót. Dòng chưa xác minh khi hết ngân sách bước này được đánh dấu rà soát và vẫn giữ chữ đã đọc. Lượt dùng RapidOCR báo tên engine trong kết quả. Mô hình và từ điển phải có sẵn cục bộ. Vòng chạy chặn đường tải tự động của thư viện.
-
-Bảng không có đường kẻ rõ, trang nghiêng nhiều hoặc lưới chỉ chiếm một vùng nhỏ sẽ đi theo luồng mặc định. Chế độ tùy chọn cần thêm RAM và các gói ONNX trên hệ điều hành đích. Chưa xác minh môi trường Windows cho chế độ này.
+Bản thử tại `ba004f5` chạy RapidOCR bằng ONNX Runtime trên CPU với hai mô hình PP-OCRv5 lưu cục bộ. Script dựng dữ liệu và benchmark trong [experiments/generalization](../experiments/generalization/round2/README.md) cho phép tái lập kết quả theo SHA. Một số bảng giá dùng để phát triển giảm cảnh báo sai khi đọc theo hình học. Trên bộ đánh giá nguồn mới, chế độ thử báo thừa nhiều hơn, nhất là khi hai bản của một trang đi qua engine khác nhau. Bản ứng dụng dùng Tesseract vie và giữ giới hạn tài nguyên đã nêu ở trên.

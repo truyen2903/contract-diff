@@ -28,3 +28,5 @@ Có thể chạy cấu hình CPU tùy chọn bằng hai đối số `--rapid-pyt
 - [Cổng Thông tin điện tử Chính phủ](https://chinhphu.vn/gioi-thieu-69424) đăng hai thông tư Bộ Tài chính. Ghi nguồn www.chinhphu.vn và đường dẫn PDF trong sources.json.
 - [Cổng thông tin điện tử thành phố Hà Nội](https://hanoi.gov.vn/) đăng Công báo Hà Nội chứa nghị quyết đã chọn. Ghi rõ tên cổng và đường dẫn PDF trong sources.json.
 - [Điều 15 Luật Sở hữu trí tuệ, văn bản hợp nhất 155/VBHN-VPQH](https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/155-vbhn-vpqh.pdf#page=11) quy định về văn bản quy phạm pháp luật và văn bản hành chính. Gói benchmark chỉ dùng trang công khai đã chọn, không kèm các tệp PDF nguồn đầy đủ. Các bản sửa là dữ liệu thử nghiệm cục bộ.
+
+Bản RapidOCR tùy chọn chỉ tồn tại trong commit thử nghiệm `ba004f5bd3a95902f5cd7d9fa512904903602b6c`. Để tái lập, chỉ định SHA đó cho `run.py` cùng hai tùy chọn đường dẫn môi trường và mô hình. SHA bàn giao dùng Tesseract mặc định vì kết quả trên nguồn mới chưa ủng hộ triển khai RapidOCR. Các tệp PDF công khai tải theo nguồn và checksum, mô hình tải theo script `experiments/ocr_bench/setup.sh rapid` trước khi chạy offline.

@@ -16,7 +16,6 @@ from app.core import config
 from app.extractors.ocr_lite.critical import critical_tokens
 from app.extractors.ocr_lite.engines import TesseractEngine
 from app.extractors.ocr_lite.limits import remaining
-from app.extractors.ocr_lite.table_ocr import ENGINE_LABEL
 
 
 def verifier() -> TesseractEngine | None:
@@ -37,15 +36,11 @@ def verify_lines(image, lines_px: list[dict], engine: TesseractEngine, timeout: 
 
     def check(index_line):
         index, line = index_line
-        alternative_table = line.get("engine") == ENGINE_LABEL
-        primary_tokens = critical_tokens(line["text"])
-        if not alternative_table and not primary_tokens:
+        if not critical_tokens(line["text"]):
             return {"verified": None, "second": None}
         x0, y0, x1, y1 = line["bbox"]
         pad = max(4, int((y1 - y0) * 0.35))
         box = (max(0, int(x0) - pad), max(0, int(y0) - pad), min(width, int(x1) + pad), min(height, int(y1) + pad))
-        if alternative_table and time.monotonic() >= deadline:
-            return {"verified": False, "second": None}
         remaining(deadline)
         if (box[2] - box[0]) * (box[3] - box[1]) > 1_000_000 or box[2] <= box[0] or box[3] <= box[1]:
             return {"verified": False, "second": None}
@@ -56,15 +51,13 @@ def verify_lines(image, lines_px: list[dict], engine: TesseractEngine, timeout: 
         try:
             second_lines = engine.recognize(path, 600, remaining(deadline))
         except TimeoutError:
-            if alternative_table:
-                return {"verified": False, "second": None}
             raise
         except Exception:
             return {"verified": False, "second": None}
         finally:
             os.remove(path)
         second = " ".join(item["text"] for item in second_lines)
-        return {"verified": (bool(second) or not alternative_table) and critical_tokens(second) == primary_tokens, "second": second}
+        return {"verified": critical_tokens(second) == critical_tokens(line["text"]), "second": second}
 
     workers = config._bounded_int_env("CONTRACTDIFF_OCR_VERIFY_THREADS", 4, 1, 4)
     with ThreadPoolExecutor(max_workers=workers) as pool:
