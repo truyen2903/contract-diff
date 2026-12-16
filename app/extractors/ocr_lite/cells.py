@@ -292,6 +292,9 @@ def _projected_grid(image, dpi):
     return image, rows, rotate_box_mapper(image, angle), rotate_box_mapper(image, -angle)
 
 
+_TRUSTED_LINE = 0.6
+
+
 def _crop(image, box, dpi):
     crop = image.crop(box)
     ink = crop.point(lambda value: 255 if value < 160 else 0).getbbox()
@@ -1017,9 +1020,24 @@ def _repair_band(grid, rows, paired, complete, page, locked, dpi, read_rows, row
     return changes
 
 
+_NUMBER_MARKS = re.compile(
+    r"(?P<sign>[-−–+])\d|\d[\d.,]*\s?(?P<pct>[%‰])|(?P<cur>[$€£¥₫])\s?\d|\d[\d.,]*\s?(?P<cur2>[$€£¥₫])"
+)
+
+
 def _protected_marks(texts):
-    """Signs, percent, currency and meaning words of the given lines (digits excluded)."""
-    return Counter(token for text in texts for token in critical_tokens(text) if not token[0].isdigit())
+    """Signs, percent and currency attached to a number, and negation words, of the given lines.
+
+    Marks standing apart from any number are left out: ruled tables put stray '-', '(' or '='
+    from the rules into the page reading, and the cell reading is meant to drop those."""
+    from app.extractors.ocr_lite.service import DENY_WORDS
+
+    marks = Counter()
+    for text in texts:
+        for match in _NUMBER_MARKS.finditer(text):
+            marks[next(k for k in ("sign", "pct", "cur", "cur2") if match.group(k)).rstrip("2")] += 1
+        marks.update(w for w in re.findall(r"[^\W\d_]+", text.casefold()) if w in DENY_WORDS)
+    return marks
 
 
 def _keeps_protected_marks(previous, replacement):
@@ -1040,8 +1058,10 @@ def _apply_repairs(page, repairs):
     for ids, additions in repairs:
         if ids & removed:
             continue
-        if not _keeps_protected_marks([by_id[i]["text"] for i in ids if i in by_id],
-                                      [line["text"] for line in additions]):
+        # Marks the page reading was sure enough of to be evidence; sideways or ruled-over
+        # readings of a table are mostly stray glyphs with very low confidence.
+        trusted = [by_id[i]["text"] for i in ids if i in by_id and by_id[i].get("confidence", 1.0) >= _TRUSTED_LINE]
+        if not _keeps_protected_marks(trusted, [line["text"] for line in additions]):
             continue
         removed.update(ids)
         insertions[min(ids, key=order.__getitem__)] = additions

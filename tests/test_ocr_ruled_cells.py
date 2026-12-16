@@ -288,3 +288,21 @@ def test_cell_reading_never_drops_a_protected_mark_the_page_had():
     assert not _keeps_protected_marks(["$ 8.250"], ["8.250"])
     assert _keeps_protected_marks(["d7 Ï Ï"], ["5\tChi phí\tlượt\t17"])  # digits may be corrected
     assert _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])
+
+
+def _page(*lines):
+    return {"lines": [{"id": f"p1-l{i}", "text": t, "confidence": c, "bbox": [0, i, 1, i + 1]}
+                      for i, (t, c) in enumerate(lines)]}
+
+
+def test_repair_keeps_a_trusted_sign_but_ignores_stray_glyphs():
+    from app.extractors.ocr_lite.cells import _apply_repairs
+
+    cell = {"id": "p1-l9", "text": "M1\tKho lạnh\t284.710", "confidence": .9, "bbox": [0, 0, 1, 1]}
+    trusted = _page(("-284.710", .84))
+    _apply_repairs(trusted, [({"p1-l0"}, [cell])])
+    assert [line["text"] for line in trusted["lines"]] == ["-284.710"]
+
+    stray = _page(("—T—-—T==| lãi -8", .34))
+    _apply_repairs(stray, [({"p1-l0"}, [cell])])
+    assert [line["text"] for line in stray["lines"]] == [cell["text"]]
