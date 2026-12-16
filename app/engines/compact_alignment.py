@@ -194,6 +194,23 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
         return result
 
     old_rows, new_rows = rows(old_text, old_span), rows(new_text, new_span)
+    # An unchanged value can move even while the first cell of its row is edited.
+    # A value unique in both slices is an independent witness to a column change.
+    def columns_by_value(rows):
+        result = defaultdict(list)
+        for _, cells in rows:
+            for index, value in cells:
+                if index:
+                    result[value].append(index)
+        return result
+
+    old_values, new_values = columns_by_value(old_rows), columns_by_value(new_rows)
+    if any(
+        len(old_values[value]) == len(new_values[value]) == 1 and old_values[value] != new_values[value]
+        for value in old_values.keys() & new_values.keys()
+    ):
+        return True
+
     old_keys = Counter(key for key, _ in old_rows if key)
     new_keys = Counter(key for key, _ in new_rows if key)
     common = {key for key in old_keys.keys() & new_keys.keys() if old_keys[key] == new_keys[key] == 1}

@@ -130,7 +130,8 @@ def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
     assert ("", "\n".join(_ADDED_ROWS)) in changes
 
 
-def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch):
+@pytest.mark.parametrize("rename_row", [False, True])
+def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch, rename_row):
     from app.core.jobs import compare_structured_texts
 
     _enable_scan_cell_projection(monkeypatch)
@@ -139,6 +140,8 @@ def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch)
     for lines, destination in ((old, 3), (new, 4)):
         index = next(i for i, line in enumerate(lines) if line.startswith("10\t"))
         slots = lines[index].split("\t")[:3] + ["", ""]
+        if rename_row and lines is new:
+            slots[0] = "10A"
         slots[destination] = long_cell
         lines[index] = "\t".join(slots)
     changes = _changes(compare_structured_texts("\n".join(old), "\n".join(new + _ADDED_ROWS)))
