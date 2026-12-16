@@ -1343,6 +1343,7 @@ class StructuredComparisonResponse(CompactModel):
 # ── Wire-Exact Compact Serializer (SDM-2, N-SDM-1) ────────────────────────
 
 _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
+    "cross_checked",
     "old_anchor",
     "new_anchor",
     "label_change",

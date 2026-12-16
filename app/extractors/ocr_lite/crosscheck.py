@@ -43,7 +43,7 @@ MAX_SPANS = 220          # per page pair
 MAX_GROUP_LINES = 6
 GAP = 36                 # px between stacked crops
 CRITICAL_CHARS = re.compile(r"[0-9%$€£¥₫đĐ+\-−–,.]")
-_EDGE = " \t|'\"`‘’“”[](){}_~*•·"
+_EDGE = " \t|'\"`‘’“”[]{}_~*•·"
 
 
 def _norm(text: str) -> str:
@@ -77,9 +77,12 @@ def _hard(a: str, b: str) -> bool:
     words = [[x for x in critical_tokens(text) if not x[0].isdigit()] for text in (a, b)]
     if words[0] != words[1]:
         return True
-    old_words = {w.lower().strip(".,;:()") for w in a.split()}
-    new_words = {w.lower().strip(".,;:()") for w in b.split()}
-    return bool((old_words ^ new_words) & DENY_WORDS) or _critical_words(a + " " + b) and old_words != new_words
+    def letters(text):
+        return Counter(re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", text).casefold()))
+
+    old_words, new_words = letters(a), letters(b)
+    deny = lambda words: Counter({w: n for w, n in words.items() if w in DENY_WORDS})
+    return deny(old_words) != deny(new_words) or (_critical_words(a + " " + b) and old_words != new_words)
 
 
 def _critical(a: str, b: str) -> bool:
@@ -344,6 +347,7 @@ def _variants(gray: np.ndarray):
 
 
 SHEET_MAX_HEIGHT = 12000
+SHEET_MAX_PIXELS = 12_000_000
 
 
 def _read_sheet(items, index, tesseract, lang, tmp, deadline) -> list[str]:
@@ -398,7 +402,10 @@ def read_batch(crops: list[np.ndarray], tesseract: str, lang: str, tmp: str, dea
         start = 0
         while start < len(items):
             stop, height = start, GAP
-            while stop < len(items) and (stop == start or height + items[stop][0].height + GAP <= SHEET_MAX_HEIGHT):
+            while stop < len(items) and (stop == start or (
+                    height + items[stop][0].height + GAP <= SHEET_MAX_HEIGHT
+                    and (height + items[stop][0].height) * max(i.width for i, _ in items[start:stop + 1])
+                    <= SHEET_MAX_PIXELS)):
                 height += items[stop][0].height + GAP
                 stop += 1
             for k, text in enumerate(_read_sheet(items[start:stop], index, tesseract, lang, tmp, deadline)):
@@ -511,20 +518,6 @@ def _confidence(lines):
     return sum(values) / len(values) if values else 0.0
 
 
-def _copy_lines(source, t, ids, spare=None):
-    """Copies of ``source`` lines moved by transform ``t``, with the given ids (fresh ones from ``spare``)."""
-    out = []
-    for k, line in enumerate(source):
-        item = copy.deepcopy(line)
-        item["bbox"] = [round(v, 2) for v in map_box(t, line["bbox"])]
-        for key in ("cell_boxes", "word_boxes"):
-            if line.get(key):
-                item[key] = [[round(v, 2) for v in map_box(t, box)] for box in line[key]]
-        item["id"] = ids[k] if k < len(ids) else next(spare)
-        out.append(item)
-    return out
-
-
 def _line_tokens(lines):
     """Per line token lists (separators included) and the flat content list with back references."""
     per_line, flat = [], []
@@ -633,6 +626,8 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 stats["tall_spans"] += 1
                 entry["complete"] = False
                 continue
+            if deadline - time.monotonic() < 5:
+                raise TimeoutError
             stats["spans"] += 1
             pad = 0.3 * line_h
             box = [region[0] - 0.1 * line_h, region[1] - pad, region[2] + 0.1 * line_h, region[3] + pad]
@@ -692,14 +687,6 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
     def evidence(spans):
         return [{k: s[k] for k in ("old", "new", "old_reads", "new_reads")} for s in spans]
 
-    def fresh(lines, number):
-        used = {int(m.group(1)) for l in lines if (m := re.match(r"^p\d+-l(\d+)$", l.get("id", "")))}
-        k = max(used, default=0)
-        while True:
-            k += 1
-            yield f"p{number}-l{k}"
-
-    spare_old, spare_new = fresh(old_lines, old_page["page_number"]), fresh(new_lines, new_page["page_number"])
     replace_old, replace_new = {}, {}
     touched_old, touched_new = {}, {}
     for entry in work:
@@ -806,6 +793,9 @@ def run(old_pdf, new_pdf, old_ocr, new_ocr, tesseract, lang, timeout):
         return result
     with tempfile.TemporaryDirectory(prefix="cd-xcheck-") as tmp:
         for number in numbers:
+            if any(line.get("ocr_turn") for page in (old_pages[number], new_pages[number])
+                   for line in page["lines"]):
+                continue  # read sideways: the boxes are not in the image's reading direction
             if not same_content(old_pages[number], new_pages[number]):
                 continue
             old_imgs = render(old_pdf, [number])

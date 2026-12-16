@@ -174,6 +174,8 @@ def run(pdf_path: str, dpi: int, engine_name: str, page_timeout: float, max_page
                         _to_unrotated(tuple(v * scale for v in box), rotation, width, height)
                         for box in line["cell_boxes"]
                     ]
+                if line.get("_ocr_turn"):
+                    item["ocr_turn"] = line["_ocr_turn"]
                 if line.get("_word_boxes") and len(line["_word_boxes"]) == len(line["text"].split()):
                     item["word_boxes"] = [
                         _to_unrotated(tuple(v * scale for v in box), rotation, width, height)

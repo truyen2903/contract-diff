@@ -121,6 +121,8 @@ class InkMatch:
 def _shifted(mask: np.ndarray, dy: int, dx: int) -> np.ndarray:
     out = np.zeros_like(mask)
     h, w = mask.shape
+    if abs(dy) >= h or abs(dx) >= w:
+        return out
     ys = slice(max(0, dy), min(h, h + dy))
     yd = slice(max(0, -dy), min(h, h - dy))
     xs = slice(max(0, dx), min(w, w + dx))

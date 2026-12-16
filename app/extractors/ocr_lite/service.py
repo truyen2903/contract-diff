@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-19"
+OCR_VERSION = "ocr-lite-20"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -844,11 +844,12 @@ def cross_check(paths: dict[str, str], data: dict[str, dict],
                        "--old", os.path.abspath(paths["old"]), "--new", os.path.abspath(paths["new"]),
                        "--ocr", source, "--out", out, "--tesseract", TesseractEngine().binary,
                        "--timeout", str(max(1.0, timeout - 5))]
-            code = run_isolated(command, Path(__file__).resolve().parents[3], tmp, timeout)
+            with _runner_slot(timeout, "crosscheck"):
+                code = run_isolated(command, Path(__file__).resolve().parents[3], tmp, timeout)
             if code != 0:
                 raise RuntimeError(f"cross-check exited with {code}")
             result = _read_result(out)
-    except (OSError, ValueError, RecursionError, RuntimeError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, RecursionError, RuntimeError, subprocess.SubprocessError, OcrUnavailableError) as error:
         logging.getLogger(__name__).warning("OCR cross-check skipped: %s", error)
         return data
     by_side = {side: {p["page_number"]: p for p in data[side]["pages"]} for side in ("old", "new")}

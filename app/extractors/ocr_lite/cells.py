@@ -599,23 +599,31 @@ def _accents_disagree(page, cell):
                for base in left.keys() & right.keys())
 
 
+def _deny_words(text):
+    from app.extractors.ocr_lite.service import DENY_WORDS
+    return Counter(w for w in re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", text).casefold())
+                   if w in DENY_WORDS)
+
+
 def _grid_agrees(page_words, readings, unassigned=()):
     """Keep the page reading when a second reading could change its meaning."""
     if unassigned:
         page = " ".join(unassigned)
         candidate = " ".join(line["text"] for lines in readings.values() for line in lines)
-        if critical_tokens(page) or _accents_disagree(page, candidate):
+        if critical_tokens(page) or _accents_disagree(page, candidate) or _deny_words(page):
             return False
     for key, words in page_words.items():
         page = " ".join(word["text"] for word in words)
         cell = " ".join(line["text"] for line in readings.get(key, []))
         if critical_tokens(page) != critical_tokens(cell) or _accents_disagree(page, cell):
             return False
+        if _deny_words(page) != _deny_words(cell):
+            return False
         trusted = Counter(word["text"] for word in words
                           if word["word_confidences"][0] >= .9
                           and any(c.isalnum() for c in word["text"]))
         missing = trusted - Counter(cell.split())
-        if missing.total() > max(1, .25*trusted.total()):
+        if missing.total() > max(1, .25*trusted.total()) or (trusted and missing.total() >= trusted.total()):
             return False
     return True
 

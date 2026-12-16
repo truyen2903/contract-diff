@@ -300,3 +300,35 @@ def test_single_letter_misreadings_are_not_judged_on_ink():
     # 'z' / 'D' read for ký / kỳ: letters, not stamp or rule noise; only re-reads may decide.
     assert cc.junk("z") and cc.junk("D")
     assert not all(any(not c.isalnum() and not c.isspace() for c in t) for t in ("z", "D"))
+
+
+# ---------------------------------------------------------------- review round 2 (AGY)
+
+@pytest.mark.parametrize("old,new", [('"thuế"', '"thuê"'), ("“thuế”", "“thuê”"), ("thuế/phí", "thuê/phí"),
+                                     ("—424.790", "424.790"), ("≤ 10", "≥ 10"), ("5‰", "5"), ("never", "ever")])
+def test_quoted_and_joined_meaning_words_are_hard(old, new):
+    assert cc._hard(old, new)
+
+
+def test_brackets_survive_reread_normalisation():
+    assert cc._norm("(424.790)") == "(424.790)"
+
+
+def test_shifted_never_breaks_on_narrow_crops():
+    mask = np.ones((80, 9), dtype=bool)
+    assert not visual._shifted(mask, 0, 12).any()
+    visual.same_region(np.zeros((80, 9), np.uint8), np.zeros((80, 9), np.uint8), 56)
+    visual.same_region(np.full((60, 245), 255, np.uint8), np.full((60, 245), 255, np.uint8), 40)
+
+
+def test_repeated_values_in_one_cell_keep_an_amount_change():
+    old = ["Đợt 1: 500, Đợt 2: 500, Đợt 3: 600"] * 3
+    new = ["Đợt 1: 500, Đợt 2: 600, Đợt 3: 600"] * 3
+    assert not cc.misreading(old, new, orphan=False, critical=True, old_text="500,", new_text="600,")
+
+
+def test_table_recovery_keeps_deny_words():
+    from app.extractors.ocr_lite import cells
+    word = lambda t: {"text": t, "word_confidences": [0.99]}
+    for page, cell in (("phạt", "mua"), ("bán", ""), ("tăng", "giảm")):
+        assert not cells._grid_agrees({0: [word(page)]}, {0: [{"text": cell}]})
