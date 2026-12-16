@@ -364,6 +364,32 @@ def _core(text: str) -> str:
     return _EDGE_MARKS.sub("", text)
 
 
+_NUMBER = re.compile(r"^[-+−–(]?[$€£¥₫]?\d[\d.,/:]*%?[)]?$")
+_JUNK_CHARS = set("|[]{}<>‹›^~_¬⁄“”„`¡¿‡*•")
+
+
+def _lexical(token: str) -> bool:
+    """A plausible word or number (as opposed to a reading of a stamp, a rule or noise)."""
+    core = token.strip(".,;:!?()\"'")
+    if not core or any(c in _JUNK_CHARS for c in core):
+        return False
+    if _NUMBER.match(core):
+        return True
+    if not core.isalpha() or len(core) > 8:
+        return False
+    if any(c.islower() for c in core[1:]) and any(c.isupper() for c in core[1:]):
+        return False
+    bases = unicodedata.normalize("NFD", core.lower())
+    return any(c in "aeiouy" for c in bases)
+
+
+def junk(text: str) -> bool:
+    tokens = text.split()
+    if not tokens:
+        return True
+    return sum(_lexical(t) for t in tokens) < 0.5 * len(tokens)
+
+
 def _contains(read: str, phrase: list[str]) -> bool:
     words = [_core(w) for w in read.split()]
     words = [w for w in words if w]
@@ -525,6 +551,16 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
             span = {"old": " ".join(o_words[i1:i2]), "new": " ".join(n_words[j1:j2]),
                     "old_tokens": o_tok[i1:i2], "new_tokens": n_tok[j1:j2],
                     "orphan": orphan_ink(a, b, line_h * SCALE)}
+            bars = {"I", "|", "l", "!", "ı", "¦"}
+            if {span["old"], span["new"]} <= bars and not span["orphan"]:
+                # A lone vertical stroke read as I, | or l: the same mark unless the ink differs.
+                span["ink_same"] = visual.same_region(a, b, line_h * SCALE).same
+            elif (span["old"] and span["new"] and junk(span["old"]) and junk(span["new"]) and not span["orphan"]
+                    and not re.search(r"[$€£¥₫%+\-−–]", span["old"] + span["new"])):
+                # Both readings are noise (stamp, rule, garbled header): decide on the ink itself.
+                match = visual.same_region(a, b, line_h * SCALE)
+                strict = any(c.isdigit() for c in span["old"] + span["new"])
+                span["ink_same"] = match.same and (not strict or match.blob < 0.6 * visual.BLOB_LIMIT)
             entry["spans"].append(span)
             meta.append(span)
             crops_old.append(a)
@@ -537,8 +573,8 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
     reads_new = read_batch(crops_new, tesseract, lang, tmp, deadline)
     for span, ro, rn in zip(meta, reads_old, reads_new):
         span["old_reads"], span["new_reads"] = ro, rn
-        span["misread"] = misreading(ro, rn, span["orphan"], _critical(span["old"], span["new"]),
-                                     span["old"], span["new"])
+        span["misread"] = span.get("ink_same", False) or misreading(
+            ro, rn, span["orphan"], _critical(span["old"], span["new"]), span["old"], span["new"])
         stats["misread_spans"] += span["misread"]
 
     def evidence(spans):
