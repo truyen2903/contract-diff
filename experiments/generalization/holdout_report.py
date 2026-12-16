@@ -19,7 +19,14 @@ def ratio(numerator, denominator):
 
 def present_value(text, literal):
     """Match entire values, retaining the sign, currency and rate marker."""
-    return bool(re.search(r"(?<![\w+−–-])" + re.escape(norm(literal)) + r"(?!\w)", text))
+    literal = norm(literal)
+    before = r"(?<![\w+−‐‑‒–—﹣－-])"
+    after = r"(?!\w)"
+    if literal[:1].isdigit():
+        before += r"(?<!\d[.,/:])"
+    if literal[-1:].isdigit():
+        after += r"(?![.,/:]\d)"
+    return bool(re.search(before + re.escape(literal) + after, text))
 
 
 def measure_page_text(case, body):
