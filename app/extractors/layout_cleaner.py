@@ -180,6 +180,8 @@ def build_lines(pages) -> tuple[list[dict], str, set]:
             }
             if words is not None:
                 line_entry["_words"] = words
+            if page.get("_ocr_text_layer"):
+                line_entry["_ocr_text_layer"] = True
             lines.append(line_entry)
             page_lines.append(text)
             clean_offset += len(text) + 1

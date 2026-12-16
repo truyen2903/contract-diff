@@ -96,7 +96,7 @@ class TesseractEngine:
 
         from PIL import Image
         from app.extractors.ocr_lite.preprocess import clean_page, normalize_scan
-        from app.extractors.ocr_lite.consensus import reconcile
+        from app.extractors.ocr_lite.consensus import has_disagreements, reconcile
 
         def read(image, mapping, label, resolution):
             path = image_path + ".clean.png"
@@ -122,7 +122,7 @@ class TesseractEngine:
             if not weak(lines):
                 if dpi > 200:
                     other = read_scan()
-                    if len(lines) == len(other) and any(a["text"] != b["text"] for a, b in zip(lines, other)):
+                    if has_disagreements(lines, other):
                         reconcile(lines, other, read_scan())
                 return lines
             scans.close()

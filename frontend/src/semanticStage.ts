@@ -313,6 +313,7 @@ function formatReasonLabel(reason: string): string {
     case 'ARTICLE_TITLE_UNRESOLVED': return 'Chưa tách rõ tiêu đề của điều'
     case 'STRUCTURE_AFTER_SIGNATURE': return 'Có nội dung cấu trúc sau phần chữ ký'
     case 'UNCERTAIN_HEADING': return 'Tiêu đề mục chưa chắc chắn'
+    case 'OCR_CLAUSE_SEPARATOR_UNCERTAIN': return 'Kiểm tra dấu câu sau số khoản trên ảnh gốc'
     case 'NO_STRUCTURE_DETECTED': return 'Không nhận diện được cấu trúc điều khoản'
     case 'ALL_CONTENT_MASKED': return 'Toàn bộ nội dung bị che bởi bộ lọc bố cục'
     case 'EMPTY_OR_SCANNED_PAGE': return 'Trang không có chữ đọc được (trang trống hoặc bản scan)'

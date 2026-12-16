@@ -1,4 +1,5 @@
 """Cross-check independent rasterizations of one page. Never consult the other document."""
+from bisect import bisect_left, bisect_right
 import re
 
 from app.extractors.ocr_lite.critical import critical_tokens
@@ -11,6 +12,40 @@ def _same_region(a, b):
     return intersection > 0.8 * max((right - x) * (bottom - y), (end - u) * (base - v))
 
 
+def matching_lines(primary, alternate):
+    """Match unique, mutually overlapping lines despite segmentation elsewhere."""
+    ordered = sorted(alternate, key=lambda line: (line["bbox"][1] + line["bbox"][3]) / 2)
+    centers = [(line["bbox"][1] + line["bbox"][3]) / 2 for line in ordered]
+    pairs = []
+    occurrences = {}
+    for line in primary:
+        top, bottom = line["bbox"][1::2]
+        start, end = bisect_left(centers, top), bisect_right(centers, bottom)
+        # A long region overlapping many fragments is not a unique line.
+        if end - start > 16:
+            pairs.append(None)
+            continue
+        matches = [
+            i for i in range(start, end)
+            if _same_region(line["bbox"], ordered[i]["bbox"])
+        ]
+        index = matches[0] if len(matches) == 1 else None
+        pairs.append(index)
+        for match in matches:
+            occurrences[match] = occurrences.get(match, 0) + 1
+    return [
+        ordered[i] if i is not None and occurrences[i] == 1 else None
+        for i in pairs
+    ]
+
+
+def has_disagreements(primary, alternate):
+    return any(
+        other is not None and line["text"] != other["text"]
+        for line, other in zip(primary, matching_lines(primary, alternate))
+    )
+
+
 def reconcile(primary, alternate, tie_break):
     """Accept a word only with two corroborating readings and matching line geometry.
 
@@ -19,15 +54,15 @@ def reconcile(primary, alternate, tie_break):
     """
     from app.extractors.ocr_lite.service import DENY_WORDS, skeleton
 
-    if len(primary) != len(alternate):
-        return
-    for i, (line, other) in enumerate(zip(primary, alternate)):
-        if line["text"] == other["text"] or not _same_region(line["bbox"], other["bbox"]):
+    for line, other, final in zip(
+        primary, matching_lines(primary, alternate), matching_lines(primary, tie_break)
+    ):
+        if other is None or line["text"] == other["text"]:
             continue
         line["disputed"] = True
-        if len(tie_break) != len(primary) or not _same_region(line["bbox"], tie_break[i]["bbox"]):
+        if final is None:
             continue
-        words, second, third = (item["text"].split() for item in (line, other, tie_break[i]))
+        words, second, third = (item["text"].split() for item in (line, other, final))
         if len(words) != len(second) or len(words) != len(third):
             continue
         for j, (word, candidate, vote) in enumerate(zip(words, second, third)):
@@ -41,6 +76,17 @@ def reconcile(primary, alternate, tie_break):
                 continue
             if [c for c in word if not c.isalpha()] != [c for c in candidate if not c.isalpha()]:
                 continue
+            if not _corroborated(line, other, final, j):
+                continue
             line.setdefault("raw_text", line["text"])
             words[j] = candidate
         line["text"] = " ".join(words)
+
+
+def _corroborated(primary, alternate, tie_break, word_index):
+    """Both readings must support an edit at least as strongly as the original."""
+    readings = [line.get("word_confidences") for line in (primary, alternate, tie_break)]
+    if any(not scores or word_index >= len(scores) for scores in readings):
+        return False
+    first, second, third = (scores[word_index] for scores in readings)
+    return min(second, third) >= first

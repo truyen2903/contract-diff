@@ -8,7 +8,7 @@ from app.extractors.ocr_lite.service import review_flags, strip_specks
 
 
 def reading(word):
-    return [{"text": word, "bbox": [10, 20, 100, 50], "confidence": 0.99}]
+    return [{"text": word, "bbox": [10, 20, 100, 50], "confidence": 0.99, "word_confidences": [0.99] * len(word.split())}]
 
 
 @pytest.mark.parametrize("first,alternative", [
@@ -76,3 +76,60 @@ def test_dense_print_has_linear_cross_check(monkeypatch):
     readings = list(normalize_scan(page, 300))
     centers = [im.getpixel((im.width // 2, im.height // 2)) for im, _, _ in readings]
     assert centers == [91, 128, 91]
+
+
+def test_displaced_and_split_lines_do_not_block_other_regions():
+    lines = reading("tàì liệu")
+    alternative = reading("tài liệu")
+    extra = dict(alternative[0], bbox=[10, 60, 100, 100])
+    reconcile(lines, [extra] + alternative, alternative + [extra])
+    assert lines[0]["text"] == "tài liệu"
+    assert lines[0]["raw_text"] == "tàì liệu"
+    assert review_flags(lines[0])
+
+
+def test_duplicate_regions_cannot_supply_votes():
+    lines = reading("tàì liệu")
+    alternative = reading("tài liệu")
+    reconcile(lines, alternative + alternative, alternative)
+    assert lines[0]["text"] == "tàì liệu"
+
+
+def test_weak_votes_do_not_override_original_word():
+    lines = reading("tàì liệu")
+    alternative = reading("tài liệu")
+    weak = [dict(alternative[0], word_confidences=[0.80, 0.99])]
+    reconcile(lines, alternative, weak)
+    assert lines[0]["text"] == "tàì liệu"
+    assert review_flags(lines[0])
+
+
+@pytest.mark.parametrize("ocr,separator,last,shifted,label_count", [
+    (True, ";", 3, False, 3),
+    (True, ",", 3, False, 3),
+    (False, ";", 3, False, 2),
+    (True, ";", 4, False, 2),
+    (True, ";", 3, True, 2),
+    (True, "/", 3, False, 2),
+])
+def test_ocr_clause_separator_preserves_source_text(ocr, separator, last, shifted, label_count):
+    from app.extractors.layout_cleaner import clean_layout
+    from app.parsers.contract_parser import parse_contract
+
+    middle = f"2{separator} Bên B chưa nhận tiền."
+    lines = ["Điều 1. Thanh toán", "1. Bên A đã gửi hồ sơ.", middle, f"{last}. Các bên ký xác nhận."]
+    page = {"page_number": 1, "text": "\n".join(lines), "warnings": [],
+            "width": 600, "height": 800,
+            "_ocr_text_layer": ocr,
+            "line_boxes": [
+                {"x0": 100 if i == 2 and shifted else 30, "x1": 400, "top": 20*i, "bottom": 20*i+16}
+                for i in range(len(lines))
+            ]}
+    layout = clean_layout([page], "PDF_DIGITAL", enable_layout_cleaning=False)
+    parsed = parse_contract(layout)
+    clauses = [node for node in parsed["nodes"] if node["node_type"] == "CLAUSE"]
+    assert len(clauses) == label_count
+    if label_count == 3:
+        assert clauses[1]["own_text"] == middle
+        assert "OCR_CLAUSE_SEPARATOR_UNCERTAIN" in clauses[1]["warnings"]
+    assert all("_ocr_text_layer" not in line for line in parsed["lines"])

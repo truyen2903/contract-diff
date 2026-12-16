@@ -426,6 +426,44 @@ def check_indent(article, clause, line):
         add_warning(clause, "CLAUSE_INDENT_MISMATCH")
 
 
+# OCR occasionally reads the dot after a list number as a comma or semicolon.
+# Preserve the visible punctuation and recognize only the structure.
+_OCR_CLAUSE_SEPARATOR = re.compile(r"^(?P<number>[1-9][0-9]{0,3})[,;]([ \t]+)")
+
+
+def ocr_clause_candidate(content, position, text, previous, owner, clause_number):
+    line = content[position]
+    if not line.get("_ocr_text_layer") or not line["bbox"] or clause_number is None:
+        return None
+    match = _OCR_CLAUSE_SEPARATOR.match(text)
+    if not match or not has_boundary(previous):
+        return None
+    label = match["number"]
+    number = int(label)
+    if number != clause_number + 1 or not numbered_clause(label + "." + text[len(label) + 1:]):
+        return None
+    if owner["node_type"] != "CLAUSE" or not owner["_lines"]:
+        return None
+    start = owner["_lines"][0]
+    x = line["bbox"]["x0"]
+    if (start["page_number"] != line["page_number"] or not start["bbox"]
+            or abs(start["bbox"]["x0"] - x) > INDENT_TOLERANCE):
+        return None
+    for following in content[position + 1:position + 25]:
+        if following["page_number"] != line["page_number"]:
+            break
+        value = recognition_text(following["text"])
+        if ARTICLE.match(value) or SECTION.match(value) or SIGNATURE.match(value):
+            break
+        next_clause = numbered_clause(value)
+        if next_clause:
+            if (next_clause["prefix"] is None and next_clause["number"] == number + 1
+                    and following["bbox"] and abs(following["bbox"]["x0"] - x) <= INDENT_TOLERANCE):
+                return label, number, ["OCR_CLAUSE_SEPARATOR_UNCERTAIN"]
+            break
+    return None
+
+
 def build_nodes(content, table_ends):
     nodes = []
     article = clause_number = owner = expecting_title = previous = None
@@ -524,6 +562,8 @@ def build_nodes(content, table_ends):
             clause = match_clause(
                 text, article, previous, owner, multi_col=bool(line.get("_words")), after_table=after_table,
             )
+            if clause is None and not line.get("_words") and not after_table:
+                clause = ocr_clause_candidate(content, position, text, previous, owner, clause_number)
             if clause:
                 label, number, warnings = clause
                 owner = new_node(nodes, "CLAUSE", parent=article, number_label=label, section_context=section_context)
@@ -1992,9 +2032,9 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
     ]
     if cell_budget["skipped"]:
         warnings.append(f'{TABLE_PARSE_BUDGET_WARNING}:{cell_budget["skipped"]}')
-    # Strip internal _words geometry helper before returning DocumentStructure.
+    # Strip internal extraction metadata before returning DocumentStructure.
     clean_lines = [
-        {k: v for k, v in line.items() if k != "_words"} if "_words" in line else line
+        {k: v for k, v in line.items() if k not in ("_words", "_ocr_text_layer")}
         for line in layout["lines"]
     ]
     needs_review = bool(warnings) or any(node["warnings"] for node in result_nodes) or any(
