@@ -44,11 +44,21 @@ FONT_CANDIDATES = {
 
 def _resolve_font_path(family: str) -> str:
     for path in FONT_CANDIDATES[family]:
-        if Path(path).exists():
-            return path
+        candidate = Path(path)
+        if candidate.exists():
+            return str(candidate.resolve())
     raise FileNotFoundError(
         f"No Vietnamese-capable TTF font found for {family} in {FONT_CANDIDATES[family]}"
     )
+
+
+def validate_disjoint_fonts() -> None:
+    """Verify canonical resolved font paths for dev and test splits share zero files."""
+    dev_fonts = {Path(_resolve_font_path(fam)).resolve() for fam in ("dev_serif", "dev_sans")}
+    test_fonts = {Path(_resolve_font_path(fam)).resolve() for fam in ("test_serif", "test_sans")}
+    overlap = dev_fonts & test_fonts
+    if overlap:
+        raise RuntimeError(f"dev and test font families must be strictly disjoint, got overlap: {sorted(map(str, overlap))}")
 
 
 def _load_font(family: str, size: int) -> ImageFont.FreeTypeFont:
@@ -715,12 +725,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "test", "both"), default="both")
     args = parser.parse_args()
     splits = ("dev", "test") if args.split == "both" else (args.split,)
-    if args.split == "both":
-        dev_fonts = {_resolve_font_path("dev_serif"), _resolve_font_path("dev_sans")}
-        test_fonts = {_resolve_font_path("test_serif"), _resolve_font_path("test_sans")}
-        overlap = dev_fonts & test_fonts
-        if overlap:
-            raise RuntimeError(f"dev and test font families must be strictly disjoint, got overlap: {sorted(overlap)}")
+    validate_disjoint_fonts()
     for split in splits:
         materialize(split, args.out / split)
         ans = json.loads((args.out / split / "answer.json").read_text(encoding="utf-8"))

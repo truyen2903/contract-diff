@@ -141,16 +141,27 @@ def _model_digest(directory: str | None) -> str:
     return f"{directory}:vie={vie}:eng={eng}"
 
 
-@functools.lru_cache(maxsize=8)
-def _default_tessdata_dir(binary: str, _stamp: int) -> str:
+_DEFAULT_TESSDATA_CACHE: dict[tuple[str, int], str] = {}
+
+
+def _default_tessdata_dir(binary: str, stamp: int) -> str:
+    key = (binary, stamp)
+    if key in _DEFAULT_TESSDATA_CACHE:
+        return _DEFAULT_TESSDATA_CACHE[key]
     try:
         out = subprocess.run([binary, "--list-langs"], capture_output=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        # Never cache a transient timeout as an empty system tessdata directory.
+        return ""
     except (OSError, subprocess.SubprocessError):
+        _DEFAULT_TESSDATA_CACHE[key] = ""
         return ""
     text = (out.stdout or out.stderr or b"").decode("utf-8", "replace")
     first = text.splitlines()[0] if text else ""
     match = re.search(r'"([^"]+)"', first)
-    return match.group(1) if match else ""
+    result = match.group(1) if match else ""
+    _DEFAULT_TESSDATA_CACHE[key] = result
+    return result
 
 
 def _system_model_digest() -> str:

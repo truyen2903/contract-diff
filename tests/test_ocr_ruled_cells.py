@@ -858,3 +858,107 @@ def test_scan_quality_bench_disjoint_fonts_and_row_anchored_scorer():
     changes = [{"page": 1, "label": "moved_from_k2", "old": "145.000", "new": "0", "row_anchor": "K2"}]
     res = evaluate.score_case(body, changes)
     assert res["tp"] == 0 and res["missed"] == 1 and res["fp"] == 1
+
+
+def test_codex_round2_invariants_hardened(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    import numpy as np
+    from app.extractors.ocr_lite import cells as c
+    from experiments.scan_quality_bench import evaluate, generate as g
+
+    def line(text, p=.96, **kw):
+        return dict(text=text, confidence=p, word_confidences=[p] * len(text.split()), **kw)
+
+    # High #1: edge pipe on clean symbolic value cannot mutate value or swap accounting parens.
+    assert not c._accept_symbolic([line("1/2|")], [line("1/3", .98)])
+    assert not c._accept_symbolic([line("(500) 600|")], [line("500 (600)", .98)])
+    assert c._accept_symbolic([line("1/2|")], [line("1/2", .98)])
+
+    # High #2: NotoSerif-ExtraBoldItalic '11' never certifies as Roman II, and serif Roman never overrides digits.
+    eb_italic = Path("/usr/share/fonts/truetype/noto/NotoSerif-ExtraBoldItalic.ttf")
+    if eb_italic.is_file():
+        im = Image.new("L", (140, 60), 255)
+        ImageDraw.Draw(im).text((15, 5), "11", fill=0, font=ImageFont.truetype(str(eb_italic), 40))
+        crop = c._symbolic_crop(im, (0, 0, 140, 60), im)
+        eng = c._normalize_eng_reading(crop, [line("Il", .93)])
+        assert not eng[0].get("_serif_roman")
+    assert not c._accept_symbolic([line("11", .75)], [line("II", .93, _serif_roman=True)])
+
+    # High #3: edge pipes in _border_corrupted_grid still protect exact tokens & words; unassigned cannot borrow.
+    rows = [[(x, y, x + 100, y + 60) for x in (10, 110, 210)] for y in (40, 100)]
+    hits = [(line("| |"), [10, 40, 310, 100], [])]
+    for old, new in [("|500‰", "600‰"), ("|tổ", "toan")]:
+        reads = {(0, 0): [line(new)]}
+        assert not c._border_corrupted_grid(hits, {(0, 0): [line(old)]}, [], reads, reads, rows)
+    reads = {(0, 1): [line("−500")]}
+    assert not c._border_corrupted_grid(hits, {}, ["|−500"], reads, reads, rows)
+
+    # High #4: paired repair cannot swap protected values across cells or drop protected tokens from noisy lines.
+    grid = (Image.new("L", (320, 180), 255), rows, list, list)
+    pt = lambda box: [v * 72 / 300 for v in box]
+    src = line("500‰ | 700", id="p1-l0", bbox=pt([15, 45, 240, 70]),
+               word_boxes=[pt([x, 50, x + 40, 65]) for x in (20, 80, 140)])
+    dst = line("700\t500‰\t", id="p1-l1", bbox=pt([10, 40, 310, 100]),
+               cell_boxes=list(map(pt, rows[0])))
+    assert c._repair_band(grid, rows, [0], False, {"lines": [src]}, set(), 300,
+                          lambda _: {0: (dst, {})}, lambda _: dst["id"]) == []
+    page_move = {"lines": [dict(src)]}
+    c._apply_repairs(page_move, [({src["id"]}, [dict(dst)])])
+    assert page_move["lines"][0]["text"] == src["text"]
+    page = {"lines": [dict(src, text="| 500‰ lI lI lI")]}
+    c._apply_repairs(page, [({src["id"]}, [dict(dst, text="500%")])])
+    assert page["lines"][0]["text"] == "| 500‰ lI lI lI"
+
+    # High #5: projected rows protect 5px-overhanging minus, interior standalone '-', and per-cell minus.
+    for text, bbox, second_cell in [
+        ("−500", [25, 35, 55, 65], None),
+        ("-", [25, 50, 45, 52], None),
+        ("−500", [25, 22, 55, 65], "−500"),
+    ]:
+        reads = {(0, 0): [line("500", bbox=[0, 0, 40, 20])]}
+        if second_cell:
+            reads[0, 1] = [line(second_cell, bbox=[0, 0, 40, 20])]
+        original = [line(text, bbox=bbox, _word_boxes=[bbox])]
+        monkeypatch.setattr(c, "_read_cells", lambda *a, _r=reads, **kw: (_r, _r))
+        out = c._read_projected(grid, 300, original, None, None, 1e12)
+        assert any(item["text"] == text for item in out)
+
+    # Medium #6: dark projection rejects disconnected fragments on a single scanline.
+    h = np.zeros((700, 600), bool)
+    v = h.copy()
+    for y in (40, 100, 160, 220, 280, 340):
+        h[y, 20:260] = h[y, 310:470] = True
+    for x in (20, 160, 300, 440, 580):
+        v[40:342, x:x + 2] = True
+    assert c._projected_rows(h, v, 300) == []
+
+    # Medium #8: probe never launches when deadline expires during eligibility scan.
+    times = iter([0.0, 2.0])
+    calls = []
+    monkeypatch.setattr(c.time, "monotonic", lambda: next(times))
+    monkeypatch.setattr(c, "_symbolic_candidate", lambda *a: True)
+    monkeypatch.setattr(c, "_eng_available", lambda *a, **kw: calls.append(1) or False)
+    c._refine_symbolic_cells({}, {(0, 0): None}, None, [], Path("."), SimpleNamespace(binary="fake"), 300, 1.6, False)
+    assert calls == []
+
+    # Medium #9: word-boundary and change-line anchor matching reject K20 and K2-on-another-line.
+    for prefix in ("K20 ", "K2 900\nK99 "):
+        n = len(prefix)
+        body = {
+            f"{side}_document": {"nodes": [{"node_id": side, "own_text": prefix + val}]}
+            for side, val in [("old", "125"), ("new", "130")]
+        }
+        body["alignments"] = [{
+            "category": "MODIFIED", "old_node_id": "old", "new_node_id": "new",
+            "word_changes": [{f"{side}_span": {"start": n, "end": n + 3} for side in ("old", "new")}],
+        }]
+        expected = {"label": "K2 edit", "old": "125", "new": "130", "row_anchor": "K2", "page": 1}
+        assert evaluate.score_case(body, [expected])["tp"] == 0
+
+    # Low #10: canonical path resolution catches aliased font overlap across splits.
+    p = Path(g._resolve_font_path("dev_serif"))
+    alias = f"{p.parent}/../{p.parent.name}/{p.name}"
+    monkeypatch.setitem(g.FONT_CANDIDATES, "test_serif", [alias])
+    with pytest.raises(RuntimeError):
+        g.validate_disjoint_fonts()

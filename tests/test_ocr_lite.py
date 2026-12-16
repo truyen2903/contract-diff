@@ -320,3 +320,28 @@ def test_cache_key_changes_when_eng_traineddata_changes(tmp_path, monkeypatch):
     (tmp_path / "eng.traineddata").write_bytes(b"eng-v2")
     k2 = service.cache_key("abc", "tesseract-adaptive", 300, 30)
     assert len({k0, k1, k2}) == 3
+
+
+def test_default_tessdata_discovery_retries_after_timeout(monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    service._DEFAULT_TESSDATA_CACHE.clear()
+    monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
+    monkeypatch.delenv("CONTRACTDIFF_TESSDATA_BEST", raising=False)
+    monkeypatch.setattr(service, "_tesseract_version", lambda: "T")
+    monkeypatch.setattr(service.os, "stat", lambda *a: SimpleNamespace(st_mtime_ns=1234))
+    monkeypatch.setattr(service.shutil, "which", lambda *a: "/usr/bin/tesseract")
+    calls = []
+
+    def fake_run(*a, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise subprocess.TimeoutExpired("tesseract", 10)
+        return subprocess.CompletedProcess([], 0, b'Languages in "/models":\neng\n', b"")
+
+    monkeypatch.setattr(service.subprocess, "run", fake_run)
+    k1 = service.cache_key("pdf", "tesseract", 300, 10)
+    k2 = service.cache_key("pdf", "tesseract", 300, 10)
+    assert k1 != k2 and len(calls) == 2
+    service._DEFAULT_TESSDATA_CACHE.clear()
