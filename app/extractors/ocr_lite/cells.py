@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from math import ceil, floor
 from pathlib import Path
@@ -24,6 +24,28 @@ MAX_CELLS = 480
 CELL_DPI = 225
 MAX_BATCH_HEIGHT = 3000
 MIN_COLUMNS = 2
+
+
+def _thin_runs(projection, threshold, max_thickness):
+    hits = np.flatnonzero(projection >= threshold)
+    return [
+        (int(run[0]), int(run[-1]) + 1)
+        for run in np.split(hits, np.flatnonzero(np.diff(hits) > 1) + 1)
+        if 0 < len(run) <= max_thickness
+    ]
+
+
+def _vertical_rules(dark, y0, y1, scale, coverage=.78):
+    runs = _thin_runs(dark[y0:y1].mean(0), coverage, round(14 * scale))
+    rules = []
+    for left, right in runs:
+        if rules and left - rules[-1][1] < 24 * scale:
+            before, after = rules[-1]
+            if dark[y0:y1, left:right].mean() > dark[y0:y1, before:after].mean():
+                rules[-1] = (left, right)
+        else:
+            rules.append((left, right))
+    return rules
 
 
 def ruled_rows(image, dpi):
@@ -185,6 +207,90 @@ def table_grid(image, dpi):
     return image, rows, rotate_box_mapper(image, angle), rotate_box_mapper(image, -angle)
 
 
+def _dark_projected_rows(image, dpi):
+    dark = np.asarray(image) < 135
+    return _projected_rows(dark, dark, dpi)
+
+
+def _projected_rows(horizontal, vertical, dpi, faint=False):
+    scale = dpi / 300
+    height, width = horizontal.shape
+    rules = _thin_runs(horizontal.mean(1), .24 if faint else .37, round(16 * scale))
+    if not 5 <= len(rules) <= 100:
+        return []
+    bands = []
+    for top, bottom in zip(rules, rules[1:]):
+        y0, y1 = top[1], bottom[0]
+        if not 18 * scale <= y1-y0 <= height * (.26 if faint else .15):
+            continue
+        columns = _vertical_rules(vertical, y0, y1, scale, .54 if faint else .78)
+        if not 4 <= len(columns) <= 25:
+            continue
+        x0, x1 = columns[0][0], columns[-1][1]
+        if x1 - x0 < width * (.32 if faint else .45):
+            continue
+        if faint:
+            margin = max(1, round(3 * scale))
+            supports = [horizontal[max(0, start-margin):end+margin, x0:x1].any(axis=0).mean()
+                        for start, end in (top, bottom)]
+        else:
+            supports = [horizontal[start:end, x0:x1].mean() for start, end in (top, bottom)]
+        if min(supports) < (.55 if faint else .66):
+            continue
+        bands.append((y0, y1, columns))
+
+    rows = []
+    inset = max(1, round(2 * scale))
+    cell_count = 0
+    for index, (y0, y1, columns) in enumerate(bands):
+        if faint:
+            # Each proposed boundary needs ink in this band and support in
+            # nearby bands. Repeated text stems alone cannot bound a row.
+            neighbors = [other for j, (start, end, other) in enumerate(bands)
+                         if j != index and abs(index-j) <= 3
+                         and max(start-y1, y0-end) <= height * .13]
+            tolerance = 8 * scale
+            columns = [
+                (left, right) for left, right in columns
+                if sum(any(abs(left-a) <= tolerance for a, _ in group) for group in neighbors) >= 2
+            ]
+            if len(columns) < 4 or columns[-1][1] - columns[0][0] < width * .32:
+                continue
+        boxes = [(left[1]+inset, y0+inset, right[0]-inset, y1-inset)
+                 for left, right in zip(columns, columns[1:])]
+        if any(box[2] <= box[0] or box[3] <= box[1] for box in boxes):
+            continue
+        cell_count += len(boxes)
+        if cell_count > MAX_CELLS:
+            return []
+        rows.append(boxes)
+    return rows if len(rows) >= 4 else []
+
+
+def _projected_grid(image, dpi):
+    """Find a grid and the two coordinate maps for its OCR raster."""
+    source = image
+    rows = _dark_projected_rows(image, dpi)
+    angle = 0.0
+    if not rows:
+        angle = skew_angle(image.reduce(2), step=.125)
+        if angle:
+            image = image.rotate(angle, Image.Resampling.BICUBIC, fillcolor=255)
+            rows = _dark_projected_rows(image, dpi)
+        if not rows:
+            offset = max(2, round(6 * dpi / 300))
+
+            def faint_grid(raster):
+                gray = np.asarray(raster, dtype=np.int16)
+                return _projected_rows(_thin_ink(gray, offset), _thin_ink(gray.T, offset).T, dpi, faint=True)
+
+            rows = faint_grid(image)
+            if not rows and angle:
+                rows = faint_grid(source)
+                image, angle = source, 0.0
+    return image, rows, rotate_box_mapper(image, angle), rotate_box_mapper(image, -angle)
+
+
 def _crop(image, box, dpi):
     crop = image.crop(box)
     ink = crop.point(lambda value: 255 if value < 160 else 0).getbbox()
@@ -271,6 +377,19 @@ def _reread_currency(cells, crops, directory, engine, dpi, cutoff):
             cells[key] = reading
 
 
+def _intersects(row, box):
+    a, b, c, d = box
+    x0, y0 = row[0][:2]
+    x1, y1 = row[-1][2:]
+    return x0-6 <= (a+c)/2 <= x1+6 and y0-3 <= (b+d)/2 <= y1+3
+
+
+def _within_row(row, bbox):
+    x0, y0, x1, y1 = bbox
+    return (x0 >= row[0][0]-12 and x1 <= row[-1][2]+12
+            and y0 >= row[0][1]-12 and y1 <= row[-1][3]+12)
+
+
 def _inside(box, bounds, margin):
     x0, y0, x1, y1 = bounds
     a, b, c, d = box
@@ -347,15 +466,7 @@ def _row_reading(readings, boxes):
     }
 
 
-def read_table(source, dpi, original, engine, value_engine, deadline):
-    """Replace a fully read table region while preserving surrounding page OCR."""
-    if not 240 <= dpi <= 360 or remaining(deadline) < 12:
-        return original
-    image, rows, to_source, from_source = table_grid(source, dpi)
-    if not rows:
-        return original
-    # Keep time available for the existing verifier and page IPC.
-    cutoff = min(time.monotonic() + 8, deadline - 8)
+def _read_cells(image, rows, dpi, engine, value_engine, cutoff, *, retry=False):
     occupied = {}
     for row, boxes in enumerate(rows):
         for col, box in enumerate(boxes):
@@ -363,7 +474,7 @@ def read_table(source, dpi, original, engine, value_engine, deadline):
             if crop is not None:
                 occupied[row, col] = crop
     if not occupied:
-        return original
+        return {}, {}
     # Small glyphs and punctuation lose detail if smoothed. Reinforce light
     # strokes only when the typical crop retains enough pixels after scaling.
     soften = median(crop.height for crop in occupied.values()) >= 31
@@ -381,8 +492,10 @@ def read_table(source, dpi, original, engine, value_engine, deadline):
                 for batch in pool.map(run, enumerate(batches)):
                     cells.update(batch)
         except (TimeoutError, OSError, RuntimeError):
-            return original
-        for (row, col), crop in [(item, crop) for item, crop in occupied.items() if item not in cells][:12]:
+            return occupied, {}
+        missing = [key for key in occupied if key not in cells] if retry else []
+        for row, col in missing[:12]:
+            crop = occupied[row, col]
             if cutoff-time.monotonic() < .4:
                 break
             path = directory / f"retry-{row}-{col}.png"
@@ -395,43 +508,159 @@ def read_table(source, dpi, original, engine, value_engine, deadline):
                 cells[row, col] = reading
         _reread_currency(cells, occupied, directory, value_engine, min(dpi, CELL_DPI), cutoff)
 
-    result = [(line, from_source(line["bbox"]),
-               [from_source(box) for box in line.get("_word_boxes", ())]) for line in original]
-    readings_in_grid = []
+    return occupied, cells
+
+
+def _mapped_entries(lines, from_source):
+    return [(line, from_source(line["bbox"]), [from_source(box) for box in line.get("_word_boxes", ())])
+            for line in lines]
+
+
+def _map_reading(line, to_source):
+    line["bbox"] = to_source(line["bbox"])
+    line["cell_boxes"] = [to_source(box) for box in line["cell_boxes"]]
+    return line
+
+
+def _read_projected(grid, dpi, original, engine, value_engine, cutoff):
+    """Keep the conservative row-by-row reading for regions that need it."""
+    image, rows, to_source, from_source = grid
+    occupied, cells = _read_cells(image, rows, dpi, engine, value_engine, cutoff)
+    if not cells:
+        return original
+    entries = _mapped_entries(original, from_source)
+    accepted = []
+    for i, boxes in enumerate(rows):
+        readings = [cells.get((i, col), []) for col in range(len(boxes))]
+        if not any(readings) or any((i, col) in occupied and not lines for col, lines in enumerate(readings)):
+            continue
+        hits = [entry for entry in entries if _intersects(boxes, entry[1])
+                or any(_intersects(boxes, box) for box in entry[2])]
+        if any(not all(_within_row(boxes, word) and (not words or _intersects(boxes, word))
+                       for word in (words or [bbox])) for _, bbox, words in hits):
+            continue
+        entries = [entry for entry in entries if entry not in hits]
+        accepted.append(_map_reading(_row_reading(readings, boxes), to_source))
+    if not accepted:
+        return original
+    return sorted([line for line, _, _ in entries] + accepted, key=lambda line: (line["bbox"][1], line["bbox"][0]))
+
+
+def _overlap(a, b):
+    return max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3])
+
+
+def _region(rows, group):
+    return (min(rows[r][0][0] for r in group), rows[group[0]][0][1],
+            max(rows[r][-1][2] for r in group), rows[group[-1]][0][3])
+
+
+def _candidate_regions(image, rows, dpi):
+    groups = _row_groups(rows, dpi)
+    regions = [_region(rows, group) for group in groups]
+    gray = np.asarray(image)
+    for index, (group, bounds) in enumerate(zip(groups, regions, strict=True)):
+        if any(i != index and _overlap(bounds, other) for i, other in enumerate(regions)):
+            # Partial rules in vertically merged cells can produce nested chains.
+            continue
+        boxes = [box for row in group for box in rows[row]]
+        # A narrow strip is not a viable crop at the batched OCR resolution.
+        if min(x1-x0 for x0, _, x1, _ in boxes) < 24*dpi/300:
+            continue
+        # A long rule inside a proposed cell is evidence of a missing boundary.
+        if any((gray[y0:y1, x0:x1] < 135).mean(axis=1).max() > .65 for x0, y0, x1, y1 in boxes):
+            continue
+        yield bounds, [rows[r] for r in group]
+
+
+def _same_slots(boxes, other, margin):
+    return len(boxes) == len(other) and all(
+        max(abs(x-y) for x, y in zip(a, b, strict=True)) <= margin
+        for a, b in zip(boxes, other, strict=True)
+    )
+
+
+def _grid_agrees(page_words, readings):
+    """Use confident page words as vetoes, including amounts and signs."""
+    for key, words in page_words.items():
+        trusted = Counter(word["text"] for word in words
+                          if word["word_confidences"][0] >= .9
+                          and (any(c.isalnum() for c in word["text"]) or critical_tokens(word["text"])))
+        recognized = Counter(word for line in readings.get(key, []) for word in line["text"].split())
+        missing = trusted - recognized
+        if any(critical_tokens(word) for word in missing):
+            return False
+        if missing.total() > max(1, .25*trusted.total()):
+            return False
+    return True
+
+
+def _read_recovery(source, dpi, original, legacy, engine, value_engine, deadline):
+    cutoff = min(time.monotonic() + 8, deadline - 8)
+    image, candidates, to_source, from_source = table_grid(source, dpi)
+    if not candidates:
+        return legacy
+    entries = _mapped_entries(original, from_source)
+    result = _mapped_entries(legacy, from_source)
+    blocks = []
     margin = 14*dpi/300
-    for group in _row_groups(rows, dpi):
-        bounds = (min(rows[r][0][0] for r in group), rows[group[0]][0][1],
-                  max(rows[r][-1][2] for r in group), rows[group[-1]][0][3])
-        hits = [entry for entry in result if _center_inside(entry[1], bounds)
+    for bounds, rows in _candidate_regions(image, candidates, dpi):
+        prior = [entry for entry in result if _overlap(entry[1], bounds)]
+        anchors = [(line, [from_source(box) for box in line["cell_boxes"]])
+                   for line, _, _ in prior if line.get("cell_boxes")]
+        anchored = {}
+        for line, boxes in anchors:
+            slots = [i for i, candidate in enumerate(rows) if _same_slots(boxes, candidate, margin)]
+            if len(slots) != 1 or slots[0] in anchored:
+                break
+            anchored[slots[0]] = line
+        if len(anchored) != len(anchors) or len(anchored) == len(rows) or cutoff-time.monotonic() < .4:
+            continue
+        hits = [entry for entry in entries if _center_inside(entry[1], bounds)
                 or any(_center_inside(box, bounds) for box in entry[2])]
-        # The original recognizer can emit vertical lines on dashed tables.
-        # Check the entire footprint before replacing its text as a unit.
+        # The page recognizer can emit vertical lines on dashed tables. Protect
+        # any text with visible ink outside the region before replacing the block.
         if any(_has_ink_outside(image, box, bounds, margin)
                for _, bbox, words in hits for box in (words or [bbox])):
             continue
-        missing = [key for key in occupied if key[0] in group and key not in cells]
-        if missing:
-            fallback = _page_words(hits, rows, group, margin)
-            if any(key not in fallback for key in missing):
-                continue
-            for key in missing:
-                cells[key] = fallback[key]
-        if not any((r, c) in cells for r in group for c in range(len(rows[r]))):
+        occupied, cells = _read_cells(image, rows, dpi, engine, value_engine, cutoff, retry=True)
+        page_words = _page_words(hits, rows, range(len(rows)), margin)
+        for key in occupied.keys() - cells.keys():
+            if key in page_words:
+                cells[key] = page_words[key]
+        if occupied.keys() - cells.keys() or not _grid_agrees(page_words, cells):
             continue
-        result = [line for line in result if line not in hits]
-        for index in group:
-            boxes = rows[index]
-            readings = [cells.get((index, col), []) for col in range(len(boxes))]
-            if any(readings):
-                line = _row_reading(readings, boxes)
-                line["bbox"] = to_source(line["bbox"])
-                line["cell_boxes"] = [to_source(box) for box in line["cell_boxes"]]
-                readings_in_grid.append((group[0], line))
-    if not readings_in_grid:
-        return original
-    blocks = defaultdict(list)
-    for group_start, line in readings_in_grid:
-        blocks[group_start].append(line)
-    ordered = [[line] for line, _, _ in result] + list(blocks.values())
+        block = []
+        for i, boxes in enumerate(rows):
+            readings = [cells.get((i, col), []) for col in range(len(boxes))]
+            anchor = anchored.get(i)
+            if not any(readings):
+                if anchor is not None:
+                    break
+                continue
+            line = _row_reading(readings, boxes)
+            if anchor is not None and line["text"] != anchor["text"]:
+                break
+            block.append(anchor if anchor is not None else _map_reading(line, to_source))
+        else:
+            if len(block) > len(anchors):
+                blocks.append(block)
+                result = [entry for entry in result if entry not in hits and not (
+                    entry[0].get("cell_boxes") and entry in prior)]
+    if not blocks:
+        return legacy
+    ordered = [[line] for line, _, _ in result] + blocks
     ordered.sort(key=lambda block: (block[0]["bbox"][1], block[0]["bbox"][0]))
     return [line for block in ordered for line in block]
+
+
+def read_table(source, dpi, original, engine, value_engine, deadline):
+    """Recover incomplete table regions using a second, locally supported lattice."""
+    if not 240 <= dpi <= 360 or remaining(deadline) < 12:
+        return original
+    grid = _projected_grid(source, dpi)
+    cutoff = min(time.monotonic() + 8, deadline - 8)
+    legacy = _read_projected(grid, dpi, original, engine, value_engine, cutoff)
+    if deadline-time.monotonic() < 9:
+        return legacy
+    return _read_recovery(source, dpi, original, legacy, engine, value_engine, deadline)

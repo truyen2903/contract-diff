@@ -3022,7 +3022,7 @@ def evaluate_table_diffs(
                 info["exclude_new"].extend(_panel_exclude_spans(ng, changed_rh))
                 if not (og.get("panel_spans") or ng.get("panel_spans")
                         or _has_overlapping_rows(og) or _has_overlapping_rows(ng)):
-                    same_slots = (
+                    same_slots = not (og.get("ocr_geometry") or ng.get("ocr_geometry")) or (
                         t_res["table_status"] == "COMPLETE"
                         and len(t_res["columns"]) == og["col_count"] == ng["col_count"]
                         and all(col["old_col"] == col["new_col"] for col in t_res["columns"])
@@ -3257,7 +3257,7 @@ def build_table_aware_word_changes(
             rs_o, re_o = o_rows[oi]["span"]["start"], o_rows[oi]["span"]["end"]
             rs_n, re_n = n_rows[ni]["span"]["start"], n_rows[ni]["span"]["end"]
             old_cells, new_cells = o_rows[oi]["cells"], n_rows[ni]["cells"]
-            if same_slots and og.get("ocr_cells") and ng.get("ocr_cells"):
+            if same_slots and og.get("ocr_cells") and ng.get("ocr_cells") and len(old_cells) == len(new_cells):
                 chunks = [
                     (left["span"]["start"], left["span"]["end"], right["span"]["start"], right["span"]["end"])
                     for left, right in zip(old_cells, new_cells)

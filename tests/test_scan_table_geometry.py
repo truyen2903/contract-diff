@@ -1,10 +1,12 @@
 from copy import deepcopy
 from io import BytesIO
+from time import monotonic
 
 from PIL import Image, ImageDraw
 
 from app.engines.alignment_budget import AlignmentBudget
 from app.engines.table_diff import _pair_grids, _registered_ocr_axes
+from app.extractors.ocr_lite import cells
 from app.extractors.ocr_lite.cells import _has_ink_outside, table_grid
 from app.parsers.contract_parser import _detect_table_grids
 
@@ -103,3 +105,46 @@ def test_boundary_guard_preserves_visible_ink_outside_table_crop():
     assert not _has_ink_outside(image, expanded_word, table, 5)
     draw.rectangle((42, 38, 59, 47), fill=0)
     assert _has_ink_outside(image, expanded_word, table, 5)
+
+
+def test_recovery_rejects_a_rule_inside_a_cell():
+    image = Image.new("L", (360, 320), 255)
+    rows = [[(25, y, 125, y+35), (135, y, 290, y+35)] for y in (20, 65, 170, 215)]
+    ImageDraw.Draw(image).line((140, 38, 285, 38), fill=0, width=2)
+    regions = [region for _, region in cells._candidate_regions(image, rows, 300)]
+    assert regions == [rows[2:]]
+
+
+def test_recovery_keeps_legacy_amount_where_candidate_loses_minus_sign(monkeypatch):
+    image = Image.new("L", (360, 320), 255)
+    rows = [[(25, y, 125, y+35), (135, y, 290, y+35)] for y in (20, 65, 170, 215)]
+
+    def line(text, bbox):
+        return {"text": text, "bbox": bbox, "confidence": .98,
+                "_word_boxes": [bbox], "word_confidences": [.98]}
+
+    amount = line("-100", (30, 25, 90, 45))
+    anchor = line("-100\t", (25, 20, 290, 55))
+    anchor["cell_boxes"] = rows[0]
+    other = line("250", (30, 175, 90, 195))
+
+    def grid(source, dpi):
+        return source, rows, tuple, tuple
+
+    def readings(image, boxes, dpi, engine, value_engine, cutoff, *, retry):
+        value = "100" if boxes[0][0][1] < 100 else "250"
+        by_cell = {(0, 0): [line(value, boxes[0][0])], (1, 0): [line("Tổng", boxes[1][0])]}
+        return dict.fromkeys(by_cell, image), by_cell
+
+    monkeypatch.setattr(cells, "table_grid", grid)
+    monkeypatch.setattr(cells, "_read_cells", readings)
+    result = cells._read_recovery(image, 300, [amount, other], [anchor, other], None, None, monotonic()+30)
+    assert result[0] is anchor
+    assert [item["text"] for item in result] == ["-100\t", "250\t", "Tổng\t"]
+
+
+def test_recovery_vetoes_missing_standalone_currency_and_negation():
+    for text in ("€", "Không", "3,5%"):
+        words = {(0, 0): [{"text": text, "word_confidences": [.98]}]}
+        assert not cells._grid_agrees(words, {(0, 0): [{"text": "Giá"}]})
+        assert cells._grid_agrees(words, {(0, 0): [{"text": text}]})
