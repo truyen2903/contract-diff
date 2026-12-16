@@ -158,8 +158,8 @@ def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
     assert ("", "\n".join(_ADDED_ROWS)) in changes
 
 
-@pytest.mark.parametrize("rename_row", [False, True])
-def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch, rename_row):
+@pytest.mark.parametrize("rename_row,missing_divider", [(False, False), (True, False), (True, True)])
+def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch, rename_row, missing_divider):
     from app.core.jobs import compare_structured_texts
 
     _enable_scan_cell_projection(monkeypatch)
@@ -172,6 +172,8 @@ def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch,
             slots[0] = "10A"
         slots[destination] = long_cell
         lines[index] = "\t".join(slots)
+        if missing_divider and lines is old:
+            lines[index] = lines[index].replace("thiết bị\tlần", "thiết bị lần")
     changes = _changes(compare_structured_texts("\n".join(old), "\n".join(new + _ADDED_ROWS)))
 
     assert any(long_cell in left for left, _ in changes)
@@ -191,3 +193,22 @@ def test_fallback_cannot_certify_reordered_rows_with_the_same_key():
     assert _has_unresolved_table_positions(
         left, right, {"start": 0, "end": len(left)}, {"start": 0, "end": len(right)},
     )
+
+
+def test_anchor_cannot_split_a_reorder_into_false_amount_changes():
+    from app.engines.alignment_budget import AlignmentBudget
+    from app.engines.compact_alignment import _refine_table_projection
+
+    old = "\n".join([
+        "A01\tKho\tbộ\t1\t101.100", "A02\tPhí\tbộ\t4\t202.200",
+        "A03\tThuê thiết bị\tlần\t3\t303.300", "A04\tPhí\tbộ\t4\t404.400",
+        "A05\tKho\tbộ\t5\t505.500", "A06\tKho\tbộ\t6\t606.600",
+    ])
+    new = "\n".join([
+        "A01\tKho\tbộ\t1\t101.100", "A04\tPhí\tbộ\t4\t404.400",
+        "A03\tThuê thiết bị lần\t3\t303.300", "A02\tPhí\tbộ\t4\t202.201",
+        "A05\tKho\tbộ\t5\t505.500", "A06\tKho\tbộ\t6\t606.600",
+    ])
+    whole = [{"type": "replace", "old_span": {"start": 0, "end": len(old)},
+              "new_span": {"start": 0, "end": len(new)}}]
+    assert _refine_table_projection({"own_text": old}, {"own_text": new}, whole, AlignmentBudget(), None) == whole

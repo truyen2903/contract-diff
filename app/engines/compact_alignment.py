@@ -200,24 +200,27 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     old_rows, new_rows = ([(key, cells) for key, cells, _, _, _ in rows] for rows in (before, after))
     # An unchanged value can move even while the first cell of its row is edited.
     # A value unique in both slices is an independent witness to a column change.
-    def columns_by_value(rows, width):
+    def columns_by_value(rows):
         result = defaultdict(list)
         for _, cells, slots, _, _ in rows:
-            if slots != width:
-                continue
             for index, value in cells:
                 if index:
-                    result[value].append(index)
+                    result[value].append((index, slots, len(cells) < slots))
         return result
 
     widths = Counter(width for _, _, width, _, _ in before + after)
     nominal = max(widths, key=lambda width: (widths[width], width), default=0)
-    old_values, new_values = columns_by_value(before, nominal), columns_by_value(after, nominal)
-    if any(
-        len(old_values[value]) == len(new_values[value]) == 1 and old_values[value] != new_values[value]
-        for value in old_values.keys() & new_values.keys()
-    ):
-        return True
+    old_values, new_values = columns_by_value(before), columns_by_value(after)
+    for value in old_values.keys() & new_values.keys():
+        if len(old_values[value]) != 1 or len(new_values[value]) != 1:
+            continue
+        (i, old_width, old_empty), = old_values[value]
+        (j, new_width, new_empty), = new_values[value]
+        # A narrow continuation line alone does not establish the column. Rows of
+        # comparable width or with explicit empty cells still carry slot evidence.
+        comparable = old_width == new_width or min(old_width, new_width) >= nominal - 1
+        if i != j and (comparable or old_empty or new_empty):
+            return True
 
     old_keys = Counter(key for key, _ in old_rows if key)
     new_keys = Counter(key for key, _ in new_rows if key)
@@ -266,9 +269,10 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
 
 def _projection_row_anchors(old_text, new_text, old, new):
     """Match unique rows with identical words and different tab layouts."""
-    def by_words(text, span):
+    def rows_and_keys(text, span):
         found = defaultdict(list)
-        for _, cells, _, start, end in _table_position_rows(text, span):
+        keys = []
+        for key, cells, _, start, end in _table_position_rows(text, span):
             lo, hi = max(start, span["start"]), min(end, span["end"])
             line = text[lo:hi]
             if text[start:lo].strip() or text[hi:end].strip():
@@ -276,9 +280,19 @@ def _projection_row_anchors(old_text, new_text, old, new):
             lo += len(line) - len(line.lstrip())
             hi -= len(line) - len(line.rstrip())
             found[" ".join(cell for _, cell in cells)].append((cells, lo, hi))
-        return found
+            if key:
+                keys.append(key)
+        return found, keys
 
-    before, after = by_words(old_text, old), by_words(new_text, new)
+    def reordered(left, right, left_counts, right_counts):
+        shared = {key for key in left_counts.keys() & right_counts.keys() if left_counts[key] == right_counts[key] == 1}
+        return [key for key in left if key in shared] != [key for key in right if key in shared]
+
+    (before, old_keys), (after, new_keys) = rows_and_keys(old_text, old), rows_and_keys(new_text, new)
+    if (reordered(old_keys, new_keys, Counter(old_keys), Counter(new_keys))
+            or reordered(before, after, {k: len(v) for k, v in before.items()}, {k: len(v) for k, v in after.items()})):
+        # An anchor would conceal rows that crossed it from the subsequent checks in each gap.
+        return []
     anchors = []
     for words, matches in before.items():
         if len(matches) == 1 and len(after.get(words, ())) == 1:
