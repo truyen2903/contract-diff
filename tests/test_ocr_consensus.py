@@ -133,3 +133,16 @@ def test_ocr_clause_separator_preserves_source_text(ocr, separator, last, shifte
         assert clauses[1]["own_text"] == middle
         assert "OCR_CLAUSE_SEPARATOR_UNCERTAIN" in clauses[1]["warnings"]
     assert all("_ocr_text_layer" not in line for line in parsed["lines"])
+
+
+def test_oversubscribed_overlap_cannot_lend_a_vote_to_neighbor():
+    from app.extractors.ocr_lite.consensus import matching_lines
+
+    outer = {"text": "tàì liệu", "bbox": [10, 0, 300, 100]}
+    inner = dict(outer, bbox=[10, 10, 300, 100])
+    vote = dict(inner, text="tài liệu")
+    fragments = [
+        {"text": "x", "bbox": [400 + i * 15, 0, 412 + i * 15, 10]}
+        for i in range(16)
+    ]
+    assert matching_lines([outer, inner], [vote, *fragments]) == [None, None]

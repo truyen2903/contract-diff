@@ -1,5 +1,6 @@
 """Cross-check independent rasterizations of one page. Never consult the other document."""
 from bisect import bisect_left, bisect_right
+from itertools import accumulate
 import re
 
 from app.extractors.ocr_lite.critical import critical_tokens
@@ -18,11 +19,15 @@ def matching_lines(primary, alternate):
     centers = [(line["bbox"][1] + line["bbox"][3]) / 2 for line in ordered]
     pairs = []
     occurrences = {}
+    ambiguous_ranges = [0] * (len(ordered) + 1)
     for line in primary:
         top, bottom = line["bbox"][1::2]
         start, end = bisect_left(centers, top), bisect_right(centers, bottom)
         # A long region overlapping many fragments is not a unique line.
         if end - start > 16:
+            # Block these votes for other overlapping primary lines too.
+            ambiguous_ranges[start] += 1
+            ambiguous_ranges[end] -= 1
             pairs.append(None)
             continue
         matches = [
@@ -33,8 +38,9 @@ def matching_lines(primary, alternate):
         pairs.append(index)
         for match in matches:
             occurrences[match] = occurrences.get(match, 0) + 1
+    ambiguity = list(accumulate(ambiguous_ranges))
     return [
-        ordered[i] if i is not None and occurrences[i] == 1 else None
+        ordered[i] if i is not None and occurrences[i] == 1 and not ambiguity[i] else None
         for i in pairs
     ]
 
