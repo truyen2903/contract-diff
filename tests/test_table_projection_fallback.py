@@ -149,6 +149,7 @@ def test_a_cell_moved_to_another_known_row_keeps_its_evidence(monkeypatch, rever
     changes = _changes(compare_structured_texts(*(texts[::-1] if reverse else texts)))
     assert any(value in left for left, _ in changes)
     assert any(value in right for _, right in changes)
+    assert (("79.799", "79.199") if reverse else ("79.199", "79.799")) in changes
 
 
 @pytest.mark.parametrize("reverse", [False, True])

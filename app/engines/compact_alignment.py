@@ -193,6 +193,28 @@ def _table_position_rows(text, span):
         start = end + 1
 
 
+def _transferred_table_rows(old_keyed, new_keyed):
+    removed = defaultdict(set)
+    added = defaultdict(set)
+    for key, before in old_keyed.items():
+        after = new_keyed[key]
+        before_cells, after_cells = dict(before), dict(after)
+        for index, value in before:
+            if index and after_cells.get(index) != value:
+                removed[value].add((key, index not in after_cells))
+        for index, value in after:
+            if index and before_cells.get(index) != value:
+                added[value].add((key, index not in before_cells))
+
+    keys = set()
+    for value in removed.keys() & added.keys():
+        locations = removed[value] | added[value]
+        involved = {key for key, _ in locations}
+        if len(involved) > 1 and any(vacant for _, vacant in locations):
+            keys.update(involved)
+    return keys
+
+
 def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     """Spot positional changes a whitespace-blind word diff cannot preserve."""
     before = list(_table_position_rows(old_text, old_span))
@@ -231,8 +253,6 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
                 if i != j and (comparable or old_empty or new_empty):
                     return True
 
-    removed = defaultdict(set)
-    added = defaultdict(set)
     for key, before in old_keyed.items():
         after = new_keyed[key]
         if before == after:
@@ -248,20 +268,10 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
             after_slots[cell].add(index)
         if any(before_slots[cell] != after_slots[cell] for cell in before_slots.keys() & after_slots.keys()):
             return True
-        before_cells, after_cells = dict(before), dict(after)
-        for index, value in before:
-            if index and after_cells.get(index) != value:
-                removed[value].add((key, index not in after_cells))
-        for index, value in after:
-            if index and before_cells.get(index) != value:
-                added[value].add((key, index not in before_cells))
-
     # If a value leaves a slot empty and reappears in another row (or fills a
     # previously empty slot there), a word diff can align the value with itself.
-    for value in removed.keys() & added.keys():
-        locations = removed[value] | added[value]
-        if any(vacant for _, vacant in locations) and len({key for key, _ in locations}) > 1:
-            return True
+    if _transferred_table_rows(old_keyed, new_keyed):
+        return True
 
     # An unchanged sequence of row words can still be reassigned to different cells.
     # Check it independently of the key, which may itself have moved between slots.
@@ -286,10 +296,9 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
 
 
 def _projection_row_anchors(old_text, new_text, old, new):
-    """Match unique rows with identical words and different tab layouts."""
+    """Identify rows whose structure must stay visible during local refinement."""
     def rows_and_keys(text, span):
-        found = defaultdict(list)
-        keys = []
+        found, keys = defaultdict(list), defaultdict(list)
         for key, cells, _, start, end in _table_position_rows(text, span):
             lo, hi = max(start, span["start"]), min(end, span["end"])
             line = text[lo:hi]
@@ -299,25 +308,31 @@ def _projection_row_anchors(old_text, new_text, old, new):
             hi -= len(line) - len(line.rstrip())
             found[" ".join(cell for _, cell in cells)].append((cells, lo, hi))
             if key:
-                keys.append(key)
+                keys[key].append((cells, lo, hi))
         return found, keys
 
-    def reordered(left, right, left_counts, right_counts):
-        shared = {key for key in left_counts.keys() & right_counts.keys() if left_counts[key] == right_counts[key] == 1}
+    def shared_unique(left, right):
+        return {key for key in left.keys() & right.keys() if len(left[key]) == len(right[key]) == 1}
+
+    def reordered(left, right, shared):
         return [key for key in left if key in shared] != [key for key in right if key in shared]
 
     (before, old_keys), (after, new_keys) = rows_and_keys(old_text, old), rows_and_keys(new_text, new)
-    if (reordered(old_keys, new_keys, Counter(old_keys), Counter(new_keys))
-            or reordered(before, after, {k: len(v) for k, v in before.items()}, {k: len(v) for k, v in after.items()})):
+    same_keys = shared_unique(old_keys, new_keys)
+    same_words = shared_unique(before, after)
+    if reordered(old_keys, new_keys, same_keys) or reordered(before, after, same_words):
         # An anchor would conceal rows that crossed it from the subsequent checks in each gap.
         return []
-    anchors = []
-    for words, matches in before.items():
-        if len(matches) == 1 and len(after.get(words, ())) == 1:
-            (old_cells, start, end), (new_cells, new_start, new_end) = matches[0], after[words][0]
-            if old_cells != new_cells:
-                anchors.append((start, end, new_start, new_end))
-    if any(a[3] > b[2] for a, b in zip(anchors, anchors[1:])):
+    def pair(a, b):
+        return (*a[1:], *b[1:])
+
+    anchors = {pair(before[k][0], after[k][0]) for k in same_words if before[k][0][0] != after[k][0][0]}
+    transferred = _transferred_table_rows(
+        {key: old_keys[key][0][0] for key in same_keys}, {key: new_keys[key][0][0] for key in same_keys},
+    )
+    anchors.update(pair(old_keys[key][0], new_keys[key][0]) for key in transferred)
+    anchors = sorted(anchors)
+    if any(a[1] > b[0] or a[3] > b[2] for a, b in zip(anchors, anchors[1:])):
         return []
     return anchors
 
