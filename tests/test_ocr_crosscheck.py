@@ -262,3 +262,41 @@ def test_cross_check_keeps_real_changes_through_the_pdf_api(tmp_path, monkeypatc
     assert found["1"] == found["0"]
     if "body" in old:
         assert found["1"][1], "the text change must be reported"
+
+
+# ---------------------------------------------------------------- review round 2
+
+def test_a_third_reading_never_unifies():
+    # Page OCR read xứ / xử; both crops re-read as "xI": that supports neither page reading.
+    assert not cc.misreading(["xI", "xI", "XI"], ["xI", "xI", "XI"], orphan=False, critical=False,
+                             old_text="xứ", new_text="xử")
+    assert not cc.misreading(["K"] * 3, ["K"] * 3, orphan=False, critical=False, old_text="z", new_text="D")
+
+
+def test_a_missing_vote_keeps_the_change():
+    assert not cc.misreading(["", "hàng", "hàng"], ["", "hàng", "hàng"], orphan=False, critical=False,
+                             old_text="hàng", new_text="hang")
+
+
+def test_numbers_need_six_identical_rereads():
+    assert not cc.misreading(["110", "110 44", "110"], ["110", "110 44", "110"], orphan=False, critical=True,
+                             old_text="110", new_text="111")
+
+
+@pytest.mark.parametrize("old,new", [("100 VND", "100 USD"), ("5¢", "5฿"), ("không!", "!"), ("without", "with"),
+                                     ("-424.790", "424.790"), ("(424.790)", "424.790"), ("710 đ", "710 d")])
+def test_meaning_changes_are_never_overruled(old, new):
+    assert cc._hard(old, new)
+
+
+def test_cross_check_skips_documents_with_different_page_counts():
+    page = {"page_number": 1, "status": "ok", "lines": [{"id": "p1-l1", "text": "a", "bbox": [0, 0, 1, 1]}]}
+    result = cc.run("old.pdf", "new.pdf", {"pages": [page]}, {"pages": [page, dict(page, page_number=2)]},
+                    "tesseract", "vie", 10)
+    assert result["pages"] == []
+
+
+def test_single_letter_misreadings_are_not_judged_on_ink():
+    # 'z' / 'D' read for ký / kỳ: letters, not stamp or rule noise; only re-reads may decide.
+    assert cc.junk("z") and cc.junk("D")
+    assert not all(any(not c.isalnum() and not c.isspace() for c in t) for t in ("z", "D"))

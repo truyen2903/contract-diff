@@ -1521,9 +1521,9 @@ function LayoutDetailCard({
             )}
             {ocrLine.cross_checked && (
               <p className="detail-ocr-original" data-testid="ocr-cross-checked">
-                Đã đối chiếu ảnh hai bản: OCR đọc hai bản khác nhau ở dòng này, nhưng đọc lại cùng vùng ảnh ở cả hai
-                bản cho cùng kết quả, nên dùng một cách đọc cho cả hai. Số tiền, dấu âm, %, ký hiệu tiền và từ phủ
-                định không bao giờ được gộp theo cách này.
+                Đã đối chiếu ảnh hai bản: OCR đọc hai bản khác nhau ở dòng này; đọc lại cùng vùng ảnh ở cả hai bản
+                ủng hộ một trong hai cách đọc, nên dòng này dùng cách đọc đó. Cách đọc ban đầu ở trên. Nếu nghi ngờ,
+                hãy mở ảnh gốc để kiểm tra.
               </p>
             )}
             {ocrLine.second_reading && ocrLine.second_reading !== ocrLine.text && (

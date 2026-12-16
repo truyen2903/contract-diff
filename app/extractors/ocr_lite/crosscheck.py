@@ -70,7 +70,12 @@ def _hard(a: str, b: str) -> bool:
     overruled by re-reading, since a thin sign or bar can vanish in a crop on both sides alike."""
     from app.extractors.ocr_lite.service import DENY_WORDS
 
+    from app.extractors.ocr_lite.critical import critical_tokens
+
     if _HARD.search(_changed_chars(a, b)):
+        return True
+    words = [[x for x in critical_tokens(text) if not x[0].isdigit()] for text in (a, b)]
+    if words[0] != words[1]:
         return True
     old_words = {w.lower().strip(".,;:()") for w in a.split()}
     new_words = {w.lower().strip(".,;:()") for w in b.split()}
@@ -456,11 +461,12 @@ def _contains(read: str, phrase: list[str]) -> bool:
 
 
 def _agrees_with_page(reading: str, old_text: str, new_text: str) -> bool:
-    words = reading.split()
-    return any(_contains(reading, [w for w in (_core(x) for x in text.split()) if w]) or
-               [w for w in (_core(x) for x in text.split()) if w] and all(
-                   w in words for w in (_core(x) for x in text.split()) if w)
-               for text in (old_text, new_text) if text.strip())
+    """The agreed re-reading contains one of the two page readings (not a third reading)."""
+    for text in (old_text, new_text):
+        phrase = [w for w in (_core(x) for x in text.split()) if w]
+        if phrase and _contains(reading, phrase):
+            return True
+    return False
 
 
 def distinguishes(old_reads, new_reads, old_text: str, new_text: str) -> bool:
@@ -474,32 +480,28 @@ def distinguishes(old_reads, new_reads, old_text: str, new_text: str) -> bool:
 
 
 def misreading(old_reads, new_reads, orphan: bool, critical: bool, old_text: str = "", new_text: str = "") -> bool:
-    """True when re-reading both crops supports one of the two readings on both sides alike."""
-    if orphan:
+    """True when re-reading both crops supports one of the two page readings on both sides alike.
+    Every vote must be present: a missing or failed re-read keeps the change."""
+    if orphan or len(old_reads) < 3 or len(new_reads) < 3:
         return False
-    need = 3 if critical else 2
     whole_old, whole_new = [_core(r) for r in old_reads], [_core(r) for r in new_reads]
-    if all(whole_old) and all(whole_new):
-        mode_old, mode_new = _mode(whole_old), _mode(whole_new)
-        if mode_old is not None and mode_old == mode_new and (
-                not critical or (all(x == y for x, y in zip(whole_old, whole_new))
-                                 and len(set(whole_old)) == 1 and _agrees_with_page(mode_old, old_text, new_text))):
-            return True
+    if not all(whole_old) or not all(whole_new):
+        return False
     phrases = [[w for w in (_core(x) for x in text.split()) if w] for text in (old_text, new_text)]
+    readings = [" ".join(p) for p in phrases]
+    if critical:
+        # Numbers: all six re-reads identical and equal to one of the two page readings.
+        agreed = set(whole_old) | set(whole_new)
+        return len(agreed) == 1 and _agrees_with_page(agreed.pop(), old_text, new_text)
+    mode_old, mode_new = _mode(whole_old), _mode(whole_new)
+    if mode_old is not None and mode_old == mode_new and _agrees_with_page(mode_old, old_text, new_text):
+        return True
     if phrases[0] == phrases[1]:
-        # Only punctuation or spacing differs: fall back to whole-reading agreement.
-        old_reads, new_reads = [_core(r) for r in old_reads], [_core(r) for r in new_reads]
-        if not any(old_reads) or not any(new_reads):
-            return False
-        mode_old, mode_new = _mode(old_reads), _mode(new_reads)
-        if mode_old is None or mode_old != mode_new:
-            return False
-        return not critical or (all(a == b for a, b in zip(old_reads, new_reads)) and len(set(old_reads)) == 1)
+        return False
     counts = [(sum(_contains(r, p) for r in old_reads), sum(_contains(r, p) for r in new_reads)) for p in phrases]
     for k, phrase in enumerate(phrases):
         other = counts[1 - k]
-        if (phrase and counts[k][0] >= need and counts[k][1] >= need
-                and abs(other[0] - other[1]) <= (0 if critical else 1)):
+        if phrase and counts[k][0] >= 2 and counts[k][1] >= 2 and abs(other[0] - other[1]) <= 1:
             return True
     return False
 
@@ -550,6 +552,8 @@ def _rebuild_line(line, toks):
                 current.append(tok["text"])
         cells.append(current)
         out["text"] = "\t".join(" ".join(c) for c in cells)
+        if len(out["text"].split()) != len(line["text"].split()):
+            out.pop("word_confidences", None)
         return out
     words, boxes = [], []
     for tok in toks:
@@ -559,8 +563,13 @@ def _rebuild_line(line, toks):
             words.append(word)
             boxes.append(tok["box"])
     out["text"] = " ".join(words)
-    if line.get("word_boxes"):
+    shared = len({tuple(b) for b in boxes}) != len(boxes)
+    if line.get("word_boxes") and not shared:
         out["word_boxes"] = [[round(v, 2) for v in box] for box in boxes]
+    else:
+        out.pop("word_boxes", None)
+    if len(words) != len(line["text"].split()):
+        out.pop("word_confidences", None)
     return out
 
 
@@ -645,6 +654,8 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 # A lone vertical stroke read as I, | or l: the same mark unless the ink differs.
                 span["ink_same"] = visual.same_region(a, b, line_h * SCALE).same
             elif (span["old"] and span["new"] and junk(span["old"]) and junk(span["new"])
+                    and all(any(not c.isalnum() and not c.isspace() for c in text)
+                            for text in (span["old"], span["new"]))
                     and not re.search(r"[$€£¥₫%+\-−–]|\d\D?\d", span["old"] + span["new"])
                     and not _critical_words(span["old"] + " " + span["new"])):
                 # Both readings are noise (stamp, rule, garbled header): decide on the ink itself.
@@ -695,30 +706,25 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
         o_lines = [old_lines[i] for i in entry["old"]]
         n_lines = [new_lines[j] for j in entry["new"]]
         old_wins = _confidence(o_lines) >= _confidence(n_lines)
-        if entry["complete"] and all(span["misread"] for span in entry["spans"]):
+        if (entry["complete"] and all(span["misread"] for span in entry["spans"])
+                and len(o_lines) == len(n_lines)
+                and all(x["text"].count("\t") == y["text"].count("\t") for x, y in zip(o_lines, n_lines))):
             stats["unified_groups"] += 1
-            if old_wins:
-                copies = _copy_lines(o_lines, t, [l["id"] for l in n_lines], spare_new)
-                one_to_one = len(o_lines) == len(n_lines)
-                for k, line in enumerate(copies):
-                    own = n_lines[k] if one_to_one else None
-                    line["raw_text"] = own.get("raw_text", own["text"]) if own else " ".join(l["text"] for l in n_lines)
-                    line["needs_review"] = bool(own.get("needs_review")) if own else any(
-                        l.get("needs_review") for l in n_lines)
-                    line["cross_checked"] = {"from": "old", "evidence": evidence(entry["spans"])}
-                    line.pop("disputed", None)
-                replace_new[entry["new"][0]] = (entry["new"], copies)
-            else:
-                copies = _copy_lines(n_lines, ti, [l["id"] for l in o_lines], spare_old)
-                one_to_one = len(n_lines) == len(o_lines)
-                for k, line in enumerate(copies):
-                    own = o_lines[k] if one_to_one else None
-                    line["raw_text"] = own.get("raw_text", own["text"]) if own else " ".join(l["text"] for l in o_lines)
-                    line["needs_review"] = bool(own.get("needs_review")) if own else any(
-                        l.get("needs_review") for l in o_lines)
-                    line["cross_checked"] = {"from": "new", "evidence": evidence(entry["spans"])}
-                    line.pop("disputed", None)
-                replace_old[entry["old"][0]] = (entry["old"], copies)
+            sources, targets, indices, replace, frm = (
+                (o_lines, n_lines, entry["new"], replace_new, "old") if old_wins
+                else (n_lines, o_lines, entry["old"], replace_old, "new"))
+            copies = []
+            for source, target in zip(sources, targets):
+                item = dict(target)
+                item["raw_text"] = target.get("raw_text", target["text"])
+                item["text"] = source["text"]
+                if len(source["text"].split()) != len(target["text"].split()):
+                    item.pop("word_boxes", None)
+                    item.pop("word_confidences", None)
+                item.pop("second_reading", None)
+                item["cross_checked"] = {"from": frm, "evidence": evidence(entry["spans"])}
+                copies.append(item)
+            replace[indices[0]] = (indices, copies)
             continue
         # Partial: patch each misread span inside one line (and one cell) of the less confident side.
         for span in entry["spans"]:
@@ -795,7 +801,8 @@ def run(old_pdf, new_pdf, old_ocr, new_ocr, tesseract, lang, timeout):
     new_pages = {p["page_number"]: p for p in new_ocr.get("pages", []) if p.get("status") == "ok" and p.get("lines")}
     numbers = sorted(set(old_pages) & set(new_pages))
     result = {"pages": [], "page_count": max([0, *numbers])}
-    if not numbers:
+    if not numbers or len(old_ocr.get("pages", [])) != len(new_ocr.get("pages", [])):
+        # Pages are paired by number: with a page inserted or removed that pairing cannot be trusted.
         return result
     with tempfile.TemporaryDirectory(prefix="cd-xcheck-") as tmp:
         for number in numbers:
