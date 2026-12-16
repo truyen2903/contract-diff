@@ -2,6 +2,7 @@ from copy import deepcopy
 from io import BytesIO
 from time import monotonic
 
+import pytest
 from PIL import Image, ImageDraw
 
 from app.engines.alignment_budget import AlignmentBudget
@@ -47,17 +48,24 @@ def test_dashed_and_solid_panels_survive_resampling_and_skew():
         assert abs(rows[3][0][1]-484) < 12
 
 
-def _grids(panels):
+def _grids(panels, *, rectangular=False):
     texts, lines = [], []
     offset = 0
     starts = []
     for top, x_delta in panels:
-        for i, (text, cuts) in enumerate((
+        rows = (
             ("Điều 5 | Lô hàng", [10, 190]),
             ("Mã\tHạng mục chung\tGiá trị", [10, 42, 145, 190]),
             ("K32\tKho lạnh\t3,5%\t-6.420", [10, 42, 102, 145, 190]),
             ("K33\tCổng phụ\tĐược giao\t€ 6.420", [10, 42, 102, 145, 190]),
-        )):
+        )
+        if rectangular:
+            rows = (
+                ("Mã\tHạng mục\tGiá trị", [10, 42, 145, 190]),
+                ("K32\tKho lạnh\t-6.420", [10, 42, 145, 190]),
+                (f"K33\tCổng phụ\t€ {6400 + top}", [10, 42, 145, 190]),
+            )
+        for i, (text, cuts) in enumerate(rows):
             boxes = [[x_delta+a+1, top+i*20+1, x_delta+b-1, top+(i+1)*20-1]
                      for a, b in zip(cuts, cuts[1:])]
             lines.append({"_ocr_cell_row": boxes, "text": text, "page_number": 1})
@@ -94,6 +102,16 @@ def test_registers_grid_axes_and_pairs_ambiguous_panels_using_geometry():
     moved = deepcopy(b)
     moved["ocr_geometry"]["page"] = 2
     assert _registered_ocr_axes(a, moved) == ((), ())
+
+
+def test_pairs_nearly_identical_rectangular_tables_side_by_side():
+    old = _grids([(100, 0), (101, 210)], rectangular=True)
+    new = _grids([(103, 212), (102, 2)], rectangular=True)
+    assert _pair_grids(old, new, AlignmentBudget()) == [(0, 1), (1, 0)]
+    left, right = old["table_grids"]
+    assert left["ocr_geometry"]["bounds"][2] < right["ocr_geometry"]["bounds"][0]
+    positions = [(0, 0), (1, 1), (2, 2)]
+    assert _registered_ocr_axes(left, new["table_grids"][1]) == (positions, positions)
 
 
 def test_boundary_guard_preserves_visible_ink_outside_table_crop():
@@ -143,8 +161,28 @@ def test_recovery_keeps_legacy_amount_where_candidate_loses_minus_sign(monkeypat
     assert [item["text"] for item in result] == ["-100\t", "250\t", "Tổng\t"]
 
 
-def test_recovery_vetoes_missing_standalone_currency_and_negation():
-    for text in ("€", "Không", "3,5%"):
-        words = {(0, 0): [{"text": text, "word_confidences": [.98]}]}
-        assert not cells._grid_agrees(words, {(0, 0): [{"text": "Giá"}]})
-        assert cells._grid_agrees(words, {(0, 0): [{"text": text}]})
+@pytest.mark.parametrize("confidence", [.89, .90])
+@pytest.mark.parametrize(("page", "crop"), [
+    ("-424.790", "424.790"), ("424.790-", "424.790"),
+    ("(424.790)", "424.790"), ("424.790", "424.799"),
+    ("€", "$"), ("3,5%", "3,5"), ("đ", "d"),
+    ("Không chịu", "chịu"), ("chịu", "Không chịu"), ("thuế", "thuê"),
+])
+def test_grid_agreement_protects_meaning_independent_of_confidence(page, crop, confidence):
+    words = {(0, 0): [{"text": word, "word_confidences": [confidence]} for word in page.split()]}
+    assert not cells._grid_agrees(words, {(0, 0): [{"text": crop}]})
+    assert cells._grid_agrees(words, {(0, 0): [{"text": page}]})
+
+
+@pytest.mark.parametrize("confidence", [.89, .90])
+@pytest.mark.parametrize(("before", "after"), [("-424.790", "424.790"), ("Không", "Có"), ("thuế", "thuê")])
+@pytest.mark.parametrize("assigned", [True, False])
+def test_recovery_keeps_page_reading_when_cell_disagrees(monkeypatch, before, after, confidence, assigned):
+    image = Image.new("L", (360, 220), 255)
+    rows = [[(25, y, 145, y+35), (155, y, 290, y+35)] for y in (20, 65)]
+    bbox = (35, 26, 135, 48) if assigned else (100, 26, 200, 48)
+    page = [{"text": before, "bbox": bbox, "_word_boxes": [bbox], "word_confidences": [confidence]}]
+    readings = {(0, 0): [{"text": after, "bbox": rows[0][0], "word_confidences": [.99]}]}
+    monkeypatch.setattr(cells, "table_grid", lambda source, dpi: (source, rows, tuple, tuple))
+    monkeypatch.setattr(cells, "_read_cells", lambda *args, **kwargs: (readings, readings))
+    assert cells._read_recovery(image, 300, page, page, None, None, monotonic()+30) == page

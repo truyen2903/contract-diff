@@ -1750,6 +1750,16 @@ def _ocr_table_grid(lines, starts, own_text, first, stop):
         ), direction*boxes[-1][trail]]
 
     edge_rows = [edges(boxes) for boxes in box_rows]
+    if any(
+        (len(boxes) > 1 and _ocr_row_axis(boxes) != axis)
+        or any(a >= b for a, b in zip(positions, positions[1:]))
+        for boxes, positions in zip(box_rows, edge_rows, strict=True)
+    ):
+        return None
+    row_centers = [sum(_ocr_row_extent(boxes, 1-axis))/2 for boxes in box_rows]
+    row_steps = [b-a for a, b in zip(row_centers, row_centers[1:])]
+    if not (all(step > 0 for step in row_steps) or all(step < 0 for step in row_steps)):
+        return None
     clusters = []
     for edge in sorted(value for row in edge_rows for value in row):
         if clusters and edge-clusters[-1][0] <= 4:
@@ -1790,7 +1800,7 @@ def _ocr_table_grid(lines, starts, own_text, first, stop):
         "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
         "ocr_geometry": {
             "page": lines[first]["page_number"], "axis": axis, "bounds": bounds, "cuts": cuts,
-            "row_centers": [sum(_ocr_row_extent(boxes, 1-axis))/2 for boxes in box_rows],
+            "row_centers": row_centers,
         },
     }
 
@@ -1873,7 +1883,7 @@ def _detect_table_grids(
         run_start = i
         anchors = node_lines[i].get("_ocr_cell_row")
         ocr_cells = bool(anchors)
-        axis = int(abs(anchors[-1][1] - anchors[0][1]) > abs(anchors[-1][0] - anchors[0][0])) if anchors else 0
+        axis = _ocr_row_axis(anchors) if anchors else 0
         page = node_lines[i]["page_number"]
         tab_count = node_lines[i]["text"].count("\t")
         j = i
@@ -1881,6 +1891,7 @@ def _detect_table_grids(
             bool(node_lines[j].get("_ocr_cell_row")) == ocr_cells
             and (not ocr_cells or (node_lines[j]["page_number"] == page
                                    and node_lines[j]["text"].count("\t") == tab_count
+                                   and len(node_lines[j]["_ocr_cell_row"]) == len(anchors)
                                    and all(abs(a[axis]-b[axis]) <= 4 and abs(a[axis+2]-b[axis+2]) <= 4
                                            for a, b in zip(anchors, node_lines[j]["_ocr_cell_row"], strict=True))))
         ):
@@ -1908,10 +1919,13 @@ def _detect_table_grids(
                 for out_idx, (r_idx, cells) in enumerate(data_rows)
             ]
             if not _is_refused_two_col_grid(rows, own_text):
+                grid = _ocr_table_grid(node_lines, line_starts, own_text, run_start, j) if ocr_cells else None
+                geometry = grid["ocr_geometry"] if grid and grid["col_count"] == col_count else None
                 claimed.update(run_indices)
                 candidates.append({
                     "delimiter": "PDF_GEOMETRY" if ocr_cells else "TAB",
                     **({"ocr_cells": True} if ocr_cells else {}),
+                    **({"ocr_geometry": geometry} if geometry else {}),
                     "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
                     "col_count": col_count,
                     "rows": rows,
