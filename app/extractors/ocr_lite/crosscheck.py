@@ -45,6 +45,10 @@ GAP = 36                 # px between stacked crops
 # Ink identical within these limits settles a non-sign disagreement (see ``visual.same_region``).
 STRICT_BLOB = 0.004
 STRICT_RESIDUE = 0.01
+# Off by default: independent probes found real edits the eroded binary ink test measures as
+# identical even with ``_ink_decidable`` (1,500/1.500 next to OCR noise, số/sổ. with a trailing
+# mark, mục i/mục l, a faint leading digit). Kept for experiments until a grey-level test is validated.
+INK_STRICT = os.environ.get("CONTRACTDIFF_XCHECK_INK_STRICT") == "1"
 _DEBUG = os.environ.get("CONTRACTDIFF_XCHECK_DEBUG") == "1"
 CRITICAL_CHARS = re.compile(r"[0-9%$€£¥₫đĐ+\-−–,.]")
 _EDGE = " \t|'\"`‘’“”[]{}_~*•·"
@@ -714,7 +718,8 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 match = visual.same_region(a, b, line_h * SCALE)
                 strict = any(c.isdigit() for c in span["old"] + span["new"])
                 span["ink_same"] = match.same and (not strict or match.blob < 0.6 * visual.BLOB_LIMIT)
-            if inked and not span["orphan"] and not span["hard"] and _ink_decidable(span["old"], span["new"]):
+            if (INK_STRICT and inked and not span["orphan"] and not span["hard"] and not span["critical"]
+                    and _ink_decidable(span["old"], span["new"])):
                 # Identical ink on both scans (measured against the glyph height, tight limits): the two
                 # readings are one text read twice. Signs, currency, percent, đ/d and meaning words are
                 # never settled on ink alone (``hard``); re-reads that tell the sides apart still win.
