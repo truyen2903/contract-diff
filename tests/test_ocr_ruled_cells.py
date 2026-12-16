@@ -286,7 +286,7 @@ def test_cell_reading_never_drops_a_protected_mark_the_page_had():
     assert not _keeps_protected_marks(["6,25%"], ["6,25"])
     assert not _keeps_protected_marks(["không áp dụng"], ["áp dụng"])
     assert not _keeps_protected_marks(["$ 8.250"], ["8.250"])
-    assert _keeps_protected_marks(["d7 Ï Ï"], ["5\tChi phí\tlượt\t17"])  # digits may be corrected
+    assert not _keeps_protected_marks(["1284.710"], ["284.710"])
     assert _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])
 
 
@@ -306,3 +306,17 @@ def test_repair_keeps_a_trusted_sign_but_ignores_stray_glyphs():
     stray = _page(("—T—-—T==| lãi -8", .34))
     _apply_repairs(stray, [({"p1-l0"}, [cell])])
     assert [line["text"] for line in stray["lines"]] == [cell["text"]]
+
+
+def test_repair_keeps_trusted_digits_and_tone_marks():
+    from app.extractors.ocr_lite.cells import _apply_repairs
+
+    for page_text, cell_text in (("1284.710", "M1\tKho lạnh\t\t284.710"), ("thuế", "M1\tTiền\t\tthuê")):
+        page = _page((page_text, .84))
+        _apply_repairs(page, [({"p1-l0"}, [{"id": "p1-l9", "text": cell_text, "confidence": .9,
+                                            "bbox": [0, 0, 1, 1]}])])
+        assert [line["text"] for line in page["lines"]] == [page_text]
+    noisy = _page(("E ¡ Ö ¡ Dị", .8))
+    _apply_repairs(noisy, [({"p1-l0"}, [{"id": "p1-l9", "text": "K33\tSân\t76.141", "confidence": .9,
+                                         "bbox": [0, 0, 1, 1]}])])
+    assert [line["text"] for line in noisy["lines"]] == ["K33\tSân\t76.141"]

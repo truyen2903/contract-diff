@@ -292,7 +292,7 @@ def _projected_grid(image, dpi):
     return image, rows, rotate_box_mapper(image, angle), rotate_box_mapper(image, -angle)
 
 
-_TRUSTED_LINE = 0.6
+_TRUSTED_LINE = 0.75
 
 
 def _crop(image, box, dpi):
@@ -1025,24 +1025,48 @@ _NUMBER_MARKS = re.compile(
 )
 
 
-def _protected_marks(texts):
-    """Signs, percent and currency attached to a number, and negation words, of the given lines.
+_VIETNAMESE = re.compile(
+    "[a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]+"
+)
 
-    Marks standing apart from any number are left out: ruled tables put stray '-', '(' or '='
-    from the rules into the page reading, and the cell reading is meant to drop those."""
+
+_TOKEN = re.compile(r"[-−–+(]?(?:\d+(?:[.,/]\d+)*[%‰]?|[^\W\d_]{2,})[).,:;%]?", re.IGNORECASE)
+
+
+def _reads_as_text(text):
+    """Most of the line's tokens are words of two letters or more, or numbers (not stray glyphs)."""
+    tokens = text.split()
+    good = sum(t in ("$", "€", "£", "¥", "₫", "-", "%") or bool(_TOKEN.fullmatch(t) and (any(c.isdigit() for c in t) or _VIETNAMESE.fullmatch(
+        re.sub(r"[^\w]", "", t.casefold())))) for t in tokens)
+    return bool(tokens) and good >= 0.6 * len(tokens)
+
+
+def _protected_marks(texts):
+    """Numbers, signs, percent, currency, negation words and words with Vietnamese marks.
+
+    Only page lines the OCR was sure of are passed in: ruled or sideways readings of a table
+    are mostly stray glyphs with very low confidence, and the cell reading is meant to replace them."""
+    import unicodedata
+
     from app.extractors.ocr_lite.service import DENY_WORDS
 
     marks = Counter()
     for text in texts:
+        text = unicodedata.normalize("NFC", text).casefold()
         for match in _NUMBER_MARKS.finditer(text):
             marks[next(k for k in ("sign", "pct", "cur", "cur2") if match.group(k)).rstrip("2")] += 1
-        marks.update(w for w in re.findall(r"[^\W\d_]+", text.casefold()) if w in DENY_WORDS)
+        marks.update(re.findall(r"\d+(?:[.,]\d+)*", text))
+        for word in re.findall(r"[^\W\d_]+", text):
+            if word in DENY_WORDS or (len(word) >= 2 and _VIETNAMESE.fullmatch(word)
+                                      and unicodedata.normalize("NFD", word) != word):
+                marks[word] += 1
     return marks
 
 
 def _keeps_protected_marks(previous, replacement):
-    """A cell reading may correct digits but never drop a sign, %, currency or negation word
-    the page reading already had: a faint minus can fall outside the cell crop."""
+    """A cell reading never drops a number, sign, %, currency, negation word or accented word that a
+    trusted page reading had: a faint minus or leading digit can fall outside the cell crop, and a
+    tone mark read wrongly in a small crop would erase a real edit."""
     return not (_protected_marks(previous) - _protected_marks(replacement))
 
 
@@ -1060,7 +1084,8 @@ def _apply_repairs(page, repairs):
             continue
         # Marks the page reading was sure enough of to be evidence; sideways or ruled-over
         # readings of a table are mostly stray glyphs with very low confidence.
-        trusted = [by_id[i]["text"] for i in ids if i in by_id and by_id[i].get("confidence", 1.0) >= _TRUSTED_LINE]
+        trusted = [by_id[i]["text"] for i in ids if i in by_id
+                   and by_id[i].get("confidence", 1.0) >= _TRUSTED_LINE and _reads_as_text(by_id[i]["text"])]
         if not _keeps_protected_marks(trusted, [line["text"] for line in additions]):
             continue
         removed.update(ids)
