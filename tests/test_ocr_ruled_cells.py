@@ -1,6 +1,7 @@
 import json
 import shutil
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +9,9 @@ from fastapi.testclient import TestClient
 
 from app.extractors.ocr_lite.cells import ruled_rows, table_grid
 from app.extractors.ocr_lite.engines import _map_quarter_turn
+from app.extractors.ocr_lite.engines import TesseractEngine
 from app.extractors.ocr_lite.service import parse_corrections, public_ocr_pages
+from app.services.structured_comparison_service import compare_structured_document
 
 
 def grid_image(rows=6, columns=4, merged=False, ink=0):
@@ -116,3 +119,50 @@ def test_pdf_scan_compares_money_cells_end_to_end(monkeypatch, tmp_path, ink):
     table_rows = [tr for alignment in result["alignments"] for table in alignment.get("table_diffs", [])
                   if table["table_status"] == "COMPLETE" for tr in table["rows"]]
     assert sum(bool(row["cell_diffs"]) for row in table_rows) >= 2
+
+
+@pytest.mark.parametrize(("old_label", "new_label"), [("Chi phí", "Chi phí"), ("Chi phí đ", "Chi phí d")])
+def test_scan_reports_amount_moving_between_buyer_and_seller(monkeypatch, tmp_path, old_label, new_label):
+    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    if not TesseractEngine().available() or not font_path.is_file():
+        pytest.skip("Requires Tesseract vie and DejaVu Sans")
+    monkeypatch.setenv("CONTRACTDIFF_OCR_CACHE", str(tmp_path))
+    font = ImageFont.truetype(str(font_path), 34)
+
+    def document(label, amount_x):
+        image = Image.new("L", (1200, 650), 255)
+        pen = ImageDraw.Draw(image)
+        for y, text in enumerate(("Biên bản xác nhận giao dịch", "Phạm vi áp dụng và trách nhiệm",
+                                  "Quy trình nghiệm thu theo phụ lục", "Nội dung được lập thành hai bản")):
+            pen.text((70, 30+75*y), text, fill=0, font=font)
+        for x in (77, 365, 660, 955):
+            pen.line((x, 390, x, 570), fill=0, width=2)
+        for y in (390, 448, 509, 570):
+            pen.line((77, y, 955, y), fill=0, width=2)
+        for x, y, text in [
+            (96, 401, "Hạng mục"), (395, 401, "Bên mua"), (690, 401, "Bên bán"),
+            (96, 454, label), (amount_x, 454, "910.650 đồng"), (96, 516, "Kỳ hạn"), (395, 516, "03/02/2027"),
+        ]:
+            pen.text((x, y), text, fill=0, font=font)
+        output = BytesIO()
+        image.save(output, format="PDF", resolution=300)
+        output.seek(0)
+        return output
+
+    result = compare_structured_document("old.pdf", document(old_label, 395), "new.pdf", document(new_label, 690))
+    buyer_and_seller = {}
+    for alignment in result["alignments"]:
+        for table in alignment.get("table_diffs", []):
+            assert table["table_status"] == "COMPLETE"
+            for row in table["rows"]:
+                if row["status"] != "MODIFIED":
+                    continue
+                for cell in row["cell_diffs"]:
+                    name = cell["column_header"]
+                    if name in ("Bên mua", "Bên bán"):
+                        buyer_and_seller[name] = [(op["type"], op["old_span"], op["new_span"])
+                                                  for op in cell["word_changes"]]
+    [buyer] = buyer_and_seller["Bên mua"]
+    [seller] = buyer_and_seller["Bên bán"]
+    assert buyer[0] == "delete" and buyer[1] is not None and buyer[2] is None
+    assert seller[0] == "insert" and seller[1] is None and seller[2] is not None

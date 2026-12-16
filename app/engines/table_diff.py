@@ -32,7 +32,7 @@ _HEADER_LEXEMES = frozenset({
     "total", "notes", "vị trí", "khối lượng", "tỷ lệ", "tiền tệ", "hạn giao",
     "nội dung", "danh mục", "thông số", "tiêu chí", "mức độ", "tài liệu",
     "minh chứng", "bảo hành", "chiết khấu", "thuế", "xuất xứ", "địa điểm",
-    "ngày", "tổng mức",
+    "ngày", "tổng mức", "bên mua", "bên bán",
 })
 _COL_INDEX_CELL_RE = re.compile(r"^\(?\s*0*(?P<num>\d+)\s*\)?(?:\s*=\s*\S+)?$")
 _PARENTHESIZED_COL_INDEX_RE = re.compile(r"\(\d+\)")
@@ -1441,8 +1441,13 @@ def _align_rows(
     for i, j in geometry_pairs:
         if i in used_old or j in used_new:
             continue
+        # Trailing prose punctuation can differ between cell OCR passes.
+        # Keep it in the diff, but let a registered row use the label as evidence.
         agreements = [
-            _cell_token_similarity(old_data[i][col["old_col"]], new_data[j][col["new_col"]])
+            _cell_token_similarity(
+                re.sub(r"(?<=[^\W\d_])[.,:;]+$", "", old_data[i][col["old_col"]]),
+                re.sub(r"(?<=[^\W\d_])[.,:;]+$", "", new_data[j][col["new_col"]]),
+            )
             for col in aligned_cols
             if old_data[i][col["old_col"]].strip() and new_data[j][col["new_col"]].strip()
         ]
@@ -1644,6 +1649,10 @@ def _diff_single_grid(
     old_headers = _column_headers(old_cell_texts, old_start)
     new_headers = _column_headers(new_cell_texts, new_start)
     col_geometry, row_geometry = _registered_ocr_axes(old_grid, new_grid)
+    if not has_header:
+        # A headerless fragment may contain successive rows of the same
+        # template. Leave their identity to the content matcher.
+        row_geometry = ()
     columns, header_only_pairs = _align_columns_with_meta(
         old_data, new_data, old_headers, new_headers, budget, inferred_header=inferred_header,
         geometry_pairs=col_geometry,

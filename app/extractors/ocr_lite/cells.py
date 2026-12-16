@@ -11,6 +11,7 @@ from statistics import median
 import tempfile
 import re
 import time
+import unicodedata
 
 import numpy as np
 from PIL import Image, ImageFilter, ImageOps
@@ -435,19 +436,23 @@ def _row_groups(rows, dpi):
     return groups
 
 
-def _page_words(entries, rows, group, margin):
+def _page_words(entries, rows, margin):
     readings = defaultdict(list)
+    unassigned = []
     for line, bbox, words in entries:
         text = line["text"].split()
         scores = line["word_confidences"]
         if len(text) != len(words) or len(scores) != len(words) or bbox[2]-bbox[0] < bbox[3]-bbox[1]:
+            unassigned.extend(text)
             continue
         for value, box, score in zip(text, words, scores, strict=True):
-            slots = [(r, c) for r in group for c, bounds in enumerate(rows[r])
+            slots = [(r, c) for r, cells in enumerate(rows) for c, bounds in enumerate(cells)
                      if _center_inside(box, bounds) and _inside(box, bounds, margin)]
             if len(slots) == 1:
                 readings[slots[0]].append({"text": value, "bbox": box, "word_confidences": [score]})
-    return readings
+            else:
+                unassigned.append(value)
+    return readings, unassigned
 
 
 def _row_reading(readings, boxes):
@@ -580,16 +585,36 @@ def _same_slots(boxes, other, margin):
     )
 
 
-def _grid_agrees(page_words, readings):
-    """Use confident page words as vetoes, including amounts and signs."""
+def _accent_forms(text):
+    forms = defaultdict(list)
+    for word in re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", text).casefold()):
+        base = "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+        forms[base.replace("đ", "d")].append(word)
+    return forms
+
+
+def _accents_disagree(page, cell):
+    left, right = _accent_forms(page), _accent_forms(cell)
+    return any(left[base] != right[base] and any(word != base for word in left[base] + right[base])
+               for base in left.keys() & right.keys())
+
+
+def _grid_agrees(page_words, readings, unassigned=()):
+    """Keep the page reading when a second reading could change its meaning."""
+    if unassigned:
+        page = " ".join(unassigned)
+        candidate = " ".join(line["text"] for lines in readings.values() for line in lines)
+        if critical_tokens(page) or _accents_disagree(page, candidate):
+            return False
     for key, words in page_words.items():
+        page = " ".join(word["text"] for word in words)
+        cell = " ".join(line["text"] for line in readings.get(key, []))
+        if critical_tokens(page) != critical_tokens(cell) or _accents_disagree(page, cell):
+            return False
         trusted = Counter(word["text"] for word in words
                           if word["word_confidences"][0] >= .9
-                          and (any(c.isalnum() for c in word["text"]) or critical_tokens(word["text"])))
-        recognized = Counter(word for line in readings.get(key, []) for word in line["text"].split())
-        missing = trusted - recognized
-        if any(critical_tokens(word) for word in missing):
-            return False
+                          and any(c.isalnum() for c in word["text"]))
+        missing = trusted - Counter(cell.split())
         if missing.total() > max(1, .25*trusted.total()):
             return False
     return True
@@ -624,11 +649,11 @@ def _read_recovery(source, dpi, original, legacy, engine, value_engine, deadline
                for _, bbox, words in hits for box in (words or [bbox])):
             continue
         occupied, cells = _read_cells(image, rows, dpi, engine, value_engine, cutoff, retry=True)
-        page_words = _page_words(hits, rows, range(len(rows)), margin)
+        page_words, unassigned = _page_words(hits, rows, margin)
         for key in occupied.keys() - cells.keys():
             if key in page_words:
                 cells[key] = page_words[key]
-        if occupied.keys() - cells.keys() or not _grid_agrees(page_words, cells):
+        if occupied.keys() - cells.keys() or not _grid_agrees(page_words, cells, unassigned):
             continue
         block = []
         for i, boxes in enumerate(rows):
