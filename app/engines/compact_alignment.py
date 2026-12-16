@@ -137,6 +137,13 @@ def _changed_tokens(old_text, new_text, ops, offsets=(0, 0)):
     return count
 
 
+_BURIED_BLOCK = 15
+
+
+def _largest_op(old_text, new_text, ops, offsets=(0, 0)):
+    return max((_changed_tokens(old_text, new_text, [op], offsets) for op in ops), default=0)
+
+
 def _projection_is_coarser(old_node, new_node, projected_ops, budget, diff_max_gap_steps):
     """True when the table projection marks far more tokens changed than a plain word diff.
 
@@ -153,7 +160,12 @@ def _projection_is_coarser(old_node, new_node, projected_ops, budget, diff_max_g
         return False
     projected = _changed_tokens(old_text, new_text, projected_ops)
     baseline = _changed_tokens(old_text, new_text, plain, offsets)
-    coarser = projected > 2 * baseline + 10
+    # Fall back only when the projection buries edits in one large block that the plain diff
+    # splits; a projection that merely marks more cells (values moved between columns, which a
+    # word diff cannot see) is the finer result and is kept.
+    coarser = (projected > 2 * baseline + 10
+               and _largest_op(old_text, new_text, projected_ops) >= _BURIED_BLOCK
+               and _largest_op(old_text, new_text, plain, offsets) < _BURIED_BLOCK)
     if not coarser and steps > 0:
         # On fallback the plain diff is charged by the caller when it reruns.
         budget.charge("diff_total", steps, "table projection check")
