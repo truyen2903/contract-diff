@@ -9,13 +9,19 @@ from pydantic import ValidationError
 
 import functools
 from concurrent.futures import ThreadPoolExecutor
+import json
 import logging
 import os
+from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 
+from app.extractors.ocr_lite.limits import run_isolated
 from app.extractors.ocr_lite.service import (
-    OcrUnavailableError, cross_check, ocr_enabled, ocr_pdf, parse_corrections, public_ocr_pages,
+    OcrUnavailableError, _read_result, _runner_slot, cross_check, engine_name, ocr_dpi, ocr_enabled,
+    ocr_pdf, parse_corrections, public_ocr_pages,
 )
 
 
@@ -92,7 +98,9 @@ def run_ocr_stage(streams, raw_corrections):
         with ThreadPoolExecutor(max_workers=2) as pool:
             data = dict(zip(paths, pool.map(run, paths)))
         if all(isinstance(data[side], dict) for side in paths):
-            data = cross_check(paths, data, {side: set(corrections[side]) for side in paths})
+            locked = {side: set(corrections[side]) for side in paths}
+            data = _pair_scan_tables(paths, data, locked)
+            data = cross_check(paths, data, locked)
         unavailable = {}
         for side in paths:
             if isinstance(data[side], OcrUnavailableError):
@@ -108,3 +116,40 @@ def run_ocr_stage(streams, raw_corrections):
     if unavailable:
         result["unavailable"] = unavailable
     return result if any(result.values()) else None
+
+
+def _pair_scan_tables(paths, data, locked):
+    """Re-read cells on registered tables before text cross-checking and user corrections."""
+    dpi = ocr_dpi()
+    if not 240 <= dpi <= 360 or engine_name() not in ("tesseract-adaptive", "tesseract-best-adaptive"):
+        return data
+    from app.extractors.ocr_lite.cells import paired_table_pages
+
+    if not paired_table_pages(data):
+        return data
+    try:
+        with tempfile.TemporaryDirectory(prefix="cd-ocr-table-pair-") as tmp:
+            directory = Path(tmp)
+            source, output = directory / "input.json", directory / "output.json"
+            request = {"paths": paths, "data": data, "locked": [sorted(locked[side]) for side in ("old", "new")]}
+            source.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
+            with _runner_slot(20, "table registration") as timeout:
+                if timeout <= 2:
+                    return data
+                command = [sys.executable, "-m", "app.extractors.ocr_lite.cells", str(source), str(output),
+                           "--dpi", str(dpi), "--timeout", str(timeout - 1)]
+                if run_isolated(command, Path(__file__).resolve().parents[2], tmp, timeout):
+                    raise RuntimeError("table registration runner failed")
+            result = _read_result(output)
+    except (OSError, ValueError, RuntimeError, RecursionError, subprocess.SubprocessError,
+            OcrUnavailableError) as error:
+        logging.getLogger(__name__).warning("OCR table registration skipped: %s", error)
+        return data
+    if not result["pages"]:
+        return data
+    updated = {page["page_number"]: page for page in result["pages"]}
+    return {
+        side: {**doc, "pages": [updated[page["page_number"]][side] if page["page_number"] in updated else page
+                               for page in doc["pages"]]}
+        for side, doc in data.items()
+    }

@@ -7,7 +7,9 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 from fastapi.testclient import TestClient
 
-from app.extractors.ocr_lite.cells import ruled_rows, table_grid
+from app.extractors.ocr_lite.cells import (
+    _paired_row_indices, _refines_cells, _supported_dividers, ruled_rows, table_grid,
+)
 from app.extractors.ocr_lite.engines import _map_quarter_turn
 from app.extractors.ocr_lite.engines import TesseractEngine
 from app.extractors.ocr_lite.service import parse_corrections, public_ocr_pages
@@ -45,6 +47,115 @@ def test_faint_deskewed_grid_maps_cells_to_the_source():
     x0, y0, x1, y1 = from_source(mapped)
     assert x0 <= original[0] <= original[2] <= x1
     assert y0 <= original[1] <= original[3] <= y1
+
+
+def test_pairing_a_grid_missing_its_last_row_preserves_the_earlier_slots():
+    new = [[(10, top, 50, top + 36), (54, top, 100, top + 36)] for top in range(100, 500, 40)]
+    old = new[:-1]
+    old_bounds, new_bounds = (10, 100, 100, old[-1][0][3]), (10, 100, 100, new[-1][0][3])
+    old_centers, new_centers = [row[0][1] + 18 for row in old], [row[0][1] + 18 for row in new]
+    assert list(_paired_row_indices([(old, old_bounds, old_centers), (new, new_bounds, new_centers)])) == [
+        (i, i) for i in range(len(old))
+    ]
+
+
+def test_pairing_uses_a_faint_divider_and_preserves_a_genuinely_merged_cell():
+    target = [(20, 40, 220, 100)]
+    peer = [(20, 40, 118, 100), (122, 40, 220, 100)]
+    adjacent = [(20, 104, 118, 164), (122, 104, 220, 164)]
+    image = Image.new("L", (240, 180), 255)
+    assert _supported_dividers(image, target, peer, [peer, adjacent], 300) == target
+    pen = ImageDraw.Draw(image)
+    for y in (40, 60, 80):
+        pen.line((120, y, 120, y + 10), fill=205, width=2)
+    assert len(_supported_dividers(image, target, peer, [peer, adjacent], 300)) == 2
+    assert _supported_dividers(image, target, peer, [peer], 300) == target
+
+
+def test_refining_a_merged_cell_preserves_the_text_in_each_original_cell():
+    original = [(0, 10, 100, 50), (104, 10, 200, 50)]
+    refined = [(0, 10, 48, 50), (52, 10, 100, 50), (104, 10, 200, 50)]
+    assert _refines_cells(refined, original, "Không thuế\t-4.800 €", "Không\tthuế\t-4.800 €", 4)
+    assert not _refines_cells(refined, original, "Không thuế\t-4.800 €", "Không\tthuế -4.800\t€", 4)
+    assert not _refines_cells(refined, original, "Không thuế\t-4.800 €", "Không\tthuê\t4.800 €", 4)
+
+
+def test_paired_scan_recovers_dashed_table_and_preserves_real_edits(monkeypatch):
+    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    if not TesseractEngine().available() or not font_path.is_file():
+        pytest.skip("Requires Tesseract vie and DejaVu Sans")
+    monkeypatch.setenv("CONTRACTDIFF_OCR_ENGINE", "tesseract-adaptive")
+    monkeypatch.setenv("CONTRACTDIFF_OCR_DPI", "300")
+    monkeypatch.setenv("CONTRACTDIFF_OCR_CROSSCHECK", "0")
+    font = ImageFont.truetype(str(font_path), 25)
+    old_values = ("-284.710", "5,25%", "thuế", "Có giao")
+    new_values = ("284.710", "5,75%", "thuê", "Không giao")
+
+    def document(values, shift):
+        image = Image.new("L", (940, 840), 255)
+        draw = ImageDraw.Draw(image)
+        for y in range(110, 615, 84):
+            for x in range(60, 860, 15):
+                draw.line((x + shift, y, x + shift + 12, y), fill=0, width=4)
+        for x in range(60, 861, 200):
+            for y in range(110, 614, 15):
+                draw.line((x + shift, y, x + shift, y + 12), fill=0, width=4)
+        rows = [("Mã số", "Khu vực", "Trạng thái", "Giá trị")]
+        rows += [(f"M{i}", "Kho lạnh", "", value) for i, value in enumerate(values[:3], 1)]
+        rows += [("M4", "Kho lạnh", values[3], "15.100"), ("M5", "Bến nhận", "Đã bàn giao", "82.150")]
+        for i, row in enumerate(rows):
+            for j, value in enumerate(row):
+                draw.text((75 + j * 200 + shift, 135 + i * 84), value, font=font, fill=0)
+        output = BytesIO()
+        image.save(output, format="PDF", resolution=300)
+        output.seek(0)
+        return output
+
+    def first_read(path):
+        shift = 8 if Path(path).stem == "new" else 0
+        lines = [{"id": "p1-l1", "text": "PHỤ LỤC", "bbox": [14, 10, 69, 16],
+                  "confidence": .98, "word_confidences": [.98, .98]}]
+        for n, x in enumerate(range(70 + shift, 850 + shift, 44), 2):
+            lines.append({"id": f"p1-l{n}", "text": "Ï Ï Ï Ï Ï Ï",
+                          "bbox": [x * .24, 110 * .24, (x + 5) * .24, 614 * .24],
+                          "confidence": .34, "word_confidences": [.34] * 6})
+        return {"page_count": 1, "pages": [{"page_number": 1, "lines": lines, "status": "ok",
+                                            "engine": "test", "width": 225.6, "height": 201.6}]}
+
+    monkeypatch.setattr("app.services.structured_comparison_service.ocr_pdf", first_read)
+
+    def compare(corrections=None):
+        return compare_structured_document("old.pdf", document(old_values, 0), "new.pdf", document(new_values, 8),
+                                           ocr_corrections=corrections)
+
+    body = compare()
+    old, new = [body[side + "_document"]["ocr_pages"][0]["lines"] for side in ("old", "new")]
+    for lines, values in ((old, old_values), (new, new_values)):
+        assert lines[0]["id"] == "p1-l1"
+        assert [len(line["cell_boxes"]) for line in lines[1:]] == [4] * 6
+        assert [line["text"].split("\t")[-1] for line in lines[2:5]] == list(values[:3])
+        assert lines[5]["text"].split("\t")[2].rstrip(".") == values[3]
+    nodes = [{node["node_id"]: node["own_text"] for node in body[side + "_document"]["nodes"]}
+             for side in ("old", "new")]
+    changes = set()
+    for alignment in body["alignments"]:
+        for table in alignment.get("table_diffs", []):
+            if table["table_status"] != "COMPLETE":
+                continue
+            for row in table["rows"]:
+                for cell in row["cell_diffs"]:
+                    values = []
+                    for side, texts in zip(("old", "new"), nodes, strict=True):
+                        text = texts[alignment[side + "_node_id"]]
+                        span = cell[side + "_span"]
+                        values.append(text[span["start"]:span["end"]].rstrip("."))
+                    changes.add(tuple(values))
+    assert set(zip(old_values, new_values, strict=True)) <= changes
+
+    corrected = compare(json.dumps({"new": {new[2]["id"]: "M1\tKho lạnh\t\t314.710"}}))
+    edited = corrected["new_document"]["ocr_pages"][0]["lines"][2]
+    assert edited["id"] == new[2]["id"] and edited["corrected"]
+    assert edited["text"].endswith("\t314.710")
 
 
 @pytest.mark.parametrize(("angle", "expected"), [
