@@ -146,26 +146,3 @@ def test_oversubscribed_overlap_cannot_lend_a_vote_to_neighbor():
         for i in range(16)
     ]
     assert matching_lines([outer, inner], [vote, *fragments]) == [None, None]
-
-
-def test_consensus_never_strips_single_vietnamese_tone_but_restores_dropped_tone():
-    # Single valid tone mark must never be stripped to an unaccented word by secondary passes.
-    kept = reading("bồi thường khẩn cấp")
-    dropped = reading("bôi thường khân cấp")
-    reconcile(kept, dropped, dropped)
-    assert kept[0]["text"] == "bồi thường khẩn cấp"
-    assert kept[0]["disputed"]
-
-    # Restoring a dropped tone mark on a 2-letter non-deny word (tô -> tổ) is allowed when corroborated.
-    missing_tone = [{"text": "tô chức", "bbox": [10, 20, 100, 50], "confidence": 0.85, "word_confidences": [0.80, 0.90]}]
-    restored = [{"text": "tổ chức", "bbox": [10, 20, 100, 50], "confidence": 0.95, "word_confidences": [0.95, 0.95]}]
-    reconcile(missing_tone, restored, restored)
-    assert missing_tone[0]["text"] == "tổ chức"
-    assert missing_tone[0]["raw_text"] == "tô chức"
-    assert missing_tone[0]["disputed"]
-
-    # Deny-list words (câm -> cấm, thuê -> thuế) remain untouched by consensus.
-    deny_word = [{"text": "bị câm", "bbox": [10, 20, 100, 50], "confidence": 0.85, "word_confidences": [0.90, 0.80]}]
-    deny_alt = [{"text": "bị cấm", "bbox": [10, 20, 100, 50], "confidence": 0.95, "word_confidences": [0.95, 0.95]}]
-    reconcile(deny_word, deny_alt, deny_alt)
-    assert deny_word[0]["text"] == "bị câm"

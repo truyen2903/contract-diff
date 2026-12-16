@@ -592,3 +592,269 @@ def test_symbolic_cell_router_and_serif_roman_verifier_zero_fn_invariants():
         assert _confirm_serif_roman(draw_crop(serif, "111"), "Ill") is None
         assert _confirm_serif_roman(draw_crop(sans, "II"), "Il") is None
         assert _confirm_serif_roman(draw_crop(sans, "III"), "Ill") is None
+
+
+def test_symbolic_router_rejects_confident_contract_value_overwrites():
+    from app.extractors.ocr_lite.cells import _accept_symbolic
+
+    def tok(text, conf, **extra):
+        return [{"text": text, "confidence": conf, "word_confidences": [conf] * len(text.split()), **extra}]
+
+    # Every protected sign, accounting paren, currency, deny-word, and confident literal stays intact.
+    assert not _accept_symbolic(tok("-500%", 0.98), tok("500%", 0.92))
+    assert not _accept_symbolic(tok("(500)", 0.95), tok("500", 0.96))
+    assert not _accept_symbolic(tok("$500", 0.95), tok("€500", 0.96))
+    assert not _accept_symbolic(tok("1.57", 0.95), tok("1,57", 0.96))
+    assert not _accept_symbolic(tok("1,57", 0.95), tok("1,5/7", 0.96))
+    assert not _accept_symbolic(tok("179.539", 0.95), tok("179.589", 0.96))
+    assert not _accept_symbolic(tok("2I", 0.95), tok("[2]", 0.96))
+    assert not _accept_symbolic(tok("II", 0.95), tok("11", 0.96))
+    assert not _accept_symbolic(tok("không", 0.82), tok("1", 0.96))
+    assert not _accept_symbolic(tok("USD 500", 0.82), tok("500", 0.96))
+    # Visually verified serif Roman cannot override digits or >=0.92 confident vie readings.
+    assert not _accept_symbolic(tok("11", 0.80), tok("II", 0.70, _serif_roman=True))
+    assert not _accept_symbolic(tok("II", 0.95), tok("III", 0.70, _serif_roman=True))
+
+
+def test_serif_roman_verifier_rejects_oblique_and_italic_rasters():
+    from pathlib import Path
+    from app.extractors.ocr_lite.cells import _confirm_serif_roman
+
+    def draw_crop(font_path, value):
+        im = Image.new("L", (150, 65), 255)
+        ImageDraw.Draw(im).text((15, 10), value, fill=0, font=ImageFont.truetype(str(font_path), 32))
+        return im
+
+    oblique = Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Oblique.ttf")
+    italic = Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf")
+    if oblique.is_file():
+        assert _confirm_serif_roman(draw_crop(oblique, "Il"), "Il") is None
+        assert _confirm_serif_roman(draw_crop(oblique, "Ill"), "Ill") is None
+        assert _confirm_serif_roman(draw_crop(oblique, "11"), "Il") is None
+    if italic.is_file():
+        assert _confirm_serif_roman(draw_crop(italic, "11"), "ll") is None
+        assert _confirm_serif_roman(draw_crop(italic, "11"), "Il") is None
+
+
+def test_border_corrupted_grid_enforces_strict_per_cell_protection():
+    from app.extractors.ocr_lite.cells import _border_corrupted_grid
+
+    rows = [[(0, 0, 10, 10)] * 3, [(0, 10, 10, 20)] * 3]
+    occupied = {(r, c): True for r in range(2) for c in range(3)}
+    hits = [({"text": "| 1 | 248.690 | tổ |", "confidence": 0.95}, [0, 0, 30, 20], [])]
+    base_pw = {
+        (0, 0): [{"text": "1", "word_confidences": [0.95]}],
+        (0, 1): [{"text": "248.690", "word_confidences": [0.95]}],
+        (0, 2): [{"text": "tổ", "word_confidences": [0.95]}],
+        (1, 0): [{"text": "|-500%", "word_confidences": [0.95]}],
+        (1, 1): [{"text": "-100", "word_confidences": [0.95]}],
+        (1, 2): [{"text": "0,00182", "word_confidences": [0.95]}],
+    }
+    base_cells = {
+        (0, 0): [{"text": "1", "word_confidences": [0.95]}],
+        (0, 1): [{"text": "248.690", "word_confidences": [0.95]}],
+        (0, 2): [{"text": "tổ", "word_confidences": [0.95]}],
+        (1, 0): [{"text": "-500%", "word_confidences": [0.95]}],
+        (1, 1): [{"text": "-100", "word_confidences": [0.95]}],
+        (1, 2): [{"text": "0,00182", "word_confidences": [0.95]}],
+    }
+    assert _border_corrupted_grid(hits, base_pw, ["|", "|"], occupied, base_cells, rows)
+    # Clean high-confidence cell cannot silently change 248.690 -> 248.610.
+    bad_digit = {**base_cells, (0, 1): [{"text": "248.610", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, base_pw, ["|", "|"], occupied, bad_digit, rows)
+    # Pipe-touched token '|-500%' must still protect its sign and percent mark.
+    bad_pipe_sign = {**base_cells, (1, 0): [{"text": "500", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, base_pw, ["|", "|"], occupied, bad_pipe_sign, rows)
+    # Trusted Vietnamese word 'tổ' cannot be replaced by unrelated word 'toan'.
+    bad_word = {**base_cells, (0, 2): [{"text": "toan", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, base_pw, ["|", "|"], occupied, bad_word, rows)
+    # Another cell's minus sign (-100) cannot mask dropping minus in cell (1, 0).
+    cross_cell_mask = {**base_cells, (1, 0): [{"text": "500%", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, base_pw, ["|", "|"], occupied, cross_cell_mask, rows)
+
+
+def test_paired_reread_and_apply_repairs_protect_piped_permille():
+    from app.extractors.ocr_lite import cells
+
+    # Page line '| 500‰' at 0.98 must never be overwritten by crop reread '500%' at 0.97.
+    row = [(10, 100, 200, 150), (200, 100, 400, 150)]
+    rows = [row, [(10, 150, 200, 200), (200, 150, 400, 200)], [(10, 200, 200, 250), (200, 200, 400, 250)]]
+    scale = 72 / 300
+    line_pt = {
+        "id": "p1-l0",
+        "text": "| 500‰",
+        "confidence": 0.98,
+        "word_confidences": [0.98, 0.98],
+        "bbox": [20 * scale, 110 * scale, 180 * scale, 140 * scale],
+        "word_boxes": [[20 * scale, 110 * scale, 30 * scale, 140 * scale],
+                       [40 * scale, 110 * scale, 180 * scale, 140 * scale]],
+    }
+    page = {"page_number": 1, "lines": [line_pt]}
+    grid = (None, rows, list, list)
+    reread_line = {
+        "id": "p1-l1",
+        "text": "500%\t",
+        "confidence": 0.97,
+        "word_confidences": [0.97],
+        "bbox": [10 * scale, 100 * scale, 400 * scale, 150 * scale],
+        "cell_boxes": [[v * scale for v in box] for box in row],
+    }
+    changes = cells._repair_band(
+        grid, rows, [0], False, page, set(), 300,
+        lambda cands: {0: (reread_line, {})},
+        lambda r: "p1-l1",
+    )
+    assert changes == []
+    # Even if supplied directly to _apply_repairs, '| 500‰' is treated as protected evidence.
+    page_copy = {"page_number": 1, "lines": [dict(line_pt)]}
+    cells._apply_repairs(page_copy, [({"p1-l0"}, [reread_line])])
+    assert page_copy["lines"][0]["text"] == "| 500‰"
+
+
+def test_projected_row_never_swallows_overhanging_minus_or_standalone_dash(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    # Row covers y=20..100 at 300 DPI; page OCR has '−500' overhanging at y=2..52 and standalone '-' at y=10..12.
+    row = [(10, 20, 120, 100), (120, 20, 240, 100)]
+    grid = (Image.new("L", (300, 150), 255), [row], list, list)
+    original = [
+        {"text": "−500", "bbox": [25.0, 2.0, 65.0, 52.0], "_word_boxes": [[25.0, 2.0, 65.0, 52.0]],
+         "confidence": 0.96, "word_confidences": [0.96]},
+        {"text": "-", "bbox": [30.0, 10.0, 44.0, 12.0], "_word_boxes": [[30.0, 10.0, 44.0, 12.0]],
+         "confidence": 0.98, "word_confidences": [0.98]},
+    ]
+    fake_cells = {
+        (0, 0): [{"text": "500", "bbox": [0, 0, 40, 20], "word_confidences": [0.95]}],
+        (0, 1): [{"text": "VNĐ", "bbox": [0, 0, 40, 20], "word_confidences": [0.95]}],
+    }
+    monkeypatch.setattr(cells, "_read_cells", lambda *a, **kw: ({(0, 0): True, (0, 1): True}, fake_cells))
+    out = cells._read_projected(grid, 300, original, None, None, 1e12)
+    texts = [line["text"] for line in out]
+    assert "−500" in texts
+    assert "-" in texts
+    # Standalone '-' must also survive thin-line cleanup when another row is accepted.
+    row2 = [(10, 100, 120, 180), (120, 100, 240, 180)]
+    grid2 = (Image.new("L", (300, 220), 255), [row, row2], list, list)
+    orig2 = [
+        {"text": "-", "bbox": [30.0, 22.0, 44.0, 24.0], "_word_boxes": [[30.0, 22.0, 44.0, 24.0]],
+         "confidence": 0.98, "word_confidences": [0.98]},
+        {"text": "ok", "bbox": [30.0, 120.0, 80.0, 160.0], "_word_boxes": [[30.0, 120.0, 80.0, 160.0]],
+         "confidence": 0.98, "word_confidences": [0.98]},
+    ]
+    assert not cells._is_rule_noise_line(orig2[0], orig2[0]["bbox"], 10.0)
+
+
+def test_grid_detectors_reject_stacked_form_gaps_and_disjoint_scanline_strokes():
+    import numpy as np
+    from app.extractors.ocr_lite.cells import _grid_rows, _projected_rows
+
+    # 1. Two stacked forms (x=100..3100 and x=200..3100) separated by a 108px gap with 3x21px vertical dashes.
+    h_mask = np.zeros((700, 3200), dtype=bool)
+    v_mask = np.zeros((700, 3200), dtype=bool)
+    for y in (50, 130, 210):
+        h_mask[y:y + 3, 100:3100] = True
+    for x in (100, 1100, 2100, 3100):
+        v_mask[50:213, x:x + 3] = True
+    for y in (321, 401, 481):
+        h_mask[y:y + 3, 200:3100] = True
+    for x in (200, 1100, 2100, 3100):
+        v_mask[321:484, x:x + 3] = True
+    # Add three 21px vertical dash runs across the 108px gap (y=213..321).
+    for x in (200, 1100, 2100, 3100):
+        for dy in (10, 44, 78):
+            v_mask[213 + dy:213 + dy + 21, x:x + 3] = True
+    rows = _grid_rows(h_mask, v_mask, 300)
+    assert len(rows) == 4  # Only the 4 legitimate rows; no 5th row across the gap.
+
+    # 2. Five projected boundaries built from two scanlines with disjoint 230px strokes on a 600px page.
+    h2 = np.zeros((400, 600), dtype=bool)
+    v2 = np.zeros((400, 600), dtype=bool)
+    for y in (40, 100, 160, 220, 280):
+        h2[y, 20:250] = True
+        h2[y + 1, 350:580] = True
+    for x in (20, 160, 300, 440, 580):
+        v2[40:282, x:x + 2] = True
+    assert _projected_rows(h2, v2, 300, faint=False) == []
+
+
+def test_refine_symbolic_skips_probe_when_ineligible_and_bounds_probe_timeout(monkeypatch):
+    import time
+    from app.extractors.ocr_lite import cells
+
+    calls = []
+    monkeypatch.setattr(cells, "_eng_available", lambda b, d, timeout=5.0: calls.append(timeout) or False)
+
+    class DummyEngine:
+        binary = "tesseract"
+        tessdata_dir = None
+
+    # Ineligible (wide tall Vietnamese prose crop): must NEVER probe _eng_available.
+    big = Image.new("L", (450, 90), 255)
+    cells._refine_symbolic_cells(
+        {(0, 0): [{"text": "Điều khoản thanh toán hợp đồng", "confidence": 0.96, "word_confidences": [0.96]}]},
+        {(0, 0): big},
+        Image.new("L", (500, 120), 255),
+        [[(0, 0, 450, 90)]],
+        Path("/tmp"),
+        DummyEngine(),
+        300,
+        time.monotonic() + 5.0,
+        False,
+    )
+    assert calls == []
+
+    # Tight deadline (1.1s remaining): must skip probe rather than overrun deadline.
+    small = Image.new("L", (40, 28), 255)
+    cells._refine_symbolic_cells(
+        {(0, 0): [{"text": "|", "confidence": 0.4, "word_confidences": [0.4]}]},
+        {(0, 0): small},
+        Image.new("L", (100, 60), 255),
+        [[(0, 0, 40, 28)]],
+        Path("/tmp"),
+        DummyEngine(),
+        300,
+        time.monotonic() + 1.1,
+        False,
+    )
+    assert calls == []
+
+    # Adequate deadline (3.0s remaining): probe timeout is strictly bounded <= 2.5s (never 20s).
+    cells._refine_symbolic_cells(
+        {(0, 0): [{"text": "|", "confidence": 0.4, "word_confidences": [0.4]}]},
+        {(0, 0): small},
+        Image.new("L", (100, 60), 255),
+        [[(0, 0, 40, 28)]],
+        Path("/tmp"),
+        DummyEngine(),
+        300,
+        time.monotonic() + 3.0,
+        False,
+    )
+    assert len(calls) == 1 and 0.5 <= calls[0] <= 2.6
+
+
+def test_scan_quality_bench_disjoint_fonts_and_row_anchored_scorer():
+    from experiments.scan_quality_bench import evaluate, generate
+
+    dev_pool = set(generate.FONT_CANDIDATES["dev_serif"] + generate.FONT_CANDIDATES["dev_sans"])
+    test_pool = set(generate.FONT_CANDIDATES["test_serif"] + generate.FONT_CANDIDATES["test_sans"])
+    assert not (dev_pool & test_pool)
+
+    # A detection of '145.000 -> 0' on unrelated row 99 must NOT be credited for K2.
+    body = {
+        "old_document": {"nodes": [{"node_id": "o0", "own_text": "K99 Khoản mục khác 145.000 USD"}]},
+        "new_document": {"nodes": [{"node_id": "n0", "own_text": "K99 Khoản mục khác 0 USD"}]},
+        "alignments": [{
+            "category": "MODIFIED",
+            "old_node_id": "o0",
+            "new_node_id": "n0",
+            "word_changes": [{
+                "old_span": {"start": 19, "end": 26},
+                "new_span": {"start": 19, "end": 20},
+            }],
+        }],
+        "ocr_review": [],
+    }
+    changes = [{"page": 1, "label": "moved_from_k2", "old": "145.000", "new": "0", "row_anchor": "K2"}]
+    res = evaluate.score_case(body, changes)
+    assert res["tp"] == 0 and res["missed"] == 1 and res["fp"] == 1

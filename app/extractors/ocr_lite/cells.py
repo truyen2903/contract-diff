@@ -9,6 +9,7 @@ import functools
 from math import ceil, floor
 from pathlib import Path
 from statistics import median
+import subprocess
 import tempfile
 import re
 import time
@@ -132,10 +133,19 @@ def _band_columns(vertical, top, bottom, scale):
     spans = np.logical_and.reduce([band[i:j].mean(axis=0) >= .20 for i, j in zip(edges, edges[1:])])
     columns = [(int(i)+x0, int(j)+x0) for i, j in _runs((coverage >= .39) & spans)
                if j-i <= 16 * scale]
+    # Outer vertical borders must align strictly with the combined rule extent (within padding).
     if (len(columns) < 2
-            or abs(columns[0][0] - min(left, left2)) > endpoint_tol
-            or abs(columns[-1][1] - max(right, right2)) > endpoint_tol):
+            or abs(columns[0][0] - min(left, left2)) > padding
+            or abs(columns[-1][1] - max(right, right2)) > padding):
         return []
+    # When one horizontal edge fell short by more than `padding` (e.g. a faded right corner on a
+    # wide table), require a multi-column grid with solid outer vertical borders so stacked forms
+    # separated by dashed gaps cannot be bridged into a spurious row.
+    if abs(left - left2) > padding or abs(right - right2) > padding:
+        first_cov = float(coverage[columns[0][0] - x0:columns[0][1] - x0].max())
+        last_cov = float(coverage[columns[-1][0] - x0:columns[-1][1] - x0].max())
+        if len(columns) < 4 or min(first_cov, last_cov) < .75:
+            return []
     return columns
 
 
@@ -217,6 +227,48 @@ def _dark_projected_rows(image, dpi):
     return _projected_rows(dark, dark, dpi)
 
 
+def _connected_rule_span(strip):
+    """Widest 4-connected horizontal span in a thin rule strip, as a fraction of its width."""
+    h, w = strip.shape
+    if not h or not w:
+        return 0.0
+    row_runs = [list(_runs(strip[r])) for r in range(h)]
+    nodes = [(r, int(a), int(b)) for r, runs in enumerate(row_runs) for a, b in runs]
+    if not nodes:
+        return 0.0
+    parent = list(range(len(nodes)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_row = defaultdict(list)
+    for idx, (r, a, b) in enumerate(nodes):
+        by_row[r].append((idx, a, b))
+    for r in range(h - 1):
+        for i1, a1, b1 in by_row.get(r, ()):
+            for i2, a2, b2 in by_row.get(r + 1, ()):
+                if max(a1, a2) < min(b1, b2):
+                    union(i1, i2)
+
+    bounds = {}
+    for idx, (_, a, b) in enumerate(nodes):
+        root = find(idx)
+        if root in bounds:
+            lo, hi = bounds[root]
+            bounds[root] = (min(lo, a), max(hi, b))
+        else:
+            bounds[root] = (a, b)
+    return max(hi - lo for lo, hi in bounds.values()) / w
+
+
 def _projected_rows(horizontal, vertical, dpi, faint=False):
     scale = dpi / 300
     height, width = horizontal.shape
@@ -238,12 +290,21 @@ def _projected_rows(horizontal, vertical, dpi, faint=False):
             margin = max(1, round(3 * scale))
             supports = [horizontal[max(0, start-margin):end+margin, x0:x1].any(axis=0).mean()
                         for start, end in (top, bottom)]
+            if min(supports) < .55:
+                continue
         else:
-            # Measure horizontal continuity across columns rather than averaging
-            # over scanlines so a thin, slightly tilted rule is not penalized.
-            supports = [horizontal[start:end, x0:x1].any(axis=0).mean() for start, end in (top, bottom)]
-        if min(supports) < (.55 if faint else .66):
-            continue
+            # Accept a continuous single scanline OR a slightly tilted multi-scanline dark rule
+            # whose 4-connected stroke spans the table width. Rejects staggered disjoint strokes.
+            supported = True
+            for start, end in (top, bottom):
+                strip = horizontal[start:end, x0:x1]
+                if strip.mean(axis=1).max() >= .66:
+                    continue
+                if not (strip.any(axis=0).mean() >= .66 and _connected_rule_span(strip) >= .62):
+                    supported = False
+                    break
+            if not supported:
+                continue
         bands.append((y0, y1, columns))
 
     rows = []
@@ -361,27 +422,70 @@ _CURRENCY_BOUNDARY = re.compile(rf"(?<=[{CURRENCIES}])(?=[0-9])|(?<=[0-9])(?=[{C
 _CURRENCY = re.compile(rf"[{CURRENCIES}]")
 _STRICT_SYMBOLIC = re.compile(r"^[0-9IVX.,:/\-+−–$€£¥%\[\]()]+(?:\s+[0-9IVX.,:/\-+−–$€£¥%\[\]()]+)*$")
 _ROMAN_ONLY = re.compile(r"^(?:I{1,3}|IV|V|VI{0,3}|IX|X)$")
-_SERIF_ROMAN_CONFUSION = re.compile(r"^[Il|]{2,3}$")
+_SERIF_ROMAN_CONFUSION = re.compile(r"^(?=.*[I|])[Il|]{2,3}$")
 _BRACKET_NUM = re.compile(r"^\[\d+\]$")
-_SYM_SENSITIVE_VIE = re.compile(r"[đĐ₫‰]|%o|%0")
+_SYM_SENSITIVE_VIE = re.compile(
+    r"[đĐ₫‰]|%o|%0|(?<![^\W\d_])(?:vnđ|vnd|usd|eur|đ)(?![^\W\d_])",
+    re.IGNORECASE,
+)
 _SYM_SUSPICIOUS = re.compile(r"[|\\\[\]()/⁄]")
+_SYM_ACCOUNTING_PAREN = re.compile(r"\([^)]*\d[^)]*\)")
 _MAX_SYM_PSM7 = 64
 _ENG_NODAWG = ("load_system_dawg=0", "load_freq_dawg=0")
+_ENG_AVAIL_CACHE: dict[tuple[str, str | None], bool] = {}
 
 
-@functools.lru_cache(maxsize=8)
-def _eng_available(binary, tessdata_dir):
-    from app.extractors.ocr_lite.engines import TesseractEngine
-
-    return TesseractEngine("eng", 6, binary=binary, tessdata_dir=tessdata_dir).available()
+def _eng_available(binary, tessdata_dir, timeout=5.0):
+    key = (binary, tessdata_dir)
+    if key in _ENG_AVAIL_CACHE:
+        return _ENG_AVAIL_CACHE[key]
+    command = [binary]
+    if tessdata_dir:
+        command += ["--tessdata-dir", tessdata_dir]
+    try:
+        out = subprocess.run(
+            command + ["--list-langs"],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        # Never poison the cache on a tight-budget timeout.
+        return False
+    except (OSError, subprocess.SubprocessError):
+        _ENG_AVAIL_CACHE[key] = False
+        return False
+    langs = {line.strip() for line in out.stdout.splitlines()[1:]}
+    result = out.returncode == 0 and "eng" in langs
+    _ENG_AVAIL_CACHE[key] = result
+    return result
 
 
 def _is_trusted_vietnamese_word(text, min_conf):
-    """High-confidence well-formed non-Roman word in vie must never be overwritten by eng."""
-    if min_conf < .85 or not text or _STRICT_SYMBOLIC.fullmatch(text):
+    """High-confidence well-formed non-Roman word or deny-list word must never be overwritten by eng."""
+    if not text:
+        return False
+    if min_conf >= .50 and _deny_words(text):
+        return True
+    if min_conf < .75 or _STRICT_SYMBOLIC.fullmatch(text):
         return False
     tokens = text.split()
     return bool(tokens) and all(_well_formed(t) and not _ROMAN_ONLY.fullmatch(t) for t in tokens)
+
+
+def _preserves_symbolic_marks(vtext, etext):
+    """Every sign, accounting parenthesis, exact currency symbol, and %/‰ in vie must survive in eng."""
+    v_minus = sum(vtext.count(ch) for ch in "-−–")
+    e_minus = sum(etext.count(ch) for ch in "-−–")
+    if e_minus < v_minus or etext.count("+") < vtext.count("+"):
+        return False
+    if _SYM_ACCOUNTING_PAREN.search(vtext) and not _SYM_ACCOUNTING_PAREN.search(etext):
+        return False
+    for ch in "$€£¥₫đĐ%‰":
+        if etext.count(ch) != vtext.count(ch):
+            return False
+    return True
 
 
 def _symbolic_candidate(crop, lines, dpi):
@@ -398,16 +502,27 @@ def _symbolic_candidate(crop, lines, dpi):
     vconf = min(lines[0].get("word_confidences") or [lines[0].get("confidence", 0.0)])
     if _is_trusted_vietnamese_word(text, vconf):
         return False
+    unbalanced = text.count("[") != text.count("]") or text.count("(") != text.count(")")
+    malformed = (
+        unbalanced
+        or bool(set(text) & set("|\\⁄"))
+        or text.startswith("/")
+        or text.endswith("/")
+        or text in ("[]", "()")
+    )
+    if _STRICT_SYMBOLIC.fullmatch(text) and not malformed and vconf >= .92:
+        return False
     return (
         vconf < .88
-        or bool(_STRICT_SYMBOLIC.fullmatch(text))
+        or malformed
+        or bool(_ROMAN_ONLY.fullmatch(text))
         or bool(_SYM_SUSPICIOUS.search(text))
         or len(text) <= 6
     )
 
 
 def _accept_symbolic(vie_lines, eng_lines):
-    """Accept an independent eng reading only when it is strictly symbolic and beats vie."""
+    """Accept an independent eng reading only when it is strictly symbolic and beats vie safely."""
     if len(eng_lines) != 1:
         return False
     etext = eng_lines[0]["text"].strip()
@@ -423,10 +538,10 @@ def _accept_symbolic(vie_lines, eng_lines):
     vtext = vie_lines[0]["text"].strip() if vie_lines else ""
     vie_unbalanced = vtext.count("[") != vtext.count("]") or vtext.count("(") != vtext.count(")")
     serif_verified = bool(eng_lines[0].get("_serif_roman"))
-    # Tesseract assigns slightly lower confidence (~0.65-0.76) to balanced bracketed digits
-    # like "[1]", "[7]" and serif Roman "Il"/"Ill" confusions even when visually verified.
+    # Visually verified upright bilateral-serif Roman numerals and balanced bracketed digits
+    # carry slightly lower LSTM confidences than multi-digit decimals.
     min_econf = (
-        .55 if serif_verified
+        .62 if serif_verified
         else (.64 if (vie_unbalanced and _BRACKET_NUM.fullmatch(etext))
               else (.68 if _ROMAN_ONLY.fullmatch(etext) else .72))
     )
@@ -436,7 +551,7 @@ def _accept_symbolic(vie_lines, eng_lines):
     if not any(c.isdigit() for c in etext) and not _ROMAN_ONLY.fullmatch(etext):
         return False
     if not vie_lines:
-        return econf >= (.55 if serif_verified else .78)
+        return econf >= (.62 if serif_verified else .78)
     if etext == vtext:
         return False
     if _SYM_SENSITIVE_VIE.search(vtext):
@@ -444,20 +559,31 @@ def _accept_symbolic(vie_lines, eng_lines):
     vconf = min(vie_lines[0].get("word_confidences") or [vie_lines[0].get("confidence", 0.0)])
     if _is_trusted_vietnamese_word(vtext, vconf):
         return False
-    # Never let eng drop a sign or currency that vie read confidently.
-    if any(ch in vtext for ch in "-−–$€£¥%") and not any(ch in etext for ch in "-−–$€£¥%") and vconf >= .75:
+    # Never let eng drop or substitute a sign, accounting parens, currency symbol, or %/‰.
+    if vconf >= .50 and not _preserves_symbolic_marks(vtext, etext):
         return False
-    vie_junk_bar = bool(set(vtext) & set("|\\⁄"))
-    if vie_unbalanced or vie_junk_bar or not _STRICT_SYMBOLIC.fullmatch(vtext):
+    vie_malformed = (
+        vie_unbalanced
+        or bool(set(vtext) & set("|\\⁄"))
+        or vtext.startswith("/")
+        or vtext.endswith("/")
+        or vtext in ("[]", "()")
+        or not _STRICT_SYMBOLIC.fullmatch(vtext)
+    )
+    if vie_malformed:
         floor = (
-            .55 if serif_verified
+            .62 if serif_verified
             else (.64 if (vie_unbalanced and _BRACKET_NUM.fullmatch(etext))
                   else (.68 if _ROMAN_ONLY.fullmatch(etext) else .78))
         )
         return econf >= floor
-    # Both vie and eng read strict symbolic tokens (e.g. 1,57 vs 1,5/7, I vs 1, 179.539):
-    # eng is much stronger on digits/fractions/brackets/Roman when confident.
-    return econf >= (.55 if serif_verified else max(.78, vconf - .12))
+    # Clean, balanced strict-symbolic vie readings are never overwritten when confident.
+    # Only allow: (a) a visually verified upright-serif stem-count correction on pure Roman I..III
+    # below 0.92 confidence (never digits like "11"), or (b) an uncertain vie (<0.80) decisively
+    # beaten by eng (>=0.85 and >= vconf + 0.12).
+    if serif_verified and _ROMAN_ONLY.fullmatch(vtext) and len(etext) != len(vtext) and vconf < .92:
+        return econf >= .62
+    return vconf < .80 and econf >= max(.85, vconf + .12)
 
 
 def _symbolic_crop(image, box, fallback_crop):
@@ -482,12 +608,11 @@ def _symbolic_crop(image, box, fallback_crop):
 
 
 def _confirm_serif_roman(crop, text):
-    """Verify visually that all vertical stems of an eng bar/I/l reading are bilateral-serif capital 'I'.
+    """Verify visually that all vertical stems of an eng bar/I/l reading are upright bilateral-serif 'I'.
 
-    Splits stems in the middle third (where touching serif tips cannot fuse), then checks each
-    stem's bilateral top/bottom serif symmetry and uniform height. Distinguishes serif Roman II/III
-    from lowercase l (asymmetric left-only top serif and taller ascender) and from digit 1 (left hook).
-    Abstains on sans-serif, crossbars (H/M), or ambiguous shapes.
+    Splits stems in the middle third (where touching serif tips cannot fuse), rejects slanted/italic
+    stems, and checks bilateral symmetry on BOTH top and bottom serifs as well as uniform height and
+    serif width across stems. Abstains on oblique/italic, sans-serif, lowercase 'l', and digits '11'.
     """
     if not _SERIF_ROMAN_CONFUSION.fullmatch(text):
         return None
@@ -507,7 +632,7 @@ def _confirm_serif_roman(crop, text):
         return None
     q = max(2, h // 5)
     bounds = [0] + [(stems[i][1] + stems[i + 1][0]) // 2 for i in range(len(stems) - 1)] + [glyph.shape[1]]
-    heights, tops = [], []
+    heights, tops, top_ws, bot_ws = [], [], [], []
     for (sa, sb), x0, x1 in zip(stems, bounds[:-1], bounds[1:], strict=True):
         sub = glyph[:, x0:x1]
         sy = np.flatnonzero(sub.any(axis=1))
@@ -519,22 +644,39 @@ def _confirm_serif_roman(crop, text):
             return None
         part = sub[py0:py1]
         mid_w = float(sb - sa)
+        upper_cols = np.flatnonzero(part[ph // 5:ph // 2].mean(axis=0) >= .4)
+        lower_cols = np.flatnonzero(part[ph // 2:4 * ph // 5].mean(axis=0) >= .4)
         top_cols = np.flatnonzero(part[:q].any(axis=0))
         bot_cols = np.flatnonzero(part[-q:].any(axis=0))
-        if not len(top_cols) or not len(bot_cols):
+        if not len(upper_cols) or not len(lower_cols) or not len(top_cols) or not len(bot_cols):
             return None
-        cx = (sa + sb - 1) / 2.0 - x0
+        u_cx = (upper_cols[0] + upper_cols[-1]) / 2.0
+        l_cx = (lower_cols[0] + lower_cols[-1]) / 2.0
+        # Reject oblique / italic shear: upright capital 'I' stems are vertical.
+        if abs(u_cx - l_cx) > .75:
+            return None
         top_w = float(len(top_cols))
         bot_w = float(len(bot_cols))
         if mid_w <= 0 or top_w < 1.45 * mid_w or bot_w < 1.45 * mid_w:
             return None
-        top_left = float(cx - top_cols.min())
-        top_right = float(top_cols.max() - cx)
-        if min(top_left, top_right) < .09 * ph or min(top_left, top_right) < .50 * max(top_left, top_right):
+        if min(top_w, bot_w) < .72 * max(top_w, bot_w):
+            return None
+        top_left = float(u_cx - top_cols.min())
+        top_right = float(top_cols.max() - u_cx)
+        bot_left = float(l_cx - bot_cols.min())
+        bot_right = float(bot_cols.max() - l_cx)
+        if min(top_left, top_right) < .09 * ph or min(top_left, top_right) < .55 * max(top_left, top_right):
+            return None
+        if min(bot_left, bot_right) < .09 * ph or min(bot_left, bot_right) < .55 * max(bot_left, bot_right):
             return None
         heights.append(ph)
         tops.append(py0)
+        top_ws.append(top_w)
+        bot_ws.append(bot_w)
     if max(heights) - min(heights) > max(1, round(.06 * median(heights))) or max(tops) - min(tops) > 2:
+        return None
+    if (max(top_ws) - min(top_ws) > max(2.0, .25 * median(top_ws))
+            or max(bot_ws) - min(bot_ws) > max(2.0, .25 * median(bot_ws))):
         return None
     return "I" * len(stems)
 
@@ -555,13 +697,18 @@ def _refine_symbolic_cells(cells, occupied, image, rows, directory, base_engine,
     """Single-side eng refinement for compact numeric, fraction, bracket, and Roman cells."""
     binary = getattr(base_engine, "binary", None)
     tessdata_dir = getattr(base_engine, "tessdata_dir", None)
-    if not binary or cutoff - time.monotonic() < 1.0 or not _eng_available(binary, tessdata_dir):
+    if not binary or cutoff - time.monotonic() < 1.5:
         return
     eligible = [
         (key, occupied[key]) for key in occupied
         if _symbolic_candidate(occupied[key], cells.get(key, []), dpi)
     ]
     if not eligible:
+        return
+    probe_timeout = min(5.0, max(.5, cutoff - time.monotonic() - .5))
+    if not _eng_available(binary, tessdata_dir, timeout=probe_timeout):
+        return
+    if cutoff - time.monotonic() < .6:
         return
     from app.extractors.ocr_lite.engines import TesseractEngine
 
@@ -835,6 +982,25 @@ def _map_reading(line, to_source):
     return line
 
 
+def _is_rule_noise_line(line, bbox, min_text_h):
+    """True only for vertical border-rule garbage or thin non-numeric/non-sign border specks."""
+    text = line["text"].strip()
+    if not text:
+        return True
+    if _reads_as_text(text, line.get("confidence", 1.0)):
+        return False
+    # Never delete standalone signs, operators, currency, percent/permille, digits, or protected marks.
+    if any(ch in "-−–+=%‰$€£¥₫" or ch.isdigit() for ch in text) or _protected_marks([text]):
+        return False
+    if _vertical_line({"bbox": bbox}):
+        return True
+    return (
+        bbox[3] - bbox[1] < min_text_h
+        and len(text) <= 3
+        and (line.get("confidence", 1.0) < .70 or set(text) <= set("|_—―~`'ˆÏ"))
+    )
+
+
 def _read_projected(grid, dpi, original, engine, value_engine, cutoff):
     """Keep the conservative row-by-row reading for regions that need it."""
     image, rows, to_source, from_source = grid
@@ -844,39 +1010,47 @@ def _read_projected(grid, dpi, original, engine, value_engine, cutoff):
     entries = _mapped_entries(original, from_source)
     accepted = []
     accepted_rows = []
+    min_text_h = 10 * dpi / 300
     for i, boxes in enumerate(rows):
         readings = [cells.get((i, col), []) for col in range(len(boxes))]
         if not any(readings) or any((i, col) in occupied and not lines for col, lines in enumerate(readings)):
             continue
         hits = [entry for entry in entries if _intersects(boxes, entry[1])
                 or any(_intersects(boxes, box) for box in entry[2])]
-        # Allow vertical rule/box overhang up to ~35% of row height (capped at 24px)
-        # when the word center lies inside this row and not inside a neighboring row.
+        row_line = _row_reading(readings, boxes)
         row_h = boxes[0][3] - boxes[0][1]
         margin_y = max(12, min(24, round(0.35 * row_h)))
-        if any(
-            not all(_within_row(boxes, word, margin_y) and (not words or _intersects(boxes, word))
-                    for word in (words or [bbox]))
-            for line, bbox, words in hits
-            if _reads_as_text(line["text"], line.get("confidence", 1.0)) or not (bbox[3] - bbox[1] < 10 * dpi / 300)
-        ):
+        overhang_blocked = False
+        for line, bbox, words in hits:
+            targets = words or [bbox]
+            if all(_within_row(boxes, word, 12) and (not words or _intersects(boxes, word)) for word in targets):
+                continue
+            if _is_rule_noise_line(line, bbox, min_text_h):
+                continue
+            # Allow overhanging vertical box up to `margin_y` ONLY when every protected mark of the
+            # overhanging page line survives intact in the cell reading (prevents swallowing −500).
+            if not (
+                all(_within_row(boxes, word, margin_y) and (not words or _intersects(boxes, word)) for word in targets)
+                and _keeps_protected_marks([line["text"]], [row_line["text"]])
+            ):
+                overhang_blocked = True
+                break
+        if overhang_blocked:
             continue
         entries = [entry for entry in entries if entry not in hits]
-        accepted.append(_map_reading(_row_reading(readings, boxes), to_source))
+        accepted.append(_map_reading(row_line, to_source))
         accepted_rows.append(boxes)
     if not accepted:
         return original
-    # Drop stray rule-dash / vertical border-glyph lines (e.g. "|", "Ï", "l") sitting inside
-    # an accepted projected table block without carrying readable text.
+    # Drop stray rule-dash / vertical border-glyph lines sitting inside an accepted projected table
+    # block without carrying readable text, digits, signs, or protected marks.
     if accepted_rows:
         margin = round(14 * dpi / 300)
-        min_text_h = 10 * dpi / 300
         blocks = [_region(accepted_rows, group) for group in _row_groups(accepted_rows, dpi)]
         entries = [
             entry for entry in entries
             if not (
-                not _reads_as_text(entry[0]["text"], entry[0].get("confidence", 1.0))
-                and (_vertical_line({"bbox": entry[1]}) or entry[1][3] - entry[1][1] < min_text_h)
+                _is_rule_noise_line(entry[0], entry[1], min_text_h)
                 and any(_inside(entry[1], bounds, margin) for bounds in blocks)
             )
         ]
@@ -960,10 +1134,22 @@ def _grid_agrees(page_words, readings, unassigned=()):
     return True
 
 
+_VIET_TONES = frozenset((0x0300, 0x0301, 0x0303, 0x0309, 0x0323))
+_MALFORMED_DECIMAL = re.compile(r"(?:^|\s)[.,]\d|\b00\d|\b0/\d+")
+
+
+def _tone_count(word: str) -> int:
+    return sum(ord(ch) in _VIET_TONES for ch in unicodedata.normalize("NFD", word))
+
+
+def _vowel_shape(word: str) -> str:
+    return unicodedata.normalize(
+        "NFC", "".join(ch for ch in unicodedata.normalize("NFD", word) if ord(ch) not in _VIET_TONES)
+    ).casefold()
+
+
 def _trusted_accent_conflict(page_text, cell_text):
     """True when cell OCR drops or swaps an accent on a trusted page word (allows recovering a dropped tone)."""
-    from app.extractors.ocr_lite.consensus import _tone_count, _vowel_shape
-
     left, right = _accent_forms(page_text), _accent_forms(cell_text)
     for base in left.keys() & right.keys():
         lset, rset = set(left[base]), set(right[base])
@@ -981,10 +1167,10 @@ def _trusted_accent_conflict(page_text, cell_text):
 def _border_corrupted_grid(hits, page_words, unassigned, occupied, readings, rows):
     """Allow a complete high-confidence cell grid to replace a clearly border-garbled page OCR.
 
-    Applies when full-page OCR either contains literal vertical border pipes (`|`) or missed
-    multiple occupied table cells alongside border/low-confidence garble, every cell reading is
-    high-confidence, and no trusted non-border sign, currency, percent/permille, deny word, or
-    Vietnamese tone mark is dropped or swapped.
+    Enforces strictly PER-CELL protection (never block-wide counters):
+    - Edge border pipes are stripped before checking signs, accounting parens, currency, %/‰, and deny words.
+    - Clean high-confidence cells must keep exact critical_tokens (no silent digit edits like 248.690->248.610).
+    - Trusted Vietnamese tone-marked words and trusted cell vocabularies cannot be dropped or substituted.
     """
     if len(rows) < 2 or any(len(row) < 3 for row in rows):
         return False
@@ -1001,30 +1187,62 @@ def _border_corrupted_grid(hits, page_words, unassigned, occupied, readings, row
     confs = [score for lines in readings.values() for line in lines for score in line["word_confidences"]]
     if not confs or sum(confs) / len(confs) < .85 or min(confs) < .70:
         return False
-    cell_texts = [line["text"] for lines in readings.values() for line in lines]
-    trusted_page = [
-        word["text"] for words in page_words.values() for word in words
-        if word["word_confidences"][0] >= .70 and "|" not in word["text"]
-    ]
-    # Never drop or swap an accent/tone on a trusted Vietnamese word, or alter a trusted deny word.
+    sensitive = re.compile(
+        rf"\({_AMOUNT}\)|[{_SIGNS}]\d+(?:[.,]\d+)*|[{_CURRENCY_SIGNS}]|(?<![^\W\d_]){_CURRENCY_CODE}(?![^\W\d_])|[%‰]"
+    )
     for key, words in page_words.items():
-        trusted_cell_words = [
-            word["text"] for word in words
-            if word["word_confidences"][0] >= .75 and "|" not in word["text"]
-        ]
-        if trusted_cell_words:
-            cell_str = " ".join(line["text"] for line in readings.get(key, []))
-            if _trusted_accent_conflict(" ".join(trusted_cell_words), cell_str):
+        cell_str = " ".join(line["text"] for line in readings.get(key, []))
+        norm_cell = _normalized(cell_str)
+        items = [(w["text"].strip("|"), w["word_confidences"][0], "|" in w["text"]) for w in words]
+        page_clean = " ".join(t for t, _, _ in items if t)
+        # 1. Per-cell protection of signs, accounting parens, currency, %/‰, and deny words
+        #    (stripping edge pipes so tokens like '|-500%' are still protected!).
+        trusted60 = " ".join(t for t, conf, _ in items if t and conf >= .60)
+        if trusted60:
+            if _deny_words(trusted60) - _deny_words(cell_str):
                 return False
-    page_text = " ".join(trusted_page)
-    cell_text = " ".join(cell_texts)
-    if _deny_words(page_text) - _deny_words(cell_text):
-        return False
-    norm_page = _normalized(page_text)
-    norm_cell = _normalized(cell_text)
-    sensitive = re.compile(rf"\({_AMOUNT}\)|[{_SIGNS}]\d+(?:[.,]\d+)*|[{_CURRENCY_SIGNS}]|(?<![^\W\d_]){_CURRENCY_CODE}(?![^\W\d_])|[%‰]")
-    if Counter(sensitive.findall(norm_page)) - Counter(sensitive.findall(norm_cell)):
-        return False
+            if Counter(sensitive.findall(_normalized(trusted60))) - Counter(sensitive.findall(norm_cell)):
+                return False
+        # 2. Per-cell Vietnamese accent and trusted-word retention.
+        trusted75 = [t for t, conf, has_pipe in items if t and not has_pipe and conf >= .75]
+        if trusted75:
+            t75_str = " ".join(trusted75)
+            if _trusted_accent_conflict(t75_str, cell_str):
+                return False
+            cell_words = re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", cell_str).casefold())
+            cell_word_counts = Counter(cell_words)
+            page_alpha = re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", t75_str).casefold())
+            missing_alpha = 0
+            for word in page_alpha:
+                if cell_word_counts[word] > 0:
+                    continue
+                if _tone_count(word) >= 1:
+                    return False
+                # Allow 0-tone -> 1-tone restoration on the exact same vowel shape (e.g. tâng -> tầng).
+                if any(_vowel_shape(c) == _vowel_shape(word) and _tone_count(c) == 1 for c in cell_word_counts):
+                    continue
+                missing_alpha += 1
+            if page_alpha and (missing_alpha > max(1, .25 * len(page_alpha)) or missing_alpha >= len(page_alpha)):
+                return False
+        # 3. Clean, high-confidence cells must never silently change critical tokens (digits/dates/units).
+        cell_corrupted = (
+            any(has_pipe for _, _, has_pipe in items)
+            or any(conf < .75 for _, conf, _ in items)
+            or page_clean.count("[") != page_clean.count("]")
+            or page_clean.count("(") != page_clean.count(")")
+            or bool(_MALFORMED_DECIMAL.search(page_clean))
+        )
+        if not cell_corrupted and critical_tokens(page_clean) != critical_tokens(cell_str):
+            return False
+    # Protect sensitive marks or deny words inside unassigned pipe-touched tokens too.
+    if unassigned:
+        unassigned_clean = " ".join(tok.strip("|") for tok in unassigned if tok.strip("|"))
+        if unassigned_clean:
+            all_cell_str = " ".join(line["text"] for lines in readings.values() for line in lines)
+            if _deny_words(unassigned_clean) - _deny_words(all_cell_str):
+                return False
+            if Counter(sensitive.findall(_normalized(unassigned_clean))) - Counter(sensitive.findall(_normalized(all_cell_str))):
+                return False
     return True
 
 
@@ -1089,8 +1307,7 @@ def _read_recovery(source, dpi, original, legacy, engine, value_engine, deadline
                     and not (entry[0].get("cell_boxes") and entry in prior)
                     and not (
                         not entry[0].get("cell_boxes")
-                        and not _reads_as_text(entry[0]["text"], entry[0].get("confidence", 1.0))
-                        and (_vertical_line({"bbox": entry[1]}) or entry[1][3] - entry[1][1] < min_text_h)
+                        and _is_rule_noise_line(entry[0], entry[1], min_text_h)
                         and _inside(entry[1], bounds, dash_margin)
                     )
                 ]
@@ -1430,6 +1647,22 @@ def _repair_band(grid, rows, paired, complete, page, locked, dpi, read_rows, row
         for i, (row, matching) in enumerate(reread_plain):
             if i in read_map:
                 line, _ = read_map[i]
+                # Never let a paired-row reread erase a high-confidence protected mark (e.g. '| 500‰' -> '500%').
+                protected_sources = []
+                for prev, _, _, _ in matching:
+                    if prev.get("confidence", 1.0) >= .60:
+                        cleaned = _strip_border_pipes(prev["text"])
+                        if cleaned:
+                            protected_sources.append(cleaned)
+                    else:
+                        toks = prev["text"].split()
+                        confs = prev.get("word_confidences") or []
+                        if len(toks) == len(confs):
+                            kept = [t.strip("|") for t, c in zip(toks, confs) if c >= .60 and t.strip("|")]
+                            if kept:
+                                protected_sources.append(" ".join(kept))
+                if not _keeps_protected_marks(protected_sources, [line["text"]]):
+                    continue
                 line = dict(line, disputed=True,
                             raw_text="\n".join(previous.get("raw_text", previous["text"]) for previous, _, _, _ in matching))
                 changes.append(({previous["id"] for previous, _, _, _ in matching}, [line]))
@@ -1509,12 +1742,29 @@ def _well_formed(token):
             and (core == core.lower() or core == core.upper() or core == core[0] + core[1:].lower()))
 
 
+def _strip_border_pipes(text):
+    """Strip literal vertical-rule pipe glyphs so '| 500‰' is still recognized as readable evidence."""
+    return " ".join(tok.strip("|") for tok in text.split() if tok.strip("|"))
+
+
 def _reads_as_text(text, confidence=1.0):
     """The line is a reading of text, not of rules or stray glyphs: fair confidence and most of its
     tokens well formed. Such a line is evidence a cell reading must keep."""
     tokens = _normalized(text, fold=False).split()
     return (confidence >= 0.6 and bool(tokens)
             and sum(_well_formed(t) for t in tokens) >= 0.6 * len(tokens))
+
+
+def _trusted_evidence_text(line):
+    """Return readable text for protection/attestation, stripping stray vertical-rule pipes."""
+    text = line["text"]
+    conf = line.get("confidence", 1.0)
+    if _reads_as_text(text, conf):
+        return text
+    stripped = _strip_border_pipes(text)
+    if stripped and stripped != text and _reads_as_text(stripped, conf):
+        return stripped
+    return None
 
 
 def _protected_marks(texts):
@@ -1582,10 +1832,9 @@ def _apply_repairs(page, repairs):
     for ids, additions in repairs:
         if ids & removed:
             continue
-        # Every page line that reads as text is evidence, whatever its confidence; sideways or
-        # ruled-over readings of a table are stray glyphs and are left for the cell reading to replace.
-        trusted = [by_id[i]["text"] for i in ids if i in by_id
-                   and _reads_as_text(by_id[i]["text"], by_id[i].get("confidence", 1.0))]
+        # Every page line that reads as text (even with a stray border pipe like '| 500‰') is
+        # evidence; sideways or ruled-over readings are stray glyphs left for cell OCR to replace.
+        trusted = [text for i in ids if i in by_id and (text := _trusted_evidence_text(by_id[i])) is not None]
         if not _keeps_protected_marks(trusted, [line["text"] for line in additions]):
             continue
         removed.update(ids)
@@ -1712,8 +1961,9 @@ def _attested_edits(old_lines, new_lines):
     def stream(lines):
         tokens, owners = [], []
         for line in lines:
-            if _reads_as_text(line["text"], line.get("confidence", 1.0)):
-                for token in _normalized(line["text"]).split():
+            text = _trusted_evidence_text(line)
+            if text is not None:
+                for token in _normalized(text).split():
                     tokens.append(token)
                     owners.append(line["id"])
         return tokens, owners

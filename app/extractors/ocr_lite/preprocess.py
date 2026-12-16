@@ -92,13 +92,12 @@ def normalize_scan(image: Image.Image, dpi: int):
         return scaled, _mapper(image, gray, 1, angle, ratios), min(target, dpi)
 
     # Dense print on a white background: reinforce fine diacritics after
-    # resampling. Keep both a linear and an unblurred darkened cross-check
-    # so fine tone marks are not smoothed away in two of three passes.
+    # resampling. Keep a separate unsmoothed, linear grayscale reading.
     clean = dpi > 200 and background >= 245
     if clean and sum(histogram[:128]) > gray.width * gray.height * 0.03:
         yield render(180, True, darken=True)
         yield render(200, False)
-        yield render(225, False, darken=True)
+        yield render(225, True, darken=True)
         return
 
     # Sparse antialiased text loses detail on further downsampling when

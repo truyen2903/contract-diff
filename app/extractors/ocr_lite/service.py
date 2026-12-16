@@ -125,15 +125,44 @@ def _engine_label(name: str) -> str:
         return name
 
 
+def _file_digest(path: str) -> str:
+    try:
+        with open(path, "rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
+    except OSError:
+        return "missing"
+
+
 def _model_digest(directory: str | None) -> str:
     if not directory:
         return ""
-    path = os.path.join(directory, "vie.traineddata")
+    vie = _file_digest(os.path.join(directory, "vie.traineddata"))
+    eng = _file_digest(os.path.join(directory, "eng.traineddata"))
+    return f"{directory}:vie={vie}:eng={eng}"
+
+
+@functools.lru_cache(maxsize=8)
+def _default_tessdata_dir(binary: str, _stamp: int) -> str:
     try:
-        with open(path, "rb") as handle:
-            return directory + ":" + hashlib.file_digest(handle, "sha256").hexdigest()
-    except OSError:
-        return directory + ":missing"
+        out = subprocess.run([binary, "--list-langs"], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    text = (out.stdout or out.stderr or b"").decode("utf-8", "replace")
+    first = text.splitlines()[0] if text else ""
+    match = re.search(r'"([^"]+)"', first)
+    return match.group(1) if match else ""
+
+
+def _system_model_digest() -> str:
+    from app.extractors.ocr_lite.engines import TesseractEngine
+
+    binary = TesseractEngine().binary
+    try:
+        stamp = os.stat(shutil.which(binary) or binary).st_mtime_ns
+    except (OSError, TypeError):
+        return ""
+    directory = _default_tessdata_dir(binary, stamp)
+    return _model_digest(directory) if directory else ""
 
 
 def cache_key(digest: str, engine: str, dpi: int, max_pages: int) -> str:
@@ -144,9 +173,13 @@ def cache_key(digest: str, engine: str, dpi: int, max_pages: int) -> str:
     """
     verify = os.environ.get("CONTRACTDIFF_OCR_VERIFY", "1") not in ("0", "false", "off")
     best = os.environ.get("CONTRACTDIFF_TESSDATA_BEST") or ""
+    prefix = os.environ.get("TESSDATA_PREFIX")
     parts = [OCR_VERSION, engine, str(dpi), digest, f"verify={int(verify)}", f"best={_model_digest(best)}",
              f"tesseract={_tesseract_version()}", f"max_pages={max_pages}"]
-    parts += [os.environ.get("CONTRACTDIFF_TESSERACT", ""), _model_digest(os.environ.get("TESSDATA_PREFIX"))]
+    parts += [
+        os.environ.get("CONTRACTDIFF_TESSERACT", ""),
+        _model_digest(prefix) if prefix else _system_model_digest(),
+    ]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
 

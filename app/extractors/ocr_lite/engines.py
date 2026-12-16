@@ -81,9 +81,15 @@ class TesseractEngine:
             command += ["--tessdata-dir", self.tessdata_dir]
         return command
 
-    def available(self) -> bool:
+    def available(self, timeout: float = 20.0) -> bool:
         try:
-            out = subprocess.run(self._base() + ["--list-langs"], capture_output=True, encoding="utf-8", errors="replace", timeout=20)
+            out = subprocess.run(
+                self._base() + ["--list-langs"],
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
         except (OSError, subprocess.SubprocessError):
             return False
         langs = {line.strip() for line in out.stdout.splitlines()[1:]}

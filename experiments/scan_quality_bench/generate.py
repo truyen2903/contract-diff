@@ -24,12 +24,11 @@ RENDER_DPI = 300
 FONT_CANDIDATES = {
     "dev_serif": [
         "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
     ],
     "dev_sans": [
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
     ],
     "test_serif": [
         "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
@@ -38,16 +37,22 @@ FONT_CANDIDATES = {
     ],
     "test_sans": [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     ],
 }
 
 
-def _load_font(family: str, size: int) -> ImageFont.FreeTypeFont:
+def _resolve_font_path(family: str) -> str:
     for path in FONT_CANDIDATES[family]:
         if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    raise FileNotFoundError(f"No Vietnamese-capable TTF font found for {family}")
+            return path
+    raise FileNotFoundError(
+        f"No Vietnamese-capable TTF font found for {family} in {FONT_CANDIDATES[family]}"
+    )
+
+
+def _load_font(family: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(_resolve_font_path(family), size)
 
 
 def _degrade(
@@ -265,8 +270,11 @@ def _build_dev_cases(out_dir: Path) -> list[dict]:
     _write_pdf(_degrade(img_2n, seed=104, target_dpi=215, jpeg_quality=68, blur=0.55, skew=-0.2), out_dir / f"{cid}-new.pdf")
     cases.append({
         "id": cid, "category": "table-edited",
-        "changes": [{"page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c, "bbox": boxes_2[r][c]}
-                    for r, c, o, n, lbl in edits_2],
+        "changes": [{
+            "page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c,
+            "row_anchor": dev_table_rows[r][1] if c != 1 else dev_table_rows[r][0],
+            "bbox": boxes_2[r][c],
+        } for r, c, o, n, lbl in edits_2],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_2o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_2n}]},
     })
@@ -298,8 +306,11 @@ def _build_dev_cases(out_dir: Path) -> list[dict]:
     _write_pdf(_degrade(img_3n, seed=106, target_dpi=250, jpeg_quality=76, blur=0.4, skew=-0.15), out_dir / f"{cid}-new.pdf")
     cases.append({
         "id": cid, "category": "wide-2row-edited",
-        "changes": [{"page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c, "bbox": boxes_3[r][c]}
-                    for r, c, o, n, lbl in edits_3],
+        "changes": [{
+            "page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c,
+            "row_anchor": rows_3_old[r][1],
+            "bbox": boxes_3[r][c],
+        } for r, c, o, n, lbl in edits_3],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_3o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_3n}]},
     })
@@ -413,13 +424,13 @@ def _build_dev_cases(out_dir: Path) -> list[dict]:
     cases.append({
         "id": cid, "category": "faint-table-edited",
         "changes": [
-            {"page": 1, "label": "date_month", "old": "10/01/2026", "new": "10/02/2026", "row": 1, "col": 2, "bbox": boxes_7[1][2]},
-            {"page": 1, "label": "currency_usd_eur", "old": "$1.250", "new": "€1.250", "row": 1, "col": 3, "bbox": boxes_7[1][3]},
-            {"page": 1, "label": "sign_minus", "old": "284.710", "new": "-284.710", "row": 2, "col": 3, "bbox": boxes_7[2][3]},
-            {"page": 1, "label": "deny_tru_tu", "old": "Trừ", "new": "Từ"},
-            {"page": 1, "label": "deny_tang_tang", "old": "tăng", "new": "tầng"},
-            {"page": 1, "label": "deny_lai_lai", "old": "lãi", "new": "lại"},
-            {"page": 1, "label": "days_30_45", "old": "30", "new": "45"},
+            {"page": 1, "label": "date_month", "old": "10/01/2026", "new": "10/02/2026", "row": 1, "col": 2, "row_anchor": "M1", "bbox": boxes_7[1][2]},
+            {"page": 1, "label": "currency_usd_eur", "old": "$1.250", "new": "€1.250", "row": 1, "col": 3, "row_anchor": "M1", "bbox": boxes_7[1][3]},
+            {"page": 1, "label": "sign_minus", "old": "284.710", "new": "-284.710", "row": 2, "col": 3, "row_anchor": "M2", "bbox": boxes_7[2][3]},
+            {"page": 1, "label": "deny_tru_tu", "old": "Trừ", "new": "Từ", "row": 1, "col": 4, "row_anchor": "M1"},
+            {"page": 1, "label": "deny_tang_tang", "old": "tăng", "new": "tầng", "row": 1, "col": 4, "row_anchor": "M1"},
+            {"page": 1, "label": "deny_lai_lai", "old": "lãi", "new": "lại", "row": 2, "col": 4, "row_anchor": "M2"},
+            {"page": 1, "label": "days_30_45", "old": "30", "new": "45", "row": 2, "col": 4, "row_anchor": "M2"},
         ],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_7o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_7n}]},
@@ -490,8 +501,11 @@ def _build_test_cases(out_dir: Path) -> list[dict]:
     _write_pdf(_degrade(img_t2n, seed=504, target_dpi=210, jpeg_quality=66, blur=0.55, skew=0.22), out_dir / f"{cid}-new.pdf")
     cases.append({
         "id": cid, "category": "table-edited",
-        "changes": [{"page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c, "bbox": boxes_1[r][c]}
-                    for r, c, o, n, lbl in edits_t2],
+        "changes": [{
+            "page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c,
+            "row_anchor": test_table_rows[r][1] if c != 1 else test_table_rows[r][0],
+            "bbox": boxes_1[r][c],
+        } for r, c, o, n, lbl in edits_t2],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_1o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_t2n}]},
     })
@@ -523,8 +537,11 @@ def _build_test_cases(out_dir: Path) -> list[dict]:
     _write_pdf(_degrade(img_t3n, seed=506, target_dpi=240, jpeg_quality=72, blur=0.45, skew=-0.22), out_dir / f"{cid}-new.pdf")
     cases.append({
         "id": cid, "category": "wide-2row-edited",
-        "changes": [{"page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c, "bbox": boxes_t3[r][c]}
-                    for r, c, o, n, lbl in edits_t3],
+        "changes": [{
+            "page": 1, "label": lbl, "old": o, "new": n, "row": r, "col": c,
+            "row_anchor": rows_t3_old[r][1],
+            "bbox": boxes_t3[r][c],
+        } for r, c, o, n, lbl in edits_t3],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_t3o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_t3n}]},
     })
@@ -633,10 +650,10 @@ def _build_test_cases(out_dir: Path) -> list[dict]:
     cases.append({
         "id": cid, "category": "table-edited",
         "changes": [
-            {"page": 1, "label": "amount_79199_79799", "old": "79.199", "new": "79.799", "row": 1, "col": 3, "bbox": boxes_t7[1][3]},
-            {"page": 1, "label": "moved_from_k2", "old": "145.000", "new": "0", "row": 2, "col": 3, "bbox": boxes_t7[2][3]},
-            {"page": 1, "label": "moved_to_k3", "old": "0", "new": "145.000", "row": 3, "col": 3, "bbox": boxes_t7[3][3]},
-            {"page": 1, "label": "currency_eur_usd", "old": "EUR", "new": "USD", "row": 4, "col": 4, "bbox": boxes_t7[4][4]},
+            {"page": 1, "label": "amount_79199_79799", "old": "79.199", "new": "79.799", "row": 1, "col": 3, "row_anchor": "K1", "bbox": boxes_t7[1][3]},
+            {"page": 1, "label": "moved_from_k2", "old": "145.000", "new": "0", "row": 2, "col": 3, "row_anchor": "K2", "bbox": boxes_t7[2][3]},
+            {"page": 1, "label": "moved_to_k3", "old": "0", "new": "145.000", "row": 3, "col": 3, "row_anchor": "K3", "bbox": boxes_t7[3][3]},
+            {"page": 1, "label": "currency_eur_usd", "old": "EUR", "new": "USD", "row": 4, "col": 4, "row_anchor": "K4", "bbox": boxes_t7[4][4]},
         ],
         "old": {"file": f"{cid}-old.pdf", "pages": [{"text": txt_t7o}]},
         "new": {"file": f"{cid}-new.pdf", "pages": [{"text": txt_t7n}]},
@@ -673,9 +690,15 @@ def _build_test_cases(out_dir: Path) -> list[dict]:
 
 def materialize(split: str, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
+    families = ("dev_serif", "dev_sans") if split == "dev" else ("test_serif", "test_sans")
+    resolved_fonts = {fam: _resolve_font_path(fam) for fam in families}
     cases = _build_dev_cases(out_dir) if split == "dev" else _build_test_cases(out_dir)
     (out_dir / "answer.json").write_text(
-        json.dumps({"schema": "scan-quality-bench-v1", "split": split, "cases": cases}, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(
+            {"schema": "scan-quality-bench-v1", "split": split, "fonts": resolved_fonts, "cases": cases},
+            ensure_ascii=False,
+            indent=2,
+        ) + "\n",
         encoding="utf-8",
     )
     checksums = [
@@ -692,6 +715,12 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "test", "both"), default="both")
     args = parser.parse_args()
     splits = ("dev", "test") if args.split == "both" else (args.split,)
+    if args.split == "both":
+        dev_fonts = {_resolve_font_path("dev_serif"), _resolve_font_path("dev_sans")}
+        test_fonts = {_resolve_font_path("test_serif"), _resolve_font_path("test_sans")}
+        overlap = dev_fonts & test_fonts
+        if overlap:
+            raise RuntimeError(f"dev and test font families must be strictly disjoint, got overlap: {sorted(overlap)}")
     for split in splits:
         materialize(split, args.out / split)
         ans = json.loads((args.out / split / "answer.json").read_text(encoding="utf-8"))

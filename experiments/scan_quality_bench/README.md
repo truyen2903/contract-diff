@@ -6,7 +6,7 @@ Deterministic, offline Vietnamese scanned-document benchmark designed to evaluat
 
 `dev` and `test` are strictly disjoint across:
 - Document templates and domain wording (labor/land/legal clauses vs. equipment/logistics/maintenance clauses)
-- Typefaces (`NotoSerif`/`NotoSans` in `dev` vs. `LiberationSerif`/`DejaVuSans` in `test`)
+- Typeface candidate pools — strictly disjoint with zero shared fallbacks (`NotoSerif`/`FreeSerif` + `NotoSans`/`FreeSans` in `dev` vs. `LiberationSerif`/`GentiumAlt`/`DejaVuSerif` + `DejaVuSans`/`LiberationSans` in `test`), validated at generation time and recorded in `answer.json`
 - Numbers, dates, currencies, and planted edits
 - Independent scan degradation profiles (DPI downsampling, JPEG compression, Gaussian blur, skew, additive noise, contrast lift) and random seeds (`101..116` vs. `501..516`).
 
@@ -25,8 +25,13 @@ Each split contains **8 pairs** (4 unchanged degraded controls + 4 edited advers
 .venv/bin/python -m experiments.scan_quality_bench.generate /path/to/out
 ```
 
-Evaluate `dev` during development; keep `test` untouched until final candidate verification:
+Evaluate `dev` during development; keep `test` untouched until final candidate verification.
 
+1. Standard harness scoring (`experiments.ocr_bench.run_app_pairs`, fragment-based, compatible with `devrun.sh`):
 ```bash
 /home/truien/cdv-shared/devrun.sh /home/truien/contract-diff-bangoc-ocr /path/to/out/dev /path/to/eval-dev
+```
+2. Row-anchored location verification (`experiments.scan_quality_bench.evaluate`, enforces `row_anchor` matching on every table edit so an edit detected on an unrelated row cannot receive TP credit):
+```bash
+.venv/bin/python -m experiments.scan_quality_bench.evaluate /path/to/out/dev /path/to/eval-dev/bodies
 ```

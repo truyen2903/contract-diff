@@ -308,3 +308,15 @@ def test_classify_ocr_changes_uses_exact_interval_provenance_without_substring_l
     old_lines[0]["corrected"] = False
     new_lines[0]["corrected"] = False
     assert service.classify_ocr_changes(result, ocr) == [{"row": 0, "change": 0, "reason": "ocr_source"}]
+
+
+def test_cache_key_changes_when_eng_traineddata_changes(tmp_path, monkeypatch):
+    (tmp_path / "vie.traineddata").write_bytes(b"vie-v1")
+    monkeypatch.setenv("TESSDATA_PREFIX", str(tmp_path))
+    monkeypatch.delenv("CONTRACTDIFF_TESSDATA_BEST", raising=False)
+    k0 = service.cache_key("abc", "tesseract-adaptive", 300, 30)
+    (tmp_path / "eng.traineddata").write_bytes(b"eng-v1")
+    k1 = service.cache_key("abc", "tesseract-adaptive", 300, 30)
+    (tmp_path / "eng.traineddata").write_bytes(b"eng-v2")
+    k2 = service.cache_key("abc", "tesseract-adaptive", 300, 30)
+    assert len({k0, k1, k2}) == 3
