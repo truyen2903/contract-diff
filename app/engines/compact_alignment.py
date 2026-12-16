@@ -1,7 +1,7 @@
 """Compact own_text spans and their piecewise mapping to the B1 line ledger."""
 
 from bisect import bisect_left, bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
 
 from app.core import config
@@ -36,6 +36,7 @@ from app.engines.text_diff import (
     diff_words_with_anchors_and_meta,
     tokenize_with_spans,
 )
+from app.extractors.ocr_lite.critical import critical_tokens
 from app.parsers.contract_parser import TABLE_PARSE_BUDGET_WARNING
 
 _ORIG_DIFF_WORDS = diff_words
@@ -176,6 +177,76 @@ def _coarse_projection_regions(old_text, new_text, projected):
             yield start, stop, old, new
 
 
+def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
+    """Spot positional changes a whitespace-blind word diff cannot preserve."""
+    def rows(text, span):
+        # Include the enclosing row's original tab positions, even when a token span
+        # omits a leading or trailing run of empty cells.
+        start = text.rfind("\n", 0, span["start"]) + 1
+        stop = text.find("\n", span["end"])
+        fragment = text[start:stop if stop >= 0 else len(text)]
+        result = []
+        for line in fragment.split("\n"):
+            if "\t" not in line:
+                continue
+            cells = [" ".join(cell.split()) for cell in line.split("\t")]
+            result.append((cells[0], tuple((i, cell) for i, cell in enumerate(cells) if cell)))
+        return result
+
+    old_rows, new_rows = rows(old_text, old_span), rows(new_text, new_span)
+    old_keys = Counter(key for key, _ in old_rows if key)
+    new_keys = Counter(key for key, _ in new_rows if key)
+    common = {key for key in old_keys.keys() & new_keys.keys() if old_keys[key] == new_keys[key] == 1}
+    old_keyed = {key: cells for key, cells in old_rows if key in common}
+    new_keyed = {key: cells for key, cells in new_rows if key in common}
+    if tuple(old_keyed) != tuple(new_keyed):
+        return True
+    for key, before in old_keyed.items():
+        after = new_keyed[key]
+        before_columns = {index for index, _ in before}
+        after_columns = {index for index, _ in after}
+        if before_columns - after_columns and after_columns - before_columns:
+            return True
+        before_slots, after_slots = defaultdict(set), defaultdict(set)
+        for index, cell in before:
+            before_slots[cell].add(index)
+        for index, cell in after:
+            after_slots[cell].add(index)
+        if any(before_slots[cell] != after_slots[cell] for cell in before_slots.keys() & after_slots.keys()):
+            return True
+
+    # An unchanged sequence of row words can still be reassigned to different cells.
+    # Check it independently of the key, which may itself have moved between slots.
+    def layouts(rows):
+        result = defaultdict(set)
+        order = []
+        for _, cells in rows:
+            if cells:
+                text = " ".join(cell for _, cell in cells)
+                result[text].add(cells)
+                order.append(text)
+        return result, order
+
+    old_layouts, old_order = layouts(old_rows)
+    new_layouts, new_order = layouts(new_rows)
+    shared = old_layouts.keys() & new_layouts.keys()
+    if any(old_layouts[row] != new_layouts[row] for row in shared):
+        return True
+    old_counts, new_counts = Counter(old_order), Counter(new_order)
+    unique = {row for row in shared if old_counts[row] == new_counts[row] == 1}
+    return [row for row in old_order if row in unique] != [row for row in new_order if row in unique]
+
+
+def _is_fine_table_edit(old_text, new_text, op):
+    if _op_lines(old_text, new_text, op) >= _BURIED_LINES:
+        return False
+    if op["type"] == "replace":
+        return True
+    span, text = (op["old_span"], old_text) if op["type"] == "delete" else (op["new_span"], new_text)
+    value = text[span["start"]:span["end"]]
+    return len(value.split()) <= 3 and bool(critical_tokens(value))
+
+
 def _refine_table_projection(old_node, new_node, projected, budget, diff_max_gap_steps):
     """Refine only a proven coarse slice, keeping cell edits outside the slice intact."""
     old_text, new_text = old_node["own_text"], new_node["own_text"]
@@ -186,15 +257,14 @@ def _refine_table_projection(old_node, new_node, projected, budget, diff_max_gap
         if any(used[i] != 1 for i in range(start, stop)):
             continue
         count = _changed_tokens(old_text, new_text, projected[start:stop])
-        if count < _BURIED_BLOCK:
+        if count < _BURIED_BLOCK or _has_unresolved_table_positions(old_text, new_text, old, new):
             continue
         finer, approximated = _diff_chunk_shifted(
             old_text, old["start"], old["end"], new_text, new["start"], new["end"],
             budget, diff_max_gap_steps=diff_max_gap_steps,
         )
         if (approximated or count <= 2 * _changed_tokens(old_text, new_text, finer) + 10
-                or not any(op["type"] == "replace" and _op_lines(old_text, new_text, op) < _BURIED_LINES
-                           for op in finer)):
+                or not any(_is_fine_table_edit(old_text, new_text, op) for op in finer)):
             continue
         result.extend(projected[cursor:start])
         result.extend(finer)

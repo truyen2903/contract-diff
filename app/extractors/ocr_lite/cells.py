@@ -1266,6 +1266,8 @@ def _attested_edits(old_lines, new_lines):
     matching words (a sign, a digit, %, currency, a negation word or a tone mark changed) is attested
     by both readings; a row read on one page only (the other page garbled it) shows as a long
     one-sided run instead and attests nothing, since the cell reading is there to recover it.
+    If each page has only one short trusted reading, preserve its protected disagreement even
+    without a matching word. There may be no other legible text around a faint amount.
     Returns (signature, old line ids, new line ids) per edit."""
     from difflib import SequenceMatcher
 
@@ -1286,7 +1288,10 @@ def _attested_edits(old_lines, new_lines):
             continue
         before = index > 0 and opcodes[index - 1][0] == "equal"
         after = index + 1 < len(opcodes) and opcodes[index + 1][0] == "equal"
-        if not (before or after):
+        only_readings = (
+            tag == "replace" and len(set(a_ids)) == 1 and len(set(b_ids)) == 1
+        )
+        if not (before or after or only_readings):
             continue
         old_marks, new_marks = _protected_marks([" ".join(a[i1:i2])]), _protected_marks([" ".join(b[j1:j2])])
         if old_marks == new_marks:

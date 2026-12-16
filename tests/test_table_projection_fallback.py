@@ -4,6 +4,16 @@ import pytest
 
 from app.services.structured_comparison_service import compare_structured_text
 
+
+def test_changed_value_in_a_different_column_is_unresolved():
+    from app.engines.compact_alignment import _has_unresolved_table_positions
+
+    old = "M1\tKho\t284.710\t"
+    new = "M1\tKho\t\t286.710"
+    old_span = {"start": 0, "end": len(old)}
+    new_span = {"start": 0, "end": len(new)}
+    assert _has_unresolved_table_positions(old, new, old_span, new_span)
+
 _NAMES = ["Phí dịch vụ", "Thuê thiết bị", "Vật tư"]
 _ROWS = [(i, _NAMES[i % 3], "lần", 3 * i + 2, f"{70 + i}.{100 + 11 * i}") for i in range(1, 20)]
 _HEADER = ["BẢNG PHÍ", "STT\tNội dung\tĐơn vị\tSố lượng\tThành tiền"]
@@ -70,8 +80,19 @@ def test_well_split_tables_keep_their_cell_level_changes():
     assert _changes(compare_structured_text("\n".join(old), "\n".join(new))) == [("74.144", "-74.144")]
 
 
-def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
-    from app.core.jobs import compare_structured_texts
+@pytest.mark.parametrize("reverse", [False, True])
+def test_fallback_keeps_a_single_inserted_or_deleted_amount_visible(reverse):
+    old, new = _fragmented_table()
+    row = next(i for i, line in enumerate(new) if line.startswith("5\t"))
+    new[row] = new[row].removesuffix("75.155")
+    new[10] = new[10].replace("79.799", "79.199")
+    if reverse:
+        old, new = new, old
+    changes = _changes(compare_structured_text("\n".join(old), "\n".join(new)))
+    assert (("", "75.155") if reverse else ("75.155", "")) in changes
+
+
+def _enable_scan_cell_projection(monkeypatch):
     from app.engines import compact_alignment
 
     project = compact_alignment.build_table_aware_word_changes
@@ -84,6 +105,12 @@ def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
         return project(old, new, projections, *args, **kwargs)
 
     monkeypatch.setattr(compact_alignment, "build_table_aware_word_changes", project_scan_cells)
+
+
+def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
+    from app.core.jobs import compare_structured_texts
+
+    _enable_scan_cell_projection(monkeypatch)
     long_cell = "911.650 đồng cho phí lưu kho thiết bị theo phụ lục hợp đồng đã ký kèm theo"
     header = ["DANH MỤC THANH TOÁN", "STT\tLoại\tBên mua\tBên bán"]
     old_grid, new_grid = list(header), list(header)
@@ -101,3 +128,32 @@ def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
     assert ("", long_cell) in changes
     assert ("79.199", "79.799") in changes
     assert ("", "\n".join(_ADDED_ROWS)) in changes
+
+
+def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch):
+    from app.core.jobs import compare_structured_texts
+
+    _enable_scan_cell_projection(monkeypatch)
+    old, new = _fragmented_table()
+    long_cell = "911.650 đồng cho phí lưu kho thiết bị theo phụ lục hợp đồng đã ký kèm theo"
+    for lines, destination in ((old, 3), (new, 4)):
+        index = next(i for i, line in enumerate(lines) if line.startswith("10\t"))
+        slots = lines[index].split("\t")[:3] + ["", ""]
+        slots[destination] = long_cell
+        lines[index] = "\t".join(slots)
+    changes = _changes(compare_structured_texts("\n".join(old), "\n".join(new + _ADDED_ROWS)))
+
+    # The coarse span remains reviewable on both sides when slot-level evidence
+    # cannot be reproduced safely by a word diff.
+    assert any(long_cell in left and "79.199" in left for left, _ in changes)
+    assert any(long_cell in right and "79.799" in right and _ADDED_ROWS[-1] in right for _, right in changes)
+
+
+def test_fallback_cannot_certify_reordered_rows_with_the_same_key():
+    from app.engines.compact_alignment import _has_unresolved_table_positions
+
+    left = "Mục\tKho lạnh\t2\nMục\tKho thường\t4"
+    right = "\n".join(reversed(left.split("\n")))
+    assert _has_unresolved_table_positions(
+        left, right, {"start": 0, "end": len(left)}, {"start": 0, "end": len(right)},
+    )

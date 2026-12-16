@@ -469,3 +469,21 @@ def test_exact_horizontal_cell_fragments_do_not_duplicate_a_real_row_edit(monkey
     assert [line["text"] for line in old["lines"]] == ["M1 Kho lạnh Hẹn xác nhận 3,45%"]
     assert new["lines"] == [row]
     assert len(cells._attested_edits(old["lines"], new["lines"])) == 1
+
+
+def test_short_trusted_amounts_are_kept_without_a_shared_anchor(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    pages = [dict(_page((amount, .84)), page_number=1) for amount in ("-284.710", "284.710")]
+    reread = _page(("M1 Kho -284.710", .90), ("M2 Kho 284.710", .90))
+    replacements = [dict(line, id=f"p1-l{i}") for i, line in enumerate(reread["lines"], 1)]
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(cells, "_repair_band", lambda *args: [({"p1-l0"}, replacements)])
+
+    cells._repair_pair([None, None], pages, [set(), set()], 300, None, None, 0)
+
+    assert [[line["text"] for line in page["lines"] if line.get("disputed")] for page in pages] == [
+        ["-284.710"], ["284.710"],
+    ]
