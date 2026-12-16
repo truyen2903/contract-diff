@@ -697,3 +697,434 @@ def read_table(source, dpi, original, engine, value_engine, deadline):
     if deadline-time.monotonic() < 9:
         return legacy
     return _read_recovery(source, dpi, original, legacy, engine, value_engine, deadline)
+
+
+def _vertical_line(line):
+    left, top, right, bottom = line["bbox"]
+    return bottom - top > 1.4 * (right - left)
+
+
+def _table_readings_disagree(a, b):
+    tables = [[line for line in page["lines"] if line.get("cell_boxes")] for page in (a, b)]
+    if [len(line["cell_boxes"]) for line in tables[0]] != [len(line["cell_boxes"]) for line in tables[1]]:
+        return True
+    if len(tables[0]) < 3:
+        return False
+    pairs = [(old["bbox"], new["bbox"]) for old, new in zip(*tables, strict=True)]
+    shifts = [(new[1] + new[3] - old[1] - old[3]) / 2 for old, new in pairs]
+    shift = median(shifts)
+    return any(abs(dy - shift) > .45 * min(old[3] - old[1], new[3] - new[1])
+               for dy, (old, new) in zip(shifts, pairs, strict=True))
+
+
+def paired_table_pages(data):
+    """Select comparable pages whose independent table readings need another pass."""
+    old, new = data["old"], data["new"]
+    if old.get("page_count") != new.get("page_count"):
+        return []
+    pages = []
+    by_number = {page["page_number"]: page for page in new["pages"]}
+    for a in old["pages"]:
+        b = by_number.get(a["page_number"])
+        if b is None or any(
+            page["status"] != "ok" or page.get("rotation")
+            or any(line.get("ocr_turn") for line in page["lines"])
+            for page in (a, b)
+        ):
+            continue
+        if any(abs(a[axis] - b[axis]) > .05 * max(a[axis], b[axis]) for axis in ("width", "height")):
+            continue
+        if _table_readings_disagree(a, b) or any(
+            sum(_vertical_line(line) for line in page["lines"]) >= 4 for page in (a, b)
+        ):
+            pages.append((a, b))
+    return pages
+
+
+def _table_bands(grid, dpi):
+    _, rows, to_source, _ = grid
+    for indices in _row_groups(rows, dpi):
+        if len(indices) >= 3:
+            bounds = _region(rows, indices)
+            band = [rows[i] for i in indices]
+            centers = []
+            for row in band:
+                x, y = (row[0][0] + row[-1][2]) / 2, _row_center(row)
+                centers.append(to_source((x, y, x, y))[1])
+            yield band, to_source(bounds), centers
+
+
+def _paired_bands(grids, dpi):
+    """Register only uniquely overlapping tables, each in its own deskewed frame."""
+    old, new = [list(_table_bands(grid, dpi)) for grid in grids]
+
+    def compatible(a, b):
+        # A page can have several copies of the same form. Require substantial
+        # overlap in page coordinates before registering the two local frames.
+        x0, y0, x1, y1 = a[1]
+        u0, v0, u1, v1 = b[1]
+        return (min(x1, u1) - max(x0, u0) > .75 * max(x1 - x0, u1 - u0)
+                and min(y1, v1) - max(y0, v0) > .65 * max(y1 - y0, v1 - v0))
+
+    for a in old:
+        choices = [b for b in new if compatible(a, b)]
+        if len(choices) == 1 and sum(compatible(other, choices[0]) for other in old) == 1:
+            yield (a, choices[0])
+
+
+def _row_center(row):
+    return (row[0][1] + row[0][3]) / 2
+
+
+def _paired_row_indices(bands):
+    """Register local row positions and leave ambiguous pairs unclaimed."""
+    (old, a, old_centers), (new, b, new_centers) = bands
+    pitch = median(row[0][3] - row[0][1] for rows in (old, new) for row in rows)
+    top_shift, bottom_shift = b[1] - a[1], b[3] - a[3]
+    if abs(top_shift - bottom_shift) <= .4 * pitch:
+        shift = (top_shift + bottom_shift) / 2
+    else:
+        # If one version missed an outer row, scaling by the full
+        # extent would gradually move every subsequent row off track.
+        shift = min((top_shift, bottom_shift), key=abs)
+        if abs(shift) > .35 * pitch:
+            return
+
+    def near(i, j):
+        height = min(old[i][0][3] - old[i][0][1], new[j][0][3] - new[j][0][1])
+        return abs(old_centers[i] + shift - new_centers[j]) < .42 * height
+
+    for i in range(len(old)):
+        choices = [j for j in range(len(new)) if near(i, j)]
+        if len(choices) == 1 and sum(near(k, choices[0]) for k in range(len(old))) == 1:
+            yield i, choices[0]
+
+
+def _divider_centers(row):
+    return [(a[2] + b[0]) / 2 for a, b in zip(row, row[1:])]
+
+
+def _relative_dividers(row):
+    left, right = row[0][0], row[-1][2]
+    return [(x - left) / (right - left) for x in _divider_centers(row)]
+
+
+def _supported_dividers(image, row, peer, peer_rows, dpi):
+    """Adopt a missing cut only if its position has local vertical rule ink."""
+    left, top, _, bottom = row[0]
+    right = row[-1][2]
+    peer_left, peer_right = peer[0][0], peer[-1][2]
+    existing = _divider_centers(row)
+    radius = max(2, round(5 * dpi / 300))
+    min_width = round(24 * dpi / 300)
+    extra = []
+    for cut in _divider_centers(peer):
+        if not any(other is not peer and any(abs(edge - cut) <= radius for edge in _divider_centers(other))
+                   for other in peer_rows):
+            continue
+        x = round(left + (cut - peer_left) * (right - left) / (peer_right - peer_left))
+        if min(abs(x - edge) for edge in (left, right, *existing)) < min_width:
+            continue
+        # The expected track is narrow and the evidence must extend into
+        # each third of the band, including rows with dashed rule segments.
+        strip = np.asarray(image.crop((x - radius - 3, top, x + radius + 4, bottom)), dtype=np.int16)
+        ink = (strip < 135) | _thin_ink(strip.T, 3).T
+        band = _normal_band(ink.T, 1).T
+        coverage = band.mean(axis=0)
+        parts = np.array_split(band, 3, axis=0)
+        support = (coverage >= .30) & np.logical_and.reduce([part.mean(axis=0) >= .13 for part in parts])
+        support[:3] = support[-3:] = False
+        if support.any():
+            extra.append(x - radius - 3 + int(np.argmax(np.where(support, coverage, 0))))
+    if not extra:
+        return row
+    result = []
+    cuts = iter(sorted(set(extra)))
+    divider = next(cuts, None)
+    for left, top, right, bottom in row:
+        while divider is not None and divider < right:
+            if left + min_width <= divider <= right - min_width:
+                result.append((left, top, divider - 2, bottom))
+                left = divider + 2
+            divider = next(cuts, None)
+        result.append((left, top, right, bottom))
+    return result
+
+
+def _project_pair(grids, bands, dpi):
+    indices = list(_paired_row_indices(bands))
+    if len(indices) < 3:
+        return ()
+    result = []
+    for side, (grid, band) in enumerate(zip(grids, bands, strict=True)):
+        peer = bands[1-side][0]
+        result.append([_supported_dividers(grid[0], band[0][pair[side]], peer[pair[1-side]], peer, dpi)
+                       for pair in indices])
+    pairs = []
+    for i, (old, new) in enumerate(zip(*result, strict=True)):
+        if len(old) == len(new) and all(
+            abs(a - b) <= .015 for a, b in zip(_relative_dividers(old), _relative_dividers(new), strict=True)
+        ):
+            pairs.append(i)
+    complete = len(pairs) == len(bands[0][0]) == len(bands[1][0])
+    return [(rows, pairs, complete) for rows in result]
+
+
+def _page_grid_entries(lines, from_source, dpi):
+    scale = dpi / 72
+
+    def pixels(box):
+        return from_source([v * scale for v in box])
+
+    return [(line, pixels(line["bbox"]), [pixels(box) for box in line.get("word_boxes", ())],
+             [pixels(box) for box in line.get("cell_boxes", ())])
+            for line in lines]
+
+
+def _reading_in_points(cell_lines, boxes, to_source, dpi):
+    line = _map_reading(_row_reading(cell_lines, boxes), to_source)
+    line["bbox"] = [v * 72 / dpi for v in line["bbox"]]
+    line["cell_boxes"] = [[v * 72 / dpi for v in box] for box in line["cell_boxes"]]
+    return line
+
+
+def _read_paired_rows(grid, rows, dpi, engine, value_engine, deadline):
+    image, _, to_source, _ = grid
+    occupied, readings = _read_cells(image, rows, dpi, engine, value_engine, deadline, retry=True)
+    failed_rows = {row for row, _ in occupied.keys() - readings.keys()}
+    result = {}
+    for i, boxes in enumerate(rows):
+        cell_lines = [readings.get((i, j), []) for j in range(len(boxes))]
+        if i in failed_rows or not any(cell_lines):
+            continue
+        result[i] = (_reading_in_points(cell_lines, boxes, to_source, dpi),
+                     {j: lines for j, lines in enumerate(cell_lines)})
+    return result
+
+
+def _repair_rotated_band(missing, hits, locked, margin, outer, read_rows):
+    """Replace a table read sideways inside an otherwise upright page."""
+    if any(line["id"] in locked or not _inside(bbox, outer, margin) for line, bbox, _, _ in hits):
+        return None
+
+    def is_horizontal(entry):
+        _, (x0, y0, x1, y1), _, _ = entry
+        return x1 - x0 >= 1.4 * (y1 - y0) and y1 - y0 >= .55 * margin
+
+    def has_reliable_text(entry):
+        line = entry[0]
+        return is_horizontal(entry) or (line["confidence"] >= .85 and (
+            critical_tokens(line["text"]) or _deny_words(line["text"])
+            or any(len(word) >= 3 for word in _accent_forms(line["text"]))))
+
+    local = [entry[:3] for entry in hits if has_reliable_text(entry)]
+    page_words, unassigned = _page_words(local, missing, margin)
+    if unassigned:
+        return None
+    results = read_rows(missing)
+    if len(results) != len(missing):
+        return None
+    readings = {(i, j): lines for i, (_, cells) in results.items() for j, lines in cells.items()}
+    if not _grid_agrees(page_words, readings) or min(line["confidence"] for line, _ in results.values()) < .78:
+        return None
+    return {line["id"] for line, _, _, _ in hits}, [dict(line, disputed=True) for line, _ in results.values()]
+
+
+def _refines_cells(row, boxes, previous, candidate, margin):
+    """Preserve the complete reading within each pre-existing cell."""
+    before, after = previous.split("\t"), candidate.split("\t")
+    if len(before) != len(boxes) or len(after) != len(row):
+        return False
+    existing = [boxes[0][0], *_divider_centers(boxes), boxes[-1][2]]
+    proposed = [row[0][0], *_divider_centers(row), row[-1][2]]
+    slots = [min(range(len(proposed)), key=lambda j: abs(edge - proposed[j])) for edge in existing]
+    if (slots[0] != 0 or slots[-1] != len(row)
+            or any(a >= b for a, b in zip(slots, slots[1:]))
+            or any(abs(edge - proposed[j]) > margin for edge, j in zip(existing, slots, strict=True))):
+        return False
+    return all(value.split() == " ".join(after[a:b]).split()
+               for value, a, b in zip(before, slots[:-1], slots[1:], strict=True))
+
+
+def _repair_band(grid, rows, paired, complete, page, locked, dpi, read_rows, row_id):
+    """Read missing rows from this raster and validate against its existing text."""
+    _, _, to_source, from_source = grid
+    margin = round(14 * dpi / 300)
+    entries = _page_grid_entries(page["lines"], from_source, dpi)
+    missing = [row for row in rows if not any(
+        cells and _same_slots(cells, row, 2 * margin) for _, _, _, cells in entries
+    )]
+    if not missing:
+        return []
+
+    bounds = _region(rows, list(range(len(rows))))
+    outer = (bounds[0] - 2 * margin, bounds[1] - 2 * margin,
+             bounds[2] + 2 * margin, bounds[3] + 2 * margin)
+    hits = [entry for entry in entries if _center_inside(entry[1], outer)]
+    plain = [entry for entry in hits if not entry[3]]
+    noisy = sum(_vertical_line(line) for line, _, _, _ in plain)
+    if (complete and noisy >= max(4, len(missing)) and noisy >= .55 * len(plain)
+            and all(any(_same_slots(cells, row, 2 * margin) for row in rows)
+                    for _, _, _, cells in hits if cells)):
+        repair = _repair_rotated_band(missing, plain, locked, margin, outer, read_rows)
+        if repair is None:
+            return []
+        removed, additions = repair
+        anchors = [line for line, _, _, cells in hits if cells]
+        removed.update(line["id"] for line in anchors)
+        return [(removed, sorted(additions + anchors, key=lambda line: line["bbox"][1]))]
+
+    changes, candidates = [], []
+    for i in paired:
+        row = rows[i]
+        if row not in missing:
+            continue
+        matching = [entry for entry in entries if _intersects(row, entry[1])
+                    or any(_intersects(row, word) for word in entry[2])]
+        if not matching or any(line["id"] in locked for line, _, _, _ in matching):
+            continue
+        known_cells = [entry for entry in matching if entry[3]]
+        if known_cells:
+            # A new divider may split a prior cell. Validate the complete
+            # existing reading before accepting the more detailed layout.
+            if len(matching) == 1 and _within_row(row, matching[0][1]):
+                candidates.append((row, matching[0]))
+            continue
+        words, unassigned = _page_words([(line, bbox, boxes) for line, bbox, boxes, _ in matching], [row], margin)
+        if not unassigned and words:
+            # Project this page's own words into the registered slots.
+            # Keep their OCR order within each cell, even for wrapped text.
+            cell_lines = []
+            for j, box in enumerate(row):
+                slot = words.get((0, j), [])
+                cell_lines.append([{"text": " ".join(word["text"] for word in slot), "bbox": box,
+                                    "word_confidences": [word["word_confidences"][0] for word in slot]}]
+                                  if slot else [])
+            line = _reading_in_points(cell_lines, row, to_source, dpi)
+            line.update(id=row_id(row), disputed=True,
+                        raw_text="\n".join(previous.get("raw_text", previous["text"]) for previous, _, _, _ in matching))
+            changes.append(({previous["id"] for previous, _, _, _ in matching}, [line]))
+
+    if candidates:
+        for i, (line, _) in read_rows([row for row, _ in candidates]).items():
+            row, (previous, _, _, boxes) = candidates[i]
+            if _refines_cells(row, boxes, previous["text"], line["text"], margin):
+                refined = dict(previous, text=line["text"], bbox=line["bbox"], cell_boxes=line["cell_boxes"])
+                changes.append(({previous["id"]}, [refined]))
+    return changes
+
+
+def _apply_repairs(page, repairs):
+    # Keep unrelated lines in the OCR engine's reading order.
+    if not repairs:
+        return
+    lines = page["lines"]
+    order = {line["id"]: i for i, line in enumerate(lines)}
+    insertions = {}
+    removed = set()
+    for ids, additions in repairs:
+        if ids & removed:
+            continue
+        removed.update(ids)
+        insertions[min(ids, key=order.__getitem__)] = additions
+    updated = []
+    for line in lines:
+        if line["id"] in insertions:
+            updated.extend(insertions[line["id"]])
+        elif line["id"] not in removed:
+            updated.append(line)
+    page["lines"] = updated
+    page["mean_confidence"] = round(sum(line["confidence"] for line in page["lines"]) / len(page["lines"]), 4)
+
+
+def _repair_pair(images, pages, locked, dpi, engine, value_engine, deadline):
+    grids = [_projected_grid(image, dpi) for image in images]
+    if not any(grid[1] for grid in grids):
+        return
+    # A dark or faint local grid can confirm a candidate when the full-page
+    # projection is fragmented on one scan.
+    grids = [grid if grid[1] else table_grid(image, dpi) for image, grid in zip(images, grids, strict=True)]
+    updates = [[], []]
+    next_ids = [max(int(line["id"].rsplit("-l", 1)[-1]) for line in page["lines"]) + 1 for page in pages]
+    for bands in _paired_bands(grids, dpi):
+        for side, (rows, paired, complete) in enumerate(_project_pair(grids, bands, dpi)):
+            if not paired:
+                continue
+            grid, page = grids[side], pages[side]
+            # Reserve every detected slot before reading. Skipping a locked
+            # line or rejecting another row must not change later OCR IDs.
+            slots = {tuple(row): next_ids[side] + i for i, row in enumerate(rows)}
+            next_ids[side] += len(rows)
+
+            def row_id(row):
+                return f'p{page["page_number"]}-l{slots[tuple(row)]}'
+
+            def read_rows(candidates):
+                result = _read_paired_rows(grid, candidates, dpi, engine, value_engine,
+                                           min(deadline, time.monotonic() + 8))
+                for i, (line, _) in result.items():
+                    line["id"] = row_id(candidates[i])
+                return result
+
+            updates[side].extend(_repair_band(grid, rows, paired, complete, page, locked[side], dpi, read_rows, row_id))
+    for page, repairs in zip(pages, updates, strict=True):
+        _apply_repairs(page, repairs)
+
+
+def _render_table_page(pdf, number, dpi):
+    from contextlib import closing
+
+    from app.extractors.ocr_lite.limits import render_scale
+
+    with closing(pdf[number - 1]) as page:
+        with closing(page.render(scale=render_scale(page, dpi), grayscale=True, may_draw_forms=True)) as bitmap:
+            with bitmap.to_pil() as image:
+                return image.copy()
+
+
+def main():
+    import argparse
+    from contextlib import ExitStack
+    import json
+
+    from app.extractors.ocr_lite.engines import TesseractEngine, get_engine
+    from app.extractors.ocr_lite.limits import RenderLimit, isolate_runner
+
+    parser = argparse.ArgumentParser(description="Recover paired scan table geometry.")
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--dpi", type=int, required=True)
+    parser.add_argument("--timeout", type=float, required=True)
+    args = parser.parse_args()
+    isolate_runner()
+
+    import pypdfium2
+
+    request = json.loads(args.input.read_text(encoding="utf-8"))
+    data, paths, locked = (request[key] for key in ("data", "paths", "locked"))
+    engine = get_engine()
+    cell_engine = TesseractEngine(engine.lang, 6, binary=engine.binary, tessdata_dir=engine.tessdata_dir)
+    value_engine = TesseractEngine(engine.lang, 7, binary=engine.binary, tessdata_dir=engine.tessdata_dir)
+    deadline = time.monotonic() + args.timeout
+    updates = []
+    with ExitStack() as documents:
+        pdfs = [documents.enter_context(pypdfium2.PdfDocument(paths[side])) for side in ("old", "new")]
+        for pages in paired_table_pages(data):
+            if deadline - time.monotonic() < 1:
+                break
+            with ExitStack() as images:
+                try:
+                    rasters = [images.enter_context(_render_table_page(pdf, page["page_number"], args.dpi))
+                               for pdf, page in zip(pdfs, pages, strict=True)]
+                    before = [page["lines"] for page in pages]
+                    _repair_pair(rasters, pages, locked, args.dpi, cell_engine, value_engine, deadline)
+                    if any(page["lines"] is not lines for page, lines in zip(pages, before, strict=True)):
+                        updates.append({"page_number": pages[0]["page_number"], "old": pages[0], "new": pages[1]})
+                except (RenderLimit, TimeoutError):
+                    continue
+    args.output.write_text(json.dumps({"page_count": data["old"]["page_count"], "pages": updates},
+                                      ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
