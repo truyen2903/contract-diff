@@ -1,0 +1,187 @@
+"""OCR cross-check between two scans: decision rules, registration, ink tests and one rendered page pair."""
+import shutil
+import tempfile
+import time
+
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+
+from app.extractors.ocr_lite import crosscheck as cc
+from app.extractors.ocr_lite import visual
+from app.extractors.ocr_lite.engines import TesseractEngine
+
+needs_tesseract = pytest.mark.skipif(not TesseractEngine().available(), reason="tesseract with vie not installed")
+
+
+# ---------------------------------------------------------------- decision rules
+
+@pytest.mark.parametrize("old,new", [
+    ("179.539", "179.589"), ("-1.478", "1.478"), ("10%", "15%"), ("$", "€"),
+    ("đồng", "dồng"), ("có", "không"), ("1,5", "1.5"), ("thuê", "thuế"),
+])
+def test_critical_spans(old, new):
+    assert cc._critical(old, new)
+
+
+@pytest.mark.parametrize("old,new", [("gấp", "gắp"), ("tô", "tổ"), ("hồ", "hô"), ("Vùng", "vùng")])
+def test_letters_only_changes_are_not_critical(old, new):
+    assert not cc._critical(old, new)
+
+
+def test_orphan_ink_always_keeps_the_change():
+    assert not cc.misreading(["giá"] * 3, ["giá"] * 3, orphan=True, critical=False, old_text="giá", new_text="giả")
+
+
+def test_agreeing_rereads_mark_a_misreading():
+    assert cc.misreading(["gấp"] * 3, ["gấp"] * 3, orphan=False, critical=False, old_text="gấp", new_text="gắp")
+
+
+def test_rereads_that_follow_the_first_readings_keep_the_change():
+    # Each side re-reads as its own first reading: the images differ.
+    assert not cc.misreading(["thuê"] * 3, ["thuế"] * 3, orphan=False, critical=False,
+                             old_text="thuê", new_text="thuế")
+
+
+def test_numbers_need_unanimous_agreement():
+    old, new = ["179.539", "179.539", "179.589"], ["179.539", "179.539", "179.539"]
+    assert not cc.misreading(old, new, orphan=False, critical=True, old_text="179.539", new_text="179.589")
+    assert cc.misreading(["179.539"] * 3, ["179.539"] * 3, orphan=False, critical=True,
+                         old_text="179.539", new_text="179.589")
+
+
+def test_two_of_three_is_enough_for_letters():
+    assert cc.misreading(["tổ", "tổ", "tô"], ["tổ", "tổ", "to"], orphan=False, critical=False,
+                         old_text="tô", new_text="tổ")
+
+
+def test_empty_rereads_never_decide():
+    assert not cc.misreading(["", "", ""], ["", "", ""], orphan=False, critical=False, old_text="a", new_text="á")
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("[] D] B] [4l B5]", True), ("¬ ¬¬", True), ("|", True), ("", True),
+    ("Nhân công", False), ("179.539", False), ("TỈNH", False), ("không", False),
+])
+def test_junk(text, expected):
+    assert cc.junk(text) is expected
+
+
+# ---------------------------------------------------------------- registration
+
+def _line(i, words, x0, y0, dx=0.0, dy=0.0, scale=1.0):
+    boxes, x = [], x0
+    for w in words:
+        width = 6 * len(w)
+        boxes.append([(x * scale + dx), (y0 * scale + dy), ((x + width) * scale + dx), ((y0 + 10) * scale + dy)])
+        x += width + 5
+    return {"id": f"l{i}", "text": " ".join(words), "bbox": [boxes[0][0], boxes[0][1], boxes[-1][2], boxes[-1][3]],
+            "word_boxes": boxes, "confidence": 90}
+
+
+def test_register_recovers_shift_and_scale():
+    rows = [["Điều", f"khoản{i}", f"mục{i}", "thanh", f"toán{i}"] for i in range(12)]
+    old = [_line(i, r, 40 + 3 * i, 60 + 25 * i) for i, r in enumerate(rows)]
+    new = [_line(i, r, 40 + 3 * i, 60 + 25 * i, dx=7, dy=-4, scale=1.02) for i, r in enumerate(rows)]
+    t = cc.register(old, new)
+    assert t is not None
+    x, y = cc._apply(t, 200, 300)
+    assert abs(x - (200 * 1.02 + 7)) < 1 and abs(y - (300 * 1.02 - 4)) < 1
+
+
+def test_register_refuses_too_few_anchors():
+    old = [_line(0, ["một", "hai"], 40, 60)]
+    assert cc.register(old, old) is None
+
+
+# ---------------------------------------------------------------- ink
+
+def _glyphs(text, size=40, shift=(0, 0)):
+    font = ImageFont.truetype("DejaVuSans.ttf", size) if _has_font() else ImageFont.load_default()
+    img = Image.new("L", (12 + size * len(text), size * 2), 255)
+    ImageDraw.Draw(img).text((6 + shift[0], size // 3 + shift[1]), text, fill=0, font=font)
+    return np.asarray(img)
+
+
+def _has_font():
+    try:
+        ImageFont.truetype("DejaVuSans.ttf", 10)
+        return True
+    except OSError:
+        return False
+
+
+def test_orphan_ink_finds_a_lost_minus_sign():
+    a, b = _glyphs("-1.478"), _glyphs(" 1.478")
+    assert cc.orphan_ink(a, b, 40)
+
+
+def test_orphan_ink_ignores_a_small_shift():
+    a, b = _glyphs("1.478"), _glyphs("1.478", shift=(2, 1))
+    assert not cc.orphan_ink(a, b, 40)
+
+
+def test_same_region_matches_identical_ink_and_rejects_other_text():
+    a = _glyphs("[]  B]")
+    assert visual.same_region(a, _glyphs("[]  B]", shift=(1, 0)), 40).same
+    assert not visual.same_region(a, _glyphs("Hợp đồng"[:6]), 40).same
+
+
+# ---------------------------------------------------------------- rendered page pair
+
+def _page(words_per_line, noise_seed):
+    rng = np.random.default_rng(noise_seed)
+    font = ImageFont.truetype("DejaVuSans.ttf", 34) if _has_font() else ImageFont.load_default()
+    img = Image.new("L", (1800, 120 + 70 * len(words_per_line)), 255)
+    draw = ImageDraw.Draw(img)
+    for i, words in enumerate(words_per_line):
+        draw.text((80, 60 + 70 * i), " ".join(words), fill=0, font=font)
+    arr = np.asarray(img).astype(np.int16) + rng.normal(0, 6, (img.height, img.width)).astype(np.int16)
+    return np.clip(arr, 0, 255).astype(np.uint8)
+
+
+def _ocr_lines(arr):
+    """Line dicts in PDF points (72 dpi) from a 300 dpi image, as the OCR runner produces them."""
+    import subprocess
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/p.png"
+        Image.fromarray(arr).save(path)
+        tsv = subprocess.run(["tesseract", path, "-", "-l", "vie", "--psm", "6", "tsv"],
+                             capture_output=True, text=True, check=True).stdout
+    lines = {}
+    for row in tsv.splitlines()[1:]:
+        f = row.split("\t")
+        if len(f) < 12 or f[0] != "5" or not f[11].strip():
+            continue
+        key = (f[2], f[3], f[4])
+        x, y, w, h = (int(v) / cc.SCALE for v in f[6:10])
+        lines.setdefault(key, []).append((f[11], [x, y, x + w, y + h], float(f[10])))
+    out = []
+    for i, words in enumerate(lines.values()):
+        boxes = [w[1] for w in words]
+        out.append({"id": f"p1-l{i}", "text": " ".join(w[0] for w in words),
+                    "bbox": [min(b[0] for b in boxes), min(b[1] for b in boxes),
+                             max(b[2] for b in boxes), max(b[3] for b in boxes)],
+                    "word_boxes": boxes, "confidence": sum(w[2] for w in words) / len(words)})
+    return out
+
+
+@needs_tesseract
+def test_check_pair_keeps_a_real_amount_change():
+    text = [["Điều", "1.", "Giá", "thuê", "hằng", "tháng", "là"], ["số", "tiền", "179.539", "đồng", "chưa", "thuế"],
+            ["Bên", "thuê", "thanh", "toán", "trước", "ngày", "10/01/2026"],
+            ["Phạt", "chậm", "trả", "0,05%", "mỗi", "ngày", "trên", "số", "tiền"],
+            ["Hợp", "đồng", "có", "hiệu", "lực", "kể", "từ", "ngày", "ký"],
+            ["Các", "bên", "cam", "kết", "thực", "hiện", "đúng", "điều", "khoản"]]
+    changed = [list(line) for line in text]
+    changed[1][2] = "179.589"
+    a, b = _page(text, 1), _page(changed, 2)
+    old_lines, new_lines = _ocr_lines(a), _ocr_lines(b)
+    old_page = {"page_number": 1, "lines": old_lines}
+    new_page = {"page_number": 1, "lines": new_lines}
+    with tempfile.TemporaryDirectory() as tmp:
+        old_out, new_out, stats = cc.check_pair(old_page, new_page, a, b, shutil.which("tesseract"), "vie", tmp,
+                                                time.monotonic() + 60)
+    old_text = " ".join(line["text"] for line in old_out)
+    new_text = " ".join(line["text"] for line in new_out)
+    assert "179.539" in old_text and "179.589" in new_text
