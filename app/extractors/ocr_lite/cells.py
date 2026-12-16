@@ -292,7 +292,6 @@ def _projected_grid(image, dpi):
     return image, rows, rotate_box_mapper(image, angle), rotate_box_mapper(image, -angle)
 
 
-_TRUSTED_LINE = 0.75
 
 
 def _crop(image, box, dpi):
@@ -1020,42 +1019,61 @@ def _repair_band(grid, rows, paired, complete, page, locked, dpi, read_rows, row
     return changes
 
 
-_NUMBER_MARKS = re.compile(
-    r"(?P<sign>[-−–+])\d|\d[\d.,]*\s?(?P<pct>[%‰])|(?P<cur>[$€£¥₫])\s?\d|\d[\d.,]*\s?(?P<cur2>[$€£¥₫])"
-)
-
-
 _VIETNAMESE = re.compile(
     "[a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]+"
 )
+_CURRENCY_SIGNS = "$€£¥₫"
+_SIGNS = "-−–+"
+_PROTECTED = re.compile(
+    rf"[{_SIGNS}]?\d+(?:[.,]\d+)*%?|[{_CURRENCY_SIGNS}]|(?<![^\W\d_])(?:đ|vnđ|vnd|usd|eur)(?![^\W\d_])"
+)
 
 
-_TOKEN = re.compile(r"[-−–+(]?(?:\d+(?:[.,/]\d+)*[%‰]?|[^\W\d_]{2,})[).,:;%]?", re.IGNORECASE)
+def _normalized(text, fold=True):
+    import unicodedata
+
+    text = unicodedata.normalize("NFC", text)
+    text = text.casefold() if fold else text
+    text = re.sub(rf"([{_SIGNS}])\s+(?=\d)", r"\1", text)      # "- 284.710" is one signed number
+    text = re.sub(rf"(?<=\d)\s+%", "%", text)                   # "5 %"
+    return re.sub(rf"(?<=\d)(?=[{_CURRENCY_SIGNS}đ])|(?<=[{_CURRENCY_SIGNS}])(?=\d)", " ", text)  # "284.710₫", "$5"
 
 
-def _reads_as_text(text):
-    """Most of the line's tokens are words of two letters or more, or numbers (not stray glyphs)."""
-    tokens = text.split()
-    good = sum(t in ("$", "€", "£", "¥", "₫", "-", "%") or bool(_TOKEN.fullmatch(t) and (any(c.isdigit() for c in t) or _VIETNAMESE.fullmatch(
-        re.sub(r"[^\w]", "", t.casefold())))) for t in tokens)
-    return bool(tokens) and good >= 0.6 * len(tokens)
+_VOWELS = set("aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ")
+
+
+def _well_formed(token):
+    """A number, a code (K33, M-2, 01-05-2026), currency, or a word written the way words are:
+    lower case, capitalised or all capitals, with a vowel. Stray glyphs (lI, GSl, lLöl) are not."""
+    core = token.strip("().,:;\"'")
+    if not core:
+        return False
+    if _PROTECTED.fullmatch(core.casefold()) or re.fullmatch(r"[A-ZĐ]{0,3}[-/.]?\d[\d./-]*", core):
+        return True
+    word = core.casefold()
+    return (len(core) >= 2 and bool(_VIETNAMESE.fullmatch(word)) and bool(set(word) & _VOWELS)
+            and (core == core.lower() or core == core.upper() or core == core[0] + core[1:].lower()))
+
+
+def _reads_as_text(text, confidence=1.0):
+    """The line is a reading of text, not of rules or stray glyphs: fair confidence and most of its
+    tokens well formed. Such a line is evidence a cell reading must keep."""
+    tokens = _normalized(text, fold=False).split()
+    return (confidence >= 0.6 and bool(tokens)
+            and sum(_well_formed(t) for t in tokens) >= 0.6 * len(tokens))
 
 
 def _protected_marks(texts):
-    """Numbers, signs, percent, currency, negation words and words with Vietnamese marks.
-
-    Only page lines the OCR was sure of are passed in: ruled or sideways readings of a table
-    are mostly stray glyphs with very low confidence, and the cell reading is meant to replace them."""
+    """Exact numbers (with their sign and percent), currency, negation words and words with
+    Vietnamese marks, counted per occurrence so another row's value cannot stand in for this one."""
     import unicodedata
 
     from app.extractors.ocr_lite.service import DENY_WORDS
 
     marks = Counter()
     for text in texts:
-        text = unicodedata.normalize("NFC", text).casefold()
-        for match in _NUMBER_MARKS.finditer(text):
-            marks[next(k for k in ("sign", "pct", "cur", "cur2") if match.group(k)).rstrip("2")] += 1
-        marks.update(re.findall(r"\d+(?:[.,]\d+)*", text))
+        text = _normalized(text)
+        marks.update(_PROTECTED.findall(text))
         for word in re.findall(r"[^\W\d_]+", text):
             if word in DENY_WORDS or (len(word) >= 2 and _VIETNAMESE.fullmatch(word)
                                       and unicodedata.normalize("NFD", word) != word):
@@ -1082,10 +1100,10 @@ def _apply_repairs(page, repairs):
     for ids, additions in repairs:
         if ids & removed:
             continue
-        # Marks the page reading was sure enough of to be evidence; sideways or ruled-over
-        # readings of a table are mostly stray glyphs with very low confidence.
+        # Every page line that reads as text is evidence, whatever its confidence; sideways or
+        # ruled-over readings of a table are stray glyphs and are left for the cell reading to replace.
         trusted = [by_id[i]["text"] for i in ids if i in by_id
-                   and by_id[i].get("confidence", 1.0) >= _TRUSTED_LINE and _reads_as_text(by_id[i]["text"])]
+                   and _reads_as_text(by_id[i]["text"], by_id[i].get("confidence", 1.0))]
         if not _keeps_protected_marks(trusted, [line["text"] for line in additions]):
             continue
         removed.update(ids)
@@ -1130,8 +1148,63 @@ def _repair_pair(images, pages, locked, dpi, engine, value_engine, deadline):
                 return result
 
             updates[side].extend(_repair_band(grid, rows, paired, complete, page, locked[side], dpi, read_rows, row_id))
+    trusted_before = [[line["text"] for line in page["lines"]
+                       if _reads_as_text(line["text"], line.get("confidence", 1.0))] for page in pages]
+    original = [list(page["lines"]) for page in pages]
     for page, repairs in zip(pages, updates, strict=True):
         _apply_repairs(page, repairs)
+    erased = _erased_tokens(trusted_before, [_protected_marks(line["text"] for line in page["lines"])
+                                             for page in pages])
+    if erased:
+        # The cell readings made the versions agree where their trusted page readings differed in a
+        # number, sign, currency, negation or tone mark: that difference may be real. Keep the page
+        # reading wherever it carried one of those tokens, on both versions.
+        for page, lines, repairs in zip(pages, original, updates, strict=True):
+            by_id = {line["id"]: line for line in lines}
+            kept = [(ids, additions) for ids, additions in repairs
+                    if not erased & set(_trusted_marks([by_id[i] for i in ids if i in by_id]))]
+            page["lines"] = lines
+            _apply_repairs(page, kept)
+
+
+def _trusted_marks(lines):
+    return _protected_marks(line["text"] for line in lines
+                            if _reads_as_text(line["text"], line.get("confidence", 1.0)))
+
+
+def _attested_differences(old_lines, new_lines):
+    """Protected tokens in which two corresponding trusted page lines differ (thuê/thuế, 284.710/1284.710).
+
+    Lines correspond when their texts are alike; a line read on one version only (the other version's
+    page garbled it) attests nothing, since the cell reading is there to recover it."""
+    from difflib import SequenceMatcher
+
+    tokens = set()
+    free = list(new_lines)
+    for old in old_lines:
+        def alike(other):
+            a, b = old.casefold().strip(), other.casefold().strip()
+            contained = min(len(a), len(b)) >= 3 and (a in b or b in a)
+            return 1.0 if contained else SequenceMatcher(None, a, b, autojunk=False).ratio()
+
+        scored = [(alike(new), i) for i, new in enumerate(free)]
+        if not scored:
+            break
+        ratio, best = max(scored)
+        if ratio < 0.6:
+            continue
+        new = free.pop(best)
+        a, b = _protected_marks([old]), _protected_marks([new])
+        tokens |= set(a - b) | set(b - a)
+    # A row whose cells were read apart on one page can pair with a neighbouring row: only tokens the
+    # two pages read a different number of times are differences between the versions.
+    totals = _protected_marks(old_lines), _protected_marks(new_lines)
+    return {token for token in tokens if totals[0][token] != totals[1][token]}
+
+
+def _erased_tokens(before, after):
+    """Attested differences that the cell readings no longer show (both versions now agree on them)."""
+    return {token for token in _attested_differences(*before) if after[0][token] == after[1][token]}
 
 
 def _render_table_page(pdf, number, dpi):

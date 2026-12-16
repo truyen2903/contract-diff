@@ -287,7 +287,7 @@ def test_cell_reading_never_drops_a_protected_mark_the_page_had():
     assert not _keeps_protected_marks(["không áp dụng"], ["áp dụng"])
     assert not _keeps_protected_marks(["$ 8.250"], ["8.250"])
     assert not _keeps_protected_marks(["1284.710"], ["284.710"])
-    assert _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])
+    assert not _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])  # a new sign is a new value
 
 
 def _page(*lines):
@@ -320,3 +320,19 @@ def test_repair_keeps_trusted_digits_and_tone_marks():
     _apply_repairs(noisy, [({"p1-l0"}, [{"id": "p1-l9", "text": "K33\tSân\t76.141", "confidence": .9,
                                          "bbox": [0, 0, 1, 1]}])])
     assert [line["text"] for line in noisy["lines"]] == ["K33\tSân\t76.141"]
+
+
+def test_cell_readings_never_erase_a_difference_both_pages_attest():
+    from app.extractors.ocr_lite.cells import _erased_tokens, _protected_marks
+
+    before = (["giao", "M2\tKhông tính"], ["không giao", "M2\tKhông tính"])
+    agree = [_protected_marks(["M1\tKho lạnh\tgiao", "M2\tKhông tính"])] * 2
+    assert _erased_tokens(before, agree) == {"không"}
+    kept = [_protected_marks(["M1\tKho lạnh\tgiao", "M2\tKhông tính"]),
+            _protected_marks(["M1\tKho lạnh\tkhông giao", "M2\tKhông tính"])]
+    assert _erased_tokens(before, kept) == set()
+    # A row read on one page only (the other page garbled it) attests nothing.
+    assert _erased_tokens((["K38\tKho lạnh\t45.992"], ["Ï Ï"]), agree) == set()
+    # Rows whose cells were read apart may pair with a neighbour; equal totals are no difference.
+    split = (["K33\tKho\t3,45%", "K35", "Kho", "26.996"], ["3,45%", "K33", "K35\tKho\t26.996"])
+    assert _erased_tokens(split, agree) == set()
