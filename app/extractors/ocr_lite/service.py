@@ -415,9 +415,12 @@ def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict
             entry = {
                 "id": line["id"], "text": text, "bbox": line["bbox"],
                 "confidence": float(line["confidence"]),
-                "needs_review": False if corrected else review_flags(line),
+                "needs_review": False if corrected else bool(
+                    review_flags(line) or (line.get("cross_checked") and line.get("needs_review"))),
                 "corrected": corrected,
             }
+            if line.get("cross_checked") and not corrected:
+                entry["cross_checked"] = True
             cell_layout = cell_boxes and len(cell_boxes) == text.count("\t") + 1 and "\n" not in text
             if corrected and not cell_layout:
                 text = " ".join(text.split())

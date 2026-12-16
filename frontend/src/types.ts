@@ -99,6 +99,7 @@ export interface OcrLine {
   needs_review: boolean
   corrected: boolean
   ocr_text?: string
+  cross_checked?: boolean
   second_reading?: string
   cell_boxes?: [number, number, number, number][]
 }

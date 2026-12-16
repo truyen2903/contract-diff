@@ -309,6 +309,9 @@ class OcrLine(CompactModel):
     corrected: bool
     ocr_text: str | None = None
     second_reading: str | None = None
+    # The two scans read differently here, but re-reading the same region of both images agreed:
+    # one reading is used on both sides (the original reading is in ocr_text).
+    cross_checked: bool | None = None
     cell_boxes: list[Annotated[list[Annotated[float, Field(allow_inf_nan=False)]], Field(min_length=4, max_length=4)]] | None = Field(default=None, max_length=24)
 
     @model_validator(mode="after")

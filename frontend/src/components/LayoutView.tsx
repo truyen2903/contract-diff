@@ -1519,6 +1519,13 @@ function LayoutDetailCard({
             {ocrLine.ocr_text && ocrLine.ocr_text !== ocrLine.text && (
               <p className="detail-ocr-original">OCR gốc: {ocrLine.ocr_text}</p>
             )}
+            {ocrLine.cross_checked && (
+              <p className="detail-ocr-original" data-testid="ocr-cross-checked">
+                Đã đối chiếu ảnh hai bản: OCR đọc hai bản khác nhau ở dòng này, nhưng đọc lại cùng vùng ảnh ở cả hai
+                bản cho cùng kết quả, nên dùng một cách đọc cho cả hai. Số tiền, dấu âm, %, ký hiệu tiền và từ phủ
+                định không bao giờ được gộp theo cách này.
+              </p>
+            )}
             {ocrLine.second_reading && ocrLine.second_reading !== ocrLine.text && (
               <p className="detail-ocr-original">Lần đọc lại cho ra: {ocrLine.second_reading}</p>
             )}
