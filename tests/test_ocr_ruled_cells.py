@@ -450,7 +450,7 @@ def test_exact_horizontal_cell_fragments_do_not_duplicate_a_real_row_edit(monkey
     for line, x in zip(new["lines"], (6, 4, 2, 0), strict=True):
         line["bbox"] = [x, 0, x + 1, 1]
     row = dict(new["lines"][0], id="p1-l4", text="M1\tKho lạnh\tHẹn xác nhận\t3,95%",
-               bbox=[0, 0, 7, 1], cell_boxes=[[0, 0, 1, 1], [2, 0, 7, 1]])
+               bbox=[0, 0, 8, 1], cell_boxes=[[x, 0, x + 2, 1] for x in (0, 2, 4, 6)])
     ids = {line["id"] for line in new["lines"]}
     monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
     monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
@@ -459,7 +459,11 @@ def test_exact_horizontal_cell_fragments_do_not_duplicate_a_real_row_edit(monkey
 
     assert not cells._same_row_fragments(new["lines"], dict(row, text=row["text"].replace("3,95%", "3,45%")))
     shifted = [dict(new["lines"][0], bbox=[6, 1, 7, 2]), *new["lines"][1:]]
-    assert not cells._same_row_fragments(shifted, dict(row, bbox=[0, 0, 7, 2]))
+    assert not cells._same_row_fragments(shifted, dict(
+        row, bbox=[0, 0, 8, 2], cell_boxes=[[x, 0, x + 2, 2] for x in (0, 2, 4, 6)],
+    ))
+    moved = [dict(new["lines"][0], bbox=[5, 0, 6, 1]), *new["lines"][1:]]
+    assert not cells._same_row_fragments(moved, row)
     cells._repair_pair([None, None], [old, new], [set(), set()], 300, None, None, 0)
 
     assert [line["text"] for line in old["lines"]] == ["M1 Kho lạnh Hẹn xác nhận 3,45%"]

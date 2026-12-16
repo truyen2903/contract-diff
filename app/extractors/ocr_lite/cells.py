@@ -1107,7 +1107,9 @@ def _keeps_protected_marks(previous, replacement):
 
 def _same_row_fragments(lines, replacement):
     """A repair only reordered these trusted fragments of one physical row."""
-    if not replacement.get("cell_boxes") or not all(
+    cells = replacement.get("cell_boxes") or ()
+    expected = [_normalized(text).split() for text in replacement["text"].split("\t")]
+    if len(cells) != len(expected) or not all(
         _reads_as_text(line["text"], line.get("confidence", 1.0)) for line in lines
     ):
         return False
@@ -1120,7 +1122,14 @@ def _same_row_fragments(lines, replacement):
         return False
     if any(a[2] > b[0] for a, b in zip(boxes, boxes[1:])):
         return False
-    return _normalized(" ".join(line["text"] for line in ordered)).split() == _normalized(replacement["text"]).split()
+    received = [[] for _ in cells]
+    for line, (x0, y0, x1, y1) in zip(ordered, boxes, strict=True):
+        slots = [i for i, (left, top, right, bottom) in enumerate(cells)
+                 if left <= x0 and top <= y0 and x1 <= right and y1 <= bottom]
+        if len(slots) != 1:
+            return False
+        received[slots[0]].extend(_normalized(line["text"]).split())
+    return received == expected
 
 
 def _apply_repairs(page, repairs):
