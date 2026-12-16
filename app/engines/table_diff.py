@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter, defaultdict, deque
 from functools import lru_cache
 import re
@@ -422,6 +423,58 @@ def _keep_mutual_best(matrix: list[list[float | None]]) -> None:
                 scores[j] = None
 
 
+def _ocr_geometry_overlap(old_grid, new_grid):
+    old, new = old_grid.get("ocr_geometry"), new_grid.get("ocr_geometry")
+    if not old or not new or old["page"] != new["page"] or old["axis"] != new["axis"]:
+        return 0.0
+    a, b = old["bounds"], new["bounds"]
+    common = max(0, min(a[2], b[2])-max(a[0], b[0])) * max(0, min(a[3], b[3])-max(a[1], b[1]))
+    union = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - common
+    return common/union if union > 0 else 0.0
+
+
+def _registered_ocr_axes(old_grid, new_grid):
+    """Compare independent lattices in local coordinates after affine registration."""
+    if _ocr_geometry_overlap(old_grid, new_grid) < .65:
+        return (), ()
+    old, new = old_grid["ocr_geometry"], new_grid["ocr_geometry"]
+
+    def units(values, start, end):
+        return [(value-start)/(end-start) for value in values] if start != end else []
+
+    # Corresponding intervals must share both edges; this avoids assigning
+    # a merged cell to two columns or crossing two row positions.
+    def matched(left, right, tolerance):
+        if tolerance <= 0:
+            return []
+        ordered = sorted((values[0], j) for j, values in enumerate(right))
+        starts = [start for start, _ in ordered]
+        pairs = []
+        for i, a in enumerate(left):
+            spot = bisect_left(starts, a[0])
+            for _, j in ordered[max(0, spot-1):spot+1]:
+                if max(abs(x-y) for x, y in zip(a, right[j], strict=True)) <= tolerance:
+                    pairs.append((i, j))
+        return pairs
+
+    def col_intervals(geometry):
+        cuts = geometry["cuts"]
+        norm = units(cuts, cuts[0], cuts[-1])
+        return list(zip(norm, norm[1:]))
+
+    def row_centers(geometry):
+        axis = 1-geometry["axis"]
+        bounds = geometry["bounds"]
+        return [(position,) for position in units(geometry["row_centers"], bounds[axis], bounds[axis+2])]
+
+    old_cols, new_cols = col_intervals(old), col_intervals(new)
+    old_rows, new_rows = row_centers(old), row_centers(new)
+    col_pitch = min((right-left for left, right in old_cols+new_cols), default=0.0)
+    row_pitch = min((abs(b[0]-a[0]) for rows in (old_rows, new_rows) for a, b in zip(rows, rows[1:])),
+                    default=0.0)
+    return matched(old_cols, new_cols, .25*col_pitch), matched(old_rows, new_rows, .25*row_pitch)
+
+
 def _align_columns_with_meta(
     old_data: list[list[str]],
     new_data: list[list[str]],
@@ -430,6 +483,7 @@ def _align_columns_with_meta(
     budget: AlignmentBudget,
     *,
     inferred_header: bool = False,
+    geometry_pairs=(),
 ) -> tuple[list[dict], list[tuple[int, int]]]:
     """Align columns by labels, cell values, or anchored positions; also return header-only pairs."""
     n_old_cols = len(old_headers)
@@ -541,6 +595,15 @@ def _align_columns_with_meta(
                 matched_pairs.append((c, c))
                 used_old.add(c)
                 used_new.add(c)
+
+    for oc, nc in geometry_pairs:
+        if oc in used_old or nc in used_new:
+            continue
+        # Geometry fills an otherwise unresolved slot. A column whose label
+        # points to a different slot is already handled by content matching.
+        matched_pairs.append((oc, nc))
+        used_old.add(oc)
+        used_new.add(nc)
 
     # Determine MOVED vs MATCHED via weighted LIS on matched_pairs.
     edges = [(oc, nc, 1) for oc, nc in sorted(matched_pairs)]
@@ -1120,6 +1183,7 @@ def _align_rows(
     identifying_cols: set[int] | None = None,
     non_id_cols: set[int] | None = None,
     numbered_template: bool = False,
+    geometry_pairs=(),
 ) -> tuple[list[tuple[int, int]], set[tuple[int, int]]]:
     """Align by business key, exact row content, then unambiguous content overlap."""
     identifying_cols = identifying_cols or set()
@@ -1372,6 +1436,21 @@ def _align_rows(
                     if all(a[1] < b[1] for a, b in zip(ordered, ordered[1:])):
                         matched.extend(form_slots)
 
+    used_old = {i for i, _ in matched}
+    used_new = {j for _, j in matched}
+    for i, j in geometry_pairs:
+        if i in used_old or j in used_new:
+            continue
+        agreements = [
+            _cell_token_similarity(old_data[i][col["old_col"]], new_data[j][col["new_col"]])
+            for col in aligned_cols
+            if old_data[i][col["old_col"]].strip() and new_data[j][col["new_col"]].strip()
+        ]
+        if agreements and max(agreements) >= .5 and sum(agreements) >= .5*len(agreements):
+            matched.append((i, j))
+            used_old.add(i)
+            used_new.add(j)
+
     matched.sort()
     edges = [(i, j, 1) for i, j in matched]
     stable = weighted_lis(edges, len(old_data), len(new_data)) if edges else set()
@@ -1564,8 +1643,10 @@ def _diff_single_grid(
     new_data = new_cell_texts[new_start:]
     old_headers = _column_headers(old_cell_texts, old_start)
     new_headers = _column_headers(new_cell_texts, new_start)
+    col_geometry, row_geometry = _registered_ocr_axes(old_grid, new_grid)
     columns, header_only_pairs = _align_columns_with_meta(
         old_data, new_data, old_headers, new_headers, budget, inferred_header=inferred_header,
+        geometry_pairs=col_geometry,
     )
     has_ambiguous_col = any(
         _is_header_only_ambiguous_column(
@@ -1599,6 +1680,7 @@ def _diff_single_grid(
     matched_data, stable_data = _align_rows(
         aligned_cols, key_pairs, ordinal_idxs, value_idxs, old_data, new_data, budget,
         identifying_cols=identifying_cols, non_id_cols=non_id_cols, numbered_template=numbered_template,
+        geometry_pairs=[(i-old_start, j-new_start) for i, j in row_geometry if i >= old_start and j >= new_start],
     )
 
     # Full grid stable row index pairs for whitespace-safe word_changes projection
@@ -2510,7 +2592,10 @@ def _pair_grids(old_node: dict, new_node: dict, budget: AlignmentBudget) -> list
                 # or gaining new columns in the other document.
                 coverage = shared / min(description_weight(left), description_weight(right))
                 content = 0.55 * coverage + 0.20 * eff_body + 0.25 * eff_headers
-            score = content if numbered_scope else content + cap_bonus
+            geometry = _ocr_geometry_overlap(old_node["table_grids"][oi], new_node["table_grids"][ni])
+            score = content + .14*geometry
+            if not numbered_scope:
+                score += cap_bonus
             if score >= _GRID_MATCH_THRESHOLD:
                 scores[(oi, ni)] = score
                 if unique_labels:
@@ -2914,7 +2999,7 @@ def evaluate_table_diffs(
             continue
 
         info = ensure_info(row_idx)
-        intra_projections: list[tuple[dict, dict, list[tuple[int, int]]]] = []
+        intra_projections: list[tuple[dict, dict, list[tuple[int, int]], bool]] = []
 
         # 1. Intra-node grid pairs (new_node_id omitted / None as today)
         for t_idx, new_idx in grid_pairs:
@@ -2937,7 +3022,12 @@ def evaluate_table_diffs(
                 info["exclude_new"].extend(_panel_exclude_spans(ng, changed_rh))
                 if not (og.get("panel_spans") or ng.get("panel_spans")
                         or _has_overlapping_rows(og) or _has_overlapping_rows(ng)):
-                    intra_projections.append((og, ng, stable_rows))
+                    same_slots = (
+                        t_res["table_status"] == "COMPLETE"
+                        and len(t_res["columns"]) == og["col_count"] == ng["col_count"]
+                        and all(col["old_col"] == col["new_col"] for col in t_res["columns"])
+                    )
+                    intra_projections.append((og, ng, stable_rows, same_slots))
             info["priority"] = max_priority(info["priority"], summary["priority"])
             info["warnings"] |= summary["warnings"]
             info["reasons"] |= summary["reasons"]
@@ -3108,7 +3198,7 @@ def _diff_chunk_shifted(
 def build_table_aware_word_changes(
     old_node: dict,
     new_node: dict,
-    projections: list[tuple[dict, dict, list[tuple[int, int]]]],
+    projections: list[tuple[dict, dict, list[tuple[int, int]], bool]],
     budget: AlignmentBudget,
     *,
     diff_max_gap_steps: int | None = None,
@@ -3125,7 +3215,7 @@ def build_table_aware_word_changes(
     changes: list[dict] = []
     approximated = False
 
-    for og, ng, stable_rows in ordered:
+    for og, ng, stable_rows, same_slots in ordered:
         og_s, og_e = max(o_cur, og["span"]["start"]), min(o_end_all, og["span"]["end"])
         ng_s, ng_e = max(n_cur, ng["span"]["start"]), min(n_end_all, ng["span"]["end"])
         # 1. Prose before this grid
@@ -3167,8 +3257,7 @@ def build_table_aware_word_changes(
             rs_o, re_o = o_rows[oi]["span"]["start"], o_rows[oi]["span"]["end"]
             rs_n, re_n = n_rows[ni]["span"]["start"], n_rows[ni]["span"]["end"]
             old_cells, new_cells = o_rows[oi]["cells"], n_rows[ni]["cells"]
-            if (og.get("ocr_cells") and ng.get("ocr_cells")
-                    and len(old_cells) == len(new_cells)):
+            if same_slots and og.get("ocr_cells") and ng.get("ocr_cells"):
                 chunks = [
                     (left["span"]["start"], left["span"]["end"], right["span"]["start"], right["span"]["end"])
                     for left, right in zip(old_cells, new_cells)

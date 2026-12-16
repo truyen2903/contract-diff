@@ -322,14 +322,17 @@ def count_prefixes(content, position, heading, table_ends):
             previous["line"] = line
             continue
         after_table = index in table_ends
-        if SIGNATURE.match(text) or (
-            (is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)))
-            and heading_block_start(previous, line, after_table=after_table)
+        is_ocr_row = bool(line.get("_ocr_cell_row"))
+        if not is_ocr_row and (
+            SIGNATURE.match(text) or (
+                (is_heading(read_heading(ARTICLE, text)) or is_heading(read_heading(SECTION, text)))
+                and heading_block_start(previous, line, after_table=after_table)
+            )
         ):
             break
         if expecting_title:
             expecting_title = False
-            if is_title_line(text, previous["line"], line):
+            if not is_ocr_row and is_title_line(text, previous["line"], line):
                 previous = {"kind": "TITLE", "text": text, "line": line}
                 continue
         kind = "TEXT"
@@ -485,12 +488,13 @@ def build_nodes(content, table_ends):
             if previous:
                 previous["line"] = line
             continue
-        article_heading = read_heading(ARTICLE, text)
-        section_heading = read_heading(SECTION, text)
+        is_ocr_row = bool(line.get("_ocr_cell_row"))
+        article_heading = None if is_ocr_row else read_heading(ARTICLE, text)
+        section_heading = None if is_ocr_row else read_heading(SECTION, text)
 
         if expecting_title:
             expecting_title = False
-            if is_title_line(text, previous["line"], line):
+            if not is_ocr_row and is_title_line(text, previous["line"], line):
                 article["title"] = text
                 article["_lines"].append(line)
                 previous = {"kind": "TITLE", "text": text, "line": line}
@@ -549,7 +553,7 @@ def build_nodes(content, table_ends):
             previous = {"kind": "SECTION", "text": text, "line": line}
             continue
 
-        if seen_article and not in_signature and SIGNATURE.match(text):
+        if seen_article and not in_signature and not is_ocr_row and SIGNATURE.match(text):
             owner = new_node(nodes, "SIGNATURE")
             owner["_lines"].append(line)
             article = None
@@ -1686,6 +1690,92 @@ def _join_pdf_table_panels(
     return merged
 
 
+def _ocr_row_axis(boxes):
+    first, last = boxes[0], boxes[-1]
+    if len(boxes) == 1:
+        return int(first[3]-first[1] > first[2]-first[0])
+    return int(abs(last[1]-first[1]) > abs(last[0]-first[0]))
+
+
+def _ocr_row_extent(boxes, axis):
+    return min(box[axis] for box in boxes), max(box[axis+2] for box in boxes)
+
+
+def _ocr_rows_touch(previous, current, axis):
+    if len(current) > 1 and _ocr_row_axis(current) != axis:
+        return False
+    a, b = _ocr_row_extent(previous, axis)
+    c, d = _ocr_row_extent(current, axis)
+    if max(abs(a-c), abs(b-d)) > 5:
+        return False
+    a, b = _ocr_row_extent(previous, 1-axis)
+    c, d = _ocr_row_extent(current, 1-axis)
+    shorter = min(b-a, d-c)
+    return -.5*shorter <= max(a, c)-min(b, d) <= max(4, .2*shorter)
+
+
+def _ocr_table_grid(lines, starts, own_text, first, stop):
+    """Rectangularize a ruled table without moving or duplicating its text."""
+    box_rows = [lines[i]["_ocr_cell_row"] for i in range(first, stop)]
+    multi_cell = next((boxes for boxes in box_rows if len(boxes) > 1), None)
+    if multi_cell is None:
+        return None
+    axis = _ocr_row_axis(multi_cell)
+    increasing = multi_cell[-1][axis] > multi_cell[0][axis]
+    direction = 1 if increasing else -1
+    lead, trail = (axis, axis+2) if increasing else (axis+2, axis)
+
+    def edges(boxes):
+        # AABBs can extend slightly into a neighbor after mapping deskew.
+        # The midway point of their adjacent edges recovers the divider.
+        return [direction*boxes[0][lead], *(
+            direction*(a[trail]+b[lead])/2 for a, b in zip(boxes, boxes[1:])
+        ), direction*boxes[-1][trail]]
+
+    edge_rows = [edges(boxes) for boxes in box_rows]
+    clusters = []
+    for edge in sorted(value for row in edge_rows for value in row):
+        if clusters and edge-clusters[-1][0] <= 4:
+            clusters[-1].append(edge)
+        else:
+            clusters.append([edge])
+    cuts = [float(median(group)) for group in clusters]
+    col_count = len(cuts)-1
+    if not 2 <= col_count <= 24:
+        return None
+    rows = []
+    for i, positions in zip(range(first, stop), edge_rows, strict=True):
+        text = lines[i]["text"]
+        cells = _parse_tab_row_cells(text, starts[i], own_text) if "\t" in text else [
+            {"col_index": 0, "span": _trim_cell_span(own_text, starts[i], starts[i]+len(text))},
+        ]
+        if cells is None or len(cells)+1 != len(positions):
+            return None
+        anchors = [min(range(len(cuts)), key=lambda j: abs(cuts[j]-pos)) for pos in positions]
+        if anchors[0] != 0 or anchors[-1] != col_count or any(a >= b for a, b in zip(anchors, anchors[1:])):
+            return None
+        mapped = []
+        for cell, left, right in zip(cells, anchors[:-1], anchors[1:], strict=True):
+            mapped.append({**cell, "col_index": left})
+            end = cell["span"]["end"]
+            mapped.extend({"col_index": col, "span": {"start": end, "end": end}}
+                          for col in range(left+1, right))
+        rows.append({"row_index": len(rows), "cells": mapped,
+                     "span": {"start": starts[i], "end": starts[i]+len(lines[i]["text"])}})
+
+    boxes = [box for row in box_rows for box in row]
+    bounds = [float(min(box[0] for box in boxes)), float(min(box[1] for box in boxes)),
+              float(max(box[2] for box in boxes)), float(max(box[3] for box in boxes))]
+    return {
+        "delimiter": "PDF_GEOMETRY", "ocr_cells": True, "col_count": col_count, "rows": rows,
+        "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
+        "ocr_geometry": {
+            "page": lines[first]["page_number"], "axis": axis, "bounds": bounds, "cuts": cuts,
+            "row_centers": [sum(_ocr_row_extent(boxes, 1-axis))/2 for boxes in box_rows],
+        },
+    }
+
+
 def _detect_table_grids(
     node: dict,
     node_lines: list[dict],
@@ -1705,13 +1795,14 @@ def _detect_table_grids(
     i = 0
     n = len(node_lines)
     while i < n:
-        if i in claimed or not _UNESCAPED_PIPE.search(node_lines[i]["text"]):
+        if i in claimed or node_lines[i].get("_ocr_cell_row") or not _UNESCAPED_PIPE.search(node_lines[i]["text"]):
             i += 1
             continue
         run_start = i
         j = i
         while (
-            j < n and j not in claimed and _UNESCAPED_PIPE.search(node_lines[j]["text"])
+            j < n and j not in claimed and not node_lines[j].get("_ocr_cell_row")
+            and _UNESCAPED_PIPE.search(node_lines[j]["text"])
         ):
             j += 1
         i = j
@@ -1751,23 +1842,28 @@ def _detect_table_grids(
     # Pass 2: TAB tables (unclaimed lines only)
     i = 0
     while i < n:
-        if i in claimed or "\t" not in node_lines[i]["text"]:
+        anchors = node_lines[i].get("_ocr_cell_row")
+        if i in claimed or (not anchors and "\t" not in node_lines[i]["text"]):
             i += 1
             continue
         run_start = i
-        anchors = node_lines[i].get("_ocr_cell_row")
-        ocr_cells = bool(anchors)
-        axis = int(abs(anchors[-1][1] - anchors[0][1]) > abs(anchors[-1][0] - anchors[0][0])) if anchors else 0
-        page = node_lines[i]["page_number"]
-        tab_count = node_lines[i]["text"].count("\t")
-        j = i
-        while j < n and j not in claimed and "\t" in node_lines[j]["text"] and (
-            bool(node_lines[j].get("_ocr_cell_row")) == ocr_cells
-            and (not ocr_cells or (node_lines[j]["page_number"] == page
-                                   and node_lines[j]["text"].count("\t") == tab_count
-                                   and all(abs(a[axis]-b[axis]) <= 4 and abs(a[axis+2]-b[axis+2]) <= 4
-                                           for a, b in zip(anchors, node_lines[j]["_ocr_cell_row"], strict=True))))
-        ):
+        j = i+1
+        if anchors:
+            axis = _ocr_row_axis(anchors)
+            page = node_lines[i]["page_number"]
+            while (j < n and j not in claimed and node_lines[j].get("_ocr_cell_row")
+                   and node_lines[j]["page_number"] == page
+                   and _ocr_rows_touch(node_lines[j-1]["_ocr_cell_row"], node_lines[j]["_ocr_cell_row"], axis)):
+                j += 1
+            i = j
+            if j-run_start >= 2:
+                grid = _ocr_table_grid(node_lines, line_starts, own_text, run_start, j)
+                if grid and not _is_refused_two_col_grid(grid["rows"], own_text):
+                    claimed.update(range(run_start, j))
+                    candidates.append(grid)
+            continue
+        while (j < n and j not in claimed and "\t" in node_lines[j]["text"]
+               and not node_lines[j].get("_ocr_cell_row")):
             j += 1
         i = j
         run_indices = list(range(run_start, j))
@@ -1794,8 +1890,7 @@ def _detect_table_grids(
             if not _is_refused_two_col_grid(rows, own_text):
                 claimed.update(run_indices)
                 candidates.append({
-                    "delimiter": "PDF_GEOMETRY" if ocr_cells else "TAB",
-                    **({"ocr_cells": True} if ocr_cells else {}),
+                    "delimiter": "TAB",
                     "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
                     "col_count": col_count,
                     "rows": rows,
@@ -1880,7 +1975,7 @@ def table_end_positions(content, source_type):
     for position, line in enumerate(content):
         text = line["text"]
         is_row = bool(
-            _UNESCAPED_PIPE.search(text) or "\t" in text
+            line.get("_ocr_cell_row") or _UNESCAPED_PIPE.search(text) or "\t" in text
             or (source_type == "PDF_DIGITAL" and line.get("_words"))
         )
         if is_row:
@@ -2006,7 +2101,8 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
     }
     warnings = []
     nodes = []
-    if any(is_heading(read_heading(ARTICLE, recognition_text(line["text"]))) for line in content):
+    if any(not line.get("_ocr_cell_row") and is_heading(read_heading(ARTICLE, recognition_text(line["text"])))
+           for line in content):
         table_ends = table_end_positions(content, layout["source_type"])
         nodes = build_nodes(content, table_ends)
     structured = any(node["node_type"] == "ARTICLE" for node in nodes)

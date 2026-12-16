@@ -172,13 +172,33 @@ class TableGridRow(CompactModel):
     cells: list[TableGridCell] = Field(min_length=2)
 
 
+class OcrGridGeometry(CompactModel):
+    page: int = Field(ge=1)
+    axis: Literal[0, 1]
+    bounds: list[Annotated[float, Field(allow_inf_nan=False)]] = Field(min_length=4, max_length=4)
+    cuts: list[Annotated[float, Field(allow_inf_nan=False)]] = Field(min_length=3, max_length=25)
+    row_centers: list[Annotated[float, Field(allow_inf_nan=False)]] = Field(min_length=2, max_length=480)
+
+
 class TableGrid(CompactModel):
     delimiter: Literal["PIPE", "TAB", "PDF_GEOMETRY"]
     ocr_cells: bool | None = None
+    ocr_geometry: OcrGridGeometry | None = None
     span: Span
     col_count: int = Field(ge=2)
     rows: list[TableGridRow] = Field(min_length=2)
     panel_spans: list[Span] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_ocr_geometry(self):
+        geometry = self.ocr_geometry
+        if geometry is not None and (
+            len(geometry.cuts) != self.col_count + 1 or len(geometry.row_centers) != len(self.rows)
+            or any(a >= b for a, b in zip(geometry.cuts, geometry.cuts[1:]))
+            or geometry.bounds[0] >= geometry.bounds[2] or geometry.bounds[1] >= geometry.bounds[3]
+        ):
+            raise ValueError("OCR grid geometry does not match its shape")
+        return self
 
 
 class CompactNode(CompactModel):
@@ -1336,6 +1356,7 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "second_reading",
     "cell_boxes",
     "ocr_cells",
+    "ocr_geometry",
     "message",
     "paragraph_boundaries",
     "table_grids",

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -30,6 +31,30 @@ def _ocr_cell(page, gold_box):
     return readings[0] if len(readings) == 1 else None
 
 
+def _dev_table_stats(page, reference):
+    stats = dict(tables=0, exact_shapes=0, exact_row_shapes=0, cells=0, exact_cells=0, shapes=[])
+    for table in reference["tables"]:
+        left, top, right, bottom = table["bbox"]
+        rows = [
+            line for line in page.get("lines", []) if line.get("cell_boxes")
+            and left < (line["bbox"][0] + line["bbox"][2]) / 2 < right
+            and top < (line["bbox"][1] + line["bbox"][3]) / 2 < bottom
+        ]
+        expected = [len(row) for row in table["cells"]]
+        received = [len(line["cell_boxes"]) for line in rows]
+        stats["tables"] += 1
+        shape = [len(received), max(received, default=0)]
+        stats["shapes"].append(shape)
+        stats["exact_shapes"] += shape == table["shape"]
+        stats["exact_row_shapes"] += received == expected
+        for row in table["cells"]:
+            for cell in row:
+                stats["cells"] += 1
+                actual = _ocr_cell(page, cell["bbox"])
+                stats["exact_cells"] += actual is not None and norm(actual) == norm(cell["text"])
+    return stats
+
+
 def report(data, output):
     cases = {case["id"]: case for case in _read(data / "answer.json")["cases"]}
     rows = _read(output / "report.json")["rows"]
@@ -38,6 +63,7 @@ def report(data, output):
                   complete_table_diffs=0, changed_cells=0, exact_grid_fields=0, grid_field_targets=0,
                   chars=0, character_errors=0, referenced_page_sides=0)
     details = {}
+    development = {}
     for row in rows:
         if row["http"] != 200 or row["scorer_version"] != 2:
             raise ValueError(row)
@@ -48,6 +74,7 @@ def report(data, output):
         cell_pages = 0
         exact_cells = 0
         targets = 0
+        by_side = {"old": [], "new": []}
         for side in ("old", "new"):
             recognized = {p["page_number"]: p for p in body[side + "_document"]["ocr_pages"]}
             pages = max(pages, len(case[side]["pages"]))
@@ -55,6 +82,8 @@ def report(data, output):
                 received = recognized.get(page, {})
                 ocr_pages += received.get("status") in ("ok", "low_confidence")
                 cell_pages += any(line.get("cell_boxes") for line in received.get("lines", []))
+                if "tables" in reference:
+                    by_side[side].append(_dev_table_stats(received, reference))
                 text = norm(reference["text"])
                 if text:
                     actual = norm(" ".join(line["text"] for line in received.get("lines", [])))
@@ -81,6 +110,13 @@ def report(data, output):
             totals[key] += val
         totals["peak_child_mib"] = max(totals["peak_child_mib"], row["peak_rss_kib_children"] / 1024)
         details[row["id"]] = {**stats, "missed_labels": row["missed_labels"]}
+        if any(by_side.values()):
+            old = [shape for page in by_side["old"] for shape in page["shapes"]]
+            new = [shape for page in by_side["new"] for shape in page["shapes"]]
+            development[row["id"]] = {
+                **by_side, "shape_pairs": max(len(old), len(new)),
+                "matching_shape_pairs": sum(a == b and a != [0, 0] for a, b in zip(old, new)),
+            }
     tp, fp, fn = (totals[key] for key in ("tp", "fp", "fn"))
 
     def ratio(a, b):
@@ -90,7 +126,7 @@ def report(data, output):
                   cer=ratio(totals["character_errors"], totals["chars"]),
                   fp_per_page=ratio(fp, totals["page_pairs"]),
                   fp_unflagged_rate=ratio(fp-totals["fp_uncertain"], fp))
-    return {**totals, **ratios, "cases": details}
+    return {**totals, **ratios, "cases": details, **({"dev_tables": development} if development else {})}
 
 
 def main():
@@ -99,20 +135,34 @@ def main():
     parser.add_argument("data", type=lambda arg: Path(arg).resolve())
     parser.add_argument("output", type=lambda arg: Path(arg).resolve())
     parser.add_argument("--development", action="store_true", help="Use an explicit development dataset")
+    parser.add_argument("--worktree", action="store_true",
+                        help="Snapshot local app files for a provisional development run")
     options = parser.parse_args()
-    if not options.development:
-        manifest = options.data / "SHA256SUMS"
-        if sha256(manifest) not in (FROZEN, FAINT_FROZEN):
-            raise ValueError("Holdout manifest differs from the pre-OCR seal")
+    if options.worktree and not options.development:
+        parser.error("--worktree requires --development")
+    manifest = options.data / "SHA256SUMS"
+    if not options.development and sha256(manifest) not in (FROZEN, FAINT_FROZEN):
+        raise ValueError("Holdout manifest differs from the pre-OCR seal")
+    if manifest.is_file():
         for item in manifest.read_text(encoding="utf-8").splitlines():
             expected, name = item.split("  ", 1)
             if sha256(options.data / name) != expected:
                 raise ValueError(f"Checksum differs: {name}")
     revision = resolve(options.revision)
     options.output.mkdir(parents=True, exist_ok=False)
-    (options.output / "SHA.txt").write_text(revision + "\n", encoding="utf-8")
+    label = revision + (" + local app files" if options.worktree else "")
+    (options.output / "SHA.txt").write_text(label + "\n", encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="contractdiff-cell-bench-") as snapshot:
-        archive(revision, "app", snapshot)
+        if options.worktree:
+            shutil.copytree(Path(__file__).resolve().parents[2] / "app", Path(snapshot) / "app",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            archive(revision, "app", snapshot)
+        if options.worktree:
+            app = Path(snapshot) / "app"
+            hashes = "".join(f"{sha256(path)}  {path.relative_to(app.parent).as_posix()}\n"
+                             for path in sorted(app.rglob("*")) if path.is_file())
+            (options.output / "APP_SHA256SUMS").write_bytes(hashes.encode("utf-8"))
         archive("bf5302e", "experiments/ocr_bench/run_app_pairs.py", snapshot)
         env = {key: value for key, value in os.environ.items() if not key.startswith("CONTRACTDIFF_")}
         env["CONTRACTDIFF_OCR_CACHE"] = str(Path(snapshot) / "cache")
@@ -125,7 +175,7 @@ def main():
             subprocess.run(cmd, cwd=snapshot, env=env, check=True, stdout=log, stderr=log)
     result = report(options.data, options.output)
     (options.output / "metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(json.dumps({key: val for key, val in result.items() if key != "cases"}, ensure_ascii=False))
+    print(json.dumps({key: val for key, val in result.items() if key not in ("cases", "dev_tables")}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
