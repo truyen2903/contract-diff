@@ -930,9 +930,8 @@ export default function LayoutView({
         )))
       : activeMark ? [activeMark] : []
     const inRow = anchorCandidates.filter((mark) => mark.rowIndex === selected)
-    const anchors = inRow.length > 0 ? inRow : anchorCandidates.slice(0, 1)
-    // Every change on the selected line must agree on the other version's line; otherwise the
-    // region there is ambiguous and only this side is shown.
+    const anchors = inRow.length > 0 ? inRow : anchorCandidates
+    // A paired crop requires every candidate anchor to identify the same line on the other side.
     let agreed: CropTarget | null | undefined
     for (const anchor of anchors) {
       const anchorLines = markOcrLines(anchor, loaded.pages, source, side)

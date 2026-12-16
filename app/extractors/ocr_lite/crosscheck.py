@@ -98,11 +98,14 @@ _DIGIT_LOOKALIKES = set("SsGgBbOoQqZzTAD")
 
 
 _BAR_AS_ONE = str.maketrans("Il|!ij", "111111")
+_NUMERIC_BARS = re.compile(r"(?<![^\W\d_])[Il|!ij]+(?![^\W\d_])")
 
 
 def _digit_content(text: str) -> str:
-    """The digits of a reading, with each bar-shaped glyph read as 1."""
-    return "".join(c for c in text.translate(_BAR_AS_ONE) if c in _DIGITS)
+    """Read isolated or numeric bars as 1, without treating letters inside words as digits."""
+    tokens = _NUMERIC_BARS.sub(lambda match: match[0].translate(_BAR_AS_ONE), text).split()
+    digits = ["".join(c for c in token if c in _DIGITS) for token in tokens]
+    return " ".join(filter(None, digits))
 
 
 def _ink_decidable(a: str, b: str) -> bool:

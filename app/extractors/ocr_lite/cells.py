@@ -1023,9 +1023,17 @@ _VIETNAMESE = re.compile(
     "[a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]+"
 )
 _CURRENCY_SIGNS = "$€£¥₫"
+_CURRENCY_CODE = r"(?:vnđ|vnd|usd|eur|đ)"
+_MONEY_UNIT = rf"(?:[{_CURRENCY_SIGNS}]|{_CURRENCY_CODE})"
 _SIGNS = "-−–+"
+_AMOUNT = rf"[{_SIGNS}]?\d+(?:[.,]\d+)*[%‰]?"
+_ACCOUNTING_AMOUNT = re.compile(
+    rf"\(\s*(?:(?P<prefix>{_MONEY_UNIT})\s*)?(?P<amount>{_AMOUNT})"
+    rf"\s*(?:(?P<suffix>{_MONEY_UNIT})\s*)?\)",
+    re.IGNORECASE,
+)
 _PROTECTED = re.compile(
-    rf"[{_SIGNS}]?\d+(?:[.,]\d+)*%?|[{_CURRENCY_SIGNS}]|(?<![^\W\d_])(?:đ|vnđ|vnd|usd|eur)(?![^\W\d_])"
+    rf"\({_AMOUNT}\)|{_AMOUNT}|[{_CURRENCY_SIGNS}]|(?<![^\W\d_]){_CURRENCY_CODE}(?![^\W\d_])"
 )
 
 
@@ -1034,9 +1042,18 @@ def _normalized(text, fold=True):
 
     text = unicodedata.normalize("NFC", text)
     text = text.casefold() if fold else text
+    text = re.sub(rf"([{_SIGNS}])\s*({_MONEY_UNIT})\s*(?=\d)", r"\2 \1", text, flags=re.IGNORECASE)
     text = re.sub(rf"([{_SIGNS}])\s+(?=\d)", r"\1", text)      # "- 284.710" is one signed number
-    text = re.sub(rf"(?<=\d)\s+%", "%", text)                   # "5 %"
-    return re.sub(rf"(?<=\d)(?=[{_CURRENCY_SIGNS}đ])|(?<=[{_CURRENCY_SIGNS}])(?=\d)", " ", text)  # "284.710₫", "$5"
+    text = re.sub(r"(?<=\d)\s+([%‰])", r"\1", text)              # "5 %", "5 ‰"
+    text = re.sub(rf"(?<=[\d%‰])(?=[{_CURRENCY_SIGNS}]|{_CURRENCY_CODE}(?![^\W\d_]))", " ", text,
+                  flags=re.IGNORECASE)  # "284.710₫", "284.710VND"
+    text = re.sub(rf"([{_CURRENCY_SIGNS}]|(?<![^\W\d_]){_CURRENCY_CODE})(?=\(|[{_SIGNS}]?\d)", r"\1 ", text,
+                  flags=re.IGNORECASE)  # "$5", "USD-5", "$(5)"
+    # Keep the accounting sign attached to the amount and the denomination a separate token.
+    return _ACCOUNTING_AMOUNT.sub(
+        lambda m: " ".join(filter(None, (m["prefix"], f'({m["amount"]})', m["suffix"]))),
+        text,
+    )
 
 
 _VOWELS = set("aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ")
@@ -1088,14 +1105,33 @@ def _keeps_protected_marks(previous, replacement):
     return not (_protected_marks(previous) - _protected_marks(replacement))
 
 
+def _same_row_fragments(lines, replacement):
+    """A repair only reordered these trusted fragments of one physical row."""
+    if not replacement.get("cell_boxes") or not all(
+        _reads_as_text(line["text"], line.get("confidence", 1.0)) for line in lines
+    ):
+        return False
+    ordered = sorted(lines, key=lambda line: line["bbox"][0])
+    boxes = [line["bbox"] for line in ordered]
+    left, top, right, bottom = replacement["bbox"]
+    if not all(left <= x0 < x1 <= right and top <= y0 < y1 <= bottom for x0, y0, x1, y1 in boxes):
+        return False
+    if max(box[1] for box in boxes) >= min(box[3] for box in boxes):
+        return False
+    if any(a[2] > b[0] for a, b in zip(boxes, boxes[1:])):
+        return False
+    return _normalized(" ".join(line["text"] for line in ordered)).split() == _normalized(replacement["text"]).split()
+
+
 def _apply_repairs(page, repairs):
     # Keep unrelated lines in the OCR engine's reading order.
     if not repairs:
-        return
+        return {}
     lines = page["lines"]
     order = {line["id"]: i for i, line in enumerate(lines)}
     insertions = {}
     removed = set()
+    origins = {}
     by_id = {line["id"]: line for line in lines}
     for ids, additions in repairs:
         if ids & removed:
@@ -1108,6 +1144,14 @@ def _apply_repairs(page, repairs):
             continue
         removed.update(ids)
         insertions[min(ids, key=order.__getitem__)] = additions
+        if len(additions) == 1:
+            source_ids = tuple(sorted(ids, key=order.__getitem__))
+            positions = [order[i] for i in source_ids]
+            if len(source_ids) == 1 or (
+                positions[-1] - positions[0] + 1 == len(positions)
+                and _same_row_fragments([by_id[i] for i in source_ids], additions[0])
+            ):
+                origins[additions[0]["id"]] = source_ids
     updated = []
     for line in lines:
         if line["id"] in insertions:
@@ -1116,6 +1160,19 @@ def _apply_repairs(page, repairs):
             updated.append(line)
     page["lines"] = updated
     page["mean_confidence"] = round(sum(line["confidence"] for line in page["lines"]) / len(page["lines"]), 4)
+    return origins
+
+
+def _before_cell_repairs(original, repaired, origins):
+    # An exact reconstruction of one physical row can replace out-of-order OCR fragments
+    # in the evidence stream. Use its ID in both streams, keeping the raw owners for recovery.
+    grouped, rest = {}, set()
+    for line in repaired:
+        source = origins.get(line["id"], ())
+        if len(source) > 1:
+            grouped[source[0]] = line
+            rest.update(source[1:])
+    return [grouped.get(i, line) for i, line in original.items() if i not in rest]
 
 
 def _repair_pair(images, pages, locked, dpi, engine, value_engine, deadline):
@@ -1126,7 +1183,10 @@ def _repair_pair(images, pages, locked, dpi, engine, value_engine, deadline):
     # projection is fragmented on one scan.
     grids = [grid if grid[1] else table_grid(image, dpi) for image, grid in zip(images, grids, strict=True)]
     updates = [[], []]
-    next_ids = [max(int(line["id"].rsplit("-l", 1)[-1]) for line in page["lines"]) + 1 for page in pages]
+    next_ids = [
+        max((int(line["id"].rsplit("-l", 1)[-1]) for line in page["lines"]), default=-1) + 1
+        for page in pages
+    ]
     for bands in _paired_bands(grids, dpi):
         for side, (rows, paired, complete) in enumerate(_project_pair(grids, bands, dpi)):
             if not paired:
@@ -1148,63 +1208,86 @@ def _repair_pair(images, pages, locked, dpi, engine, value_engine, deadline):
                 return result
 
             updates[side].extend(_repair_band(grid, rows, paired, complete, page, locked[side], dpi, read_rows, row_id))
-    trusted_before = [[line["text"] for line in page["lines"]
-                       if _reads_as_text(line["text"], line.get("confidence", 1.0))] for page in pages]
-    original = [list(page["lines"]) for page in pages]
-    for page, repairs in zip(pages, updates, strict=True):
-        _apply_repairs(page, repairs)
-    erased = _erased_tokens(trusted_before, [_protected_marks(line["text"] for line in page["lines"])
-                                             for page in pages])
-    if erased:
-        # The cell readings made the versions agree where their trusted page readings differed in a
-        # number, sign, currency, negation or tone mark: that difference may be real. Keep the page
-        # reading wherever it carried one of those tokens, on both versions.
-        for page, lines, repairs in zip(pages, original, updates, strict=True):
-            by_id = {line["id"]: line for line in lines}
-            kept = [(ids, additions) for ids, additions in repairs
-                    if not erased & set(_trusted_marks([by_id[i] for i in ids if i in by_id]))]
-            page["lines"] = lines
-            _apply_repairs(page, kept)
+    # A difference between the versions that both trusted page readings attest must survive the cell
+    # readings: a misread cell crop can make the versions agree (a sign dropped in one row and added
+    # in another, thuê/thuế). When it does not, the page lines carrying it are added back at the end
+    # of the page on both versions, marked disputed, so the comparison still reports it.
+    original = [{line["id"]: line for line in page["lines"]} for page in pages]
+    origins = [_apply_repairs(page, repairs) for page, repairs in zip(pages, updates, strict=True)]
+    if not any(updates):
+        return
+
+    def raw_owners(side, ids):
+        return tuple(dict.fromkeys(source for i in ids for source in origins[side].get(i, (i,))))
+
+    before = _attested_edits(*(
+        _before_cell_repairs(lines, page["lines"], side_origins)
+        for lines, page, side_origins in zip(original, pages, origins, strict=True)
+    ))
+    if before:
+        after = Counter()
+        for signature, old_ids, new_ids in _attested_edits(*(page["lines"] for page in pages)):
+            after[signature, raw_owners(0, old_ids), raw_owners(1, new_ids)] += 1
+        missing = []
+        for signature, old_ids, new_ids in before:
+            occurrence = signature, raw_owners(0, old_ids), raw_owners(1, new_ids)
+            # One repaired occurrence can attest only its own original rows. Repairs with
+            # ambiguous line provenance leave the original evidence available for review.
+            if after[occurrence]:
+                after[occurrence] -= 1
+            else:
+                missing.append(occurrence[1:])
+        for side, page in enumerate(pages):
+            ids = list(dict.fromkeys(i for owners in missing for i in owners[side]))
+            if not ids:
+                continue
+            top = max(int(line["id"].rsplit("-l", 1)[-1]) for line in page["lines"])
+            page["lines"] = page["lines"] + [
+                dict(original[side][i], disputed=True, id=f'p{page["page_number"]}-l{top + k + 1}')
+                for k, i in enumerate(ids)]
 
 
-def _trusted_marks(lines):
-    return _protected_marks(line["text"] for line in lines
-                            if _reads_as_text(line["text"], line.get("confidence", 1.0)))
+_ATTESTED_SPAN = 4
 
 
-def _attested_differences(old_lines, new_lines):
-    """Protected tokens in which two corresponding trusted page lines differ (thuê/thuế, 284.710/1284.710).
+def _attested_edits(old_lines, new_lines):
+    """Small edits of protected tokens between the trusted page lines of the two versions.
 
-    Lines correspond when their texts are alike; a line read on one version only (the other version's
-    page garbled it) attests nothing, since the cell reading is there to recover it."""
+    The trusted lines of the two pages are diffed word by word in reading order. A small edit next to
+    matching words (a sign, a digit, %, currency, a negation word or a tone mark changed) is attested
+    by both readings; a row read on one page only (the other page garbled it) shows as a long
+    one-sided run instead and attests nothing, since the cell reading is there to recover it.
+    Returns (signature, old line ids, new line ids) per edit."""
     from difflib import SequenceMatcher
 
-    tokens = set()
-    free = list(new_lines)
-    for old in old_lines:
-        def alike(other):
-            a, b = old.casefold().strip(), other.casefold().strip()
-            contained = min(len(a), len(b)) >= 3 and (a in b or b in a)
-            return 1.0 if contained else SequenceMatcher(None, a, b, autojunk=False).ratio()
+    def stream(lines):
+        tokens, owners = [], []
+        for line in lines:
+            if _reads_as_text(line["text"], line.get("confidence", 1.0)):
+                for token in _normalized(line["text"]).split():
+                    tokens.append(token)
+                    owners.append(line["id"])
+        return tokens, owners
 
-        scored = [(alike(new), i) for i, new in enumerate(free)]
-        if not scored:
-            break
-        ratio, best = max(scored)
-        if ratio < 0.6:
+    (a, a_ids), (b, b_ids) = stream(old_lines), stream(new_lines)
+    edits = []
+    opcodes = SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+    for index, (tag, i1, i2, j1, j2) in enumerate(opcodes):
+        if tag == "equal" or i2 - i1 > _ATTESTED_SPAN or j2 - j1 > _ATTESTED_SPAN:
             continue
-        new = free.pop(best)
-        a, b = _protected_marks([old]), _protected_marks([new])
-        tokens |= set(a - b) | set(b - a)
-    # A row whose cells were read apart on one page can pair with a neighbouring row: only tokens the
-    # two pages read a different number of times are differences between the versions.
-    totals = _protected_marks(old_lines), _protected_marks(new_lines)
-    return {token for token in tokens if totals[0][token] != totals[1][token]}
-
-
-def _erased_tokens(before, after):
-    """Attested differences that the cell readings no longer show (both versions now agree on them)."""
-    return {token for token in _attested_differences(*before) if after[0][token] == after[1][token]}
+        before = index > 0 and opcodes[index - 1][0] == "equal"
+        after = index + 1 < len(opcodes) and opcodes[index + 1][0] == "equal"
+        if not (before or after):
+            continue
+        old_marks, new_marks = _protected_marks([" ".join(a[i1:i2])]), _protected_marks([" ".join(b[j1:j2])])
+        if old_marks == new_marks:
+            continue
+        signature = (frozenset((old_marks - new_marks).items()), frozenset((new_marks - old_marks).items()))
+        # The lines holding the edit, or for a pure insertion/deletion the line of a word next to it.
+        edits.append((signature,
+                      list(dict.fromkeys(a_ids[i1:i2] or a_ids[max(i1 - 1, 0):i1] or a_ids[i1:i1 + 1])),
+                      list(dict.fromkeys(b_ids[j1:j2] or b_ids[max(j1 - 1, 0):j1] or b_ids[j1:j1 + 1]))))
+    return edits
 
 
 def _render_table_page(pdf, number, dpi):

@@ -1,0 +1,48 @@
+{
+  "schema": "public-scan-pairs-v1",
+  "sources": {
+    "old": {
+      "document": "52/VBHN-BTC (2019), phụ biểu Thông tư 258/2016/TT-BTC",
+      "publisher": "Bộ Tài chính",
+      "record": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-52-vbhn-btc-29834/28333.htm",
+      "pdf": "https://vbpq.mof.gov.vn/DKC.FileManagement/FileStorage/File/73261",
+      "sha256": "2f7367bb549baab43c518147933ff453ffff7cdc1a946b06f6153adcc46aac71",
+      "page": 8,
+      "bands": [[72, 325, 658, 429], [72, 425, 658, 514]]
+    },
+    "new": {
+      "document": "70/2025/TT-BTC",
+      "publisher": "Cổng Thông tin điện tử Chính phủ",
+      "record": "https://vanban.chinhphu.vn/?classid=1&docid=214420&pageid=27160",
+      "pdf": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/70-btc.pdf",
+      "sha256": "5f9a30cb0cbef10b9ef87986a0e2f2c23485ff764f84e3eea8216b86a97d241e",
+      "page": 7,
+      "bands": [[36, 276, 975, 354], [36, 347, 975, 424]]
+    }
+  },
+  "reference_dpi": 90,
+  "render_dpi": 240,
+  "columns_billion_vnd": ["≤15", "100", "500", "1000", "5000", "≥10000"],
+  "rows": [
+    {
+      "category": "Dự án, công trình hạ tầng kỹ thuật, công trình giao thông",
+      "old": ["0.00671", "0.00363", "0.00202", "0.00135", "0.00075", "0.00050"],
+      "new": ["0,00336", "0,00182", "0,00101", "0,00068", "0,00038", "0,00025"]
+    },
+    {
+      "category": "Dự án, công trình dầu khí, năng lượng, hóa chất",
+      "old": ["0.01328", "0.00718", "0.00399", "0.00266", "0.00148", "0.00099"],
+      "new": ["0,00664", "0,00359", "0,00200", "0,00133", "0,00074", "0,00050"]
+    },
+    {
+      "category": "Dự án, công trình dân dụng, công nghiệp khác",
+      "old": ["0.00967", "0.00523", "0.00291", "0.00194", "0.00108", "0.00072"],
+      "new": ["0,00484", "0,00262", "0,00146", "0,00097", "0,00054", "0,00036"]
+    },
+    {
+      "category": "Dự án, công trình khác",
+      "old": ["0.00888", "0.00480", "0.00267", "0.00178", "0.00099", "0.00066"],
+      "new": ["0,00444", "0,00240", "0,00134", "0,00089", "0,00050", "0,00033"]
+    }
+  ]
+}

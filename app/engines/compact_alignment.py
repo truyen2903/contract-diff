@@ -28,7 +28,7 @@ from app.engines.similarity import (
 from app.engines.structural_review import (
     NumberedReferences, apply_structural_review, contextual_reference_pairs, is_numbered_reference,
 )
-from app.engines.table_diff import build_table_aware_word_changes, evaluate_table_diffs
+from app.engines.table_diff import _diff_chunk_shifted, build_table_aware_word_changes, evaluate_table_diffs
 from app.engines.text_diff import (
     detect_moved_text,
     diff_words,
@@ -150,38 +150,56 @@ def _op_lines(old_text, new_text, op, offsets=(0, 0)):
     return lines
 
 
-def _largest_op(old_text, new_text, ops, offsets=(0, 0)):
-    """Changed tokens of the largest op that spans several lines (a block of rows, not one long cell)."""
-    return max((_changed_tokens(old_text, new_text, [op], offsets) for op in ops
-                if _op_lines(old_text, new_text, op, offsets) >= _BURIED_LINES), default=0)
+def _coarse_projection_regions(old_text, new_text, projected):
+    """Yield complete, adjacent opcode groups that cover a block of rows on both sides."""
+    for start, op in enumerate(projected):
+        stop = start + 1
+        if op["type"] == "replace":
+            old, new = op["old_span"], op["new_span"]
+        else:
+            adjacent = projected[start:stop + 1]
+            if {item["type"] for item in adjacent} != {"delete", "insert"}:
+                continue
+            deletion, insertion = adjacent if op["type"] == "delete" else adjacent[::-1]
+            old, new = deletion["old_span"], insertion["new_span"]
+            old_anchor, new_anchor = insertion.get("old_anchor"), deletion.get("new_anchor")
+            if old_anchor is None or new_anchor is None:
+                continue
+            old_edge = old["end"] if op["type"] == "delete" else old["start"]
+            new_edge = new["start"] if op["type"] == "delete" else new["end"]
+            if (old_text[min(old_anchor, old_edge):max(old_anchor, old_edge)].strip()
+                    or new_text[min(new_anchor, new_edge):max(new_anchor, new_edge)].strip()):
+                continue
+            stop += 1
+        if all(text.count("\n", span["start"], span["end"]) + 1 >= _BURIED_LINES
+               for text, span in ((old_text, old), (new_text, new))):
+            yield start, stop, old, new
 
 
-def _projection_is_coarser(old_node, new_node, projected_ops, budget, diff_max_gap_steps):
-    """True when the table projection marks far more tokens changed than a plain word diff.
-
-    A projection is only a better segmentation of the same edit; marking many more
-    tokens as changed means it paired the wrong grids and buried real edits.
-    """
+def _refine_table_projection(old_node, new_node, projected, budget, diff_max_gap_steps):
+    """Refine only a proven coarse slice, keeping cell edits outside the slice intact."""
     old_text, new_text = old_node["own_text"], new_node["own_text"]
-    offsets = (old_node["body_offset"], new_node["body_offset"])
-    kwargs = {} if diff_max_gap_steps is None else {"max_gap_steps": diff_max_gap_steps}
-    plain, approximated, steps = diff_words_with_anchors_and_meta(
-        old_text[offsets[0]:], new_text[offsets[1]:], **kwargs,
-    )
-    if approximated:
-        return False
-    projected = _changed_tokens(old_text, new_text, projected_ops)
-    baseline = _changed_tokens(old_text, new_text, plain, offsets)
-    # Fall back only when the projection buries edits in one large block that the plain diff
-    # splits; a projection that merely marks more cells (values moved between columns, which a
-    # word diff cannot see) is the finer result and is kept.
-    coarser = (projected > 2 * baseline + 10
-               and _largest_op(old_text, new_text, projected_ops) >= _BURIED_BLOCK
-               and _largest_op(old_text, new_text, plain, offsets) < _BURIED_BLOCK)
-    if not coarser and steps > 0:
-        # On fallback the plain diff is charged by the caller when it reruns.
-        budget.charge("diff_total", steps, "table projection check")
-    return coarser
+    regions = list(_coarse_projection_regions(old_text, new_text, projected))
+    used = Counter(i for start, stop, _, _ in regions for i in range(start, stop))
+    result, cursor = [], 0
+    for start, stop, old, new in regions:
+        if any(used[i] != 1 for i in range(start, stop)):
+            continue
+        count = _changed_tokens(old_text, new_text, projected[start:stop])
+        if count < _BURIED_BLOCK:
+            continue
+        finer, approximated = _diff_chunk_shifted(
+            old_text, old["start"], old["end"], new_text, new["start"], new["end"],
+            budget, diff_max_gap_steps=diff_max_gap_steps,
+        )
+        if (approximated or count <= 2 * _changed_tokens(old_text, new_text, finer) + 10
+                or not any(op["type"] == "replace" and _op_lines(old_text, new_text, op) < _BURIED_LINES
+                           for op in finer)):
+            continue
+        result.extend(projected[cursor:start])
+        result.extend(finer)
+        cursor = stop
+    return result + projected[cursor:]
 
 
 def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_max_gap_steps=None):
@@ -200,11 +218,8 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_ma
                 pair[0], pair[1], tinfo["projections"], budget,
                 diff_max_gap_steps=diff_max_gap_steps,
             )
-            if not approximated and _projection_is_coarser(pair[0], pair[1], projected_ops, budget,
-                                                           diff_max_gap_steps):
-                # The grids were paired wrongly (one side's table split into several grids):
-                # the projection hides edits inside one large block, so use the plain diff.
-                projected_ops = None
+            if not approximated:
+                projected_ops = _refine_table_projection(pair[0], pair[1], projected_ops, budget, diff_max_gap_steps)
         if paired and tinfo and tinfo["projections"] and diff_words is _ORIG_DIFF_WORDS and projected_ops is not None:
             if total_opcodes + len(projected_ops) > config.MAX_CHANGE_OPCODES:
                 raise AlignmentResultTooLargeError("too many change opcodes")

@@ -1,5 +1,7 @@
 """A table whose cells one side failed to split must not bury real edits."""
 
+import pytest
+
 from app.services.structured_comparison_service import compare_structured_text
 
 _NAMES = ["Phí dịch vụ", "Thuê thiết bị", "Vật tư"]
@@ -23,7 +25,7 @@ def _changes(result):
     return out
 
 
-def test_amount_edit_stays_visible_when_old_table_is_split_into_grids():
+def _fragmented_table():
     old = list(_HEADER)
     for r in _ROWS:
         if r[0] in (5, 8, 12):  # rows the old scan could not split into cells
@@ -32,9 +34,33 @@ def test_amount_edit_stays_visible_when_old_table_is_split_into_grids():
             old.append(_row(r))
     new = _HEADER + [_row(r) for r in _ROWS]
     new[2 + 8] = new[2 + 8].replace("79.199", "79.799")
+    return old, new
+
+
+_ADDED_ROWS = [
+        "20\tPhí bảo quản lạnh\tlần\t1\t50.000",
+        "21\tPhí kiểm định kho\tlần\t2\t60.000",
+        "22\tPhí vận chuyển nội bộ\tlần\t3\t70.000",
+]
+
+
+@pytest.mark.parametrize("extra", [None, "added", "deleted"])
+def test_amount_edit_stays_visible_when_one_table_is_split_into_grids(extra):
+    old, new = _fragmented_table()
+    if extra:
+        new += _ADDED_ROWS
+    if extra == "deleted":
+        old, new = new, old
     changes = _changes(compare_structured_text("\n".join(old), "\n".join(new)))
-    assert ("79.199", "79.799") in changes
-    assert all(len(o.split()) + len(n.split()) < 20 for o, n in changes)
+    if extra == "deleted":
+        assert ("79.799", "79.199") in changes
+        assert ("\n".join(_ADDED_ROWS), "") in changes
+    else:
+        assert ("79.199", "79.799") in changes
+        if extra == "added":
+            assert ("", "\n".join(_ADDED_ROWS)) in changes
+        else:
+            assert all(len(o.split()) + len(n.split()) < 20 for o, n in changes)
 
 
 def test_well_split_tables_keep_their_cell_level_changes():
@@ -44,12 +70,34 @@ def test_well_split_tables_keep_their_cell_level_changes():
     assert _changes(compare_structured_text("\n".join(old), "\n".join(new))) == [("74.144", "-74.144")]
 
 
-def test_only_a_block_of_rows_counts_as_buried():
-    from app.engines.compact_alignment import _largest_op
+def test_fallback_preserves_a_long_cell_moved_in_another_grid(monkeypatch):
+    from app.core.jobs import compare_structured_texts
+    from app.engines import compact_alignment
 
+    project = compact_alignment.build_table_aware_word_changes
+
+    def project_scan_cells(old, new, projections, *args, **kwargs):
+        # Tab text supplies the same cell spans as a scan here. Enable the
+        # cell-aware projection used for OCR grids.
+        for old_grid, new_grid, _, _ in projections:
+            old_grid["ocr_cells"] = new_grid["ocr_cells"] = True
+        return project(old, new, projections, *args, **kwargs)
+
+    monkeypatch.setattr(compact_alignment, "build_table_aware_word_changes", project_scan_cells)
     long_cell = "911.650 đồng cho phí lưu kho thiết bị theo phụ lục hợp đồng đã ký kèm theo"
-    one_line = f"1\tLưu kho\t{long_cell}"
-    rows = "\n".join(f"{i}\tPhí\tlần\t{i}" for i in range(6))
-    whole = lambda text: [{"type": "delete", "old_span": {"start": 0, "end": len(text)}, "new_span": None}]
-    assert _largest_op(one_line, "", whole(one_line)) == 0
-    assert _largest_op(rows, "", whole(rows)) == 24
+    header = ["DANH MỤC THANH TOÁN", "STT\tLoại\tBên mua\tBên bán"]
+    old_grid, new_grid = list(header), list(header)
+    for i in range(1, 8):
+        amount = long_cell if i == 2 else f"{900 + i}.650 đồng"
+        old_grid.append(f"{i}\tMục khác\t{amount}\t")
+        new_grid.append(f"{i}\tMục khác\t\t{amount}" if i == 2 else old_grid[-1])
+    separator = ["Phần danh mục tiếp theo được áp dụng theo điều kiện đã nêu."]
+    old, new = _fragmented_table()
+    changes = _changes(compare_structured_texts(
+        "\n".join(old_grid + separator + old),
+        "\n".join(new_grid + separator + new + _ADDED_ROWS),
+    ))
+    assert (long_cell, "") in changes
+    assert ("", long_cell) in changes
+    assert ("79.199", "79.799") in changes
+    assert ("", "\n".join(_ADDED_ROWS)) in changes

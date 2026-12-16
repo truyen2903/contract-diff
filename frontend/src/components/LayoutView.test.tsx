@@ -552,6 +552,33 @@ it('never pairs a crop from another change of the same clause', async () => {
   expect(oldPane).toHaveTextContent('Giá trị 10')
 })
 
+it('shows only the clicked OCR line when changes outside the selected row point to different old lines', async () => {
+  stubCropCanvas()
+  const mark = (rowIndex: number, item: number) => ({
+    kind: 'replace' as const, rowIndex, label: `Đổi ${rowIndex}`, text: 'x', otherText: null,
+    changeId: `r${rowIndex}:w0`, fragments: [{ pageNumber: 1, item, start: 0, end: 2 }],
+  })
+  markMode.plans = {
+    old: { marks: [mark(0, 0), mark(1, 0), mark(2, 1)], unlocated: 0 },
+    new: { marks: [mark(0, 0), mark(1, 1), mark(2, 1)], unlocated: 0 },
+  }
+  const onSelect = vi.fn()
+  const { container } = render(<LayoutView result={twoLineResult()} files={files} selected={0} onSelect={onSelect} />)
+  await showPage(container, 1)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Dòng OCR cần đối chiếu (90%): Tiền 6%' }))
+  expect(onSelect).not.toHaveBeenCalled()
+  const openCrop = screen.getByRole('button', { name: /Mở vùng ảnh/ })
+  expect(openCrop).toHaveAccessibleName('Mở vùng ảnh gốc')
+  fireEvent.click(openCrop)
+  const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  expect(await within(dialog).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR trang 1' })).toBeVisible()
+  expect(within(dialog).getAllByRole('img')).toHaveLength(1)
+  expect(dialog).toHaveTextContent('Tiền 6%')
+  expect(within(dialog).getByText('Không xác định được vùng tương ứng ở bản kia.')).toBeVisible()
+  expect(pdfJs.getDocument).toHaveBeenCalledTimes(1)
+})
+
 it('shows only the viewed side when a multi-line change covers a different number of lines there', async () => {
   stubCropCanvas()
   const fragments = (items: number[]) => items.map((item) => ({ pageNumber: 1, item, start: 0, end: 2 }))

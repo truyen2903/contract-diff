@@ -290,6 +290,22 @@ def test_cell_reading_never_drops_a_protected_mark_the_page_had():
     assert not _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])  # a new sign is a new value
 
 
+def test_currency_amounts_keep_their_accounting_signs():
+    from app.extractors.ocr_lite.cells import _attested_edits, _keeps_protected_marks
+
+    for negative, positive in (
+        ("($284.710)", "$284.710"),
+        ("(284.710USD)", "284.710 USD"),
+        ("( USD 284.710 )", "USD284.710"),
+        ("$(284.710)", "$284.710"),
+        ("-USD284.710", "USD284.710"),
+        ("-$284.710", "$284.710"),
+    ):
+        assert not _keeps_protected_marks([negative], [positive]), (negative, positive)
+        assert _attested_edits(_lines(f"M1 {negative}"), _lines(f"M1 {positive}")), (negative, positive)
+    assert _keeps_protected_marks(["(284.710USD)"], ["( 284.710 USD )"])
+
+
 def _page(*lines):
     return {"lines": [{"id": f"p1-l{i}", "text": t, "confidence": c, "bbox": [0, i, 1, i + 1]}
                       for i, (t, c) in enumerate(lines)]}
@@ -322,17 +338,130 @@ def test_repair_keeps_trusted_digits_and_tone_marks():
     assert [line["text"] for line in noisy["lines"]] == ["K33\tSân\t76.141"]
 
 
-def test_cell_readings_never_erase_a_difference_both_pages_attest():
-    from app.extractors.ocr_lite.cells import _erased_tokens, _protected_marks
+def _lines(*texts):
+    return [{"id": f"l{i}", "text": t, "confidence": .84} for i, t in enumerate(texts)]
 
-    before = (["giao", "M2\tKhông tính"], ["không giao", "M2\tKhông tính"])
-    agree = [_protected_marks(["M1\tKho lạnh\tgiao", "M2\tKhông tính"])] * 2
-    assert _erased_tokens(before, agree) == {"không"}
-    kept = [_protected_marks(["M1\tKho lạnh\tgiao", "M2\tKhông tính"]),
-            _protected_marks(["M1\tKho lạnh\tkhông giao", "M2\tKhông tính"])]
-    assert _erased_tokens(before, kept) == set()
-    # A row read on one page only (the other page garbled it) attests nothing.
-    assert _erased_tokens((["K38\tKho lạnh\t45.992"], ["Ï Ï"]), agree) == set()
-    # Rows whose cells were read apart may pair with a neighbour; equal totals are no difference.
-    split = (["K33\tKho\t3,45%", "K35", "Kho", "26.996"], ["3,45%", "K33", "K35\tKho\t26.996"])
-    assert _erased_tokens(split, agree) == set()
+
+def test_attested_edits_follow_positions_not_totals():
+    from app.extractors.ocr_lite.cells import _attested_edits
+
+    def owners(old, new):
+        return [(o, n) for _, o, n in _attested_edits(old, new)]
+
+    # Signs swapped between two rows: the totals agree, the positions do not.
+    old = _lines("M1\tKho\t-284.710", "M2\tKho\t284.710", "M3\tKho\t-284.710")
+    new = _lines("M1\tKho\t284.710", "M2\tKho\t-284.710", "M3\tKho\t-284.710")
+    assert owners(old, new) == [(["l0"], ["l0"]), (["l1"], ["l1"])]
+    assert owners(_lines("giao"), _lines("không giao")) == [(["l0"], ["l0"])]
+    assert owners(_lines("M1 5"), _lines("M1 5‰")) == [(["l0"], ["l0"])]
+    assert owners(_lines("M1 284.710"), _lines("M1 (284.710)")) == [(["l0"], ["l0"])]
+    # A row read on one page only, and garbled glyphs, attest nothing.
+    assert owners(_lines("K37\tBến\t3,45%", "K38\tKho lạnh\tĐược giao\t45.992"),
+                  _lines("K37\tBến\t3,45%", "Ï Ï")) == []
+    assert owners(_lines("Ì œ"), _lines("v v v")) == []
+
+
+def test_an_erased_attested_difference_is_added_back_on_both_versions(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    rows = {"old": ("M1\tKho\t-284.710", "M2\tKho\t284.710"), "new": ("M1\tKho\t284.710", "M2\tKho\t-284.710")}
+    pages = [{"page_number": 1, "lines": [dict(line, id=f"p1-l{i}") for i, line in enumerate(_lines(*rows[side]))]}
+             for side in ("old", "new")]
+    # Cell readings that put the sign on M2 on both versions keep each version's totals.
+    misread = [{"id": "p1-l5", "text": "M1\tKho\t284.710", "confidence": .9, "bbox": [0, 0, 1, 1]},
+               {"id": "p1-l6", "text": "M2\tKho\t-284.710", "confidence": .9, "bbox": [0, 1, 1, 2]}]
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(cells, "_repair_band", lambda *args: [({"p1-l0", "p1-l1"}, [dict(c) for c in misread])])
+    cells._repair_pair([None, None], pages, [set(), set()], 300, None, None, 0)
+    texts = [[line["text"] for line in page["lines"]] for page in pages]
+    assert texts[0] == [c["text"] for c in misread] + list(rows["old"])
+    assert texts[1] == [c["text"] for c in misread] + list(rows["new"])
+    assert all(line["disputed"] for line in pages[0]["lines"][2:])
+    assert [line["id"] for line in pages[0]["lines"][2:]] == ["p1-l7", "p1-l8"]
+
+
+def test_a_surviving_edit_does_not_mask_an_erased_edit_on_another_row(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    old = _page(("M1\tKho\tgiao", .84), ("M2\tKho\tgiao", .84))
+    new = _page(("M1\tKho\tkhông giao", .84), ("M2\tKho\tkhông giao", .84))
+    for page in (old, new):
+        page["page_number"] = 1
+    # Reassign M1 on both sides without changing its text. Only M2 needs recovery.
+    old_repairs = [
+        ({"p1-l0"}, [dict(old["lines"][0], id="p1-l2")]),
+        ({"p1-l1"}, [dict(old["lines"][1], id="p1-l3", text=new["lines"][1]["text"])]),
+    ]
+    new_repairs = [({"p1-l0"}, [dict(new["lines"][0], id="p1-l2")])]
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(
+        cells, "_repair_band", lambda *args: old_repairs if args[4] is old else new_repairs,
+    )
+
+    cells._repair_pair([None, None], [old, new], [set(), set()], 300, None, None, 0)
+
+    assert [line["text"] for line in old["lines"] if line.get("disputed")] == ["M2\tKho\tgiao"]
+    assert [line["text"] for line in new["lines"] if line.get("disputed")] == ["M2\tKho\tkhông giao"]
+
+
+def test_a_new_edit_on_another_row_cannot_stand_in_for_an_erased_edit(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    old = _page(("M1\tKho\tgiao", .84), ("M2\tKho\tgiao", .84))
+    new = _page(("M1\tKho\tkhông giao", .84), ("M2\tKho\tgiao", .84))
+    for page in (old, new):
+        page["page_number"] = 1
+    old_repair = [({"p1-l0"}, [dict(old["lines"][0], id="p1-l2", text="M1\tKho\tkhông giao")])]
+    new_repair = [({"p1-l1"}, [dict(new["lines"][1], id="p1-l2", text="M2\tKho\tkhông giao")])]
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(cells, "_repair_band", lambda *args: old_repair if args[4] is old else new_repair)
+
+    cells._repair_pair([None, None], [old, new], [set(), set()], 300, None, None, 0)
+
+    assert [line["text"] for line in old["lines"] if line.get("disputed")] == ["M1\tKho\tgiao"]
+    assert [line["text"] for line in new["lines"] if line.get("disputed")] == ["M1\tKho\tkhông giao"]
+
+
+def test_paired_table_repair_accepts_an_empty_page(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    old = dict(_page(("M1\tKho\tgiao", .84)), page_number=1)
+    new = {"page_number": 1, "lines": []}
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [])
+
+    cells._repair_pair([None, None], [old, new], [set(), set()], 300, None, None, 0)
+
+    assert len(old["lines"]) == 1
+    assert new["lines"] == []
+
+
+def test_exact_horizontal_cell_fragments_do_not_duplicate_a_real_row_edit(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    old = dict(_page(("M1 Kho lạnh Hẹn xác nhận 3,45%", .84)), page_number=1)
+    new = dict(_page(*[(word, .84) for word in ("3,95%", "Hẹn xác nhận", "Kho lạnh", "M1")]), page_number=1)
+    for line, x in zip(new["lines"], (6, 4, 2, 0), strict=True):
+        line["bbox"] = [x, 0, x + 1, 1]
+    row = dict(new["lines"][0], id="p1-l4", text="M1\tKho lạnh\tHẹn xác nhận\t3,95%",
+               bbox=[0, 0, 7, 1], cell_boxes=[[0, 0, 1, 1], [2, 0, 7, 1]])
+    ids = {line["id"] for line in new["lines"]}
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(cells, "_repair_band", lambda *args: [(ids, [row])] if args[4] is new else [])
+
+    assert not cells._same_row_fragments(new["lines"], dict(row, text=row["text"].replace("3,95%", "3,45%")))
+    shifted = [dict(new["lines"][0], bbox=[6, 1, 7, 2]), *new["lines"][1:]]
+    assert not cells._same_row_fragments(shifted, dict(row, bbox=[0, 0, 7, 2]))
+    cells._repair_pair([None, None], [old, new], [set(), set()], 300, None, None, 0)
+
+    assert [line["text"] for line in old["lines"]] == ["M1 Kho lạnh Hẹn xác nhận 3,45%"]
+    assert new["lines"] == [row]
+    assert len(cells._attested_edits(old["lines"], new["lines"])) == 1
