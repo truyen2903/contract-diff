@@ -30,6 +30,7 @@ def verifier() -> TesseractEngine | None:
 def verify_lines(image, lines_px: list[dict], engine: TesseractEngine, timeout: float, workdir: str) -> list[dict]:
     """Return one {"verified": bool | None, "second": str | None} per line (None when not checked)."""
     from concurrent.futures import ThreadPoolExecutor
+    from PIL import Image
 
     deadline = time.monotonic() + timeout
     width, height = image.size
@@ -39,12 +40,15 @@ def verify_lines(image, lines_px: list[dict], engine: TesseractEngine, timeout: 
         if not critical_tokens(line["text"]):
             return {"verified": None, "second": None}
         x0, y0, x1, y1 = line["bbox"]
-        pad = max(4, int((y1 - y0) * 0.35))
+        turn = line.get("_ocr_turn")
+        pad = max(4, int(((x1 - x0) if turn else (y1 - y0)) * 0.35))
         box = (max(0, int(x0) - pad), max(0, int(y0) - pad), min(width, int(x1) + pad), min(height, int(y1) + pad))
         remaining(deadline)
         if (box[2] - box[0]) * (box[3] - box[1]) > 1_000_000 or box[2] <= box[0] or box[3] <= box[1]:
             return {"verified": False, "second": None}
         crop = image.crop(box)
+        if turn:
+            crop = crop.transpose(Image.Transpose.ROTATE_90 if turn == 90 else Image.Transpose.ROTATE_270)
         crop = crop.resize((crop.width * 2, crop.height * 2))
         path = os.path.join(workdir, f"line-{index}.png")
         crop.save(path)

@@ -111,6 +111,11 @@ def normalize_scan(image: Image.Image, dpi: int):
         yield render(225 if not noisy else 210, True)
 
 
+def rotate_box_mapper(image, angle):
+    """Map boxes back through a same-size Pillow deskew."""
+    return _mapper(image, image, 1, angle) if angle else list
+
+
 def _mapper(image, gray, factor, angle, resize=(1, 1)):
     cx, cy = gray.width / 2, gray.height / 2
     radians = math.radians(angle)

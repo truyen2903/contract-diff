@@ -1757,6 +1757,7 @@ def _detect_table_grids(
         run_start = i
         anchors = node_lines[i].get("_ocr_cell_row")
         ocr_cells = bool(anchors)
+        axis = int(abs(anchors[-1][1] - anchors[0][1]) > abs(anchors[-1][0] - anchors[0][0])) if anchors else 0
         page = node_lines[i]["page_number"]
         tab_count = node_lines[i]["text"].count("\t")
         j = i
@@ -1764,7 +1765,7 @@ def _detect_table_grids(
             bool(node_lines[j].get("_ocr_cell_row")) == ocr_cells
             and (not ocr_cells or (node_lines[j]["page_number"] == page
                                    and node_lines[j]["text"].count("\t") == tab_count
-                                   and all(abs(a[0]-b[0]) <= 4 and abs(a[2]-b[2]) <= 4
+                                   and all(abs(a[axis]-b[axis]) <= 4 and abs(a[axis+2]-b[axis+2]) <= 4
                                            for a, b in zip(anchors, node_lines[j]["_ocr_cell_row"], strict=True))))
         ):
             j += 1

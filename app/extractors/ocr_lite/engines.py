@@ -98,20 +98,21 @@ class TesseractEngine:
         from app.extractors.ocr_lite.preprocess import clean_page, normalize_scan
         from app.extractors.ocr_lite.consensus import has_disagreements, reconcile
 
-        def read(image, mapping, label, resolution):
+        def read(image, mapping, label, resolution, cutoff=deadline):
             path = image_path + ".clean.png"
             try:
                 image.save(path, compress_level=1)
-                result = self._recognize(path, resolution, remaining(deadline))
+                result = self._recognize(path, resolution, remaining(cutoff))
             finally:
                 if os.path.exists(path):
                     os.remove(path)
             for line in result:
                 line["bbox"] = [round(v, 2) for v in mapping(line["bbox"])]
+                line["_word_boxes"] = [mapping(box) for box in line.get("_word_boxes", [])]
                 line["preprocess"] = label
             return result
 
-        with Image.open(image_path) as source:
+        def read_page(source):
             scans = normalize_scan(source, dpi)
 
             def read_scan():
@@ -119,20 +120,46 @@ class TesseractEngine:
                 return read(scaled, mapping, "grayscale-deskew", resolution)
 
             lines = read_scan()
-            if not weak(lines):
+            if 240 <= dpi <= 360 and deadline - time.monotonic() >= 26 and _sideways(lines):
+                alternatives = []
+                for angle, turn in ((90, Image.Transpose.ROTATE_90), (270, Image.Transpose.ROTATE_270)):
+                    upright = source.transpose(turn)
+                    scaled, mapping, resolution = next(normalize_scan(upright, dpi))
+                    try:
+                        reading = read(scaled, mapping, "rotate-deskew", resolution,
+                                       min(deadline - 15, time.monotonic() + 6))
+                    except (TimeoutError, OcrEngineError, OSError):
+                        continue
+                    if not weak(reading) and not _sideways(reading):
+                        alternatives.append((score(reading), angle, upright, reading))
+                if alternatives:
+                    quality, angle, upright, reading = max(alternatives, key=lambda item: item[0])
+                    if quality > 1.25 * score(lines):
+                        return _map_quarter_turn(with_cells(upright, reading), source.size, angle)
+
+            if weak(lines):
+                scans.close()
+                cleaned, mapping, _ = clean_page(source, dpi)
+                second = read(cleaned, mapping, "sauvola-deskew", max(dpi, 300))
+                if score(second) > score(lines):
+                    lines = second
+            else:
                 if dpi > 200:
                     other = read_scan()
                     if has_disagreements(lines, other):
                         reconcile(lines, other, read_scan())
-                from app.extractors.ocr_lite.cells import read_table
+                scans.close()
+            return with_cells(source, lines)
 
-                cell_engine = TesseractEngine(self.lang, 6, binary=self.binary, tessdata_dir=self.tessdata_dir)
-                value_engine = TesseractEngine(self.lang, 7, binary=self.binary, tessdata_dir=self.tessdata_dir)
-                return read_table(source, dpi, lines, cell_engine, value_engine, deadline)
-            scans.close()
-            cleaned, mapping, _ = clean_page(source, dpi)
-            second = read(cleaned, mapping, "sauvola-deskew", max(dpi, 300))
-            return second if score(second) > score(lines) else lines
+        def with_cells(source, lines):
+            from app.extractors.ocr_lite.cells import read_table
+
+            cell_engine = TesseractEngine(self.lang, 6, binary=self.binary, tessdata_dir=self.tessdata_dir)
+            value_engine = TesseractEngine(self.lang, 7, binary=self.binary, tessdata_dir=self.tessdata_dir)
+            return read_table(source.convert("L"), dpi, lines, cell_engine, value_engine, deadline)
+
+        with Image.open(image_path) as source:
+            return read_page(source)
 
     def _recognize(self, image_path: str, dpi: int, timeout: float) -> list[dict]:
         env = dict(os.environ, OMP_THREAD_LIMIT="1")
@@ -173,6 +200,32 @@ def weak(lines: list[dict]) -> bool:
     if chars < 40:
         return True
     return score(lines) / chars < 0.60
+
+
+def _sideways(lines):
+    substantial = [(line["bbox"], len(line["text"])) for line in lines if len(line["text"]) > 4]
+    tall = [length for (x0, y0, x1, y1), length in substantial if y1-y0 > 2*(x1-x0)]
+    return len(tall) >= 5 and sum(tall) > .70 * sum(length for _, length in substantial)
+
+
+def _map_quarter_turn(lines, size, angle):
+    width, height = size
+
+    def to_source(box):
+        x0, y0, x1, y1 = box
+        if angle == 90:
+            return [width-y1, x0, width-y0, x1]
+        return [y0, height-x1, y1, height-x0]
+
+    # Iterate in reading order and keep positions in the source PDF frame.
+    for line in lines:
+        line["bbox"] = to_source(line["bbox"])
+        if line.get("cell_boxes"):
+            line["cell_boxes"] = [to_source(box) for box in line["cell_boxes"]]
+        if line.get("_word_boxes"):
+            line["_word_boxes"] = [to_source(box) for box in line["_word_boxes"]]
+        line["_ocr_turn"] = angle
+    return lines
 
 
 def tsv_lines(tsv: str, image_path: str | None = None) -> list[dict]:
@@ -221,6 +274,7 @@ def tsv_lines(tsv: str, image_path: str | None = None) -> list[dict]:
             "text": " ".join(word for word, _ in line["words"]),
             **({"raw_text": line["raw_text"]} if "raw_text" in line else {}),
             "bbox": [float(v) for v in line["bbox"]],
+            "_word_boxes": line["boxes"],
             "confidence": round(sum(confidences) / len(confidences), 4),
             "word_confidences": [round(c, 4) for c in confidences],
         })

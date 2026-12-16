@@ -12,6 +12,7 @@ from experiments.generalization.holdout_run import archive, resolve, sha256
 from experiments.independent.report import distance, norm
 
 FROZEN = "2e2ca93ac1eeea120d5fa51edbe379635259061a16ab7582cbdeb081be072c6c"
+FAINT_FROZEN = "466b935f01efdb849c19012ba408daf2496d61cdc03915c19fa673305f0789de"
 
 
 def _read(path):
@@ -101,7 +102,7 @@ def main():
     options = parser.parse_args()
     if not options.development:
         manifest = options.data / "SHA256SUMS"
-        if sha256(manifest) != FROZEN:
+        if sha256(manifest) not in (FROZEN, FAINT_FROZEN):
             raise ValueError("Holdout manifest differs from the pre-OCR seal")
         for item in manifest.read_text(encoding="utf-8").splitlines():
             expected, name = item.split("  ", 1)

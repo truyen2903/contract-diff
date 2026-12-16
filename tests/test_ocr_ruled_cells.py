@@ -6,18 +6,19 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 from fastapi.testclient import TestClient
 
-from app.extractors.ocr_lite.cells import ruled_rows
+from app.extractors.ocr_lite.cells import ruled_rows, table_grid
+from app.extractors.ocr_lite.engines import _map_quarter_turn
 from app.extractors.ocr_lite.service import parse_corrections, public_ocr_pages
 
 
-def grid_image(rows=6, columns=4, merged=False):
+def grid_image(rows=6, columns=4, merged=False, ink=0):
     image = Image.new("L", (900, 840), 255)
     draw = ImageDraw.Draw(image)
     for row in range(rows + 1):
-        draw.line((60, 110 + 84 * row, 860, 110 + 84 * row), fill=0, width=3)
+        draw.line((60, 110 + 84 * row, 860, 110 + 84 * row), fill=ink, width=3)
     for col in range(columns + 1):
         y = 194 if merged and col == 2 else 110
-        draw.line((60 + 200 * col, y, 60 + 200 * col, 110 + rows * 84), fill=0, width=3)
+        draw.line((60 + 200 * col, y, 60 + 200 * col, 110 + rows * 84), fill=ink, width=3)
     return image
 
 
@@ -26,7 +27,32 @@ def test_grid_needs_ruling_in_both_axes_and_preserves_merged_cells():
     for y in range(110, 700, 84):
         ImageDraw.Draw(plain).line((60, y, 860, y), fill=0, width=3)
     assert ruled_rows(plain, 300) == []
+    assert table_grid(plain.point(lambda v: max(v, 190)), 300)[1] == []
     assert [len(row) for row in ruled_rows(grid_image(merged=True), 300)] == [3, 4, 4, 4, 4, 4]
+
+
+def test_faint_deskewed_grid_maps_cells_to_the_source():
+    image = grid_image(merged=True, ink=190).rotate(.7, Image.Resampling.BICUBIC, fillcolor=255)
+    assert not ruled_rows(image, 300)
+    _, rows, to_source, from_source = table_grid(image, 300)
+    assert [len(row) for row in rows] == [3, 4, 4, 4, 4, 4]
+    original = rows[2][1]
+    mapped = to_source(original)
+    assert not mapped == original
+    x0, y0, x1, y1 = from_source(mapped)
+    assert x0 <= original[0] <= original[2] <= x1
+    assert y0 <= original[1] <= original[3] <= y1
+
+
+@pytest.mark.parametrize(("angle", "expected"), [
+    (90, [60, 20, 70, 60]),
+    (270, [30, 140, 40, 180]),
+])
+def test_quarter_turn_maps_cell_boxes(angle, expected):
+    upright = [{"bbox": [20, 30, 60, 40], "cell_boxes": [[20, 30, 60, 40]]}]
+    result = _map_quarter_turn(upright, (100, 200), angle)
+    assert result[0]["bbox"] == expected
+    assert result[0]["cell_boxes"] == [expected]
 
 
 def test_ocr_correction_keeps_tab_boundaries_only_when_grid_shape_matches():
@@ -44,7 +70,8 @@ def test_ocr_correction_keeps_tab_boundaries_only_when_grid_shape_matches():
     assert "cell_boxes" not in result
 
 
-def test_pdf_scan_compares_money_cells_end_to_end(monkeypatch, tmp_path):
+@pytest.mark.parametrize("ink", [0, 185])
+def test_pdf_scan_compares_money_cells_end_to_end(monkeypatch, tmp_path, ink):
     from pathlib import Path
     import subprocess
     from app.main import app
@@ -57,7 +84,7 @@ def test_pdf_scan_compares_money_cells_end_to_end(monkeypatch, tmp_path):
     font = ImageFont.truetype(str(font_path), 27)
 
     def document(amount, currency):
-        image = grid_image()
+        image = grid_image(ink=ink)
         pen = ImageDraw.Draw(image)
         rows = [("Mục", "Thiết bị", "Đơn vị", "Giá trị"),
                 ("1", "Van", "cái", amount), ("2", "Ống", "mét", currency),
