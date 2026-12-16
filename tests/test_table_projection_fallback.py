@@ -14,6 +14,16 @@ def test_changed_value_in_a_different_column_is_unresolved():
     new_span = {"start": 0, "end": len(new)}
     assert _has_unresolved_table_positions(old, new, old_span, new_span)
 
+
+def test_an_unchanged_occurrence_does_not_mask_a_moved_cell():
+    from app.engines.compact_alignment import _has_unresolved_table_positions
+
+    old = "A02\tThuê\t911.650\t\t\nX\t911.650"
+    new = "B02\tThuê\t\t911.650\t\nX\t911.650"
+    assert _has_unresolved_table_positions(
+        old, new, {"start": 0, "end": len(old)}, {"start": 0, "end": len(new)},
+    )
+
 _NAMES = ["Phí dịch vụ", "Thuê thiết bị", "Vật tư"]
 _ROWS = [(i, _NAMES[i % 3], "lần", 3 * i + 2, f"{70 + i}.{100 + 11 * i}") for i in range(1, 20)]
 _HEADER = ["BẢNG PHÍ", "STT\tNội dung\tĐơn vị\tSố lượng\tThành tiền"]

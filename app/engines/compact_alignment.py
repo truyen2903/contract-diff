@@ -199,28 +199,27 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     after = list(_table_position_rows(new_text, new_span))
     old_rows, new_rows = ([(key, cells) for key, cells, _, _, _ in rows] for rows in (before, after))
     # An unchanged value can move even while the first cell of its row is edited.
-    # A value unique in both slices is an independent witness to a column change.
     def columns_by_value(rows):
-        result = defaultdict(list)
+        result = defaultdict(Counter)
         for _, cells, slots, _, _ in rows:
             for index, value in cells:
                 if index:
-                    result[value].append((index, slots, len(cells) < slots))
+                    result[value][index, slots, len(cells) < slots] += 1
         return result
 
     widths = Counter(width for _, _, width, _, _ in before + after)
     nominal = max(widths, key=lambda width: (widths[width], width), default=0)
     old_values, new_values = columns_by_value(before), columns_by_value(after)
     for value in old_values.keys() & new_values.keys():
-        if len(old_values[value]) != 1 or len(new_values[value]) != 1:
-            continue
-        (i, old_width, old_empty), = old_values[value]
-        (j, new_width, new_empty), = new_values[value]
-        # A narrow continuation line alone does not establish the column. Rows of
-        # comparable width or with explicit empty cells still carry slot evidence.
-        comparable = old_width == new_width or min(old_width, new_width) >= nominal - 1
-        if i != j and (comparable or old_empty or new_empty):
-            return True
+        old_slots, new_slots = old_values[value], new_values[value]
+        added = new_slots - old_slots
+        for i, old_width, old_empty in old_slots - new_slots:
+            for j, new_width, new_empty in added:
+                # Cancel unchanged occurrences first so duplicates cannot mask a move.
+                # A much narrower continuation line alone does not establish a column.
+                comparable = old_width == new_width or min(old_width, new_width) >= nominal - 1
+                if i != j and (comparable or old_empty or new_empty):
+                    return True
 
     old_keys = Counter(key for key, _ in old_rows if key)
     new_keys = Counter(key for key, _ in new_rows if key)
