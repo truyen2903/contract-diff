@@ -9,45 +9,66 @@ import LayoutView from './LayoutView'
 const pdfJs = vi.hoisted(() => ({ getDocument: vi.fn(), GlobalWorkerOptions: {} }))
 vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => pdfJs)
 
+// Tests use canned marks by default; `markMode.real` runs the real change locator instead,
+// and `markMode.plans` gives each side its own canned plan.
+const markMode = vi.hoisted(() => ({
+  real: false,
+  plans: null as null | Record<'old' | 'new', import('../layoutMarks').LayoutPlan>,
+}))
+
 vi.mock('../layoutMarks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../layoutMarks')>()
   return {
     ...actual,
-    collectSideChanges: (_result: unknown, side: string): SideChange[] => [{
-      nodeId: side, start: 0, end: 8, rowIndex: 0, kind: 'replace', otherText: null, changeId: 'r0:w0',
-    }],
-    locateChanges: (_nodes: unknown, _pages: unknown, [change]: SideChange[]): LayoutPlan => change.nodeId === 'old' ? {
-      marks: [
-        {
-          kind: 'replace', rowIndex: 0, label: 'Đổi: kỳ hạn', text: 'kỳ hạn', otherText: 'thời hạn',
-          changeId: 'r0:w0', changeIds: ['r0:w0'],
-          fragments: [{ pageNumber: 1, item: 0, start: 0, end: 6 }],
-        },
-        {
-          kind: 'gone-insert', rowIndex: 2, label: 'Thêm: thanh toán', text: '', otherText: 'thanh toán',
-          changeId: 'r2:w0', changeIds: ['r2:w0'],
-          fragments: [{ pageNumber: 1, item: 0, start: 8, end: 8 }],
-        },
-      ],
-      unlocated: 0,
-    } : {
-      marks: [
-        {
-          kind: 'replace', rowIndex: 0, label: 'Đổi: thời hạn', text: 'thời hạn', otherText: 'kỳ hạn',
-          changeId: 'r0:w0', changeIds: ['r0:w0'],
-          fragments: [{ pageNumber: 1, item: 0, start: 0, end: 8 }],
-        },
-        {
-          kind: 'gone-delete', rowIndex: 2, label: 'Xoá: thanh toán', text: '', otherText: 'thanh toán',
-          changeId: 'r2:w0', changeIds: ['r2:w0'],
-          fragments: [{ pageNumber: 2, item: 0, start: 8, end: 8 }],
-        },
-      ],
-      unlocated: 1,
+    collectSideChanges: (result: Parameters<typeof actual.collectSideChanges>[0], side: 'old' | 'new'): SideChange[] => (
+      markMode.real ? actual.collectSideChanges(result, side) : [{
+        nodeId: side, start: 0, end: 8, rowIndex: 0, kind: 'replace', otherText: null, changeId: 'r0:w0',
+      }]),
+    locateChanges: (...args: Parameters<typeof actual.locateChanges>): LayoutPlan => {
+      if (markMode.real) return actual.locateChanges(...args)
+      const change = args[2][0]
+      if (markMode.plans) return markMode.plans[change.nodeId as 'old' | 'new']
+      return cannedPlan(change)
     },
-    fragmentRect: (_item: unknown, start: number, end: number) => [10, 40, start === end ? 10 : 70, 20],
+    fragmentRect: (...args: Parameters<typeof actual.fragmentRect>) => {
+      if (markMode.real) return actual.fragmentRect(...args)
+      const [, start, end] = args
+      return [10, 40, start === end ? 10 : 70, 20]
+    },
   }
 })
+
+function cannedPlan(change: SideChange): LayoutPlan {
+  return change.nodeId === 'old' ? {
+    marks: [
+      {
+        kind: 'replace', rowIndex: 0, label: 'Đổi: kỳ hạn', text: 'kỳ hạn', otherText: 'thời hạn',
+        changeId: 'r0:w0', changeIds: ['r0:w0'],
+        fragments: [{ pageNumber: 1, item: 0, start: 0, end: 6 }],
+      },
+      {
+        kind: 'gone-insert', rowIndex: 2, label: 'Thêm: thanh toán', text: '', otherText: 'thanh toán',
+        changeId: 'r2:w0', changeIds: ['r2:w0'],
+        fragments: [{ pageNumber: 1, item: 0, start: 8, end: 8 }],
+      },
+    ],
+    unlocated: 0,
+  } : {
+    marks: [
+      {
+        kind: 'replace', rowIndex: 0, label: 'Đổi: thời hạn', text: 'thời hạn', otherText: 'kỳ hạn',
+        changeId: 'r0:w0', changeIds: ['r0:w0'],
+        fragments: [{ pageNumber: 1, item: 0, start: 0, end: 8 }],
+      },
+      {
+        kind: 'gone-delete', rowIndex: 2, label: 'Xoá: thanh toán', text: '', otherText: 'thanh toán',
+        changeId: 'r2:w0', changeIds: ['r2:w0'],
+        fragments: [{ pageNumber: 2, item: 0, start: 8, end: 8 }],
+      },
+    ],
+    unlocated: 1,
+  }
+}
 
 const files: OverlayFiles = {
   old: new File(['old'], 'old.pdf', { type: 'application/pdf' }),
@@ -98,6 +119,8 @@ async function showPage(container: HTMLElement, page: number) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  markMode.real = false
+  markMode.plans = null
   observers.length = 0
   newPages = [pdfPage(), pdfPage()]
   oldPages = [pdfPage()]
@@ -419,4 +442,115 @@ it('keeps a single crop and says so when the other version has no corresponding 
   expect(pdfJs.getDocument).toHaveBeenCalledTimes(1)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
   expect(screen.queryByRole('dialog', { name: 'Vùng ảnh gốc OCR' })).toBeNull()
+})
+
+function ocrLine(id: string, text: string, top: number): OcrPage['lines'][number] {
+  return { id, text, bbox: [40, top, 320, top + 20], confidence: 0.9, needs_review: true, corrected: false }
+}
+
+/** Old "Giá trị 10 / Thuế 5%" and new "Giá trị 20 / Tiền 6%", one OCR line each. */
+function twoLineResult(oldLines = [ocrLine('old-amount', 'Giá trị 10', 120), ocrLine('old-tax', 'Thuế 5%', 180)]) {
+  const page = (lines: OcrPage['lines']): OcrPage => ({ ...ocrLinePage('unused', '', 0.9), lines })
+  return {
+    ...result,
+    old_document: {
+      ...result.old_document,
+      nodes: [{ ...result.old_document.nodes[0], own_text: 'Giá trị 10\nThuế 5%' }],
+      ocr_pages: [page(oldLines)],
+    },
+    new_document: {
+      ...result.new_document,
+      nodes: [{ ...result.new_document.nodes[0], own_text: 'Giá trị 20\nTiền 6%' }],
+      ocr_pages: [page([ocrLine('new-amount', 'Giá trị 20', 120), ocrLine('new-tax', 'Tiền 6%', 180)])],
+    },
+  }
+}
+
+it('pairs each line of a change that spans two OCR lines with the same line of the other version', async () => {
+  markMode.real = true
+  stubCropCanvas()
+  // One replace from "10\nThuế 5" to "20\nTiền 6": both sides cover two OCR lines.
+  const twoLine = {
+    ...twoLineResult(),
+    alignments: [{
+      ...result.alignments[0],
+      word_changes: [{ type: 'replace' as const, old_span: { start: 8, end: 18 }, new_span: { start: 8, end: 18 } }],
+    }],
+  }
+  const { container } = render(<LayoutView result={twoLine} files={files} selected={0} onSelect={vi.fn()} />)
+  await screen.findByRole('button', { name: 'Mở vùng ảnh hai bản' })
+  await showPage(container, 1)
+  const lines = await screen.findAllByRole('button', { name: /Dòng OCR cần đối chiếu/ })
+  expect(lines).toHaveLength(2)
+
+  for (const [index, oldText, newText] of [[1, 'Thuế 5%', 'Tiền 6%'], [0, 'Giá trị 10', 'Giá trị 20']] as const) {
+    fireEvent.click(lines[index])
+    fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
+    const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+    const oldPane = within(dialog).getByRole('group', { name: 'Bản cũ · Trang 1' })
+    const newPane = within(dialog).getByRole('group', { name: 'Bản mới · Trang 1' })
+    await within(oldPane).findByRole('img')
+    await within(newPane).findByRole('img')
+    expect(newPane).toHaveTextContent(newText)
+    expect(oldPane).toHaveTextContent(oldText)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
+  }
+})
+
+it('never pairs a crop from another change of the same clause', async () => {
+  stubCropCanvas()
+  const mark = (id: string, item: number, text: string) => ({
+    kind: 'replace' as const, rowIndex: 0, label: `Đổi: ${text}`, text, otherText: null,
+    changeId: id, changeIds: [id], fragments: [{ pageNumber: 1, item, start: 0, end: text.length }],
+  })
+  // r0:w1 sits on the second new line but could not be placed on the old version;
+  // only r0:w0 (first line) has a region there.
+  markMode.plans = {
+    old: { marks: [mark('r0:w0', 0, 'Giá trị 10')], unlocated: 1 },
+    new: { marks: [mark('r0:w0', 0, 'Giá trị 20'), mark('r0:w1', 1, 'Tiền 6%')], unlocated: 0 },
+  }
+  const { container } = render(<LayoutView result={twoLineResult()} files={files} selected={0} onSelect={vi.fn()} />)
+  await showPage(container, 1)
+  const lines = await screen.findAllByRole('button', { name: /Dòng OCR cần đối chiếu/ })
+  expect(lines).toHaveLength(2)
+
+  fireEvent.click(lines[1])
+  expect(screen.queryByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' }))
+  const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  expect(await within(dialog).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR trang 1' })).toBeVisible()
+  expect(within(dialog).getAllByRole('img')).toHaveLength(1)
+  expect(dialog).not.toHaveTextContent('Giá trị 10')
+  expect(within(dialog).getByText('Không xác định được vùng tương ứng ở bản kia.')).toBeVisible()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
+
+  // The first line's own change still pairs with its old line.
+  fireEvent.click(lines[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
+  const pair = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  const oldPane = within(pair).getByRole('group', { name: 'Bản cũ · Trang 1' })
+  await within(oldPane).findByRole('img')
+  expect(oldPane).toHaveTextContent('Giá trị 10')
+})
+
+it('shows only the viewed side when a multi-line change covers a different number of lines there', async () => {
+  stubCropCanvas()
+  const fragments = (items: number[]) => items.map((item) => ({ pageNumber: 1, item, start: 0, end: 2 }))
+  const mark = (items: number[]) => ({
+    kind: 'replace' as const, rowIndex: 0, label: 'Đổi', text: 'x', otherText: null,
+    changeId: 'r0:w0', changeIds: ['r0:w0'], fragments: fragments(items),
+  })
+  markMode.plans = {
+    old: { marks: [mark([0, 1, 2])], unlocated: 0 },
+    new: { marks: [mark([0, 1])], unlocated: 0 },
+  }
+  const threeOld = twoLineResult([
+    ocrLine('old-amount', 'Giá trị 10', 120), ocrLine('old-tax', 'Thuế 5%', 180), ocrLine('old-note', 'Ghi chú', 240),
+  ])
+  const { container } = render(<LayoutView result={threeOld} files={files} selected={0} onSelect={vi.fn()} />)
+  await showPage(container, 1)
+  const lines = await screen.findAllByRole('button', { name: /Dòng OCR cần đối chiếu/ })
+  fireEvent.click(lines[1])
+  expect(screen.queryByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' })).toBeVisible()
 })

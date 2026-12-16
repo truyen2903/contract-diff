@@ -174,20 +174,50 @@ function markChangeIds(mark: LayoutMark): string[] {
   return mark.changeIds ?? (mark.changeId ? [mark.changeId] : [])
 }
 
-/** The OCR line under the first fragment of `mark` that lies on an OCR page. */
-function ocrTargetForMark(
+/** Distinct OCR lines covered by `mark`'s fragments, in fragment order. */
+function markOcrLines(
   mark: LayoutMark,
   pages: readonly PageText[],
   doc: StructuredResult['old_document'],
   targetSide: LayoutSide,
-): CropTarget | null {
+): CropTarget[] {
+  const out: CropTarget[] = []
   for (const fragment of mark.fragments) {
     const page = pages.find((p) => p.pageNumber === fragment.pageNumber)
     const lineId = page?.items[fragment.item]?.ocrLineId
     if (!lineId) continue
+    if (out.some((t) => t.pageNumber === fragment.pageNumber && t.line.id === lineId)) continue
     const line = findOcrPage(doc, fragment.pageNumber)?.lines.find((l) => l.id === lineId)
-    if (line) return { side: targetSide, pageNumber: fragment.pageNumber, line }
+    if (line) out.push({ side: targetSide, pageNumber: fragment.pageNumber, line })
   }
+  return out
+}
+
+/** The OCR line on the other version that shows the same part of `anchor`'s change as the
+ * selected line (`anchorLines[lineIndex]`) does here. Pairs only with the one mark on the other
+ * side that carries the same change; never borrows another change of the clause. A change
+ * spread over several lines pairs line by line only when both sides cover the same number of
+ * lines for exactly the same change; a change on a single line there pairs with that line, its
+ * whole region. Anything else is ambiguous and yields null. */
+function counterpartLine(
+  anchor: LayoutMark,
+  anchorLines: readonly CropTarget[],
+  lineIndex: number,
+  other: { pages: readonly PageText[]; plan: LayoutPlan },
+  otherDoc: StructuredResult['old_document'],
+  otherSide: LayoutSide,
+): CropTarget | null {
+  const ids = markChangeIds(anchor)
+  if (ids.length === 0 || lineIndex < 0) return null
+  const wanted = new Set(ids)
+  const sharing = other.plan.marks.filter((mark) => markChangeIds(mark).some((id) => wanted.has(id)))
+  if (sharing.length !== 1) return null
+  const match = sharing[0]
+  const theirs = markOcrLines(match, other.pages, otherDoc, otherSide)
+  if (theirs.length === 1) return theirs[0]
+  const theirIds = new Set(markChangeIds(match))
+  const sameChange = theirIds.size === wanted.size && ids.every((id) => theirIds.has(id))
+  if (sameChange && theirs.length === anchorLines.length) return theirs[lineIndex] ?? null
   return null
 }
 
@@ -893,6 +923,10 @@ export default function LayoutView({
   let cropCounterpart: CropTarget | null = null
   if (activeOcrContext && loaded && counterpartSource) {
     const ocrContext = activeOcrContext
+    const otherDoc = otherSide === 'old' ? result.old_document : result.new_document
+    const isSelectedLine = (target: CropTarget) => (
+      target.pageNumber === ocrContext.pageNumber && target.line.id === ocrContext.line.id
+    )
     const anchorCandidates = activeOcr && activeOcr.side === side
       ? markEntries
         .map(({ mark }) => mark)
@@ -901,17 +935,23 @@ export default function LayoutView({
           && loaded.pages[fragment.pageNumber - 1]?.items[fragment.item]?.ocrLineId === ocrContext.line.id
         )))
       : activeMark ? [activeMark] : []
-    const anchor = anchorCandidates.find((mark) => mark.rowIndex === selected) ?? anchorCandidates[0]
-    if (anchor) {
-      const wantedIds = new Set(markChangeIds(anchor))
-      const otherMarks = counterpartSource.plan.marks
-      const match = (wantedIds.size > 0
-        ? otherMarks.find((mark) => markChangeIds(mark).some((id) => wantedIds.has(id)))
-        : undefined)
-        ?? otherMarks.find((mark) => mark.rowIndex === anchor.rowIndex)
-      const otherDoc = otherSide === 'old' ? result.old_document : result.new_document
-      if (match) cropCounterpart = ocrTargetForMark(match, counterpartSource.pages, otherDoc, otherSide)
+    const inRow = anchorCandidates.filter((mark) => mark.rowIndex === selected)
+    const anchors = inRow.length > 0 ? inRow : anchorCandidates.slice(0, 1)
+    // Every change on the selected line must agree on the other version's line; otherwise the
+    // region there is ambiguous and only this side is shown.
+    let agreed: CropTarget | null | undefined
+    for (const anchor of anchors) {
+      const anchorLines = markOcrLines(anchor, loaded.pages, source, side)
+      const candidate = counterpartLine(
+        anchor, anchorLines, anchorLines.findIndex(isSelectedLine), counterpartSource, otherDoc, otherSide,
+      )
+      if (agreed === undefined) agreed = candidate
+      else if (!candidate || !agreed || candidate.pageNumber !== agreed.pageNumber || candidate.line.id !== agreed.line.id) {
+        agreed = null
+      }
+      if (agreed === null) break
     }
+    cropCounterpart = agreed ?? null
   }
 
   const handleSaveOcrEdit = useCallback((editSide: LayoutSide, lineId: string, nextText: string) => {
