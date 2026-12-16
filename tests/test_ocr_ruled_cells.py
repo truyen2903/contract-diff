@@ -355,6 +355,10 @@ def test_attested_edits_follow_positions_not_totals():
     assert owners(_lines("giao"), _lines("không giao")) == [(["l0"], ["l0"])]
     assert owners(_lines("M1 5"), _lines("M1 5‰")) == [(["l0"], ["l0"])]
     assert owners(_lines("M1 284.710"), _lines("M1 (284.710)")) == [(["l0"], ["l0"])]
+    old = _lines("Điều khoản chung", "giao hàng")
+    new = _lines("Điều khoản chung", "không giao hàng")
+    assert owners(old, new) == [(["l1"], ["l1"])]
+    assert owners(new, old) == [(["l1"], ["l1"])]
     # A row read on one page only, and garbled glyphs, attest nothing.
     assert owners(_lines("K37\tBến\t3,45%", "K38\tKho lạnh\tĐược giao\t45.992"),
                   _lines("K37\tBến\t3,45%", "Ï Ï")) == []
@@ -486,4 +490,22 @@ def test_short_trusted_amounts_are_kept_without_a_shared_anchor(monkeypatch):
 
     assert [[line["text"] for line in page["lines"] if line.get("disputed")] for page in pages] == [
         ["-284.710"], ["284.710"],
+    ]
+
+
+def test_a_reread_cannot_erase_a_row_with_multiple_changed_amounts(monkeypatch):
+    from app.extractors.ocr_lite import cells
+
+    before, after = "M1 Kho lạnh 10 20 30 40 50", "M1 Kho lạnh 11 21 31 41 51"
+    pages = [dict(_page((text, .84)), page_number=1) for text in (before, after)]
+    combined = dict(pages[0]["lines"][0], id="p1-l1", text=f"{before} 11 21 31 41 51")
+    monkeypatch.setattr(cells, "_projected_grid", lambda image, dpi: (None, [[1]], None, None))
+    monkeypatch.setattr(cells, "_paired_bands", lambda grids, dpi: [None])
+    monkeypatch.setattr(cells, "_project_pair", lambda grids, bands, dpi: [([[1]], [0], True)] * 2)
+    monkeypatch.setattr(cells, "_repair_band", lambda *args: [({"p1-l0"}, [combined])])
+
+    cells._repair_pair([None, None], pages, [set(), set()], 300, None, None, 0)
+
+    assert [[line["text"] for line in page["lines"] if line.get("disputed")] for page in pages] == [
+        [before], [after],
     ]

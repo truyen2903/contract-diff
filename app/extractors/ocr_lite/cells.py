@@ -1265,8 +1265,9 @@ def _attested_edits(old_lines, new_lines):
     The trusted lines of the two pages are diffed word by word in reading order. A small edit next to
     matching words (a sign, a digit, %, currency, a negation word or a tone mark changed) is attested
     by both readings; a row read on one page only (the other page garbled it) shows as a long
-    one-sided run instead and attests nothing, since the cell reading is there to recover it.
-    If each page has only one short trusted reading, preserve its protected disagreement even
+    one-sided run instead and attests nothing unless both boundaries are inside the same trusted
+    line on each page. A two-sided replacement can contain several changed cells in a row.
+    If each page has only one trusted reading, preserve its protected disagreement even
     without a matching word. There may be no other legible text around a faint amount.
     Returns (signature, old line ids, new line ids) per edit."""
     from difflib import SequenceMatcher
@@ -1280,27 +1281,41 @@ def _attested_edits(old_lines, new_lines):
                     owners.append(line["id"])
         return tokens, owners
 
+    def edit_owners(owners, start, stop, opposite, other_start, other_stop):
+        if start < stop:
+            return list(dict.fromkeys(owners[start:stop]))
+        neighbors = list(dict.fromkeys(owners[max(0, start - 1):start + 1]))
+        if len(neighbors) < 2:
+            return neighbors
+        # At a line boundary, use the neighbor on the side where the changed text
+        # still shares a source line. If neither neighbor is unique, keep both.
+        shares_left = other_start > 0 and opposite[other_start - 1] == opposite[other_start]
+        shares_right = other_stop < len(opposite) and opposite[other_stop - 1] == opposite[other_stop]
+        if shares_left != shares_right:
+            return [neighbors[0 if shares_left else 1]]
+        return neighbors
+
     (a, a_ids), (b, b_ids) = stream(old_lines), stream(new_lines)
+    single_line_pair = len(set(a_ids)) == len(set(b_ids)) == 1
     edits = []
     opcodes = SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
     for index, (tag, i1, i2, j1, j2) in enumerate(opcodes):
-        if tag == "equal" or i2 - i1 > _ATTESTED_SPAN or j2 - j1 > _ATTESTED_SPAN:
+        if tag == "equal":
             continue
         before = index > 0 and opcodes[index - 1][0] == "equal"
         after = index + 1 < len(opcodes) and opcodes[index + 1][0] == "equal"
-        only_readings = (
-            tag == "replace" and len(set(a_ids)) == 1 and len(set(b_ids)) == 1
-        )
-        if not (before or after or only_readings):
+        if tag != "replace" and max(i2 - i1, j2 - j1) > _ATTESTED_SPAN:
+            if not (before and after and a_ids[i1 - 1] == a_ids[i2] and b_ids[j1 - 1] == b_ids[j2]):
+                continue
+        if not (before or after or (tag == "replace" and single_line_pair)):
             continue
         old_marks, new_marks = _protected_marks([" ".join(a[i1:i2])]), _protected_marks([" ".join(b[j1:j2])])
         if old_marks == new_marks:
             continue
         signature = (frozenset((old_marks - new_marks).items()), frozenset((new_marks - old_marks).items()))
-        # The lines holding the edit, or for a pure insertion/deletion the line of a word next to it.
         edits.append((signature,
-                      list(dict.fromkeys(a_ids[i1:i2] or a_ids[max(i1 - 1, 0):i1] or a_ids[i1:i1 + 1])),
-                      list(dict.fromkeys(b_ids[j1:j2] or b_ids[max(j1 - 1, 0):j1] or b_ids[j1:j1 + 1]))))
+                      edit_owners(a_ids, i1, i2, b_ids, j1, j2),
+                      edit_owners(b_ids, j1, j2, a_ids, i1, i2)))
     return edits
 
 

@@ -115,6 +115,7 @@ interface ActiveOcrSelection {
   side: LayoutSide
   pageNumber: number
   lineId: string
+  origin: 'click' | 'attention'
 }
 
 interface CrossJumpIntent {
@@ -652,7 +653,7 @@ export default function LayoutView({
     setPendingJump(null)
 
     if (intent.ocrLineId && intent.pageNumber) {
-      setActiveOcr({ side, pageNumber: intent.pageNumber, lineId: intent.ocrLineId })
+      setActiveOcr({ side, pageNumber: intent.pageNumber, lineId: intent.ocrLineId, origin: 'attention' })
       setCurrentPage(intent.pageNumber)
       setScrollGoal({ kind: 'page', pageNumber: intent.pageNumber, seq: nextSeq })
     } else if (intent.pageNumber && intent.changeIds.length === 0 && intent.rowIndex < 0) {
@@ -844,7 +845,7 @@ export default function LayoutView({
       })
     } else {
       if (firstReviewLine) {
-        setActiveOcr({ side: item.side, pageNumber: item.pageNumber, lineId: firstReviewLine.id })
+        setActiveOcr({ side: item.side, pageNumber: item.pageNumber, lineId: firstReviewLine.id, origin: 'attention' })
       } else {
         setActiveOcr(null)
       }
@@ -893,11 +894,12 @@ export default function LayoutView({
   }, [closeCrop, cropModal, handleCrossCompare, isPdf, stepChange])
 
   // Determine which OCR line (if any) corresponds to the active selection
+  const ocrSelection = activeOcr?.side === side ? activeOcr : null
   let activeOcrContext: { pageNumber: number; line: OcrLine; ocrPage: OcrPage } | null = null
-  if (activeOcr && activeOcr.side === side) {
-    const ocrPage = findOcrPage(source, activeOcr.pageNumber)
-    const line = ocrPage?.lines.find((l) => l.id === activeOcr.lineId)
-    if (ocrPage && line) activeOcrContext = { pageNumber: activeOcr.pageNumber, line, ocrPage }
+  if (ocrSelection) {
+    const ocrPage = findOcrPage(source, ocrSelection.pageNumber)
+    const line = ocrPage?.lines.find((l) => l.id === ocrSelection.lineId)
+    if (ocrPage && line) activeOcrContext = { pageNumber: ocrSelection.pageNumber, line, ocrPage }
   } else if (activeMark && loaded) {
     for (const fragment of activeMark.fragments) {
       const page = loaded.pages[fragment.pageNumber - 1]
@@ -921,7 +923,7 @@ export default function LayoutView({
     const isSelectedLine = (target: CropTarget) => (
       target.pageNumber === ocrContext.pageNumber && target.line.id === ocrContext.line.id
     )
-    const anchorCandidates = activeOcr && activeOcr.side === side
+    let anchors = ocrSelection
       ? markEntries
         .map(({ mark }) => mark)
         .filter((mark) => mark.fragments.some((fragment) => (
@@ -929,8 +931,10 @@ export default function LayoutView({
           && loaded.pages[fragment.pageNumber - 1]?.items[fragment.item]?.ocrLineId === ocrContext.line.id
         )))
       : activeMark ? [activeMark] : []
-    const inRow = anchorCandidates.filter((mark) => mark.rowIndex === selected)
-    const anchors = inRow.length > 0 ? inRow : anchorCandidates
+    if (ocrSelection?.origin === 'attention') {
+      const inRow = anchors.filter((mark) => mark.rowIndex === selected)
+      if (inRow.length > 0) anchors = inRow
+    }
     // A paired crop requires every candidate anchor to identify the same line on the other side.
     let agreed: CropTarget | null | undefined
     for (const anchor of anchors) {
@@ -1301,7 +1305,7 @@ export default function LayoutView({
                         pendingForSide={pendingCorrections[side]}
                         onActivate={(mark, key) => activateMark(mark, key, false)}
                         onSelectOcrLine={(line) => {
-                          setActiveOcr({ side, pageNumber: page_number, lineId: line.id })
+                          setActiveOcr({ side, pageNumber: page_number, lineId: line.id, origin: 'click' })
                           setSheetCollapsed(false)
                         }}
                       />

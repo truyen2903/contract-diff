@@ -368,9 +368,14 @@ def test_identical_ink_only_settles_differences_ink_can_see(old, new, expected):
     ("88.000", "188.000", True), ("4.800", "14.800", True), ("0,015", "10,015", True),
     ("1", "I", False), ("l0", "10", False), ("Điều 1", "Điều l", False),
     ("chi 88.000", "chị 188.000", True), ("chi 88.000", "chị 88.000", False),
-    ("i 88.000", "188.000", True),
+    ("i 88.000", "188.000", True), ("ABl24", "AB24", True),
 ])
 def test_digit_content_reads_bars_as_one(old, new, differs):
     from app.extractors.ocr_lite.crosscheck import _digit_content
 
     assert (_digit_content(old) != _digit_content(new)) is differs
+
+
+def test_a_letter_before_a_number_cannot_account_for_an_added_digit_in_another_reading():
+    assert cc._different_digit_readings("chi88.000", "chị188.000")
+    assert not cc._different_digit_readings("ABl24", "AB124")

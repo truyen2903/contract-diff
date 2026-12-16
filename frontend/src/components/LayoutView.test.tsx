@@ -552,19 +552,31 @@ it('never pairs a crop from another change of the same clause', async () => {
   expect(oldPane).toHaveTextContent('Giá trị 10')
 })
 
-it('shows only the clicked OCR line when changes outside the selected row point to different old lines', async () => {
+it.each([
+  { selected: 0, oldItem: 1 },
+  { selected: 1, oldItem: 1 },
+  { selected: 2, oldItem: 1 },
+  { selected: 1, oldItem: null },
+])('shows only the clicked OCR line for conflicting or unverified counterparts (selected: $selected, old item: $oldItem)', async ({ selected, oldItem }) => {
   stubCropCanvas()
   const mark = (rowIndex: number, item: number) => ({
     kind: 'replace' as const, rowIndex, label: `Đổi ${rowIndex}`, text: 'x', otherText: null,
     changeId: `r${rowIndex}:w0`, fragments: [{ pageNumber: 1, item, start: 0, end: 2 }],
   })
+  const oldMarks = [mark(0, 0), mark(1, 0), mark(3, 0)]
+  if (oldItem !== null) oldMarks.push(mark(2, oldItem))
   markMode.plans = {
-    old: { marks: [mark(0, 0), mark(1, 0), mark(2, 1)], unlocated: 0 },
-    new: { marks: [mark(0, 0), mark(1, 1), mark(2, 1)], unlocated: 0 },
+    old: { marks: oldMarks, unlocated: oldItem === null ? 1 : 0 },
+    new: { marks: [mark(0, 0), mark(1, 1), mark(2, 1), mark(3, 0)], unlocated: 0 },
   }
   const onSelect = vi.fn()
-  const { container } = render(<LayoutView result={twoLineResult()} files={files} selected={0} onSelect={onSelect} />)
+  const { container } = render(<LayoutView result={twoLineResult()} files={files} selected={selected} onSelect={onSelect} />)
   await showPage(container, 1)
+
+  const selectedMark = await screen.findByRole('button', { name: `Đổi ${selected}` })
+  expect(selectedMark).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(selectedMark)
+  expect(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeEnabled()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Dòng OCR cần đối chiếu (90%): Tiền 6%' }))
   expect(onSelect).not.toHaveBeenCalled()
@@ -577,6 +589,17 @@ it('shows only the clicked OCR line when changes outside the selected row point 
   expect(dialog).toHaveTextContent('Tiền 6%')
   expect(within(dialog).getByText('Không xác định được vùng tương ứng ở bản kia.')).toBeVisible()
   expect(pdfJs.getDocument).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Dòng OCR cần đối chiếu (90%): Giá trị 20' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
+  const pair = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
+  const oldPane = within(pair).getByRole('group', { name: 'Bản cũ · Trang 1' })
+  const newPane = within(pair).getByRole('group', { name: 'Bản mới · Trang 1' })
+  expect(await within(oldPane).findByRole('img')).toBeVisible()
+  expect(await within(newPane).findByRole('img')).toBeVisible()
+  expect(oldPane).toHaveTextContent('Giá trị 10')
+  expect(newPane).toHaveTextContent('Giá trị 20')
 })
 
 it('shows only the viewed side when a multi-line change covers a different number of lines there', async () => {

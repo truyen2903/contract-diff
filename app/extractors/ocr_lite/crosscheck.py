@@ -98,14 +98,27 @@ _DIGIT_LOOKALIKES = set("SsGgBbOoQqZzTAD")
 
 
 _BAR_AS_ONE = str.maketrans("Il|!ij", "111111")
-_NUMERIC_BARS = re.compile(r"(?<![^\W\d_])[Il|!ij]+(?![^\W\d_])")
+_NUMERIC_BARS = re.compile(r"(?<=\d)[Il|!ij]+|[Il|!ij]+(?=\d)|(?<![^\W\d_])[Il|!ij]+(?![^\W\d_])")
+
+
+def _read_numeric_bars(text: str) -> str:
+    return _NUMERIC_BARS.sub(lambda match: match[0].translate(_BAR_AS_ONE), text)
 
 
 def _digit_content(text: str) -> str:
-    """Read isolated or numeric bars as 1, without treating letters inside words as digits."""
-    tokens = _NUMERIC_BARS.sub(lambda match: match[0].translate(_BAR_AS_ONE), text).split()
+    """Keep token boundaries and read bars beside digits or in isolation as 1."""
+    tokens = _read_numeric_bars(text).split()
     digits = ["".join(c for c in token if c in _DIGITS) for token in tokens]
     return " ".join(filter(None, digits))
+
+
+def _different_digit_readings(a: str, b: str) -> bool:
+    if _digit_content(a) != _digit_content(b):
+        return True
+    actual_a = "".join(c for c in a if c in _DIGITS)
+    actual_b = "".join(c for c in b if c in _DIGITS)
+    # A bar can account for a different digit only at the same position in the reading.
+    return actual_a != actual_b and _read_numeric_bars(a) != _read_numeric_bars(b)
 
 
 def _ink_decidable(a: str, b: str) -> bool:
@@ -121,7 +134,7 @@ def _ink_decidable(a: str, b: str) -> bool:
         decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
         return "".join(c for c in decomposed if not unicodedata.combining(c))
 
-    if _digit_content(a) != _digit_content(b):
+    if _different_digit_readings(a, b):
         # A digit added, dropped or changed (88.000/188.000, a faint leading 1) can leave no
         # residue once binarised: only a bar read as 1 (I, l, |) may settle on ink.
         return False
@@ -754,7 +767,7 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
         span["old_reads"], span["new_reads"] = ro, rn
         if span["hard"] or distinguishes(ro, rn, span["old"], span["new"]):
             span["misread"] = False
-        elif not span["orphan"] and _digit_content(span["old"]) != _digit_content(span["new"]):
+        elif not span["orphan"] and _different_digit_readings(span["old"], span["new"]):
             # The page readings differ in their digits (88.000/188.000). Re-reads that all miss a
             # faint digit agree with each other, not with the page: the difference stays for review.
             span["misread"] = False
