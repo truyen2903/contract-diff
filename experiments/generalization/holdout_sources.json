@@ -1,0 +1,42 @@
+{
+  "rental-kodak": {
+    "title": "Nghị định 02/2022/NĐ-CP, mẫu mua bán và thuê mua căn hộ",
+    "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2022/01/02.signed.pdf",
+    "sha256": "75bf390c72d47c1f8be60519d0bc274bc063a1cfa3c4e9e46d96e801927614e3",
+    "medium": "original-paper-scan",
+    "unchanged_pages": [22],
+    "page_style": "prose"
+  },
+  "tender-scan": {
+    "title": "256/QĐ-STP, phụ lục bảng giá và bảo lãnh thực hiện hợp đồng",
+    "url": "https://sotuphap.hochiminhcity.gov.vn/documents/10194/41578/256_QD-STP.pdf",
+    "sha256": "598ad045db22b7f779d273d11621fecd76e2d52c7f9907b553de6c95d321e54f",
+    "medium": "original-paper-scan",
+    "unchanged_pages": [42],
+    "page_style": "prose"
+  },
+  "public-housing": {
+    "title": "17/VBHN-BXD, phụ lục mẫu hợp đồng thuê nhà ở",
+    "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/17-vbhn-bxd-kem.pdf",
+    "sha256": "69c09be0c3cee05960bb6940012c000f320da9a20a04e5785e63ca3ef5a3e1c7",
+    "medium": "digitally-printed",
+    "unchanged_pages": [39, 40, 44],
+    "page_style": "prose"
+  },
+  "price-camau": {
+    "title": "12/QĐ-SXD Cà Mau, phụ lục đơn giá nhân công",
+    "url": "https://files-vnportalcmu.camau.gov.vn/cmu-chinhquyen/2704/tintuc/2026/1/phuluc1.signed.639038350372206570.pdf",
+    "sha256": "6a114ab9fe8dc653cc49165e9d945dc66636d14fc290b416eda847f8327e323f",
+    "medium": "digitally-printed",
+    "unchanged_pages": [2, 3, 4],
+    "page_style": "table"
+  },
+  "price-laichau": {
+    "title": "09/QĐ-SXD Lai Châu, phụ lục đơn giá nhân công",
+    "url": "https://doanket.laichau.gov.vn/upload/103883/fck/adminlaichau25/Q%C4%90%20C%C3%B4ng%20b%E1%BB%91%20%C4%91%C6%A1n%20gi%C3%A1%20NC%20XD%20n%C4%83m%202025%20Lai%20Ch%C3%A2u%201.pdf",
+    "sha256": "6b8d5fad4bd695084a87644b5059e612a861adef4af45f83315cda74d35900f9",
+    "medium": "digitally-printed",
+    "unchanged_pages": [4, 5, 7],
+    "page_style": "table"
+  }
+}
