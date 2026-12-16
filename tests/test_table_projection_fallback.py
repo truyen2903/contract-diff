@@ -133,6 +133,25 @@ def test_unrelated_quantity_and_price_edits_do_not_look_like_a_column_move():
 
 
 @pytest.mark.parametrize("reverse", [False, True])
+def test_a_cell_moved_to_another_known_row_keeps_its_evidence(monkeypatch, reverse):
+    from app.core.jobs import compare_structured_texts
+
+    _enable_scan_cell_projection(monkeypatch)
+    old, new = _fragmented_table()
+    value = "911.650 đồng cho phí lưu kho thiết bị theo phụ lục hợp đồng đã ký kèm theo"
+    for rows in (old, new):
+        index = next(i for i, line in enumerate(rows) if line.startswith("10\t"))
+        slots = rows[index].split("\t")[:3]
+        rows[index] = "\t".join([*slots, value if rows is old else "", ""])
+    index = next(i for i, line in enumerate(new) if line.startswith("11\t"))
+    new[index] = "\t".join([*new[index].split("\t")[:-1], value])
+    texts = "\n".join(old), "\n".join(new + _ADDED_ROWS)
+    changes = _changes(compare_structured_texts(*(texts[::-1] if reverse else texts)))
+    assert any(value in left for left, _ in changes)
+    assert any(value in right for _, right in changes)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
 def test_fallback_keeps_a_single_inserted_or_deleted_amount_visible(reverse):
     old, new = _fragmented_table()
     row = next(i for i, line in enumerate(new) if line.startswith("5\t"))

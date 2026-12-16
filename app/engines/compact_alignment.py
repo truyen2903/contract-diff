@@ -231,6 +231,8 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
                 if i != j and (comparable or old_empty or new_empty):
                     return True
 
+    removed = defaultdict(set)
+    added = defaultdict(set)
     for key, before in old_keyed.items():
         after = new_keyed[key]
         if before == after:
@@ -245,6 +247,20 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
         for index, cell in after:
             after_slots[cell].add(index)
         if any(before_slots[cell] != after_slots[cell] for cell in before_slots.keys() & after_slots.keys()):
+            return True
+        before_cells, after_cells = dict(before), dict(after)
+        for index, value in before:
+            if index and after_cells.get(index) != value:
+                removed[value].add((key, index not in after_cells))
+        for index, value in after:
+            if index and before_cells.get(index) != value:
+                added[value].add((key, index not in before_cells))
+
+    # If a value leaves a slot empty and reappears in another row (or fills a
+    # previously empty slot there), a word diff can align the value with itself.
+    for value in removed.keys() & added.keys():
+        locations = removed[value] | added[value]
+        if any(vacant for _, vacant in locations) and len({key for key, _ in locations}) > 1:
             return True
 
     # An unchanged sequence of row words can still be reassigned to different cells.
