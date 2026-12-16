@@ -138,10 +138,22 @@ def _changed_tokens(old_text, new_text, ops, offsets=(0, 0)):
 
 
 _BURIED_BLOCK = 15
+_BURIED_LINES = 3
+
+
+def _op_lines(old_text, new_text, op, offsets=(0, 0)):
+    lines = 0
+    for key, text, offset in (("old_span", old_text, offsets[0]), ("new_span", new_text, offsets[1])):
+        span = op.get(key)
+        if span:
+            lines = max(lines, text[span["start"] + offset:span["end"] + offset].count("\n") + 1)
+    return lines
 
 
 def _largest_op(old_text, new_text, ops, offsets=(0, 0)):
-    return max((_changed_tokens(old_text, new_text, [op], offsets) for op in ops), default=0)
+    """Changed tokens of the largest op that spans several lines (a block of rows, not one long cell)."""
+    return max((_changed_tokens(old_text, new_text, [op], offsets) for op in ops
+                if _op_lines(old_text, new_text, op, offsets) >= _BURIED_LINES), default=0)
 
 
 def _projection_is_coarser(old_node, new_node, projected_ops, budget, diff_max_gap_steps):

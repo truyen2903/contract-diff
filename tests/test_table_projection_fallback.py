@@ -42,3 +42,14 @@ def test_well_split_tables_keep_their_cell_level_changes():
     new = list(old)
     new[2 + 3] = new[2 + 3].replace("74.144", "-74.144")
     assert _changes(compare_structured_text("\n".join(old), "\n".join(new))) == [("74.144", "-74.144")]
+
+
+def test_only_a_block_of_rows_counts_as_buried():
+    from app.engines.compact_alignment import _largest_op
+
+    long_cell = "911.650 đồng cho phí lưu kho thiết bị theo phụ lục hợp đồng đã ký kèm theo"
+    one_line = f"1\tLưu kho\t{long_cell}"
+    rows = "\n".join(f"{i}\tPhí\tlần\t{i}" for i in range(6))
+    whole = lambda text: [{"type": "delete", "old_span": {"start": 0, "end": len(text)}, "new_span": None}]
+    assert _largest_op(one_line, "", whole(one_line)) == 0
+    assert _largest_op(rows, "", whole(rows)) == 24
