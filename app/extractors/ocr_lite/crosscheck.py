@@ -42,6 +42,10 @@ SCALE = DPI / 72.0
 MAX_SPANS = 220          # per page pair
 MAX_GROUP_LINES = 6
 GAP = 36                 # px between stacked crops
+# Ink identical within these limits settles a non-sign disagreement (see ``visual.same_region``).
+STRICT_BLOB = 0.004
+STRICT_RESIDUE = 0.01
+_DEBUG = os.environ.get("CONTRACTDIFF_XCHECK_DEBUG") == "1"
 CRITICAL_CHARS = re.compile(r"[0-9%$€£¥₫đĐ+\-−–,.]")
 _EDGE = " \t|'\"`‘’“”[]{}_~*•·"
 
@@ -657,8 +661,24 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 match = visual.same_region(a, b, line_h * SCALE)
                 strict = any(c.isdigit() for c in span["old"] + span["new"])
                 span["ink_same"] = match.same and (not strict or match.blob < 0.6 * visual.BLOB_LIMIT)
+            if inked and not span["orphan"] and not span["hard"]:
+                # Identical ink on both scans (measured against the glyph height, tight limits): the two
+                # readings are one text read twice. Signs, currency, percent, đ/d and meaning words are
+                # never settled on ink alone (``hard``); re-reads that tell the sides apart still win.
+                strict = visual.same_region(a, b, line_h * SCALE)
+                span["ink_strict"] = (strict.same and strict.blob <= STRICT_BLOB
+                                      and strict.residue <= STRICT_RESIDUE)
             if span["separator"]:
                 span["_a"], span["_b"], span["_h"] = a, b, line_h * SCALE
+            if _DEBUG:
+                m = visual.same_region(a, b, line_h * SCALE) if inked else None
+                span["ink"] = None if m is None else [m.same, m.blob, m.residue, round(line_h * SCALE, 1)]
+                dump = os.environ.get("CONTRACTDIFF_XCHECK_DUMP")
+                if dump:
+                    tag = f"{len(os.listdir(dump)) // 2:04d}"
+                    Image.fromarray(a).save(os.path.join(dump, tag + "-a.png"))
+                    Image.fromarray(b).save(os.path.join(dump, tag + "-b.png"))
+                    span["dump"] = tag
             entry["spans"].append(span)
             meta.append(span)
             crops_old.append(a)
@@ -673,7 +693,7 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
         span["old_reads"], span["new_reads"] = ro, rn
         if span["hard"] or distinguishes(ro, rn, span["old"], span["new"]):
             span["misread"] = False
-        elif span.get("ink_same"):
+        elif span.get("ink_same") or span.get("ink_strict"):
             span["misread"] = True
         else:
             span["misread"] = misreading(ro, rn, span["orphan"], span["critical"], span["old"], span["new"])
@@ -755,7 +775,10 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 out.append(line)
         return out
 
-    stats["evidence"] = [{k: s.get(k) for k in ("old", "new", "old_reads", "new_reads", "misread", "orphan")}
+    keys = ("old", "new", "old_reads", "new_reads", "misread", "orphan")
+    if _DEBUG:
+        keys += ("hard", "critical", "separator", "ink_same", "ink_strict", "ink", "moved", "dump")
+    stats["evidence"] = [{k: s.get(k) for k in keys}
                          for entry in work for s in entry["spans"]][:400]
     return (patched(old_lines, old_per_line, touched_old, replace_old),
             patched(new_lines, new_per_line, touched_new, replace_new), stats)

@@ -161,9 +161,42 @@ def compare_ink(a: np.ndarray, b: np.ndarray, height: float) -> InkMatch:
     return InkMatch(worst < BLOB_LIMIT and share < TOTAL_LIMIT, round(worst, 4), round(share, 4), total)
 
 
+def glyph_height(a: np.ndarray, b: np.ndarray, height: float) -> float:
+    """Height of the text itself in two ink crops.
+
+    ``height`` is the line or cell box, which can be two or three times the glyphs (cell padding,
+    line spacing). Blob limits measured against the box would let a changed digit or a tone mark
+    pass as noise, so the limits use the ink's own vertical extent (5th-95th percentile of ink rows,
+    which spans accents and descenders but not a stray speck)."""
+    masks = []
+    for m in (a, b):
+        # Rules left in a short crop (a cell border spanning the crop) are not text.
+        m = m & ~(m.sum(axis=0) > 0.5 * m.shape[0])[None, :] & ~(m.sum(axis=1) > 0.5 * m.shape[1])[:, None]
+        if m.any():
+            masks.append(m)
+    if not masks:
+        return height
+    profile = sum(m.sum(axis=1) for m in masks).astype(np.float64)
+    inked = profile > 0
+    # Bands of inked rows, joined across the small gap between a letter and its tone mark; the band
+    # with the most ink is the line being compared (partial lines above and below are cut off).
+    gap = max(2, int(round(0.08 * height)))
+    bands, start, last = [], None, None
+    for y in np.nonzero(inked)[0]:
+        if start is None or y - last > gap:
+            if start is not None:
+                bands.append((start, last))
+            start = y
+        last = y
+    bands.append((start, last))
+    lo, hi = max(bands, key=lambda band: profile[band[0]:band[1] + 1].sum())
+    return float(min(height, max(hi - lo + 1, 0.3 * height, 8.0)))
+
+
 def same_region(old: np.ndarray, new: np.ndarray, height: float) -> InkMatch:
     """Compare two grey crops (same size) chunk by chunk so a slight skew stays within reach."""
     a, b = ink(old, height), ink(new, height)
+    height = glyph_height(a, b, height)
     width = a.shape[1]
     step = max(60, int(3 * height))
     if width <= int(1.5 * step):
