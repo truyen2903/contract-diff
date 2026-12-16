@@ -177,34 +177,42 @@ def _coarse_projection_regions(old_text, new_text, projected):
             yield start, stop, old, new
 
 
+def _table_position_rows(text, span):
+    # Include original tab positions even when token spans omit empty edge cells.
+    if span["start"] >= span["end"]:
+        return
+    start = text.rfind("\n", 0, span["start"]) + 1
+    stop = text.find("\n", span["end"] - 1)
+    for line in text[start:stop if stop >= 0 else len(text)].split("\n"):
+        end = start + len(line)
+        if end > span["start"] and start < span["end"] and "\t" in line:
+            cells = [" ".join(cell.split()) for cell in line.split("\t")]
+            occupied = tuple((i, cell) for i, cell in enumerate(cells) if cell)
+            if occupied:
+                yield cells[0], occupied, len(cells), start, end
+        start = end + 1
+
+
 def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     """Spot positional changes a whitespace-blind word diff cannot preserve."""
-    def rows(text, span):
-        # Include the enclosing row's original tab positions, even when a token span
-        # omits a leading or trailing run of empty cells.
-        start = text.rfind("\n", 0, span["start"]) + 1
-        stop = text.find("\n", span["end"])
-        fragment = text[start:stop if stop >= 0 else len(text)]
-        result = []
-        for line in fragment.split("\n"):
-            if "\t" not in line:
-                continue
-            cells = [" ".join(cell.split()) for cell in line.split("\t")]
-            result.append((cells[0], tuple((i, cell) for i, cell in enumerate(cells) if cell)))
-        return result
-
-    old_rows, new_rows = rows(old_text, old_span), rows(new_text, new_span)
+    before = list(_table_position_rows(old_text, old_span))
+    after = list(_table_position_rows(new_text, new_span))
+    old_rows, new_rows = ([(key, cells) for key, cells, _, _, _ in rows] for rows in (before, after))
     # An unchanged value can move even while the first cell of its row is edited.
     # A value unique in both slices is an independent witness to a column change.
-    def columns_by_value(rows):
+    def columns_by_value(rows, width):
         result = defaultdict(list)
-        for _, cells in rows:
+        for _, cells, slots, _, _ in rows:
+            if slots != width:
+                continue
             for index, value in cells:
                 if index:
                     result[value].append(index)
         return result
 
-    old_values, new_values = columns_by_value(old_rows), columns_by_value(new_rows)
+    widths = Counter(width for _, _, width, _, _ in before + after)
+    nominal = max(widths, key=lambda width: (widths[width], width), default=0)
+    old_values, new_values = columns_by_value(before, nominal), columns_by_value(after, nominal)
     if any(
         len(old_values[value]) == len(new_values[value]) == 1 and old_values[value] != new_values[value]
         for value in old_values.keys() & new_values.keys()
@@ -220,6 +228,8 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
         return True
     for key, before in old_keyed.items():
         after = new_keyed[key]
+        if before == after:
+            continue
         before_columns = {index for index, _ in before}
         after_columns = {index for index, _ in after}
         if before_columns - after_columns and after_columns - before_columns:
@@ -254,6 +264,58 @@ def _has_unresolved_table_positions(old_text, new_text, old_span, new_span):
     return [row for row in old_order if row in unique] != [row for row in new_order if row in unique]
 
 
+def _projection_row_anchors(old_text, new_text, old, new):
+    """Match unique rows with identical words and different tab layouts."""
+    def by_words(text, span):
+        found = defaultdict(list)
+        for _, cells, _, start, end in _table_position_rows(text, span):
+            lo, hi = max(start, span["start"]), min(end, span["end"])
+            line = text[lo:hi]
+            if text[start:lo].strip() or text[hi:end].strip():
+                continue
+            lo += len(line) - len(line.lstrip())
+            hi -= len(line) - len(line.rstrip())
+            found[" ".join(cell for _, cell in cells)].append((cells, lo, hi))
+        return found
+
+    before, after = by_words(old_text, old), by_words(new_text, new)
+    anchors = []
+    for words, matches in before.items():
+        if len(matches) == 1 and len(after.get(words, ())) == 1:
+            (old_cells, start, end), (new_cells, new_start, new_end) = matches[0], after[words][0]
+            if old_cells != new_cells:
+                anchors.append((start, end, new_start, new_end))
+    if any(a[3] > b[2] for a, b in zip(anchors, anchors[1:])):
+        return []
+    return anchors
+
+
+def _diff_with_projection_anchors(old_text, new_text, old, new, anchors, budget, max_gap_steps):
+    changes = []
+    left, right = old["start"], new["start"]
+    tail = (old["end"], old["end"], new["end"], new["end"])
+    for old_start, old_end, new_start, new_end in (*anchors, tail):
+        if (left < old_start and right < new_start and _has_unresolved_table_positions(
+                old_text, new_text,
+                {"start": left, "end": old_start}, {"start": right, "end": new_start})):
+            return [], True
+        ops, approximated = _diff_chunk_shifted(
+            old_text, left, old_start, new_text, right, new_start, budget, diff_max_gap_steps=max_gap_steps,
+        )
+        if approximated:
+            return [], True
+        changes.extend(ops)
+        if old_start != old_end:
+            changes.extend((
+                {"type": "delete", "old_span": {"start": old_start, "end": old_end},
+                 "new_span": None, "new_anchor": new_start},
+                {"type": "insert", "old_span": None,
+                 "new_span": {"start": new_start, "end": new_end}, "old_anchor": old_end},
+            ))
+        left, right = old_end, new_end
+    return changes, False
+
+
 def _is_fine_table_edit(old_text, new_text, op):
     if _op_lines(old_text, new_text, op) >= _BURIED_LINES:
         return False
@@ -274,11 +336,14 @@ def _refine_table_projection(old_node, new_node, projected, budget, diff_max_gap
         if any(used[i] != 1 for i in range(start, stop)):
             continue
         count = _changed_tokens(old_text, new_text, projected[start:stop])
-        if count < _BURIED_BLOCK or _has_unresolved_table_positions(old_text, new_text, old, new):
+        if count < _BURIED_BLOCK:
             continue
-        finer, approximated = _diff_chunk_shifted(
-            old_text, old["start"], old["end"], new_text, new["start"], new["end"],
-            budget, diff_max_gap_steps=diff_max_gap_steps,
+        unresolved = _has_unresolved_table_positions(old_text, new_text, old, new)
+        anchors = _projection_row_anchors(old_text, new_text, old, new) if unresolved else []
+        if unresolved and not anchors:
+            continue
+        finer, approximated = _diff_with_projection_anchors(
+            old_text, new_text, old, new, anchors, budget, diff_max_gap_steps,
         )
         if (approximated or count <= 2 * _changed_tokens(old_text, new_text, finer) + 10
                 or not any(_is_fine_table_edit(old_text, new_text, op) for op in finer)):

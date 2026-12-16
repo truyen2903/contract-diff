@@ -81,6 +81,34 @@ def test_well_split_tables_keep_their_cell_level_changes():
 
 
 @pytest.mark.parametrize("reverse", [False, True])
+def test_a_missing_neighbor_divider_does_not_bury_an_amount_change(reverse):
+    old, new = _fragmented_table()
+    row = next(i for i, line in enumerate(old) if line.startswith("10\t"))
+    old[row] = old[row].replace("thiết bị\tlần", "thiết bị lần")
+    before = next(line for line in new if line.startswith("10\t"))
+    after = old[row]
+    texts = "\n".join(old), "\n".join(new)
+    changes = _changes(compare_structured_text(*(texts[::-1] if reverse else texts)))
+    assert (("79.799", "79.199") if reverse else ("79.199", "79.799")) in changes
+    old_row, new_row = (before, after) if reverse else (after, before)
+    assert (old_row, "") in changes
+    assert ("", new_row) in changes
+
+
+def test_partial_ocr_row_is_not_a_witness_for_moved_columns():
+    old = [
+        "BIỂU PHÍ", "Mã hàng\tTên khoản\tĐơn vị\tSố lượng\tĐơn giá",
+        "A01\tKho\tbộ\t3\t101.100", "A02\tThiết bị\tbộ", "12\t202.114",
+        "A03\tVận chuyển\tbộ\t15\t203.121", "A04\tVật tư\tbộ\t18\t777.777",
+        "A05 Phụ phí kho", "205.135", "bộ", "21", "A06\tBảo quản\tbộ\t24\t206.142",
+    ]
+    new = [*old[:3], "A02\tThiết bị\tbộ\t12\t202.114", old[5],
+           old[6].replace("777.777", "777.877"), "A05\tPhụ phí kho\tbộ\t21\t205.135", old[-1]]
+    changes = _changes(compare_structured_text("\n".join(old), "\n".join(new)))
+    assert ("777.777", "777.877") in changes
+
+
+@pytest.mark.parametrize("reverse", [False, True])
 def test_fallback_keeps_a_single_inserted_or_deleted_amount_visible(reverse):
     old, new = _fragmented_table()
     row = next(i for i, line in enumerate(new) if line.startswith("5\t"))
@@ -146,10 +174,13 @@ def test_fallback_keeps_evidence_of_a_move_inside_the_coarse_region(monkeypatch,
         lines[index] = "\t".join(slots)
     changes = _changes(compare_structured_texts("\n".join(old), "\n".join(new + _ADDED_ROWS)))
 
-    # The coarse span remains reviewable on both sides when slot-level evidence
-    # cannot be reproduced safely by a word diff.
-    assert any(long_cell in left and "79.199" in left for left, _ in changes)
-    assert any(long_cell in right and "79.799" in right and _ADDED_ROWS[-1] in right for _, right in changes)
+    assert any(long_cell in left for left, _ in changes)
+    assert any(long_cell in right for _, right in changes)
+    assert any("79.199" in left for left, _ in changes)
+    assert any("79.799" in right for _, right in changes)
+    assert any(_ADDED_ROWS[-1] in right for _, right in changes)
+    if not rename_row:
+        assert ("79.199", "79.799") in changes
 
 
 def test_fallback_cannot_certify_reordered_rows_with_the_same_key():
