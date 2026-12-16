@@ -93,6 +93,14 @@ _DIGITS = set("0123456789")
 _DIGIT_LOOKALIKES = set("SsGgBbOoQqZzTAD")
 
 
+_BAR_AS_ONE = str.maketrans("Il|!ij", "111111")
+
+
+def _digit_content(text: str) -> str:
+    """The digits of a reading, with each bar-shaped glyph read as 1."""
+    return "".join(c for c in text.translate(_BAR_AS_ONE) if c in _DIGITS)
+
+
 def _ink_decidable(a: str, b: str) -> bool:
     """Whether identical ink can settle a disagreement between readings ``a`` and ``b``.
 
@@ -106,6 +114,10 @@ def _ink_decidable(a: str, b: str) -> bool:
         decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
         return "".join(c for c in decomposed if not unicodedata.combining(c))
 
+    if _digit_content(a) != _digit_content(b):
+        # A digit added, dropped or changed (88.000/188.000, a faint leading 1) can leave no
+        # residue once binarised: only a bar read as 1 (I, l, |) may settle on ink.
+        return False
     if (set(a) | set(b)) & _DIGITS:
         # Around numbers a real digit edit that both scans misread must not pass as a letter
         # misreading: letters that look like digits (S/5, G/6, B/8, O/0, Z/2, T/7, A/4, q/9) never

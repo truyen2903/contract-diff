@@ -297,6 +297,9 @@ def _crop(image, box, dpi):
     ink = crop.point(lambda value: 255 if value < 160 else 0).getbbox()
     if ink is None:
         return None
+    # Keep faint marks next to the dark ink (a light minus or percent sign at a cell edge).
+    faint = crop.point(lambda value: 255 if value < 215 else 0).getbbox() or ink
+    ink = (min(ink[0], faint[0]), min(ink[1], faint[1]), max(ink[2], faint[2]), max(ink[3], faint[3]))
     crop = ImageOps.expand(crop.crop(ink), border=4, fill=255)
     scale = min(1.0, CELL_DPI / dpi)
     size = max(1, round(crop.width*scale)), max(1, round(crop.height*scale))
@@ -1014,6 +1017,17 @@ def _repair_band(grid, rows, paired, complete, page, locked, dpi, read_rows, row
     return changes
 
 
+def _protected_marks(texts):
+    """Signs, percent, currency and meaning words of the given lines (digits excluded)."""
+    return Counter(token for text in texts for token in critical_tokens(text) if not token[0].isdigit())
+
+
+def _keeps_protected_marks(previous, replacement):
+    """A cell reading may correct digits but never drop a sign, %, currency or negation word
+    the page reading already had: a faint minus can fall outside the cell crop."""
+    return not (_protected_marks(previous) - _protected_marks(replacement))
+
+
 def _apply_repairs(page, repairs):
     # Keep unrelated lines in the OCR engine's reading order.
     if not repairs:
@@ -1022,8 +1036,12 @@ def _apply_repairs(page, repairs):
     order = {line["id"]: i for i, line in enumerate(lines)}
     insertions = {}
     removed = set()
+    by_id = {line["id"]: line for line in lines}
     for ids, additions in repairs:
         if ids & removed:
+            continue
+        if not _keeps_protected_marks([by_id[i]["text"] for i in ids if i in by_id],
+                                      [line["text"] for line in additions]):
             continue
         removed.update(ids)
         insertions[min(ids, key=order.__getitem__)] = additions

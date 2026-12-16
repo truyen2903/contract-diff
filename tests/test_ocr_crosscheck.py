@@ -355,7 +355,8 @@ def test_ink_limits_follow_the_glyphs_not_the_cell(old, new):
 
 
 @pytest.mark.parametrize("old,new,expected", [
-    ("1", "I", True), ("[1] [2] [5]", "[HI] [2l] I5]", True), ("|", "l", True), ("1,5", "1,5/7", True), ("[5] [4]", "I5] [4", True), ("S0", "G0", False), ("50", "S0", False), ("1,5", "1.5", False),
+    ("1", "I", True), ("[1] [2] [5]", "[HI] [2l] I5]", False), ("|", "l", True), ("1,5", "1,5/7", False), ("[5] [4]", "I5] [4", False),
+    ("88.000", "188.000", False), ("188.000", "ö8.000", False), ("838.000", "188.000", False), ("8.800.000", "18.800.000", False), ("S0", "G0", False), ("50", "S0", False), ("1,5", "1.5", False),
     ("tô", "tổ", False), ("Trân", "Trần", False), ("đo", "do", False), ("xuât, phân", "xuất, phần", False),
     ("2.1", "21", False), ("0,75", "0.75", False), ("64.301", "64.801", False), ("50", "60", False),
 ])

@@ -277,3 +277,14 @@ def test_scan_reports_amount_moving_between_buyer_and_seller(monkeypatch, tmp_pa
     [seller] = buyer_and_seller["Bên bán"]
     assert buyer[0] == "delete" and buyer[1] is not None and buyer[2] is None
     assert seller[0] == "insert" and seller[1] is None and seller[2] is not None
+
+
+def test_cell_reading_never_drops_a_protected_mark_the_page_had():
+    from app.extractors.ocr_lite.cells import _keeps_protected_marks
+
+    assert not _keeps_protected_marks(["-284.710"], ["M1\tKho lạnh\t\t284.710"])
+    assert not _keeps_protected_marks(["6,25%"], ["6,25"])
+    assert not _keeps_protected_marks(["không áp dụng"], ["áp dụng"])
+    assert not _keeps_protected_marks(["$ 8.250"], ["8.250"])
+    assert _keeps_protected_marks(["d7 Ï Ï"], ["5\tChi phí\tlượt\t17"])  # digits may be corrected
+    assert _keeps_protected_marks(["284.710"], ["M1\tKho lạnh\t\t-284.710"])
