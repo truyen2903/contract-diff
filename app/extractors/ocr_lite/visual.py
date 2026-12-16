@@ -60,7 +60,8 @@ def _otsu(values: np.ndarray) -> float:
     grand = mean[-1]
     between = (grand * weight - mean * total) ** 2 / np.maximum(weight * (total - weight), 1e-9)
     between[(weight == 0) | (weight == total)] = 0
-    return float(np.argmax(between))
+    # Class 0 is values <= argmax; callers test value < threshold.
+    return float(np.argmax(between)) + 0.5
 
 
 def ink(gray: np.ndarray, height: float) -> np.ndarray:

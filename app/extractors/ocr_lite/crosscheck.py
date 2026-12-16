@@ -53,6 +53,30 @@ def _norm(text: str) -> str:
 _SIGNIFICANT = re.compile(r"[%$€£¥₫+\-−–,.:/]")
 
 
+_HARD = re.compile(r"[%$€£¥₫+\-−–()đĐ]")
+_SEPARATORS = re.compile(r"[,.:/]")
+
+
+def _changed_chars(a: str, b: str) -> str:
+    changed = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag != "equal":
+            changed.append(a[i1:i2] + b[j1:j2])
+    return "".join(changed)
+
+
+def _hard(a: str, b: str) -> bool:
+    """Sign, currency, percent, đ/d and meaning-word changes: a page OCR difference here is never
+    overruled by re-reading, since a thin sign or bar can vanish in a crop on both sides alike."""
+    from app.extractors.ocr_lite.service import DENY_WORDS
+
+    if _HARD.search(_changed_chars(a, b)):
+        return True
+    old_words = {w.lower().strip(".,;:()") for w in a.split()}
+    new_words = {w.lower().strip(".,;:()") for w in b.split()}
+    return bool((old_words ^ new_words) & DENY_WORDS) or _critical_words(a + " " + b) and old_words != new_words
+
+
 def _critical(a: str, b: str) -> bool:
     """Numbers, signs, separators, currency and meaning-changing words need unanimous evidence."""
     from app.extractors.ocr_lite.service import DENY_WORDS
@@ -262,6 +286,13 @@ def orphan_ink(a: np.ndarray, b: np.ndarray, height: float) -> bool:
     return False
 
 
+def _safe_orphan(a, b, height):
+    try:
+        return orphan_ink(a, b, height)
+    except (ValueError, IndexError):
+        return True
+
+
 def _component_pixels(mask):
     ys, xs = np.nonzero(mask)
     points = set(zip(ys.tolist(), xs.tolist()))
@@ -307,6 +338,46 @@ def _variants(gray: np.ndarray):
     return [(image, 1.0), (binary, 1.0), (up, 1.5)]
 
 
+SHEET_MAX_HEIGHT = 12000
+
+
+def _read_sheet(items, index, tesseract, lang, tmp, deadline) -> list[str]:
+    width = min(30000, max(img.width for img, _ in items) + 2 * GAP)
+    height = sum(img.height + GAP for img, _ in items) + GAP
+    sheet = Image.new("L", (width, height), 255)
+    bands, y = [], GAP
+    for img, _ in items:
+        sheet.paste(img, (GAP, y))
+        bands.append((y, y + img.height))
+        y += img.height + GAP
+    path = os.path.join(tmp, f"sheet-{index}.png")
+    sheet.save(path)
+    budget = deadline - time.monotonic()
+    if budget <= 1:
+        raise TimeoutError
+    proc = subprocess.run([tesseract, path, "-", "-l", lang, "--psm", "6", "--dpi", str(int(DPI * items[0][1])),
+                           "-c", "tessedit_create_tsv=1"], capture_output=True, timeout=budget,
+                          env=dict(os.environ, OMP_THREAD_LIMIT="1"))
+    if proc.returncode != 0:
+        return [""] * len(items)
+    words = [[] for _ in items]
+    for row in proc.stdout.decode("utf-8", "replace").splitlines()[1:]:
+        parts = row.split("\t")
+        if len(parts) < 12 or parts[0] != "5" or not parts[11].strip():
+            continue
+        top, h = int(parts[7]), int(parts[9])
+        centre = top + h / 2
+        for k, (b0, b1) in enumerate(bands):
+            if b0 - GAP / 2 <= centre < b1 + GAP / 2:
+                words[k].append((int(parts[2]), int(parts[3]), int(parts[4]), int(parts[6]), parts[11]))
+                break
+    out = []
+    for ws in words:
+        ws.sort()
+        out.append(_norm(" ".join(w[-1] for w in ws)))
+    return out
+
+
 def read_batch(crops: list[np.ndarray], tesseract: str, lang: str, tmp: str, deadline: float) -> list[list[str]]:
     """Read every crop under three variants; returns per crop a list of three strings."""
     readings = [[] for _ in crops]
@@ -317,36 +388,17 @@ def read_batch(crops: list[np.ndarray], tesseract: str, lang: str, tmp: str, dea
         for index, (image, factor) in enumerate(_variants(gray)):
             per_variant[index].append((image, factor))
     for index, items in enumerate(per_variant):
-        width = max(img.width for img, _ in items) + 2 * GAP
-        height = sum(img.height + GAP for img, _ in items) + GAP
-        sheet = Image.new("L", (width, height), 255)
-        bands, y = [], GAP
-        for img, _ in items:
-            sheet.paste(img, (GAP, y))
-            bands.append((y, y + img.height))
-            y += img.height + GAP
-        path = os.path.join(tmp, f"sheet-{index}.png")
-        sheet.save(path)
-        budget = deadline - time.monotonic()
-        if budget <= 1:
-            raise TimeoutError
-        proc = subprocess.run([tesseract, path, "-", "-l", lang, "--psm", "6", "--dpi", str(int(DPI * items[0][1])),
-                               "-c", "tessedit_create_tsv=1"], capture_output=True, timeout=budget,
-                              env=dict(os.environ, OMP_THREAD_LIMIT="1"))
-        words = [[] for _ in items]
-        for row in proc.stdout.decode("utf-8", "replace").splitlines()[1:]:
-            parts = row.split("\t")
-            if len(parts) < 12 or parts[0] != "5" or not parts[11].strip():
-                continue
-            top, h = int(parts[7]), int(parts[9])
-            centre = top + h / 2
-            for k, (b0, b1) in enumerate(bands):
-                if b0 - GAP / 2 <= centre < b1 + GAP / 2:
-                    words[k].append((int(parts[2]), int(parts[3]), int(parts[4]), int(parts[6]), parts[11]))
-                    break
-        for k, ws in enumerate(words):
-            ws.sort()
-            readings[k].append(_norm(" ".join(w[-1] for w in ws)))
+        # Sheets stay well inside Tesseract's image limits; a failed sheet leaves its readings empty
+        # (an empty reading never counts as agreement).
+        start = 0
+        while start < len(items):
+            stop, height = start, GAP
+            while stop < len(items) and (stop == start or height + items[stop][0].height + GAP <= SHEET_MAX_HEIGHT):
+                height += items[stop][0].height + GAP
+                stop += 1
+            for k, text in enumerate(_read_sheet(items[start:stop], index, tesseract, lang, tmp, deadline)):
+                readings[start + k].append(text)
+            start = stop
     return readings
 
 
@@ -357,7 +409,7 @@ def _mode(values):
     return value if count >= 2 else None
 
 
-_EDGE_MARKS = re.compile(r"^[^\w%$€£¥₫+\-−–]+|[^\w%$€£¥₫]+$")
+_EDGE_MARKS = re.compile(r"^[^\w%$€£¥₫+\-−–(]+|[^\w%$€£¥₫\-−–)]+$")
 
 
 def _core(text: str) -> str:
@@ -403,6 +455,24 @@ def _contains(read: str, phrase: list[str]) -> bool:
     return n > 0 and any(words[i:i + n] == phrase for i in range(len(words) - n + 1))
 
 
+def _agrees_with_page(reading: str, old_text: str, new_text: str) -> bool:
+    words = reading.split()
+    return any(_contains(reading, [w for w in (_core(x) for x in text.split()) if w]) or
+               [w for w in (_core(x) for x in text.split()) if w] and all(
+                   w in words for w in (_core(x) for x in text.split()) if w)
+               for text in (old_text, new_text) if text.strip())
+
+
+def distinguishes(old_reads, new_reads, old_text: str, new_text: str) -> bool:
+    """The re-reads tell the two sides apart the way the page OCR did."""
+    phrases = [[w for w in (_core(x) for x in text.split()) if w] for text in (old_text, new_text)]
+    if not phrases[0] or not phrases[1] or phrases[0] == phrases[1]:
+        return False
+    own_old = sum(_contains(r, phrases[0]) and not _contains(r, phrases[1]) for r in old_reads)
+    own_new = sum(_contains(r, phrases[1]) and not _contains(r, phrases[0]) for r in new_reads)
+    return own_old >= 2 and own_new >= 2
+
+
 def misreading(old_reads, new_reads, orphan: bool, critical: bool, old_text: str = "", new_text: str = "") -> bool:
     """True when re-reading both crops supports one of the two readings on both sides alike."""
     if orphan:
@@ -412,7 +482,8 @@ def misreading(old_reads, new_reads, orphan: bool, critical: bool, old_text: str
     if all(whole_old) and all(whole_new):
         mode_old, mode_new = _mode(whole_old), _mode(whole_new)
         if mode_old is not None and mode_old == mode_new and (
-                not critical or all(x == y for x, y in zip(whole_old, whole_new))):
+                not critical or (all(x == y for x, y in zip(whole_old, whole_new))
+                                 and len(set(whole_old)) == 1 and _agrees_with_page(mode_old, old_text, new_text))):
             return True
     phrases = [[w for w in (_core(x) for x in text.split()) if w] for text in (old_text, new_text)]
     if phrases[0] == phrases[1]:
@@ -423,7 +494,7 @@ def misreading(old_reads, new_reads, orphan: bool, critical: bool, old_text: str
         mode_old, mode_new = _mode(old_reads), _mode(new_reads)
         if mode_old is None or mode_old != mode_new:
             return False
-        return not critical or all(a == b for a, b in zip(old_reads, new_reads))
+        return not critical or (all(a == b for a, b in zip(old_reads, new_reads)) and len(set(old_reads)) == 1)
     counts = [(sum(_contains(r, p) for r in old_reads), sum(_contains(r, p) for r in new_reads)) for p in phrases]
     for k, phrase in enumerate(phrases):
         other = counts[1 - k]
@@ -438,8 +509,8 @@ def _confidence(lines):
     return sum(values) / len(values) if values else 0.0
 
 
-def _copy_lines(source, t, ids):
-    """Copies of ``source`` lines moved by transform ``t``, with the given ids."""
+def _copy_lines(source, t, ids, spare=None):
+    """Copies of ``source`` lines moved by transform ``t``, with the given ids (fresh ones from ``spare``)."""
     out = []
     for k, line in enumerate(source):
         item = copy.deepcopy(line)
@@ -447,7 +518,7 @@ def _copy_lines(source, t, ids):
         for key in ("cell_boxes", "word_boxes"):
             if line.get(key):
                 item[key] = [[round(v, 2) for v in map_box(t, box)] for box in line[key]]
-        item["id"] = ids[k] if k < len(ids) else f"{ids[-1]}x{k}"
+        item["id"] = ids[k] if k < len(ids) else next(spare)
         out.append(item)
     return out
 
@@ -527,20 +598,24 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
     for old_idx, new_idx in groups(old_lines, new_lines, t):
         if not old_idx or not new_idx or len(old_idx) + len(new_idx) > MAX_GROUP_LINES:
             continue
+        if any(old_lines[i].get("locked") for i in old_idx) or any(new_lines[j].get("locked") for j in new_idx):
+            continue
         o_lines = [old_lines[i] for i in old_idx]
         n_lines = [new_lines[j] for j in new_idx]
         o_tok = [tok for i in old_idx for tok in old_per_line[i] if "text" in tok]
         n_tok = [tok for j in new_idx for tok in new_per_line[j] if "text" in tok]
         o_words = [tok["text"] for tok in o_tok]
         n_words = [tok["text"] for tok in n_tok]
+        o_keys = [(tok.get("cell"), tok["text"]) for tok in o_tok]
+        n_keys = [(tok.get("cell"), tok["text"]) for tok in n_tok]
         structure_same = ([bool(l.get("cell_boxes")) for l in o_lines] == [bool(l.get("cell_boxes")) for l in n_lines]
                           and [l["text"].count("\t") for l in o_lines] == [l["text"].count("\t") for l in n_lines])
-        if o_words == n_words and structure_same:
+        if o_keys == n_keys and structure_same:
             continue
         stats["groups"] += 1
         line_h = sorted(l["bbox"][3] - l["bbox"][1] for l in o_lines + n_lines)[len(o_lines + n_lines) // 2]
         entry = {"old": old_idx, "new": new_idx, "spans": [], "complete": True}
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, o_words, n_words, autojunk=False).get_opcodes():
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, o_keys, n_keys, autojunk=False).get_opcodes():
             if tag == "equal":
                 continue
             boxes = [tok["box"] for tok in o_tok[i1:i2]] + [map_box(ti, tok["box"]) for tok in n_tok[j1:j2]]
@@ -556,10 +631,15 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
             b = visual.resize_to(visual.crop(new_img, _px(map_box(t, box)), 0), visual.crop(old_img, _px(box), 0).shape)
             span = {"old": " ".join(o_words[i1:i2]), "new": " ".join(n_words[j1:j2]),
                     "old_tokens": o_tok[i1:i2], "new_tokens": n_tok[j1:j2],
-                    "orphan": orphan_ink(a, b, line_h * SCALE)}
+                    "orphan": _safe_orphan(a, b, line_h * SCALE)}
+            span["moved"] = o_words[i1:i2] == n_words[j1:j2]
+            span["hard"] = _hard(span["old"], span["new"]) or span["moved"]
+            span["critical"] = _critical(span["old"], span["new"])
+            span["separator"] = (span["critical"] and not span["hard"]
+                                 and bool(_SEPARATORS.search(_changed_chars(span["old"], span["new"]))))
             bars = {"I", "|", "l", "!", "ı", "¦"}
             inked = visual.ink(a, line_h * SCALE).any() and visual.ink(b, line_h * SCALE).any()
-            if not inked or span["orphan"]:
+            if not inked or span["orphan"] or span["critical"]:
                 pass
             elif {span["old"], span["new"]} <= bars:
                 # A lone vertical stroke read as I, | or l: the same mark unless the ink differs.
@@ -571,6 +651,8 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                 match = visual.same_region(a, b, line_h * SCALE)
                 strict = any(c.isdigit() for c in span["old"] + span["new"])
                 span["ink_same"] = match.same and (not strict or match.blob < 0.6 * visual.BLOB_LIMIT)
+            if span["separator"]:
+                span["_a"], span["_b"], span["_h"] = a, b, line_h * SCALE
             entry["spans"].append(span)
             meta.append(span)
             crops_old.append(a)
@@ -583,13 +665,30 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
     reads_new = read_batch(crops_new, tesseract, lang, tmp, deadline)
     for span, ro, rn in zip(meta, reads_old, reads_new):
         span["old_reads"], span["new_reads"] = ro, rn
-        span["misread"] = span.get("ink_same", False) or misreading(
-            ro, rn, span["orphan"], _critical(span["old"], span["new"]), span["old"], span["new"])
+        if span["hard"] or distinguishes(ro, rn, span["old"], span["new"]):
+            span["misread"] = False
+        elif span.get("ink_same"):
+            span["misread"] = True
+        else:
+            span["misread"] = misreading(ro, rn, span["orphan"], span["critical"], span["old"], span["new"])
+            if span["misread"] and span["separator"]:
+                # A comma/point difference also needs the two regions to carry the same ink.
+                span["misread"] = visual.same_region(span.pop("_a"), span.pop("_b"), span["_h"]).same
+        for key in ("_a", "_b", "_h"):
+            span.pop(key, None)
         stats["misread_spans"] += span["misread"]
 
     def evidence(spans):
         return [{k: s[k] for k in ("old", "new", "old_reads", "new_reads")} for s in spans]
 
+    def fresh(lines, number):
+        used = {int(m.group(1)) for l in lines if (m := re.match(r"^p\d+-l(\d+)$", l.get("id", "")))}
+        k = max(used, default=0)
+        while True:
+            k += 1
+            yield f"p{number}-l{k}"
+
+    spare_old, spare_new = fresh(old_lines, old_page["page_number"]), fresh(new_lines, new_page["page_number"])
     replace_old, replace_new = {}, {}
     touched_old, touched_new = {}, {}
     for entry in work:
@@ -599,16 +698,24 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
         if entry["complete"] and all(span["misread"] for span in entry["spans"]):
             stats["unified_groups"] += 1
             if old_wins:
-                copies = _copy_lines(o_lines, t, [l["id"] for l in n_lines])
-                for line in copies:
-                    line["raw_text"] = " ".join(l["text"] for l in n_lines)
+                copies = _copy_lines(o_lines, t, [l["id"] for l in n_lines], spare_new)
+                one_to_one = len(o_lines) == len(n_lines)
+                for k, line in enumerate(copies):
+                    own = n_lines[k] if one_to_one else None
+                    line["raw_text"] = own.get("raw_text", own["text"]) if own else " ".join(l["text"] for l in n_lines)
+                    line["needs_review"] = bool(own.get("needs_review")) if own else any(
+                        l.get("needs_review") for l in n_lines)
                     line["cross_checked"] = {"from": "old", "evidence": evidence(entry["spans"])}
                     line.pop("disputed", None)
                 replace_new[entry["new"][0]] = (entry["new"], copies)
             else:
-                copies = _copy_lines(n_lines, ti, [l["id"] for l in o_lines])
-                for line in copies:
-                    line["raw_text"] = " ".join(l["text"] for l in o_lines)
+                copies = _copy_lines(n_lines, ti, [l["id"] for l in o_lines], spare_old)
+                one_to_one = len(n_lines) == len(o_lines)
+                for k, line in enumerate(copies):
+                    own = o_lines[k] if one_to_one else None
+                    line["raw_text"] = own.get("raw_text", own["text"]) if own else " ".join(l["text"] for l in o_lines)
+                    line["needs_review"] = bool(own.get("needs_review")) if own else any(
+                        l.get("needs_review") for l in o_lines)
                     line["cross_checked"] = {"from": "new", "evidence": evidence(entry["spans"])}
                     line.pop("disputed", None)
                 replace_old[entry["old"][0]] = (entry["old"], copies)
@@ -661,6 +768,14 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
             patched(new_lines, new_per_line, touched_new, replace_new), stats)
 
 
+def same_content(old_page, new_page, threshold=0.5) -> bool:
+    """Pages compared by number must carry mostly the same words (an inserted page shifts the rest)."""
+    words = [Counter(w.lower() for l in page["lines"] for w in l["text"].split() if len(w) > 2)
+             for page in (old_page, new_page)]
+    total = sum((words[0] | words[1]).values())
+    return total > 0 and sum((words[0] & words[1]).values()) / total >= threshold
+
+
 _LINE_ID = re.compile(r"^p[1-9][0-9]{0,4}-l[1-9][0-9]{0,5}$")
 
 
@@ -682,10 +797,12 @@ def run(old_pdf, new_pdf, old_ocr, new_ocr, tesseract, lang, timeout):
     result = {"pages": [], "page_count": max([0, *numbers])}
     if not numbers:
         return result
-    old_imgs = render(old_pdf, numbers)
-    new_imgs = render(new_pdf, numbers)
     with tempfile.TemporaryDirectory(prefix="cd-xcheck-") as tmp:
         for number in numbers:
+            if not same_content(old_pages[number], new_pages[number]):
+                continue
+            old_imgs = render(old_pdf, [number])
+            new_imgs = render(new_pdf, [number])
             if number not in old_imgs or number not in new_imgs:
                 continue
             if deadline - time.monotonic() < 3:

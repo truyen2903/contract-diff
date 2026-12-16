@@ -197,3 +197,68 @@ def test_copied_lines_get_valid_unique_ids():
     assert [l["id"] for l in cc._renumber(lines, 2)] == ["p2-l1", "p2-l2", "p2-l3"]
     kept = [{"id": "p2-l7"}, {"id": "p2-l9"}]
     assert [l["id"] for l in cc._renumber(kept, 2)] == ["p2-l7", "p2-l9"]
+
+
+# ---------------------------------------------------------------- independent review regressions (PDF API)
+
+_ANCHORS = ["Biên bản xác nhận giao dịch", "Phạm vi áp dụng và trách nhiệm", "Quy trình nghiệm thu theo phụ lục",
+            "Nội dung được lập thành hai bản"]
+
+
+def _review_page(body="", thin_minus=None, table=None):
+    font = ImageFont.truetype("DejaVuSans.ttf", 38)
+    img = Image.new("L", (1200, 650), 255)
+    draw = ImageDraw.Draw(img)
+    for k, text in enumerate(_ANCHORS):
+        draw.text((67 + 35 * (k % 2), 30 + 75 * k), text, font=font, fill=0)
+    draw.text((90, 440), body, font=font, fill=0)
+    if thin_minus:
+        x = 90 + round(draw.textlength(thin_minus, font=font))
+        draw.line((x + 1, 463, x + 16, 463), fill=85, width=1)
+    if table is not None:
+        cell = ImageFont.truetype("DejaVuSans.ttf", 34)
+        for x in (77, 365, 660, 955):
+            draw.line((x, 390, x, 570), fill=0, width=2)
+        for y in (390, 448, 509, 570):
+            draw.line((77, y, 955, y), fill=0, width=2)
+        for x, y, text in [(96, 401, "Hạng mục"), (395, 401, "Bên mua"), (690, 401, "Bên bán"),
+                           (96, 454, "Chi phí"), (690 if table else 395, 454, "910.650"),
+                           (96, 516, "Kỳ hạn"), (395, 516, "03/02/2027")]:
+            draw.text((x, y), text, font=cell, fill=0)
+    return img
+
+
+def _compare_images(tmp_path, old_img, new_img):
+    from app.services.structured_comparison_service import compare_structured_document
+
+    paths = []
+    for side, img in (("old", old_img), ("new", new_img)):
+        path = tmp_path / f"{side}.pdf"
+        img.convert("RGB").save(path, resolution=300)
+        paths.append(path)
+    with paths[0].open("rb") as old, paths[1].open("rb") as new:
+        return compare_structured_document("old.pdf", old, "new.pdf", new)
+
+
+@needs_tesseract
+@pytest.mark.skipif(not _has_font(), reason="DejaVuSans not installed")
+@pytest.mark.parametrize("old,new", [
+    (dict(body="Phải trả 710 đ mỗi tháng"), dict(body="Phải trả 710 d mỗi tháng")),
+    (dict(body="Ma  424.790 đồng", thin_minus="Ma "), dict(body="Ma  424.790 đồng")),
+    (dict(table=False), dict(table=True)),
+], ids=["d-bar", "thin-minus", "amount-moves-column"])
+def test_cross_check_keeps_real_changes_through_the_pdf_api(tmp_path, monkeypatch, old, new):
+    """Whatever the comparison finds without the cross-check, it still finds with it."""
+    from experiments.ocr_bench.run_app_pairs import detected_changes
+
+    monkeypatch.setenv("CONTRACTDIFF_OCR_CACHE", str(tmp_path / "cache"))
+    found = {}
+    for enabled in ("0", "1"):
+        monkeypatch.setenv("CONTRACTDIFF_OCR_CROSSCHECK", enabled)
+        result = _compare_images(tmp_path, _review_page(**old), _review_page(**new))
+        found[enabled] = ([row["category"] for row in result["alignments"]],
+                          [(c["removed"], c["added"]) for c in detected_changes(result)],
+                          [len(row.get("table_diffs") or []) for row in result["alignments"]])
+    assert found["1"] == found["0"]
+    if "body" in old:
+        assert found["1"][1], "the text change must be reported"

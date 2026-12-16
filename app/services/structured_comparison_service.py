@@ -92,7 +92,7 @@ def run_ocr_stage(streams, raw_corrections):
         with ThreadPoolExecutor(max_workers=2) as pool:
             data = dict(zip(paths, pool.map(run, paths)))
         if all(isinstance(data[side], dict) for side in paths):
-            data = cross_check(paths, data)
+            data = cross_check(paths, data, {side: set(corrections[side]) for side in paths})
         unavailable = {}
         for side in paths:
             if isinstance(data[side], OcrUnavailableError):

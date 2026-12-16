@@ -814,11 +814,19 @@ def crosscheck_enabled() -> bool:
     return os.environ.get("CONTRACTDIFF_OCR_CROSSCHECK", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
-def cross_check(paths: dict[str, str], data: dict[str, dict]) -> dict[str, dict]:
+def cross_check(paths: dict[str, str], data: dict[str, dict],
+                locked: dict[str, set[str]] | None = None) -> dict[str, dict]:
     """Give misread regions one reading on both sides (see ``crosscheck``). Never fails the comparison:
-    on any error, timeout or missing input both OCR results are returned unchanged."""
+    on any error, timeout or missing input both OCR results are returned unchanged. Lines in ``locked``
+    (ids the user corrected) are left exactly as OCR read them so their corrections still apply."""
     if not crosscheck_enabled() or not all(isinstance(data.get(s), dict) for s in ("old", "new")):
         return data
+    locked = locked or {}
+    if any(locked.get(side) for side in ("old", "new")):
+        data = {**data, **{side: {**data[side], "pages": [
+            {**page, "lines": [dict(line, locked=True) if line.get("id") in locked.get(side, ()) else line
+                               for line in page.get("lines", [])]}
+            for page in data[side].get("pages", [])]} for side in ("old", "new")}}
     from app.extractors.ocr_lite.engines import TesseractEngine
 
     timeout = _float_env("CONTRACTDIFF_OCR_CROSSCHECK_TIMEOUT", 60.0)
@@ -848,8 +856,8 @@ def cross_check(paths: dict[str, str], data: dict[str, dict]) -> dict[str, dict]
         number = page["page_number"]
         if number not in by_side["old"] or number not in by_side["new"]:
             continue
-        index["old"][number]["lines"] = page["old_lines"]
-        index["new"][number]["lines"] = page["new_lines"]
+        index["old"][number]["lines"] = [{k: v for k, v in l.items() if k != "locked"} for l in page["old_lines"]]
+        index["new"][number]["lines"] = [{k: v for k, v in l.items() if k != "locked"} for l in page["new_lines"]]
         stats.append({k: v for k, v in page.get("stats", {}).items() if k != "evidence"})
     for side in ("old", "new"):
         updated[side]["cross_check"] = {"seconds": round(time.monotonic() - started, 3), "pages": stats}
