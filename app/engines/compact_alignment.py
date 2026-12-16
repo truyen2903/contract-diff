@@ -127,6 +127,39 @@ def compact_document(tree, side):
             "warnings": tree["warnings"], "page_warnings": tree["page_warnings"], "needs_review": tree["needs_review"]}
 
 
+def _changed_tokens(old_text, new_text, ops, offsets=(0, 0)):
+    count = 0
+    for op in ops:
+        for key, text, offset in (("old_span", old_text, offsets[0]), ("new_span", new_text, offsets[1])):
+            span = op.get(key)
+            if span:
+                count += len(text[span["start"] + offset:span["end"] + offset].split())
+    return count
+
+
+def _projection_is_coarser(old_node, new_node, projected_ops, budget, diff_max_gap_steps):
+    """True when the table projection marks far more tokens changed than a plain word diff.
+
+    A projection is only a better segmentation of the same edit; marking many more
+    tokens as changed means it paired the wrong grids and buried real edits.
+    """
+    old_text, new_text = old_node["own_text"], new_node["own_text"]
+    offsets = (old_node["body_offset"], new_node["body_offset"])
+    kwargs = {} if diff_max_gap_steps is None else {"max_gap_steps": diff_max_gap_steps}
+    plain, approximated, steps = diff_words_with_anchors_and_meta(
+        old_text[offsets[0]:], new_text[offsets[1]:], **kwargs,
+    )
+    if approximated:
+        return False
+    projected = _changed_tokens(old_text, new_text, projected_ops)
+    baseline = _changed_tokens(old_text, new_text, plain, offsets)
+    coarser = projected > 2 * baseline + 10
+    if not coarser and steps > 0:
+        # On fallback the plain diff is charged by the caller when it reruns.
+        budget.charge("diff_total", steps, "table projection check")
+    return coarser
+
+
 def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_max_gap_steps=None):
     total_opcodes = 0
     approx_rows: list[int] = []
@@ -143,6 +176,12 @@ def add_local_changes(records, old, new, budget, *, row_table_info=None, diff_ma
                 pair[0], pair[1], tinfo["projections"], budget,
                 diff_max_gap_steps=diff_max_gap_steps,
             )
+            if not approximated and _projection_is_coarser(pair[0], pair[1], projected_ops, budget,
+                                                           diff_max_gap_steps):
+                # The grids were paired wrongly (one side's table split into several grids):
+                # the projection hides edits inside one large block, so use the plain diff.
+                projected_ops = None
+        if paired and tinfo and tinfo["projections"] and diff_words is _ORIG_DIFF_WORDS and projected_ops is not None:
             if total_opcodes + len(projected_ops) > config.MAX_CHANGE_OPCODES:
                 raise AlignmentResultTooLargeError("too many change opcodes")
             total_opcodes += len(projected_ops)
