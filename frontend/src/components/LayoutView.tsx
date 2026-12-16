@@ -193,12 +193,11 @@ function markOcrLines(
   return out
 }
 
-/** The OCR line on the other version that shows the same part of `anchor`'s change as the
- * selected line (`anchorLines[lineIndex]`) does here. Pairs only with the one mark on the other
- * side that carries the same change; never borrows another change of the clause. A change
- * spread over several lines pairs line by line only when both sides cover the same number of
- * lines for exactly the same change; a change on a single line there pairs with that line, its
- * whole region. Anything else is ambiguous and yields null. */
+/** The OCR line on the other version that shows the same change as the selected line
+ * (`anchorLines[lineIndex]`). Pairs only with the one mark on the other side that carries the
+ * same change, so it never borrows another change of the clause, and only when the change sits
+ * on a single OCR line on both sides: the two versions can wrap a multi-line change differently,
+ * so lines cannot be matched one to one. Anything else yields null (only the viewed side is shown). */
 function counterpartLine(
   anchor: LayoutMark,
   anchorLines: readonly CropTarget[],
@@ -208,17 +207,12 @@ function counterpartLine(
   otherSide: LayoutSide,
 ): CropTarget | null {
   const ids = markChangeIds(anchor)
-  if (ids.length === 0 || lineIndex < 0) return null
+  if (ids.length === 0 || anchorLines.length !== 1 || lineIndex !== 0) return null
   const wanted = new Set(ids)
   const sharing = other.plan.marks.filter((mark) => markChangeIds(mark).some((id) => wanted.has(id)))
   if (sharing.length !== 1) return null
-  const match = sharing[0]
-  const theirs = markOcrLines(match, other.pages, otherDoc, otherSide)
-  if (theirs.length === 1) return theirs[0]
-  const theirIds = new Set(markChangeIds(match))
-  const sameChange = theirIds.size === wanted.size && ids.every((id) => theirIds.has(id))
-  if (sameChange && theirs.length === anchorLines.length) return theirs[lineIndex] ?? null
-  return null
+  const theirs = markOcrLines(sharing[0], other.pages, otherDoc, otherSide)
+  return theirs.length === 1 ? theirs[0] : null
 }
 
 function isEditableElement(target: EventTarget | null): boolean {

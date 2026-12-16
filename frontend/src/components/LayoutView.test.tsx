@@ -466,10 +466,11 @@ function twoLineResult(oldLines = [ocrLine('old-amount', 'Giá trị 10', 120), 
   }
 }
 
-it('pairs each line of a change that spans two OCR lines with the same line of the other version', async () => {
+it('shows only the viewed side for either line of a change that spans two OCR lines', async () => {
   markMode.real = true
   stubCropCanvas()
-  // One replace from "10\nThuế 5" to "20\nTiền 6": both sides cover two OCR lines.
+  // One replace from "10\nThuế 5" to "20\nTiền 6": both sides cover two OCR lines, but the
+  // versions may wrap differently, so lines are not paired one to one.
   const twoLine = {
     ...twoLineResult(),
     alignments: [{
@@ -478,23 +479,41 @@ it('pairs each line of a change that spans two OCR lines with the same line of t
     }],
   }
   const { container } = render(<LayoutView result={twoLine} files={files} selected={0} onSelect={vi.fn()} />)
-  await screen.findByRole('button', { name: 'Mở vùng ảnh hai bản' })
   await showPage(container, 1)
   const lines = await screen.findAllByRole('button', { name: /Dòng OCR cần đối chiếu/ })
   expect(lines).toHaveLength(2)
 
-  for (const [index, oldText, newText] of [[1, 'Thuế 5%', 'Tiền 6%'], [0, 'Giá trị 10', 'Giá trị 20']] as const) {
+  for (const [index, newText] of [[1, 'Tiền 6%'], [0, 'Giá trị 20']] as const) {
     fireEvent.click(lines[index])
-    fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh hai bản' }))
+    expect(screen.queryByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' }))
     const dialog = screen.getByRole('dialog', { name: 'Vùng ảnh gốc OCR' })
-    const oldPane = within(dialog).getByRole('group', { name: 'Bản cũ · Trang 1' })
-    const newPane = within(dialog).getByRole('group', { name: 'Bản mới · Trang 1' })
-    await within(oldPane).findByRole('img')
-    await within(newPane).findByRole('img')
-    expect(newPane).toHaveTextContent(newText)
-    expect(oldPane).toHaveTextContent(oldText)
+    expect(await within(dialog).findByRole('img', { name: 'Vùng ảnh gốc dòng OCR trang 1' })).toBeVisible()
+    expect(within(dialog).getAllByRole('img')).toHaveLength(1)
+    expect(dialog).toHaveTextContent(newText)
+    expect(dialog).not.toHaveTextContent('Thuế 5%')
+    expect(dialog).not.toHaveTextContent('Giá trị 10')
+    expect(within(dialog).getByText('Không xác định được vùng tương ứng ở bản kia.')).toBeVisible()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng vùng ảnh gốc' }))
   }
+})
+
+it('shows only the viewed side when a one-line change spans two OCR lines on the other version', async () => {
+  stubCropCanvas()
+  const mark = (items: number[]) => ({
+    kind: 'replace' as const, rowIndex: 0, label: 'Đổi', text: 'x', otherText: null,
+    changeId: 'r0:w0', changeIds: ['r0:w0'], fragments: items.map((item) => ({ pageNumber: 1, item, start: 0, end: 2 })),
+  })
+  markMode.plans = {
+    old: { marks: [mark([0, 1])], unlocated: 0 },
+    new: { marks: [mark([1])], unlocated: 0 },
+  }
+  const { container } = render(<LayoutView result={twoLineResult()} files={files} selected={0} onSelect={vi.fn()} />)
+  await showPage(container, 1)
+  const lines = await screen.findAllByRole('button', { name: /Dòng OCR cần đối chiếu/ })
+  fireEvent.click(lines[1])
+  expect(screen.queryByRole('button', { name: 'Mở vùng ảnh hai bản' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Mở vùng ảnh gốc' })).toBeVisible()
 })
 
 it('never pairs a crop from another change of the same clause', async () => {
