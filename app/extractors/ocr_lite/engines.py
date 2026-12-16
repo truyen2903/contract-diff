@@ -124,7 +124,11 @@ class TesseractEngine:
                     other = read_scan()
                     if has_disagreements(lines, other):
                         reconcile(lines, other, read_scan())
-                return lines
+                from app.extractors.ocr_lite.cells import read_table
+
+                cell_engine = TesseractEngine(self.lang, 6, binary=self.binary, tessdata_dir=self.tessdata_dir)
+                value_engine = TesseractEngine(self.lang, 7, binary=self.binary, tessdata_dir=self.tessdata_dir)
+                return read_table(source, dpi, lines, cell_engine, value_engine, deadline)
             scans.close()
             cleaned, mapping, _ = clean_page(source, dpi)
             second = read(cleaned, mapping, "sauvola-deskew", max(dpi, 300))

@@ -62,6 +62,7 @@ export interface TableGridRow {
 
 export interface TableGrid {
   delimiter: 'PIPE' | 'TAB' | 'PDF_GEOMETRY'
+  ocr_cells?: boolean
   span: Span
   col_count: number
   rows: TableGridRow[]
@@ -99,6 +100,7 @@ export interface OcrLine {
   corrected: boolean
   ocr_text?: string
   second_reading?: string
+  cell_boxes?: [number, number, number, number][]
 }
 
 export interface OcrPage {

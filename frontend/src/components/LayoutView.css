@@ -1050,3 +1050,23 @@
   .layout-ocr-toggle { padding: 6px; }
   .layout-detail-collapse-btn { flex-shrink: 0; }
 }
+
+.detail-ocr-cell-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+
+.detail-ocr-cell-input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}

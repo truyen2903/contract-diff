@@ -3166,9 +3166,20 @@ def build_table_aware_word_changes(
             # Stable row (oi, ni)
             rs_o, re_o = o_rows[oi]["span"]["start"], o_rows[oi]["span"]["end"]
             rs_n, re_n = n_rows[ni]["span"]["start"], n_rows[ni]["span"]["end"]
-            if old_text[rs_o:re_o] != new_text[rs_n:re_n]:
+            old_cells, new_cells = o_rows[oi]["cells"], n_rows[ni]["cells"]
+            if (og.get("ocr_cells") and ng.get("ocr_cells")
+                    and len(old_cells) == len(new_cells)):
+                chunks = [
+                    (left["span"]["start"], left["span"]["end"], right["span"]["start"], right["span"]["end"])
+                    for left, right in zip(old_cells, new_cells)
+                ]
+            else:
+                chunks = [(rs_o, re_o, rs_n, re_n)]
+            for left_start, left_end, right_start, right_end in chunks:
+                if old_text[left_start:left_end] == new_text[right_start:right_end]:
+                    continue
                 ops, approx = _diff_chunk_shifted(
-                    old_text, rs_o, re_o, new_text, rs_n, re_n, budget,
+                    old_text, left_start, left_end, new_text, right_start, right_end, budget,
                     diff_max_gap_steps=diff_max_gap_steps,
                 )
                 changes.extend(ops)

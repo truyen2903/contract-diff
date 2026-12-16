@@ -236,7 +236,10 @@ export function reconcileCorrections(sent: OcrCorrections, result: StructuredRes
       for (const line of page.lines) {
         if (!line.corrected || !Object.hasOwn(pending[side], line.id)) continue
         const edit = pending[side][line.id]
-        if (correctionText(line.text) !== correctionText(edit)) continue
+        const normalize = line.cell_boxes
+          ? (text: string) => text.split('\t').map(correctionText).join('\t')
+          : correctionText
+        if (normalize(line.text) !== normalize(edit)) continue
         applied[side][line.id] = edit
         delete pending[side][line.id]
       }

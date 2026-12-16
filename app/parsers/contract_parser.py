@@ -334,7 +334,7 @@ def count_prefixes(content, position, heading, table_ends):
                 continue
         kind = "TEXT"
         if not POINT.match(text):
-            candidate = None if line.get("_words") else numbered_clause(text)
+            candidate = None if line.get("_words") or line.get("_ocr_cell_row") else numbered_clause(text)
             if is_heading(read_heading(EXPLICIT_CLAUSE, text)):
                 kind = "CLAUSE"
             elif candidate and has_boundary(previous, after_table=after_table):
@@ -560,9 +560,9 @@ def build_nodes(content, table_ends):
         kind = "TEXT"
         if article is not None:
             clause = match_clause(
-                text, article, previous, owner, multi_col=bool(line.get("_words")), after_table=after_table,
+                text, article, previous, owner, multi_col=bool(line.get("_words") or line.get("_ocr_cell_row")), after_table=after_table,
             )
-            if clause is None and not line.get("_words") and not after_table:
+            if clause is None and not line.get("_words") and not line.get("_ocr_cell_row") and not after_table:
                 clause = ocr_clause_candidate(content, position, text, previous, owner, clause_number)
             if clause:
                 label, number, warnings = clause
@@ -1755,8 +1755,18 @@ def _detect_table_grids(
             i += 1
             continue
         run_start = i
+        anchors = node_lines[i].get("_ocr_cell_row")
+        ocr_cells = bool(anchors)
+        page = node_lines[i]["page_number"]
+        tab_count = node_lines[i]["text"].count("\t")
         j = i
-        while j < n and j not in claimed and "\t" in node_lines[j]["text"]:
+        while j < n and j not in claimed and "\t" in node_lines[j]["text"] and (
+            bool(node_lines[j].get("_ocr_cell_row")) == ocr_cells
+            and (not ocr_cells or (node_lines[j]["page_number"] == page
+                                   and node_lines[j]["text"].count("\t") == tab_count
+                                   and all(abs(a[0]-b[0]) <= 4 and abs(a[2]-b[2]) <= 4
+                                           for a, b in zip(anchors, node_lines[j]["_ocr_cell_row"], strict=True))))
+        ):
             j += 1
         i = j
         run_indices = list(range(run_start, j))
@@ -1783,7 +1793,8 @@ def _detect_table_grids(
             if not _is_refused_two_col_grid(rows, own_text):
                 claimed.update(run_indices)
                 candidates.append({
-                    "delimiter": "TAB",
+                    "delimiter": "PDF_GEOMETRY" if ocr_cells else "TAB",
+                    **({"ocr_cells": True} if ocr_cells else {}),
                     "span": {"start": rows[0]["span"]["start"], "end": rows[-1]["span"]["end"]},
                     "col_count": col_count,
                     "rows": rows,
@@ -2034,7 +2045,7 @@ def parse_contract(layout, page_dims: dict[int, float] | None = None) -> dict:
         warnings.append(f'{TABLE_PARSE_BUDGET_WARNING}:{cell_budget["skipped"]}')
     # Strip internal extraction metadata before returning DocumentStructure.
     clean_lines = [
-        {k: v for k, v in line.items() if k not in ("_words", "_ocr_text_layer")}
+        {k: v for k, v in line.items() if k not in ("_words", "_ocr_text_layer", "_ocr_cell_row")}
         for line in layout["lines"]
     ]
     needs_review = bool(warnings) or any(node["warnings"] for node in result_nodes) or any(

@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-13"
+OCR_VERSION = "ocr-lite-14"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -341,7 +341,7 @@ def parse_corrections(raw: str | None) -> dict[str, dict[str, str]]:
             if len(text) > MAX_CORRECTION_CHARS:
                 raise ValueError("Dòng sửa quá dài")
             count += 1
-            result[side][line_id] = unicodedata.normalize("NFC", " ".join(text.split()))
+            result[side][line_id] = unicodedata.normalize("NFC", "\t".join(" ".join(cell.split()) for cell in text.split("\t")))
     if count > MAX_CORRECTIONS:
         raise ValueError("Quá nhiều dòng sửa")
     return result
@@ -408,13 +408,22 @@ def public_ocr_pages(ocr: dict | None, corrections: dict[str, str]) -> list[dict
         for line in page["lines"]:
             corrected = line["id"] in corrections
             raw = unicodedata.normalize("NFC", line["text"])
-            text = corrections[line["id"]] if corrected else (normalize_heading(strip_specks(raw)) if postprocess() else raw)
+            cell_boxes = line.get("cell_boxes")
+            text = corrections[line["id"]] if corrected else (
+                normalize_heading(strip_specks(raw)) if postprocess() and not cell_boxes else raw
+            )
             entry = {
                 "id": line["id"], "text": text, "bbox": line["bbox"],
                 "confidence": float(line["confidence"]),
                 "needs_review": False if corrected else review_flags(line),
                 "corrected": corrected,
             }
+            cell_layout = cell_boxes and len(cell_boxes) == text.count("\t") + 1 and "\n" not in text
+            if corrected and not cell_layout:
+                text = " ".join(text.split())
+                entry["text"] = text
+            if cell_layout:
+                entry["cell_boxes"] = cell_boxes
             if corrected or text != raw or line.get("raw_text"):
                 entry["ocr_text"] = line.get("raw_text", line["text"])
             if not corrected and line.get("second_reading"):
@@ -457,6 +466,7 @@ def apply_ocr(pages: list[dict], ocr_pages: list[dict]) -> None:
             for line in lines
         ]
         page["line_words"] = None
+        page["_ocr_cell_rows"] = [line.get("cell_boxes") for line in lines]
         page["_ocr_text_layer"] = True
         page["warnings"] = [w for w in page.get("warnings", []) if w != "LINE_GEOMETRY_UNAVAILABLE"]
 

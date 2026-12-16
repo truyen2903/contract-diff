@@ -174,6 +174,7 @@ class TableGridRow(CompactModel):
 
 class TableGrid(CompactModel):
     delimiter: Literal["PIPE", "TAB", "PDF_GEOMETRY"]
+    ocr_cells: bool | None = None
     span: Span
     col_count: int = Field(ge=2)
     rows: list[TableGridRow] = Field(min_length=2)
@@ -288,6 +289,16 @@ class OcrLine(CompactModel):
     corrected: bool
     ocr_text: str | None = None
     second_reading: str | None = None
+    cell_boxes: list[Annotated[list[Annotated[float, Field(allow_inf_nan=False)]], Field(min_length=4, max_length=4)]] | None = Field(default=None, max_length=24)
+
+    @model_validator(mode="after")
+    def check_cell_boxes(self):
+        if self.cell_boxes is not None:
+            if len(self.cell_boxes) != self.text.count("\t") + 1:
+                raise ValueError("OCR cell count differs from the row")
+            if any(x1 <= x0 or y1 <= y0 for x0, y0, x1, y1 in self.cell_boxes):
+                raise ValueError("Invalid OCR cell box")
+        return self
 
 
 class OcrPage(CompactModel):
@@ -1323,6 +1334,8 @@ _OMIT_IF_NULL_OR_EMPTY_V2_KEYS = frozenset({
     "ocr_review",
     "ocr_text",
     "second_reading",
+    "cell_boxes",
+    "ocr_cells",
     "message",
     "paragraph_boundaries",
     "table_grids",

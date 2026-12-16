@@ -1534,15 +1534,35 @@ function LayoutDetailCard({
               </button>
             </div>
 
-            <label className="detail-ocr-edit-label">
-              <span>Sửa chữ nhận dạng</span>
-              <textarea
-                className="detail-ocr-textarea"
-                aria-label="Sửa chữ nhận dạng"
-                value={draftText}
-                onChange={(event) => setDraftText(event.target.value)}
-              />
-            </label>
+            {ocrLine.cell_boxes?.length === draftText.split('\t').length ? (
+              <fieldset className="detail-ocr-cell-fields">
+                <legend>Sửa chữ theo ô</legend>
+                {draftText.split('\t').map((cell, index) => (
+                  <label className="detail-ocr-edit-label" key={index}>
+                    <span>Cột {index + 1}</span>
+                    <input
+                      className="detail-ocr-cell-input"
+                      value={cell}
+                      onChange={(event) => {
+                        const cells = draftText.split('\t')
+                        cells[index] = event.target.value.replace(/[\t\r\n]/gu, ' ')
+                        setDraftText(cells.join('\t'))
+                      }}
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <label className="detail-ocr-edit-label">
+                <span>Sửa chữ nhận dạng</span>
+                <textarea
+                  className="detail-ocr-textarea"
+                  aria-label="Sửa chữ nhận dạng"
+                  value={draftText}
+                  onChange={(event) => setDraftText(event.target.value)}
+                />
+              </label>
+            )}
 
             <div className="detail-ocr-actions">
               {isEdited ? (
