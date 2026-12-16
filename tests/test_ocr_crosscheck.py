@@ -185,3 +185,8 @@ def test_check_pair_keeps_a_real_amount_change():
     old_text = " ".join(line["text"] for line in old_out)
     new_text = " ".join(line["text"] for line in new_out)
     assert "179.539" in old_text and "179.589" in new_text
+
+
+def test_dates_and_numbers_are_never_judged_on_ink_alone():
+    assert cc._critical_words("15Jan2026 15Jun2026")
+    assert cc.re.search(r"\d\D?\d", "15Jan2026")

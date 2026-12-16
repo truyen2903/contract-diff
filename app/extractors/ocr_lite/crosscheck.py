@@ -383,6 +383,12 @@ def _lexical(token: str) -> bool:
     return any(c in "aeiouy" for c in bases)
 
 
+def _critical_words(text: str) -> bool:
+    from app.extractors.ocr_lite.service import DENY_WORDS
+    words = {w.lower().strip(".,;:()[]|") for w in text.split()}
+    return bool(words & DENY_WORDS) or bool(re.search(r"(?i)jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|not|non|void", text))
+
+
 def junk(text: str) -> bool:
     tokens = text.split()
     if not tokens:
@@ -552,11 +558,15 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
                     "old_tokens": o_tok[i1:i2], "new_tokens": n_tok[j1:j2],
                     "orphan": orphan_ink(a, b, line_h * SCALE)}
             bars = {"I", "|", "l", "!", "ı", "¦"}
-            if {span["old"], span["new"]} <= bars and not span["orphan"]:
+            inked = visual.ink(a, line_h * SCALE).any() and visual.ink(b, line_h * SCALE).any()
+            if not inked or span["orphan"]:
+                pass
+            elif {span["old"], span["new"]} <= bars:
                 # A lone vertical stroke read as I, | or l: the same mark unless the ink differs.
                 span["ink_same"] = visual.same_region(a, b, line_h * SCALE).same
-            elif (span["old"] and span["new"] and junk(span["old"]) and junk(span["new"]) and not span["orphan"]
-                    and not re.search(r"[$€£¥₫%+\-−–]", span["old"] + span["new"])):
+            elif (span["old"] and span["new"] and junk(span["old"]) and junk(span["new"])
+                    and not re.search(r"[$€£¥₫%+\-−–]|\d\D?\d", span["old"] + span["new"])
+                    and not _critical_words(span["old"] + " " + span["new"])):
                 # Both readings are noise (stamp, rule, garbled header): decide on the ink itself.
                 match = visual.same_region(a, b, line_h * SCALE)
                 strict = any(c.isdigit() for c in span["old"] + span["new"])
