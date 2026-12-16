@@ -362,3 +362,13 @@ def test_ink_limits_follow_the_glyphs_not_the_cell(old, new):
 ])
 def test_identical_ink_only_settles_differences_ink_can_see(old, new, expected):
     assert cc._ink_decidable(old, new) is expected
+
+
+@pytest.mark.parametrize("old,new,differs", [
+    ("88.000", "188.000", True), ("4.800", "14.800", True), ("0,015", "10,015", True),
+    ("1", "I", False), ("l0", "10", False), ("Điều 1", "Điều l", False),
+])
+def test_digit_content_reads_bars_as_one(old, new, differs):
+    from app.extractors.ocr_lite.crosscheck import _digit_content
+
+    assert (_digit_content(old) != _digit_content(new)) is differs

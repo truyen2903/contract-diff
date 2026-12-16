@@ -751,6 +751,10 @@ def check_pair(old_page, new_page, old_img, new_img, tesseract, lang, tmp, deadl
         span["old_reads"], span["new_reads"] = ro, rn
         if span["hard"] or distinguishes(ro, rn, span["old"], span["new"]):
             span["misread"] = False
+        elif not span["orphan"] and _digit_content(span["old"]) != _digit_content(span["new"]):
+            # The page readings differ in their digits (88.000/188.000). Re-reads that all miss a
+            # faint digit agree with each other, not with the page: the difference stays for review.
+            span["misread"] = False
         elif span.get("ink_same") or span.get("ink_strict"):
             span["misread"] = True
         else:
