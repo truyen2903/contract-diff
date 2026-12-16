@@ -91,20 +91,30 @@ def matches_anchored(expected: dict, found: dict, body: dict) -> bool:
     if not matches(expected, found):
         return False
     expected_page = expected.get("page")
-    if expected_page is not None:
-        pages = _span_pages(found.get("_old_node"), found.get("_old_span")) | _span_pages(
-            found.get("_new_node"), found.get("_new_span")
-        )
-        if pages and int(expected_page) not in pages:
-            return False
     anchor = expected.get("row_anchor") or ""
-    if not anchor:
+    if expected_page is None and not anchor:
         return True
-    old_node = found.get("_old_node")
-    new_node = found.get("_new_node")
-    old_line = _line_for_span(old_node.get("own_text", "") if old_node else "", found.get("_old_span"))
-    new_line = _line_for_span(new_node.get("own_text", "") if new_node else "", found.get("_new_span"))
-    return _has_anchor_token(old_line, anchor) or _has_anchor_token(new_line, anchor)
+
+    def side_ok(node: dict | None, span: dict | None) -> bool:
+        if not node:
+            return False
+        # For word-level changes, require an actual span on this side so a one-sided insertion
+        # on line K99 cannot borrow K2 from an unrelated line of the unchanged peer node.
+        if found.get("kind") == "word" and span is None:
+            return False
+        if expected_page is not None:
+            pages = _span_pages(node, span)
+            if pages and int(expected_page) not in pages:
+                return False
+        if anchor:
+            line = _line_for_span(node.get("own_text", ""), span)
+            if not _has_anchor_token(line, anchor):
+                return False
+        return True
+
+    return side_ok(found.get("_old_node"), found.get("_old_span")) or side_ok(
+        found.get("_new_node"), found.get("_new_span")
+    )
 
 
 def score_case(body: dict, changes: list[dict], found: list[dict] | None = None) -> dict:

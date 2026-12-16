@@ -52,11 +52,20 @@ def _resolve_font_path(family: str) -> str:
     )
 
 
-def validate_disjoint_fonts() -> None:
-    """Verify canonical resolved font paths for dev and test splits share zero files."""
-    dev_fonts = {Path(_resolve_font_path(fam)).resolve() for fam in ("dev_serif", "dev_sans")}
-    test_fonts = {Path(_resolve_font_path(fam)).resolve() for fam in ("test_serif", "test_sans")}
-    overlap = dev_fonts & test_fonts
+def validate_disjoint_fonts(splits: tuple[str, ...] = ("dev", "test")) -> None:
+    """Verify requested split fonts exist and share zero canonical files with the other split."""
+    requested = set(splits)
+    resolved: dict[str, set[Path]] = {"dev": set(), "test": set()}
+    for split, fams in (("dev", ("dev_serif", "dev_sans")), ("test", ("test_serif", "test_sans"))):
+        for fam in fams:
+            if split in requested:
+                resolved[split].add(Path(_resolve_font_path(fam)).resolve())
+            else:
+                try:
+                    resolved[split].add(Path(_resolve_font_path(fam)).resolve())
+                except FileNotFoundError:
+                    pass
+    overlap = resolved["dev"] & resolved["test"]
     if overlap:
         raise RuntimeError(f"dev and test font families must be strictly disjoint, got overlap: {sorted(map(str, overlap))}")
 
@@ -725,7 +734,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "test", "both"), default="both")
     args = parser.parse_args()
     splits = ("dev", "test") if args.split == "both" else (args.split,)
-    validate_disjoint_fonts()
+    validate_disjoint_fonts(splits)
     for split in splits:
         materialize(split, args.out / split)
         ans = json.loads((args.out / split / "answer.json").read_text(encoding="utf-8"))

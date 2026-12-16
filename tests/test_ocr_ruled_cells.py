@@ -961,4 +961,94 @@ def test_codex_round2_invariants_hardened(monkeypatch):
     alias = f"{p.parent}/../{p.parent.name}/{p.name}"
     monkeypatch.setitem(g.FONT_CANDIDATES, "test_serif", [alias])
     with pytest.raises(RuntimeError):
-        g.validate_disjoint_fonts()
+        g.validate_disjoint_fonts(("dev", "test"))
+    # Dev-only invocation must NOT abort when test fonts are absent on the host.
+    monkeypatch.setitem(g.FONT_CANDIDATES, "test_serif", ["/nonexistent/missing.ttf"])
+    g.validate_disjoint_fonts(("dev",))
+
+
+def test_codex_round3_edge_cases_sealed(monkeypatch):
+    import numpy as np
+    from app.extractors.ocr_lite import cells as c, service as s
+    from experiments.scan_quality_bench import evaluate
+
+    def line(text, p=.96, **kw):
+        return dict(text=text, confidence=p, word_confidences=[p] * len(text.split()), **kw)
+
+    # Stale cache version bumped past ocr-lite-21.
+    assert s.OCR_VERSION != "ocr-lite-21"
+
+    # High #3: separate low-conf '|' debris token in same cell cannot disable exact-token check.
+    rows = [[(x, y, x + 100, y + 60) for x in (10, 110, 210)] for y in (40, 100)]
+    hits = [(line("| |"), [10, 40, 310, 100], [])]
+    pw = {(0, 0): [line("|", .20), line("|500‰", .96)]}
+    reads = {(0, 0): [line("600‰", .96)]}
+    assert not c._border_corrupted_grid(hits, pw, [], reads, reads, rows)
+
+    # High #4: line-box-only (no word_boxes) '500‰ | 700' -> '700\t500‰' is blocked by order preservation.
+    pt = lambda box: [v * 72 / 300 for v in box]
+    grid = (Image.new("L", (320, 180), 255), rows, list, list)
+    src_no_wb = line("500‰ | 700", id="p1-l0", bbox=pt([15, 45, 240, 70]))
+    dst = line("700\t500‰\t", id="p1-l1", bbox=pt([10, 40, 310, 100]),
+               cell_boxes=list(map(pt, rows[0])))
+    assert c._repair_band(grid, rows, [0], False, {"lines": [src_no_wb]}, set(), 300,
+                          lambda _: {0: (dst, {})}, lambda _: dst["id"]) == []
+    pg = {"lines": [dict(src_no_wb)]}
+    c._apply_repairs(pg, [({src_no_wb["id"]}, [dict(dst)])])
+    assert pg["lines"][0]["text"] == "500‰ | 700"
+
+    # High #5a: standalone '-' cannot be satisfied by substring inside '-500'.
+    reads_neg = {(0, 0): [line("-500", bbox=[0, 0, 40, 20])]}
+    orig_dash = [line("-", .96, bbox=[25, 50, 45, 52], _word_boxes=[[25, 50, 45, 52]])]
+    monkeypatch.setattr(c, "_read_cells", lambda *a, **kw: (reads_neg, reads_neg))
+    out_dash = c._read_projected(grid, 300, orig_dash, None, None, 1e12)
+    assert any(item["text"] == "-" for item in out_dash)
+
+    # High #5b: 18px overhanging '−500' at 0.59 confidence must NOT become '500'.
+    reads_500 = {(0, 0): [line("500", bbox=[0, 0, 40, 20])]}
+    orig_low = [line("−500", .59, bbox=[25, 22, 55, 65], _word_boxes=[[25, 22, 55, 65]])]
+    monkeypatch.setattr(c, "_read_cells", lambda *a, **kw: (reads_500, reads_500))
+    out_low = c._read_projected(grid, 300, orig_low, None, None, 1e12)
+    assert any(item["text"] == "−500" for item in out_low)
+
+    # Medium #6: 360px + disconnected 160px across 562px span must yield 0 dark projected rows.
+    h = np.zeros((700, 600), bool)
+    v = h.copy()
+    for y in (40, 100, 160, 220, 280, 340):
+        h[y, 20:380] = h[y, 422:582] = True
+    for x in (20, 160, 300, 440, 580):
+        v[40:342, x:x + 2] = True
+    assert c._projected_rows(h, v, 300) == []
+
+    # Medium #9: page-1 K99 -> page-2 K2 and K99 insertion borrowing peer K2 must NOT score TP.
+    body_cross_page = {
+        "old_document": {"nodes": [{
+            "node_id": "o", "own_text": "K99 125",
+            "source_segments": [{"page": 1, "own_start": 0, "own_end": 7}],
+        }]},
+        "new_document": {"nodes": [{
+            "node_id": "n", "own_text": "K2 130",
+            "source_segments": [{"page": 2, "own_start": 0, "own_end": 6}],
+        }]},
+        "alignments": [{
+            "category": "MODIFIED", "old_node_id": "o", "new_node_id": "n",
+            "word_changes": [{"old_span": {"start": 4, "end": 7}, "new_span": {"start": 3, "end": 6}}],
+        }],
+        "ocr_review": [],
+    }
+    assert evaluate.score_case(body_cross_page, [
+        {"label": "K2 edit", "old": "125", "new": "130", "row_anchor": "K2", "page": 1}
+    ])["tp"] == 0
+
+    body_insert = {
+        "old_document": {"nodes": [{"node_id": "o", "own_text": "K2 900\nK99 "}]},
+        "new_document": {"nodes": [{"node_id": "n", "own_text": "K2 900\nK99 130"}]},
+        "alignments": [{
+            "category": "MODIFIED", "old_node_id": "o", "new_node_id": "n",
+            "word_changes": [{"old_span": None, "new_span": {"start": 11, "end": 14}}],
+        }],
+        "ocr_review": [],
+    }
+    assert evaluate.score_case(body_insert, [
+        {"label": "K2 add", "old": "", "new": "130", "row_anchor": "K2", "page": 1}
+    ])["tp"] == 0
