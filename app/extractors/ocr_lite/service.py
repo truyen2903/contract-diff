@@ -30,7 +30,7 @@ from app.core import config
 from app.extractors.ocr_lite.critical import CRITICAL, critical_tokens
 from app.extractors.ocr_lite.limits import run_isolated
 
-OCR_VERSION = "ocr-lite-20"
+OCR_VERSION = "ocr-lite-21"
 MAX_CACHE_BYTES = 256 << 20
 MAX_CACHE_ENTRIES = 512
 _cache_lock = threading.Lock()
@@ -745,27 +745,71 @@ def _span_pages(node: dict, start: int, end: int) -> set[int]:
     return pages
 
 
-def _touched_lines(node: dict | None, span: dict | None, pages: dict[int, list[dict]]) -> tuple[list[dict], bool]:
+def _line_intervals(page_lines: list[dict]) -> list[tuple[int, int, dict]]:
+    """Page-local [start, end) raw character intervals matching ``apply_ocr``."""
+    intervals = []
+    pos = 0
+    for line in page_lines:
+        if not (has_content(line["text"]) or CRITICAL.fullmatch(line["text"].strip())):
+            continue
+        end = pos + len(line["text"])
+        intervals.append((pos, end, line))
+        pos = end + 1
+    return intervals
+
+
+def _touched_lines(
+    node: dict | None,
+    span: dict | None,
+    pages: dict[int, list[dict]],
+    intervals_by_page: dict[int, list[tuple[int, int, dict]]] | None = None,
+) -> tuple[list[dict], bool]:
     """OCR lines a change span lies on, and whether part of the span is on OCR text no line accounts for."""
     if node is None or not span:
         return [], False
-    fragment = node["own_text"][span["start"]:span["end"]]
+    start, end = span["start"], span["end"]
+    fragment = node["own_text"][start:end]
     pieces = [" ".join(piece.split()) for piece in fragment.split("\n")]
     pieces = [piece for piece in pieces if piece]
     if not pieces:
         return [], False
-    on_pages = _span_pages(node, span["start"], span["end"])
-    if node.get("source_segments"):
-        candidates = [line for number in sorted(on_pages) for line in pages.get(number, [])]
-        if not candidates:
+    segments = node.get("source_segments") or []
+    if segments:
+        overlapping = [seg for seg in segments if seg["own_start"] < end and start < seg["own_end"]]
+        ocr_segs = [seg for seg in overlapping if int(seg["page"]) in pages]
+        if not ocr_segs:
             return [], False
+        # Prefer exact raw_start..raw_end interval provenance when available so short spans
+        # ("1", "đ", repeated phrases) cannot inherit review/correction status from unrelated lines.
+        if all(seg.get("raw_exact") and "raw_start" in seg and "raw_end" in seg for seg in ocr_segs):
+            found, unlocated = [], False
+            for seg in ocr_segs:
+                page_no = int(seg["page"])
+                intervals = (
+                    intervals_by_page[page_no]
+                    if intervals_by_page is not None and page_no in intervals_by_page
+                    else _line_intervals(pages[page_no])
+                )
+                lo = max(seg["own_start"], start) - seg["own_start"]
+                hi = min(seg["own_end"], end) - seg["own_start"]
+                if lo >= hi:
+                    continue
+                r_start = seg["raw_start"] + lo
+                r_end = seg["raw_start"] + hi
+                hits = [line for l_start, l_end, line in intervals if l_start < r_end and r_start < l_end]
+                if not hits:
+                    unlocated = True
+                found.extend(line for line in hits if line not in found)
+            if found or unlocated:
+                return found, unlocated
+        candidates = [line for number in sorted({int(seg["page"]) for seg in ocr_segs}) for line in pages[number]]
     else:
         candidates = [line for lines in pages.values() for line in lines]
     found, unlocated = [], False
     for piece in pieces:
         hits = [line for line in candidates if piece in " ".join(line["text"].split())]
         if not hits:
-            unlocated = unlocated or bool(node.get("source_segments"))
+            unlocated = unlocated or bool(segments)
         found.extend(line for line in hits if line not in found)
     return found, unlocated
 
@@ -784,6 +828,10 @@ def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
              for side in ("old", "new")}
     if not pages["old"] and not pages["new"]:
         return []
+    intervals = {
+        side: {page_no: _line_intervals(lines) for page_no, lines in side_pages.items()}
+        for side, side_pages in pages.items()
+    }
     variants = postprocess()
     critical_low = _float_env("CONTRACTDIFF_OCR_CRITICAL_CONF", 0.90)
     nodes = {side: {n["node_id"]: n for n in result[side + "_document"]["nodes"]} for side in ("old", "new")}
@@ -793,8 +841,8 @@ def classify_ocr_changes(result: dict, ocr: dict) -> list[dict]:
         new = nodes["new"].get(row.get("new_node_id"))
         for change_index, change in enumerate(row.get("word_changes") or []):
             span_o, span_n = change.get("old_span"), change.get("new_span")
-            lines_o, loose_o = _touched_lines(old, span_o, pages["old"])
-            lines_n, loose_n = _touched_lines(new, span_n, pages["new"])
+            lines_o, loose_o = _touched_lines(old, span_o, pages["old"], intervals["old"])
+            lines_n, loose_n = _touched_lines(new, span_n, pages["new"], intervals["new"])
             touched = lines_o + lines_n
             open_lines = [line for line in touched if not line.get("corrected")]
             if not open_lines and not loose_o and not loose_n:

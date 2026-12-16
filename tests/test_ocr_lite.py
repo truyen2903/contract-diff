@@ -263,3 +263,48 @@ def test_apply_ocr_skips_lines_without_letters_or_digits():
 ])
 def test_strip_specks_only_touches_edge_tokens(raw, clean):
     assert service.strip_specks(raw) == clean
+
+
+def test_classify_ocr_changes_uses_exact_interval_provenance_without_substring_leakage():
+    # Line 1 is clean & user-corrected ("Mục 1 thanh toán"); line 2 is low-confidence and also contains "1".
+    # A change on "1" inside line 1 must map ONLY to line 1 (corrected -> omitted from ocr_review),
+    # and must NOT inherit needs_review from unrelated line 2.
+    old_lines = [
+        {"id": "p1-l1", "text": "Mục 1 thanh toán", "bbox": [0, 0, 100, 10],
+         "confidence": 0.98, "needs_review": False, "corrected": True},
+        {"id": "p1-l2", "text": "Ghi chú 1 mơ hồ", "bbox": [0, 20, 100, 30],
+         "confidence": 0.45, "needs_review": True, "corrected": False},
+    ]
+    new_lines = [
+        {"id": "p1-l1", "text": "Mục 2 thanh toán", "bbox": [0, 0, 100, 10],
+         "confidence": 0.98, "needs_review": False, "corrected": True},
+        {"id": "p1-l2", "text": "Ghi chú 1 mơ hồ", "bbox": [0, 20, 100, 30],
+         "confidence": 0.45, "needs_review": True, "corrected": False},
+    ]
+    result = {
+        "old_document": {"nodes": [{
+            "node_id": "n1", "own_text": "Mục 1 thanh toán",
+            "source_segments": [{"page": 1, "own_start": 0, "own_end": 16,
+                                 "raw_start": 0, "raw_end": 16, "raw_exact": True}],
+        }]},
+        "new_document": {"nodes": [{
+            "node_id": "n1", "own_text": "Mục 2 thanh toán",
+            "source_segments": [{"page": 1, "own_start": 0, "own_end": 16,
+                                 "raw_start": 0, "raw_end": 16, "raw_exact": True}],
+        }]},
+        "alignments": [{
+            "old_node_id": "n1", "new_node_id": "n1",
+            "word_changes": [{"type": "replace", "old_span": {"start": 4, "end": 5}, "new_span": {"start": 4, "end": 5}}],
+        }],
+    }
+    ocr = {
+        "old": [{"page_number": 1, "lines": old_lines}],
+        "new": [{"page_number": 1, "lines": new_lines}],
+    }
+    # Both sides' owning line (p1-l1) are corrected -> no false ocr_review leaked from p1-l2.
+    assert service.classify_ocr_changes(result, ocr) == []
+    # When line 1 is uncorrected & clean (conf 0.98, needs_review=False), reason must be ocr_source,
+    # NOT ocr_low_confidence leaked from p1-l2.
+    old_lines[0]["corrected"] = False
+    new_lines[0]["corrected"] = False
+    assert service.classify_ocr_changes(result, ocr) == [{"row": 0, "change": 0, "reason": "ocr_source"}]

@@ -509,3 +509,86 @@ def test_a_reread_cannot_erase_a_row_with_multiple_changed_amounts(monkeypatch):
     assert [[line["text"] for line in page["lines"] if line.get("disputed")] for page in pages] == [
         [before], [after],
     ]
+
+
+def test_band_columns_accepts_wide_rule_endpoint_shortfall_and_rejects_misaligned():
+    import numpy as np
+    from app.extractors.ocr_lite.cells import _band_columns
+
+    vertical = np.zeros((160, 3200), dtype=bool)
+    for x in (65, 210, 1275, 1550, 1825, 2115, 2430, 2725, 3130):
+        vertical[20:140, x:x + 6] = True
+    # Right-end shortfall of 84 px on a 3100 px wide rule (~2.7%) is accepted.
+    cols = _band_columns(vertical, (15, 20, 56, 3164), (140, 146, 56, 3080), 1.0)
+    assert len(cols) == 9
+    # Genuine gross misalignment (400 px > cap 180 px) is still rejected.
+    assert _band_columns(vertical, (15, 20, 56, 3164), (140, 146, 56, 2764), 1.0) == []
+
+
+def test_border_corrupted_grid_protects_signs_currency_deny_words_and_trusted_tones():
+    from app.extractors.ocr_lite.cells import _border_corrupted_grid
+
+    rows = [[(0, 0, 10, 10)] * 3, [(0, 10, 10, 20)] * 3]
+    occupied = {(r, c): True for r in range(2) for c in range(3)}
+    hits = [({"text": "| 1 | -284.710 | cấm |", "confidence": 0.65}, [0, 0, 30, 20], [])]
+    page_words = {
+        (0, 1): [{"text": "-284.710", "word_confidences": [0.85]}],
+        (0, 2): [{"text": "cấm", "word_confidences": [0.85]}],
+    }
+    good_cells = {
+        (0, 0): [{"text": "1", "word_confidences": [0.95]}],
+        (0, 1): [{"text": "-284.710", "word_confidences": [0.95]}],
+        (0, 2): [{"text": "cấm", "word_confidences": [0.95]}],
+        (1, 0): [{"text": "2", "word_confidences": [0.95]}],
+        (1, 1): [{"text": "0,00182", "word_confidences": [0.95]}],
+        (1, 2): [{"text": "tầng", "word_confidences": [0.95]}],
+    }
+    assert _border_corrupted_grid(hits, page_words, ["|", "|"], occupied, good_cells, rows)
+    # Dropping a trusted minus sign is blocked.
+    dropped_sign = {**good_cells, (0, 1): [{"text": "284.710", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, page_words, ["|", "|"], occupied, dropped_sign, rows)
+    # Dropping a trusted tone / deny word is blocked.
+    dropped_tone = {**good_cells, (0, 2): [{"text": "câm", "word_confidences": [0.95]}]}
+    assert not _border_corrupted_grid(hits, page_words, ["|", "|"], occupied, dropped_tone, rows)
+    # Restoring a dropped tone mark (tâng -> tầng) on an unaccented garble is allowed.
+    pw_dropped = {**page_words, (1, 2): [{"text": "tâng", "word_confidences": [0.85]}]}
+    assert _border_corrupted_grid(hits, pw_dropped, ["|", "|"], occupied, good_cells, rows)
+
+
+def test_symbolic_cell_router_and_serif_roman_verifier_zero_fn_invariants():
+    from pathlib import Path
+    from app.extractors.ocr_lite.cells import _accept_symbolic, _confirm_serif_roman
+
+    def tok(text, conf):
+        return [{"text": text, "confidence": conf, "word_confidences": [conf] * len(text.split())}]
+
+    # Never overwrite Vietnamese words, đ/₫, or permille.
+    assert not _accept_symbolic(tok("500đ", 0.90), tok("500", 0.95))
+    assert not _accept_symbolic(tok("12%o", 0.90), tok("12%", 0.95))
+    assert not _accept_symbolic(tok("cấm", 0.90), tok("I", 0.95))
+    assert not _accept_symbolic(tok("tổ", 0.80), tok("to", 0.95))
+    assert not _accept_symbolic(tok("-42.500", 0.85), tok("42.500", 0.95))
+    # Accept clean symbolic readings when vie broke brackets or misread fractions/bars.
+    assert _accept_symbolic(tok("Ứ]", 0.25), tok("[7]", 0.72))
+    assert _accept_symbolic(tok("1,57", 0.50), tok("1,5/7", 0.92))
+    assert _accept_symbolic(tok("|", 0.84), tok("1", 0.97))
+
+    serif_path = Path("/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf")
+    sans_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    if serif_path.is_file() and sans_path.is_file():
+        serif = ImageFont.truetype(str(serif_path), 32)
+        sans = ImageFont.truetype(str(sans_path), 32)
+
+        def draw_crop(font, value):
+            im = Image.new("L", (120, 60), 255)
+            ImageDraw.Draw(im).text((15, 10), value, fill=0, font=font)
+            return im
+
+        assert _confirm_serif_roman(draw_crop(serif, "II"), "Il") == "II"
+        assert _confirm_serif_roman(draw_crop(serif, "III"), "Ill") == "III"
+        assert _confirm_serif_roman(draw_crop(serif, "Il"), "Il") is None
+        assert _confirm_serif_roman(draw_crop(serif, "Ill"), "Ill") is None
+        assert _confirm_serif_roman(draw_crop(serif, "11"), "Il") is None
+        assert _confirm_serif_roman(draw_crop(serif, "111"), "Ill") is None
+        assert _confirm_serif_roman(draw_crop(sans, "II"), "Il") is None
+        assert _confirm_serif_roman(draw_crop(sans, "III"), "Ill") is None
